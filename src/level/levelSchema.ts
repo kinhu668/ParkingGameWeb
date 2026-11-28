@@ -148,6 +148,8 @@ export interface LevelDefinition {
   readonly targetTimeS: number;
   /** 碰撞次數大於這個值才失敗。 */
   readonly maxCollisions: number;
+  /** 「幾把內完成」的門檻（`max_moves`）；沒有這個欄位 = 這一關沒有這項挑戰。 */
+  readonly maxMoves?: number;
   /** 可行駛範圍；沒有這個欄位 = 沒有邊界。 */
   readonly boundsFt?: LevelBoundsFt;
   readonly startFt: LevelStartFt;
@@ -578,6 +580,7 @@ function layoutOf(
   rules: SessionRules,
   startStallFt: LevelStallFt | undefined,
   goal: LevelGoal,
+  maxMoves: number | undefined,
 ): SessionLayout {
   const wallsFt = boundsFt === undefined ? [] : boundsWallsFt(boundsFt);
   return {
@@ -593,6 +596,7 @@ function layoutOf(
     obstacles: [...obstaclesFt, ...wallsFt].map(obbFromFt),
     rules,
     ...(startStallFt === undefined ? {} : { startStall: obbFromFt(startStallFt) }),
+    ...(maxMoves === undefined ? {} : { maxMoves }),
   };
 }
 
@@ -614,6 +618,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const timeLimit = fields.required('time_limit');
   const targetTime = fields.required('target_time');
   const maxCollisions = fields.required('max_collisions');
+  const maxMovesField = fields.optional('max_moves');
   const angleTolerance = fields.optional('angle_tolerance');
   const goalField = fields.optional('goal');
   const parkingField = fields.optional('parking');
@@ -678,6 +683,10 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const spotFt =
     headInHeadingDeg === undefined ? strictSpotFt : { ...strictSpotFt, headInHeadingDeg };
   const maxCollisionCount = readInteger(maxCollisions.value, maxCollisions.at, 0, Infinity);
+  const maxMoves =
+    maxMovesField === undefined
+      ? undefined
+      : readInteger(maxMovesField.value, maxMovesField.at, 1, Infinity);
   const boundsFt = bounds === undefined ? undefined : readBounds(bounds.value, bounds.at);
   const rowStalls = rows === undefined ? [] : readRows(rows.value, rows.at);
   const obstaclesFt = readObstacles(
@@ -711,6 +720,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     timeLimitS,
     targetTimeS,
     maxCollisions: maxCollisionCount,
+    ...(maxMoves === undefined ? {} : { maxMoves }),
     ...(boundsFt === undefined ? {} : { boundsFt }),
     startFt,
     goal,
@@ -727,6 +737,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
       rulesFromLevel(timeLimitS, targetTimeS, maxCollisionCount),
       startStallFt,
       goal,
+      maxMoves,
     ),
   };
 }

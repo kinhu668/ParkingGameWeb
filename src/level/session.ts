@@ -41,6 +41,8 @@ export interface SessionLayout {
   readonly rules?: SessionRules;
   /** 起點停在車位裡的關卡：那一格車位的矩形（「安全出車」看車身離開它之前有沒有碰撞）。 */
   readonly startStall?: Obb;
+  /** 「幾把內完成」（few_moves 挑戰）的門檻：過關時的把數不超過它就拿到。不填 = 這一關沒有這項挑戰。 */
+  readonly maxMoves?: number;
 }
 
 /**

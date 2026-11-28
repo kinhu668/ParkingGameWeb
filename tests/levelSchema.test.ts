@@ -587,6 +587,36 @@ describe('parseLevel：過關條件（goal）', () => {
   });
 });
 
+describe('parseLevel：幾把內完成的門檻（max_moves）', () => {
+  test('不填：LevelDefinition 與 layout 都沒有這個鍵（這一關沒有 few_moves 挑戰）', () => {
+    const level = parseLevel(sample(), SOURCE);
+    expect(level).not.toHaveProperty('maxMoves');
+    expect(level.layout).not.toHaveProperty('maxMoves');
+  });
+
+  test('有寫：照樣放進 LevelDefinition.maxMoves 與 layout.maxMoves（停進去與開出去的關都可以有）', () => {
+    const park = parseLevel(sampleWith({ max_moves: 4 }), SOURCE);
+    expect(park.maxMoves).toBe(4);
+    expect(park.layout.maxMoves).toBe(4);
+    const exit = parseLevel(
+      sampleWith({
+        goal: 'exit',
+        parking: undefined,
+        head_in_heading: undefined,
+        angle_tolerance: undefined,
+        max_moves: 1,
+      }),
+      SOURCE,
+    );
+    expect(exit.maxMoves).toBe(1);
+    expect(exit.layout.maxMoves).toBe(1);
+  });
+
+  test.each([0, -2, 2.5, '3', null])('max_moves = %j 不合格（要 ≥ 1 的整數）', (maxMoves) => {
+    expect(errorOf(sampleWith({ max_moves: maxMoves }))).toMatch(/^sample\.json: max_moves 必須是/);
+  });
+});
+
 describe('parseLevel：車排（rows）與停在車位裡的起點（start.parked）', () => {
   /** 一排 4 格、往東排、車頭朝南（heading 90 + angle 90 = 180），第 1 格是空的。 */
   const row = { pos: [-10, 0, -20], heading: 90, count: 4, empty: [1] };
