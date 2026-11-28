@@ -195,12 +195,30 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     ]),
   );
 
-  // 車尾：兩側直立的尾燈（紅色燈罩裡一格倒車燈、一格方向燈）、中間一道橫貫的紅色燈條、尾門下緣的接縫、
+  // 車尾：兩側直立的尾燈（紅色燈罩裡一格倒車燈、一格方向燈，往上沿 D 柱延伸）、中間一道橫貫的紅色燈條、尾門下緣的接縫、
   // 車牌上方的鍍鉻飾條、尾門玻璃上緣的第三煞車燈、保險桿。
   add('taillight', bothSides(createQuadPatch(tail, [[0.6, 0.74], [0.86, 0.74], [0.86, 1.02], [0.6, 1.02]], 0.008, 2, 3)));
   add('reverseLight', bothSides(createQuadPatch(tail, [[0.63, 0.77], [0.83, 0.77], [0.83, 0.83], [0.63, 0.83]], 0.012)));
   add('indicator', bothSides(createQuadPatch(tail, [[0.63, 0.855], [0.83, 0.855], [0.83, 0.91], [0.63, 0.91]], 0.012)));
   add('taillight', createQuadPatch(tail, [[-0.6, 0.955], [0.6, 0.955], [0.6, 0.99], [-0.6, 0.99]], 0.006, 6));
+  // 尾燈往上延伸到 D 柱：尾門玻璃兩側各一條紅色燈條（玻璃很陡，往上凸出的量換成法線方向只剩三成）。
+  add(
+    'taillight',
+    bothSides(
+      createQuadPatch(
+        top,
+        [
+          [0.7, REAR_BASE_Z - 0.012],
+          [0.825, REAR_BASE_Z - 0.012],
+          [0.73, REAR_HEADER_Z + 0.03],
+          [0.62, REAR_HEADER_Z + 0.03],
+        ],
+        0.03,
+        1,
+        4,
+      ),
+    ),
+  );
   add('chrome', createQuadPatch(tail, [[-0.34, 0.86], [0.34, 0.86], [0.34, 0.89], [-0.34, 0.89]], 0.008, 4));
   add('trim', createQuadPatch(tail, [[-0.84, 0.6], [0.84, 0.6], [0.84, 0.608], [-0.84, 0.608]], 0.002, 6));
   add('paint', turnedToRear(createWrapBar(0.86, F, 0.45, 0.24, 0.57)));
