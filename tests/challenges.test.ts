@@ -96,6 +96,46 @@ describe('每個車位有哪些挑戰', () => {
   });
 });
 
+describe('開出去的關（goal: exit）', () => {
+  /** 出口帶：只有位置、方向與大小有意義。 */
+  const BAND: ParkingSpot = { ...PARALLEL, angleToleranceRad: Math.PI };
+
+  test('只有「N 秒內」與「零碰撞」：沒有停正置中、車頭／倒車入庫，起點在車位裡也不給「安全出車」', () => {
+    expect(challengesForLayout({ goal: 'exit', spot: BAND })).toEqual(['time', 'no_collisions']);
+    expect(challengesForLayout({ goal: 'exit', spot: BAND, startStall: START_STALL })).toEqual([
+      'time',
+      'no_collisions',
+    ]);
+    // 就算出口帶的資料帶著車頭入庫的方向，也不會多出那兩項。
+    expect(challengesForLayout({ goal: 'exit', spot: BAY, startStall: START_STALL })).toEqual([
+      'time',
+      'no_collisions',
+    ]);
+  });
+
+  test('完美的一局兩項都拿到；車剛好在帶子正中央也不會拿到「停正置中」', () => {
+    const run = perfect({ goal: 'exit', spot: BAND, vehicle: carAt(BAND, 90), startStall: START_STALL });
+    expect(earnedChallenges(run)).toEqual(['time', 'no_collisions']);
+    expect(earnedChallenges({ ...run, collisions: 1, exitCollisions: 0 })).toEqual(['time']);
+    expect(earnedChallenges({ ...run, timeSteps: secondsToSteps(TIME_S) + 1 })).toEqual(['no_collisions']);
+  });
+
+  test('sessionChallenges 看這一局的 goal', () => {
+    const layout = {
+      goal: 'exit' as const,
+      spot: parkingSpotFromFt({ centerXFt: 0, centerZFt: -40, widthFt: 20, lengthFt: 20, headingDeg: 0 }),
+      startState: { x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 },
+    };
+    let session = startSession(layout);
+    for (let step = 0; step < 1200 && session.status !== 'parked'; step += 1) {
+      session = stepSession(session, { ...IDLE, throttle: 1 });
+    }
+    expect(session.status).toBe('parked');
+    expect(sessionChallenges(session, TIME_S)).toEqual(['time', 'no_collisions']);
+    expect(sessionChallenges(session, 1)).toEqual(['no_collisions']);
+  });
+});
+
 describe('安全出車', () => {
   test('有起始車位、離開前零碰撞：拿到；離開前撞過：沒有（之後才撞的不影響）', () => {
     expect(earnedChallenges(perfect({ startStall: START_STALL }))).toContain('clean_exit');

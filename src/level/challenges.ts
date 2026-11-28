@@ -5,7 +5,7 @@ import { ftToM } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
 import { parkFacing, type ParkingSpot } from './parkingJudge';
 import { secondsToSteps } from './scoring';
-import type { Session, SessionLayout } from './session';
+import type { Session, SessionGoal, SessionLayout } from './session';
 
 /** 挑戰的 id（也是存檔裡的字串），依顯示順序。 */
 export const CHALLENGE_IDS = [
@@ -19,8 +19,14 @@ export const CHALLENGE_IDS = [
 
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
-/** 每一關都有的挑戰。 */
+/** 每一個停進去的關都有的挑戰。 */
 const COMMON_CHALLENGES: readonly ChallengeId[] = ['time', 'no_collisions', 'centered'];
+
+/**
+ * 開出去的關的挑戰：沒有車位，所以沒有停正置中、車頭入庫、倒車入庫；
+ * 「安全出車」與零碰撞幾乎是同一件事，也不給。
+ */
+const EXIT_CHALLENGES: readonly ChallengeId[] = ['time', 'no_collisions'];
 
 /** 「停正置中」：車中心離車位中心的橫向、縱向偏移各自不超過這個值（含邊界）。 */
 export const CENTERED_MAX_OFFSET_FT = 0.5;
@@ -58,19 +64,26 @@ export function challengeTimeS(levelId: string): number {
 
 /**
  * 這一關有哪些挑戰（顯示順序）。一般車位有車頭入庫／倒車入庫，路邊平行停車只接受單一朝向所以沒有；
- * 起點停在車位裡的關卡多一項「安全出車」。
+ * 起點停在車位裡的關卡多一項「安全出車」。開出去的關只有 EXIT_CHALLENGES。
  */
 export function challengesForLayout(layout: {
+  readonly goal?: SessionGoal;
   readonly spot: ParkingSpot;
   readonly startStall?: SessionLayout['startStall'];
 }): readonly ChallengeId[] {
+  if (layout.goal === 'exit') {
+    return EXIT_CHALLENGES;
+  }
   const facing: readonly ChallengeId[] = layout.spot.headInHeadingRad === null ? [] : ['head_in', 'back_in'];
   const exit: readonly ChallengeId[] = layout.startStall === undefined ? [] : ['clean_exit'];
   return [...COMMON_CHALLENGES, ...facing, ...exit];
 }
 
-/** 停妥那一刻的狀態。 */
+/** 過關那一刻的狀態。 */
 export interface ChallengeInput {
+  /** 過關條件；不填 = park。 */
+  readonly goal?: SessionGoal;
+  /** 目標車位；開出去的關是出口帶。 */
   readonly spot: ParkingSpot;
   /** 停妥的車姿。 */
   readonly vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>;
@@ -124,6 +137,7 @@ export function sessionChallenges(session: Session, timeS: number): readonly Cha
     return [];
   }
   return earnedChallenges({
+    ...(session.layout.goal === undefined ? {} : { goal: session.layout.goal }),
     spot: session.layout.spot,
     vehicle: session.vehicle,
     timeSteps: result.timeSteps,
