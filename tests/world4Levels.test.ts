@@ -55,6 +55,7 @@ const PLAN: readonly (readonly [
   ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'railing']],
   ['w4_l05', 'city_street', 'dusk', 'exit', 4, 50, 130, 5, true, ['parked_car', 'delivery_van']],
   ['w4_l06', 'open_lot', 'night', 'exit', 4, 60, 150, 6, true, ['parked_car']],
+  ['w4_l07', 'narrow_alley', 'rain', 'exit', 5, 75, 170, 6, false, ['wall', 'barrier', 'railing']],
 ];
 
 const WORLD_4 = worldLevels(4);
@@ -204,15 +205,18 @@ function cleanSweeps(level: LevelDefinition): readonly Sweep[] {
 /**
  * 對照組：同一關拿掉擋路的東西（keep 回傳 false 的障礙物）。
  * 擋路的是車排裡的車（不在 obstacles 裡）時，emptyStalls 給每一排在對照組裡空著的格子。
+ * 擋路的是整條巷子的牆時，拿掉之後車會繞到原本是牆的地方：widerExit 把出口帶換成夠寬的一條。
  */
 function without(
   id: string,
   keep: (obstacle: RawLevel['obstacles'][number]) => boolean,
   emptyStalls?: readonly (readonly number[])[],
+  widerExit?: object,
 ): LevelDefinition {
   const raw = rawLevel(id);
   const rows = emptyStalls === undefined ? {} : { rows: raw.rows?.map((row, index) => ({ ...row, empty: emptyStalls[index] })) };
-  return parseLevel({ ...raw, obstacles: raw.obstacles.filter(keep), ...rows }, `${id}（對照組）`);
+  const target = widerExit === undefined ? {} : { target: widerExit };
+  return parseLevel({ ...raw, obstacles: raw.obstacles.filter(keep), ...rows, ...target }, `${id}（對照組）`);
 }
 
 describe('一把出不去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或過不了線', () => {
@@ -221,7 +225,8 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     string,
     string,
     (obstacle: RawLevel['obstacles'][number]) => boolean,
-    (readonly (readonly number[])[])?,
+    (readonly (readonly number[])[] | undefined)?,
+    object?,
   ])[] = [
     ['w4_l01', '走道上那台違停的大休旅', (obstacle) => obstacle.model !== 'suv'],
     ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
@@ -229,6 +234,13 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     ['w4_l04', '消防通道上的 MPV、鄰格的大休旅與車位旁的欄杆', () => false],
     ['w4_l05', '並排的貨車與前面兩格的車', (obstacle) => obstacle.type !== 'delivery_van', [[2, 3, 4]]],
     ['w4_l06', '兩邊的大休旅與對面車頭凸出來的 MPV', (obstacle) => obstacle.model === undefined],
+    [
+      'w4_l07',
+      '巷子的牆、中間的分隔護欄與欄杆，出口帶放寬到迴轉得過來',
+      () => false,
+      undefined,
+      { pos: [16, 0, 42], heading: 180, size: [40, 20] },
+    ],
   ];
 
   test('對照組的表涵蓋第 4 世界的每一關', () => {
@@ -239,9 +251,9 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     expect(cleanSweeps(level)).toEqual([]);
   });
 
-  for (const [id, what, keep, emptyStalls] of CONTROLS) {
+  for (const [id, what, keep, emptyStalls, widerExit] of CONTROLS) {
     test(`${id} 的對照組（拿掉${what}）：一把就出得去`, () => {
-      expect(cleanSweeps(without(id, keep, emptyStalls)).length).toBeGreaterThan(0);
+      expect(cleanSweeps(without(id, keep, emptyStalls, widerExit)).length).toBeGreaterThan(0);
     });
   }
 });
