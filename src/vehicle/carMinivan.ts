@@ -1,6 +1,7 @@
-// 多功能休旅車（MPV，停放用，只由關卡指定）：單廂的斜車頭接一大片斜的前擋、又長又平的車頂（兩片深色的天窗玻璃、
-// 車尾一支鯊魚鰭天線）、直立的尾門；前門前面一片三角窗，第二排是滑門——後葉子板窗台下一道滑軌、
-// 滑門的門縫畫兩道（比前門的粗），前門與滑門的門把靠在 B 柱兩邊。車殼由 carShell.ts 放樣，配件用 carModelKit.ts 貼上去。
+// 多功能休旅車（MPV，停放用，只由關卡指定）：又高又直的鈍車頭（短而高的引擎蓋、一大面鍍鉻橫條的水箱罩、
+// 位置很高的頭燈）接一大片斜的前擋、又長又平的車頂（兩片深色的天窗玻璃、車尾一支鯊魚鰭天線）、直立的尾門；
+// 前門前面一片三角窗，第二排是滑門——後葉子板窗台下一道滑軌、滑門的門縫畫兩道（比前門的粗），
+// 前門與滑門的門把靠在 B 柱兩邊。車殼由 carShell.ts 放樣，配件用 carModelKit.ts 貼上去。
 import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { box, createWrapBar, turnedToRear } from './carFittings';
@@ -40,8 +41,8 @@ const CROWN_M = 0.03;
 const FIN_HEIGHT_M = 0.05;
 const ROOF_TOP_M = DIMS.heightM - FIN_HEIGHT_M;
 /** 前擋下緣（在前軸前面：單廂車）、前擋上緣、車頂最高點、尾門玻璃上緣、尾門玻璃下緣的 z。 */
-const COWL_Z = F + 0.74;
-const HEADER_Z = -0.72;
+const COWL_Z = F + 0.78;
+const HEADER_Z = -0.86;
 const ROOF_PEAK_Z = 0.3;
 const REAR_HEADER_Z = R - 0.36;
 const REAR_BASE_Z = R - 0.17;
@@ -51,10 +52,11 @@ const B_PILLAR_Z = -0.05;
 const C_PILLAR_Z = 1.05;
 const SIDE_GLASS_END_Z = R - 0.55;
 
+/** 腰線：車頭上緣就有車高的一半（引擎蓋短而高、幾乎是平的），往後接窗台。 */
 const BELT: Knots = [
-  [F, 0.74],
-  [F + 0.3, 0.84],
-  [COWL_Z, 0.99],
+  [F, 0.89],
+  [F + 0.3, 0.935],
+  [COWL_Z, 1.0],
   [B_PILLAR_Z, 1.03],
   [REAR_BASE_Z, 1.05],
   [R, 1.04],
@@ -108,7 +110,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
       tumblehomeM: 0.09,
       roofRailM: 0.06,
     },
-    nose: { insetM: 0.03, depthM: 0.22, exponent: 3.4, leanTopM: 0.14, leanBottomM: 0.03, squashTop: 0.5, squashBottom: 0.35 },
+    nose: { insetM: 0.03, depthM: 0.16, exponent: 5.5, leanTopM: 0.035, leanBottomM: 0.04, squashTop: 0.14, squashBottom: 0.3 },
     tail: { insetM: 0.03, depthM: 0.1, exponent: 5, leanTopM: 0.015, leanBottomM: 0.04, squashTop: 0.2, squashBottom: 0.3 },
   });
   const nose = onFace(shell, true);
@@ -120,21 +122,23 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     pieces.push(...geometries.map((geometry): [CarModelPart, BufferGeometry] => [part, geometry]));
   };
 
-  // 車頭：兩盞細長的頭燈夾著一道鍍鉻框的上水箱罩（中間一塊空白的徽飾）、燈下的方向燈；
-  // 保險桿上一道寬的下進氣口與兩顆霧燈。
-  add('chrome', createQuadPatch(nose, [[-0.34, 0.64], [0.34, 0.64], [0.34, 0.76], [-0.34, 0.76]], 0.004, 6, 2));
-  add('trim', createQuadPatch(nose, [[-0.32, 0.655], [0.32, 0.655], [0.32, 0.745], [-0.32, 0.745]], 0.008, 6, 2));
+  // 車頭：佔滿整個端面的直立大水箱罩（鍍鉻框、五道鍍鉻橫條、中間一塊空白的徽飾），兩側貼著引擎蓋邊的頭燈
+  // （包到車角）與燈下的方向燈；底下是矮的保險桿，上面一道寬的下進氣口與兩顆霧燈。
+  add('chrome', createQuadPatch(nose, [[-0.5, 0.43], [0.5, 0.43], [0.5, 0.85], [-0.5, 0.85]], 0.004, 6, 3));
+  add('trim', createQuadPatch(nose, [[-0.475, 0.455], [0.475, 0.455], [0.475, 0.825], [-0.475, 0.825]], 0.008, 6, 3));
   add(
     'chrome',
-    createQuadPatch(nose, [[-0.3, 0.692], [0.3, 0.692], [0.3, 0.708], [-0.3, 0.708]], 0.012, 6),
-    createQuadPatch(nose, [[-0.06, 0.672], [0.06, 0.672], [0.06, 0.728], [-0.06, 0.728]], 0.015),
+    ...[0.5, 0.57, 0.64, 0.71, 0.78].map((yM) =>
+      createQuadPatch(nose, [[-0.46, yM - 0.014], [0.46, yM - 0.014], [0.46, yM + 0.014], [-0.46, yM + 0.014]], 0.013, 6),
+    ),
+    createQuadPatch(nose, [[-0.08, 0.675], [0.08, 0.675], [0.08, 0.745], [-0.08, 0.745]], 0.018),
   );
-  add('headlight', bothSides(createQuadPatch(nose, [[0.37, 0.665], [0.8, 0.69], [0.8, 0.78], [0.37, 0.75]], 0.008, 4)));
-  add('indicator', bothSides(createQuadPatch(nose, [[0.5, 0.635], [0.8, 0.655], [0.8, 0.68], [0.5, 0.657]], 0.008, 3)));
-  add('paint', createWrapBar(0.865, F + 0.01, 0.5, 0.26, 0.57));
-  add('trim', box([1.08, 0.1, 0.012], [0, 0.335, F + 0.008]));
-  add('chrome', box([1.0, 0.014, 0.012], [0, 0.335, F + 0.007]));
-  add('headlight', bothSides(box([0.13, 0.04, 0.012], [0.63, 0.335, F + 0.006])));
+  add('headlight', bothSides(createQuadPatch(nose, [[0.53, 0.74], [0.84, 0.755], [0.84, 0.855], [0.53, 0.85]], 0.008, 4)));
+  add('indicator', bothSides(createQuadPatch(nose, [[0.53, 0.695], [0.84, 0.71], [0.84, 0.74], [0.53, 0.725]], 0.008, 4)));
+  add('paint', createWrapBar(0.865, F + 0.01, 0.5, 0.2, 0.41));
+  add('trim', box([1.08, 0.09, 0.012], [0, 0.3, F + 0.008]));
+  add('chrome', box([1.0, 0.014, 0.012], [0, 0.3, F + 0.007]));
+  add('headlight', bothSides(box([0.13, 0.04, 0.012], [0.65, 0.3, F + 0.006])));
 
   // 引擎蓋的一圈接縫。
   add('trim', createLidSeams(shell, shell.noseStartZM + 0.04, COWL_Z - 0.04, 0.03));
@@ -228,7 +232,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
   const rearPlateY = 0.745;
   const wheelXM = HALF_WIDTH_M + FLARE_M - 0.014 - WHEEL.widthM / 2;
   return assembleCarModel(detail, DIMS, shell, pieces, WHEEL, [wheelXM, wheelXM], RIM, {
-    front: { yM: 0.47, zM: F + PLATE_TEXT_PROUD_M },
+    front: { yM: 0.5, zM: F + PLATE_TEXT_PROUD_M },
     rear: { yM: rearPlateY, zM: shell.endZM(false, 0, rearPlateY) + PLATE_THICKNESS_M },
   });
 }
