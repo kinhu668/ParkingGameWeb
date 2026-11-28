@@ -42,6 +42,11 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   pineapple_standee: { widthFt: 4, lengthFt: 4 },
   /** 路緣邊的消防栓。 */
   fire_hydrant: { widthFt: 1.4, lengthFt: 1.4 },
+  /**
+   * 金屬行人欄杆的一節（兩端各一根立柱）：寬 = 欄杆的長、長 = 厚度。`size` 可以把一節拉長或縮短；
+   * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。
+   */
+  railing: { widthFt: 8, lengthFt: 0.5 },
   wall: null,
 } as const satisfies Readonly<Record<string, ObstacleSizeFt | null>>;
 

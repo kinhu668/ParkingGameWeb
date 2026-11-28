@@ -303,6 +303,21 @@ function barrierParts(): BufferGeometry[] {
   return parts;
 }
 
+/** 行人欄杆的一節（8 × 0.5 ft、高 3.6 ft）：兩端的立柱與底板、扶手、下橫桿、中間一排直桿。長邊沿 X。 */
+function railingParts(): BufferGeometry[] {
+  const metal = 0x8d99a6;
+  const parts: BufferGeometry[] = [box(8, 0.2, 0.24, 0, 3.4, 0, metal), box(7.5, 0.12, 0.12, 0, 0.45, 0, metal)];
+  for (const x of [-3.875, 3.875]) {
+    parts.push(box(0.25, 3.4, 0.25, x, 0, 0, metal));
+    parts.push(box(0.25, 0.06, 0.5, x, 0, 0, 0x5c6670));
+  }
+  const balusters = 15;
+  for (let index = 0; index < balusters; index += 1) {
+    parts.push(box(0.07, 2.83, 0.07, lerp(-3.3, 3.3, index / (balusters - 1)), 0.57, 0, metal));
+  }
+  return parts;
+}
+
 /** 花台：水泥箱、深色的土、幾叢灌木。 */
 function planterParts(): BufferGeometry[] {
   return [
@@ -359,6 +374,8 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createPineappleStandeeGeometry();
     case 'fire_hydrant':
       return createFireHydrantGeometry();
+    case 'railing':
+      return assemble(railingParts());
     case 'wall':
       return tinted(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff);
   }
@@ -389,6 +406,7 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   surf_suv: 'carPaint',
   pineapple_standee: 'plastic',
   fire_hydrant: 'paintedMetal',
+  railing: 'galvanized',
 };
 
 /** 牆（JSON 的 wall 與巷子的邊界）在各環境是什麼表面：郵局與巷子是磚，其餘是水泥。 */

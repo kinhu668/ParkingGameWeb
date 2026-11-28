@@ -102,6 +102,16 @@ describe('各種障礙物的模型', () => {
     expect(height('pallet_stack')).toBeGreaterThan(3);
   });
 
+  test('欄杆的一節：長 8 ft、厚 0.5 ft、高 3.6 ft（行人欄杆的高度，比護柱高、比車頂矮）', () => {
+    const geometry = createObstacleGeometry('railing');
+    geometry.computeBoundingBox();
+    const extent = (geometry.boundingBox ?? new Box3()).getSize(new Vector3());
+    expect(mToFt(extent.x)).toBeCloseTo(8, 4);
+    expect(mToFt(extent.z)).toBeCloseTo(0.5, 4);
+    expect(mToFt(extent.y)).toBeCloseTo(3.6, 4);
+    expect(OBSTACLE_DEFAULT_SIZE_FT.railing).toEqual({ widthFt: 8, lengthFt: 0.5 });
+  });
+
   test('`?show=obstacle_<type>` 每一種都登錄了，建得出東西', () => {
     for (const type of OBSTACLE_TYPES) {
       expect(SHOWCASE_IDS).toContain(`obstacle_${type}`);
