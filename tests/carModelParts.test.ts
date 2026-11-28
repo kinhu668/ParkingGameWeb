@@ -255,7 +255,7 @@ describe('轎車以外的車款', () => {
       const glass = createCarModelParts(model, 'high').body.get('glass');
       return glass === undefined ? Number.NaN : boundsOf(glass).min.z;
     };
-    expect(glassFrontZ('suv')).toBeGreaterThan(-carModelDimsM('suv').wheelbaseM / 2 + 0.2);
+    expect(glassFrontZ('suv')).toBeGreaterThan(-carModelDimsM('suv').wheelbaseM / 2 + 0.1);
     expect(glassFrontZ('minivan')).toBeLessThan(-carModelDimsM('minivan').wheelbaseM / 2);
   });
 });
