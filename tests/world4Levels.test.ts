@@ -20,7 +20,7 @@ const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w4_*.
 
 /** 原始 JSON 的障礙物（對照組要拿掉其中幾個）。 */
 interface RawLevel {
-  readonly obstacles: readonly { readonly type: string; readonly model?: string }[];
+  readonly obstacles: readonly { readonly type: string; readonly model?: string; readonly pos: readonly number[] }[];
 }
 
 function rawLevel(id: string): RawLevel {
@@ -46,7 +46,10 @@ const PLAN: readonly (readonly [
   number,
   boolean,
   readonly string[],
-])[] = [['w4_l01', 'open_lot', 'clear', 'exit', 4, 45, 120, 5, true, ['parked_car']]];
+])[] = [
+  ['w4_l01', 'open_lot', 'clear', 'exit', 4, 45, 120, 5, true, ['parked_car']],
+  ['w4_l02', 'warehouse_club', 'wet', 'exit', 3, 50, 130, 5, true, ['parked_car']],
+];
 
 const WORLD_4 = worldLevels(4);
 const CASES = WORLD_4.map((level) => [level.id, level] as const);
@@ -204,6 +207,7 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
   /** 每一關的對照組拿掉什麼：拿掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
   const CONTROLS: readonly (readonly [string, string, (obstacle: RawLevel['obstacles'][number]) => boolean])[] = [
     ['w4_l01', '走道上那台違停的大休旅', (obstacle) => obstacle.model !== 'suv'],
+    ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
   ];
 
   test('對照組的表涵蓋第 4 世界的每一關', () => {
