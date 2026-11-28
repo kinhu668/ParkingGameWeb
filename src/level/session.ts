@@ -4,7 +4,13 @@ import { COLLISION_RULES, FIXED_STEP_SECONDS, PHYSICS_HZ } from '../core/gameCon
 import { mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
 import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicycleModel';
 import { obbsOverlap, vehicleHits, vehicleObb, type Obb } from './collision';
-import { angleErrorRad, isHoldComplete, nextHeldSteps, type ParkingSpot } from './parkingJudge';
+import {
+  angleErrorRad,
+  exitCrossed,
+  isHoldComplete,
+  nextHeldSteps,
+  type ParkingSpot,
+} from './parkingJudge';
 import {
   UNLIMITED_RULES,
   failReason,
@@ -15,8 +21,14 @@ import {
   type Stars,
 } from './scoring';
 
-/** 一局的場景配置：要停的車位、車的起始狀態，以及（選填）會撞到的東西與規則。 */
+/** 過關條件：park = 停進目標車位（對齊、停 1 秒）；exit = 車身四個角全部開過出口線。 */
+export type SessionGoal = 'park' | 'exit';
+
+/** 一局的場景配置：要停的車位（或出口帶）、車的起始狀態，以及（選填）會撞到的東西與規則。 */
 export interface SessionLayout {
+  /** 過關條件；不填 = park。 */
+  readonly goal?: SessionGoal;
+  /** park：目標車位。exit：出口帶（heading 是開出去的方向，出口線是靠車那一邊的邊）。 */
   readonly spot: ParkingSpot;
   readonly startState: VehicleState;
   /**
@@ -32,19 +44,19 @@ export interface SessionLayout {
 
 /**
  * 一局的階段：
- * ready = 還沒有駕駛輸入、計時未開始；driving = 計時中；parked = 停妥（成功）；failed = 失敗。
+ * ready = 還沒有駕駛輸入、計時未開始；driving = 計時中；parked = 過關（停妥；exit 關是開過出口線）；failed = 失敗。
  * parked 與 failed 之後不再接受駕駛輸入，直到重來。
  */
 export type SessionStatus = 'ready' | 'driving' | 'parked' | 'failed';
 
-/** 停妥那一刻的成績。 */
+/** 過關那一刻的成績。 */
 export interface SessionResult {
   readonly stars: Stars;
-  /** 成績時間（步）：從第一次駕駛輸入到停妥成立的那一步，含判定的 1 秒。 */
+  /** 成績時間（步）：從第一次駕駛輸入到過關成立的那一步（停進去的關含判定的 1 秒）。 */
   readonly timeSteps: number;
   readonly collisions: number;
-  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）。 */
-  readonly angleErrorRad: number;
+  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）；exit 關不看角度，是 null。 */
+  readonly angleErrorRad: number | null;
 }
 
 export interface Session {
@@ -131,7 +143,7 @@ function bounceBack(previous: VehicleState, moved: VehicleState): VehicleState {
 
 /**
  * 跑一個物理步。順序固定（計畫 5.2）：
- * 更新車 → 碰撞（退回上一步並反彈、計次）→ 計時 → 失敗判斷 → 停車判定 → 評分。
+ * 更新車 → 碰撞（退回上一步並反彈、計次）→ 計時 → 失敗判斷 → 停車判定（exit 關是過線判定）→ 評分。
  * 已停妥或已失敗之後不再接受駕駛輸入，車留在原地，直到重來。
  */
 export function stepSession(session: Session, input: DriveInput): Session {
@@ -195,12 +207,14 @@ export function stepSession(session: Session, input: DriveInput): Session {
     };
   }
 
-  const heldSteps = nextHeldSteps(session.heldSteps, vehicle, layout.spot);
-  if (isHoldComplete(heldSteps)) {
-    const errorRad = angleErrorRad(vehicle, layout.spot);
+  // exit 關：四個角過線的那一步就過關，沒有「連續成立」這回事，也不看角度。
+  const exiting = layout.goal === 'exit';
+  const heldSteps = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
+  if (exiting ? exitCrossed(vehicle, layout.spot) : isHoldComplete(heldSteps)) {
+    const errorRad = exiting ? null : angleErrorRad(vehicle, layout.spot);
     return {
       layout,
-      // 成立的那一步車速仍可能不是 0（低於門檻的蠕行）；歸零，免得之後滑出車位。
+      // 成立的那一步車速不是 0（停車是低於門檻的蠕行，exit 關是開著過線）；歸零，車停在那裡。
       vehicle: { ...vehicle, speedMps: 0 },
       heldSteps,
       parked: true,
@@ -259,7 +273,7 @@ export interface SessionSnapshot {
   readonly elapsedS: number;
   /** 已計入的碰撞次數。 */
   readonly collisions: number;
-  /** 車頭與車位 heading 的夾角（度，絕對值）。 */
+  /** 車頭與車位 heading 的夾角（度，絕對值）；exit 關是與開出去方向的夾角（不影響成績）。 */
   readonly angleErrorDeg: number;
   /** 停妥後的星數（1–3）；還沒停妥是 null。 */
   readonly stars: Stars | null;

@@ -122,3 +122,22 @@ describe('failReason', () => {
     expect(failReason({ elapsedSteps: 1e9, collisions: 1e6, rules: UNLIMITED_RULES })).toBeNull();
   });
 });
+
+describe('starsFor：開出去的關（沒有角度）', () => {
+  const EXIT: ScoreInput = { ...PERFECT, angleErrorRad: null };
+
+  test('目標時間內、0 碰撞 → 3 星（不看角度）', () => {
+    expect(starsFor(EXIT)).toBe(3);
+    expect(starsFor({ ...EXIT, timeSteps: TARGET_STEPS })).toBe(3);
+  });
+
+  test('目標時間內但有碰撞 → 2 星', () => {
+    expect(starsFor({ ...EXIT, collisions: 1 })).toBe(2);
+    expect(starsFor({ ...EXIT, collisions: 6 })).toBe(2);
+  });
+
+  test('超過目標時間 → 1 星（有沒有碰撞都一樣）', () => {
+    expect(starsFor({ ...EXIT, timeSteps: TARGET_STEPS + 1 })).toBe(1);
+    expect(starsFor({ ...EXIT, timeSteps: TARGET_STEPS + 1, collisions: 2 })).toBe(1);
+  });
+});

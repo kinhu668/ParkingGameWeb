@@ -6,6 +6,7 @@ import { degToRad, ftToM, mphToMps } from '../src/core/units';
 import {
   REQUIRED_HOLD_STEPS,
   angleErrorRad,
+  exitCrossed,
   isHoldComplete,
   nextHeldSteps,
   parkFacing,
@@ -483,5 +484,57 @@ describe('案例 12：一般車位，車頭入庫與倒車入庫都算停妥', (
     expect(strict.headInHeadingRad).toBeNull();
     expect(parkFacing({ headingRad: 0 }, strict)).toBeNull();
     expect(angleErrorRad({ headingRad: degToRad(180) }, strict)).toBeCloseTo(Math.PI, 12);
+  });
+});
+
+describe('開出去的關：四個角過出口線（exitCrossed）', () => {
+  // 出口帶：寬 24 ft、深 20 ft，開出去的方向是 270（朝 −X）。出口線是帶子靠車的那一邊：縱向 −10 ft。
+  const band = parkingSpotFromFt({
+    centerXFt: -50,
+    centerZFt: 3,
+    widthFt: 24,
+    lengthFt: 20,
+    headingDeg: 270,
+  });
+  const HALF_CAR_LENGTH_FT = VEHICLE_CONFIG_US.lengthFt / 2;
+  const HALF_CAR_WIDTH_FT = VEHICLE_CONFIG_US.widthFt / 2;
+  /** 車尾剛好壓在出口線上時，車中心的縱向位置。 */
+  const ON_LINE_FT = -10 + HALF_CAR_LENGTH_FT;
+
+  test('車尾剛好壓在線上算過線；差 0.01 ft 還沒', () => {
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, longitudinalFt: ON_LINE_FT }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, longitudinalFt: ON_LINE_FT - 0.01 }), band)).toBe(
+      false,
+    );
+  });
+
+  test('只有車頭過線不算', () => {
+    // 車中心在線上：前兩個角過了，後兩個角還沒。
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, longitudinalFt: -10 }), band)).toBe(false);
+    // 斜 45°：最後面的角在車中心後方 (7.5 + 3) × cos 45° = 7.42 ft。
+    expect(exitCrossed(carInSpot(band, { headingDeg: 315, longitudinalFt: -2.5 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 315, longitudinalFt: -2.6 }), band)).toBe(false);
+  });
+
+  test('不看車速、不看車頭方向：開著過線、倒著出去、橫著都算', () => {
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, speedMph: 15 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 90, speedMph: -6 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 0 }), band)).toBe(true);
+  });
+
+  test('橫向要在帶子的寬度以內（從帶子外面繞過去不算）', () => {
+    const edgeFt = 12 - HALF_CAR_WIDTH_FT;
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: edgeFt }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: edgeFt + 0.01 }), band)).toBe(false);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: -edgeFt - 0.01 }), band)).toBe(false);
+  });
+
+  test('過線之後開得再遠（超過帶子的另一邊）仍然算', () => {
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, longitudinalFt: 40 }), band)).toBe(true);
+  });
+
+  test('還在出口線這一邊的車（不論多近）不算', () => {
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, longitudinalFt: -30 }), band)).toBe(false);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 0, longitudinalFt: -12.9 }), band)).toBe(false);
   });
 });

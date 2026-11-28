@@ -3,7 +3,7 @@
 import { PHYSICS_HZ, SCORING_RULES } from '../core/gameConfig';
 import { degToRad } from '../core/units';
 
-/** 星數：停妥至少 1 星。 */
+/** 星數：過關（停妥或開出去）至少 1 星。 */
 export type Stars = 1 | 2 | 3;
 
 /** 失敗原因：超過時間上限，或碰撞次數超過上限。 */
@@ -59,20 +59,22 @@ export interface ScoreInput {
   readonly targetSteps: number;
   /** 這一局的碰撞次數。 */
   readonly collisions: number;
-  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）。 */
-  readonly angleErrorRad: number;
+  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）。null = 「開出去」的關卡：沒有角度這一條。 */
+  readonly angleErrorRad: number | null;
 }
 
 /**
- * 停妥之後的星數。
- * 1 星：停妥。2 星：時間 ≤ 目標時間。3 星：2 星的條件，加上 0 碰撞、角度誤差 < 3°。
+ * 過關之後的星數。
+ * 停進去的關：1 星 = 停妥；2 星 = 時間 ≤ 目標時間；3 星 = 2 星的條件，加上 0 碰撞、角度誤差 < 3°。
+ * 開出去的關（angleErrorRad 是 null）：1 星 = 開出去；2 星 = 時間 ≤ 目標時間；3 星 = 再加上 0 碰撞。
  */
 export function starsFor(score: ScoreInput): Stars {
   if (score.timeSteps > score.targetSteps) {
     return 1;
   }
-  const clean = score.collisions === 0 && Math.abs(score.angleErrorRad) < THREE_STAR_ANGLE_RAD;
-  return clean ? 3 : 2;
+  const aligned =
+    score.angleErrorRad === null || Math.abs(score.angleErrorRad) < THREE_STAR_ANGLE_RAD;
+  return score.collisions === 0 && aligned ? 3 : 2;
 }
 
 export interface FailInput {

@@ -69,7 +69,9 @@ describe.each(CASES)('%s 的可解性', (_id, level) => {
     if (result === null) {
       return;
     }
-    expect(radToDeg(result.angleErrorRad)).toBeLessThan(SCORING_RULES.threeStarMaxAngleDeg);
+    // 第 1 世界都是停進去的關：成績一定有角度（開出去的關才是 null）。
+    expect(result.angleErrorRad).not.toBeNull();
+    expect(radToDeg(result.angleErrorRad ?? Infinity)).toBeLessThan(SCORING_RULES.threeStarMaxAngleDeg);
     expect(stepsToSeconds(result.timeSteps)).toBeLessThanOrEqual(level.targetTimeS * TIME_MARGIN_RATIO);
     expect(result.collisions).toBe(0);
     expect(result.stars).toBe(3);

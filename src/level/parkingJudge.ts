@@ -117,6 +117,25 @@ function headingAligned(vehicle: VehicleState, spot: ParkingSpot): boolean {
   return angleErrorRad(vehicle, spot) <= spot.angleToleranceRad + ANGLE_EPSILON_RAD;
 }
 
+/**
+ * 「開出去」的關卡：車身四個角是不是全部過了出口線。這時 spot 是出口帶（中心、開出去的方向、橫向寬、沿方向的深），
+ * 出口線是帶子靠車那一邊的邊（沿 heading 的座標 = −深 ÷ 2）。四個角都在線上或已經過線，而且橫向都在帶子的寬度以內才算；
+ * 不看車速、不看車頭角度，也不用停。
+ */
+export function exitCrossed(vehicle: VehicleState, spot: ParkingSpot): boolean {
+  const spotRight = right(spot.headingRad);
+  const spotForward = forward(spot.headingRad);
+  const maxLateralM = spot.widthM / 2 + LENGTH_EPSILON_M;
+  const lineM = -spot.lengthM / 2 - LENGTH_EPSILON_M;
+  return vehicleCorners(vehicle).every((corner) => {
+    const dx = corner.x - spot.x;
+    const dz = corner.z - spot.z;
+    const lateralM = dx * spotRight.x + dz * spotRight.z;
+    const longitudinalM = dx * spotForward.x + dz * spotForward.z;
+    return Math.abs(lateralM) <= maxLateralM && longitudinalM >= lineM;
+  });
+}
+
 /** 條件 3：車速夠慢。倒車是負值，看絕對值。 */
 function slowEnough(vehicle: VehicleState): boolean {
   return Math.abs(vehicle.speedMps) < MAX_PARKED_SPEED_MPS;

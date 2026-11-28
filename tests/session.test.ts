@@ -7,9 +7,14 @@ import { createRng } from '../src/core/rng';
 import { degToRad, ftToM, mToFt, mphToMps, mpsToMph } from '../src/core/units';
 import { obbFromFt, vehicleHits, type Obb } from '../src/level/collision';
 import { levelById } from '../src/level/levelCatalog';
-import { REQUIRED_HOLD_STEPS, parkingConditionsMet } from '../src/level/parkingJudge';
+import {
+  REQUIRED_HOLD_STEPS,
+  exitCrossed,
+  parkingConditionsMet,
+  parkingSpotFromFt,
+} from '../src/level/parkingJudge';
 import { PROTOTYPE_LAYOUT, PROTOTYPE_LAYOUT_FT, PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
-import { UNLIMITED_RULES, type SessionRules } from '../src/level/scoring';
+import { UNLIMITED_RULES, rulesFromLevel, type SessionRules } from '../src/level/scoring';
 import {
   COLLISION_COOLDOWN_STEPS,
   hasDriveInput,
@@ -902,5 +907,104 @@ describe('起始車位與出車時的碰撞（「安全出車」用）', () => {
     const restarted = restartSession(out);
     expect(restarted.inStartStall).toBe(true);
     expect(restarted.exitCollisions).toBe(0);
+  });
+});
+
+describe('開出去的關（goal: exit）', () => {
+  /** 出口線在車前方 z = −30 ft（帶子寬 20、深 20 ft，開出去的方向朝 −Z）；目標時間 20 秒。 */
+  const EXIT_LAYOUT: SessionLayout = {
+    goal: 'exit',
+    spot: parkingSpotFromFt({ centerXFt: 0, centerZFt: -40, widthFt: 20, lengthFt: 20, headingDeg: 0 }),
+    startState: { x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 },
+    rules: rulesFromLevel(60, 20, 3),
+  };
+  /** 車長的一半（ft）：車尾過線時車中心在線前面這麼遠。 */
+  const HALF_LENGTH_FT = 7.5;
+
+  /** 同一個輸入一直踩到過關或失敗；回傳結束時的一局與前一步的一局。 */
+  function driveOut(layout: SessionLayout, input: DriveInput): { end: Session; before: Session } {
+    let before = startSession(layout);
+    let end = before;
+    for (let step = 0; step < 3600 && end.status !== 'parked' && end.status !== 'failed'; step += 1) {
+      before = end;
+      end = stepSession(end, input);
+    }
+    return { end, before };
+  }
+
+  test('全油門開過線：車尾過線的那一步就過關，不用停、車速歸零、成績沒有角度、3 星', () => {
+    const { end, before } = driveOut(EXIT_LAYOUT, FULL_THROTTLE);
+    expect(end.status).toBe('parked');
+    expect(end.parked).toBe(true);
+    expect(exitCrossed(before.vehicle, EXIT_LAYOUT.spot)).toBe(false);
+    expect(mToFt(end.vehicle.z)).toBeLessThanOrEqual(-30 - HALF_LENGTH_FT);
+    expect(mToFt(before.vehicle.z)).toBeGreaterThan(-30 - HALF_LENGTH_FT);
+    expect(mpsToMph(before.vehicle.speedMps)).toBeGreaterThan(5);
+    expect(end.vehicle.speedMps).toBe(0);
+    expect(end.heldSteps).toBe(0);
+    expect(end.result).toEqual({
+      stars: 3,
+      timeSteps: end.elapsedSteps,
+      collisions: 0,
+      angleErrorRad: null,
+    });
+  });
+
+  test('過關之後不再接受駕駛輸入', () => {
+    const { end } = driveOut(EXIT_LAYOUT, FULL_THROTTLE);
+    expect(repeat(end, FULL_REVERSE, 120)).toBe(end);
+  });
+
+  test('倒著開過線也算（車頭朝 +Z、倒車往 −Z）', () => {
+    const backwards: SessionLayout = {
+      ...EXIT_LAYOUT,
+      startState: { ...EXIT_LAYOUT.startState, headingRad: Math.PI },
+    };
+    const { end } = driveOut(backwards, FULL_REVERSE);
+    expect(end.status).toBe('parked');
+    expect(end.result?.stars).toBe(3);
+  });
+
+  test('車頭過線、車尾沒過：停在那裡不論多久都不會過關', () => {
+    const straddling: SessionLayout = {
+      ...EXIT_LAYOUT,
+      startState: { ...EXIT_LAYOUT.startState, z: ftToM(-30) },
+    };
+    const waited = repeat(startSession(straddling), IDLE, 600);
+    expect(waited.status).toBe('ready');
+    expect(waited.parked).toBe(false);
+  });
+
+  test('一樣的配置當成停進去的關：開著穿過去不算，exit 才算', () => {
+    const { goal: _goal, ...parkLayout } = EXIT_LAYOUT;
+    const through = repeat(startSession(parkLayout), FULL_THROTTLE, 600);
+    expect(through.status).toBe('driving');
+  });
+
+  test('先倒車撞到後面的牆再開出去 → 2 星；超過目標時間才出去 → 1 星', () => {
+    // 車尾後方 1.5 ft 一面牆。
+    const walled: SessionLayout = {
+      ...EXIT_LAYOUT,
+      obstacles: [wallFt(0, HALF_LENGTH_FT + 2, 12, 1)],
+    };
+    let session = startSession(walled);
+    for (let step = 0; step < 3600 && session.status !== 'parked'; step += 1) {
+      session = stepSession(session, session.collisions === 0 ? FULL_REVERSE : FULL_THROTTLE);
+    }
+    expect(session.status).toBe('parked');
+    expect(session.collisions).toBe(1);
+    expect(session.result?.stars).toBe(2);
+
+    // 目標時間 2 秒：全油門 2 秒只開得了 18 ft 左右，到不了 37.5 ft 外的線。
+    const slow: SessionLayout = { ...EXIT_LAYOUT, rules: rulesFromLevel(60, 2, 3) };
+    expect(driveOut(slow, FULL_THROTTLE).end.result?.stars).toBe(1);
+  });
+
+  test('超過時間上限照樣失敗', () => {
+    // 2 秒內開不到 37.5 ft。
+    const tight: SessionLayout = { ...EXIT_LAYOUT, rules: rulesFromLevel(2, 1, 3) };
+    const { end } = driveOut(tight, FULL_THROTTLE);
+    expect(end.status).toBe('failed');
+    expect(end.failReason).toBe('timeout');
   });
 });
