@@ -1,0 +1,13 @@
+{
+  "level": "w4_l05",
+  "segments": [
+    { "type": "arc", "gear": "reverse", "steer": -0.5, "distance_ft": 2.5, "speed_mph": 3 },
+    { "type": "arc", "gear": "reverse", "steer": 0, "distance_ft": 2.75, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": -1, "distance_ft": 3, "speed_mph": 3 },
+    { "type": "arc", "gear": "reverse", "steer": 1, "distance_ft": 2, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": -1, "distance_ft": 10, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": -0.5, "distance_ft": 2.5, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": 1, "distance_ft": 10, "speed_mph": 3 },
+    { "type": "path", "gear": "forward", "speed_mph": 6, "points": [[32, -8], [48, -7], [66, -6]] }
+  ]
+}
