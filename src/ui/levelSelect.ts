@@ -275,6 +275,10 @@ export function createLevelSelect(
   }
 
   tabList.addEventListener('keydown', (event) => {
+    // 組合鍵不是給分頁的（Alt＋←／→ 是瀏覽器的上一頁／下一頁）。
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     const index = shown === undefined ? 0 : worlds.indexOf(shown);
     const last = worlds.length - 1;
     const targets: Readonly<Record<string, number>> = {

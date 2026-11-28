@@ -235,6 +235,10 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   await expect(page.locator('#select-language')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(tab(page, 1)).toBeFocused();
+  // 組合鍵不是給分頁的：Alt＋→（瀏覽器的下一頁）不會切世界。
+  await page.keyboard.press('Alt+ArrowRight');
+  await expectWorldShown(page, 1);
+  expect(worldParam(page)).toBeNull();
   await page.keyboard.press('Tab');
   await expect(page.locator('.level-card[data-level="w1_l01"]')).toBeFocused();
 
