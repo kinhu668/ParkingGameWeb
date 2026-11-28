@@ -701,6 +701,57 @@ describe('parseLevel：車排（rows）與停在車位裡的起點（start.parke
     expect(level.stallsFt[1]?.centerZFt).toBeCloseTo(9, 9);
   });
 
+  test('平行格（angle 0 或 180）：沿車排方向頭尾相接、間距 = 車位長，車頭朝車排方向（180 是反向）', () => {
+    const curb = { pos: [-22, 0, 40], heading: 90, angle: 0, count: 3, size: [8, 22], empty: [1] };
+    const level = parseLevel(sampleWith({ obstacles: [], rows: [curb] }), SOURCE);
+    expect(level.stallsFt).toEqual([
+      { centerXFt: -22, centerZFt: 40, headingDeg: 90, widthFt: 8, lengthFt: 22, occupied: true, parallel: true },
+      { centerXFt: 0, centerZFt: 40, headingDeg: 90, widthFt: 8, lengthFt: 22, occupied: false, parallel: true },
+      { centerXFt: 22, centerZFt: 40, headingDeg: 90, widthFt: 8, lengthFt: 22, occupied: true, parallel: true },
+    ]);
+    // 有車的兩格各展開成一台車，車頭朝車排方向；平行格沒有倒車入庫的車。
+    expect(level.obstaclesFt.map((car) => [car.type, car.centerXFt, car.centerZFt, car.headingDeg])).toEqual([
+      ['parked_car', -22, 40, 90],
+      ['parked_car', 22, 40, 90],
+    ]);
+
+    const reversed = parseLevel(sampleWith({ rows: [{ ...curb, angle: 180 }] }), SOURCE);
+    expect(reversed.stallsFt.map((stall) => stall.headingDeg)).toEqual([270, 270, 270]);
+    expect(reversed.stallsFt.map((stall) => stall.centerXFt)).toEqual([-22, 0, 22]);
+    // 一般車位（垂直、斜角）不帶 parallel。
+    expect(parseLevel(sampleWith({ rows: [row] }), SOURCE).stallsFt[0]).not.toHaveProperty('parallel');
+  });
+
+  test('平行格的空格可以當 start.parked 的起點（車頭朝哪一邊都行），startStallFt 是那一格', () => {
+    const curb = { pos: [-22, 0, 40], heading: 90, angle: 0, count: 3, size: [8, 22], empty: [1] };
+    for (const heading of [90, 270]) {
+      const level = parseLevel(
+        sampleWith({ obstacles: [], rows: [curb], start: { pos: [1, 0, 40.5], heading, parked: true } }),
+        SOURCE,
+      );
+      expect(level.startStallFt).toEqual({
+        centerXFt: 0,
+        centerZFt: 40,
+        headingDeg: 90,
+        widthFt: 8,
+        lengthFt: 22,
+        occupied: false,
+        parallel: true,
+      });
+      expect(level.layout.startStall).toEqual({
+        x: 0,
+        z: ftToM(40),
+        halfWidthM: ftToM(4),
+        halfLengthM: ftToM(11),
+        headingRad: degToRad(90),
+      });
+    }
+    // 橫著停（與格子垂直）不算停在格子裡。
+    expect(
+      errorOf(sampleWith({ obstacles: [], rows: [curb], start: { pos: [1, 0, 40.5], heading: 0, parked: true } })),
+    ).toContain('heading 與那一格同向或反向');
+  });
+
   test('多排：stallsFt 依 rows 的順序接起來', () => {
     const level = parseLevel(
       sampleWith({ rows: [row, { pos: [-10, 0, 30], heading: 90, angle: 270, count: 2 }] }),
@@ -791,7 +842,11 @@ describe('parseLevel：車排（rows）與停在車位裡的起點（start.parke
     expect(errorOf(sampleWith({ rows: [{ ...row, angle: 10 }] }))).toContain(
       'sample.json: rows[0].angle 與車排方向的夾角至少要 30 度',
     );
-    expect(errorOf(sampleWith({ rows: [{ ...row, angle: 180 }] }))).toContain('rows[0].angle');
+    // 剛好 0 或 180 是平行格；差一點點的不算。
+    expect(errorOf(sampleWith({ rows: [{ ...row, angle: 170 }] }))).toContain(
+      'sample.json: rows[0].angle 與車排方向的夾角至少要 30 度（平行格寫 0 或 180）',
+    );
+    expect(errorOf(sampleWith({ rows: [{ ...row, angle: 0.5 }] }))).toContain('rows[0].angle');
     expect(errorOf(sampleWith({ rows: [{ ...row, size: [9] }] }))).toContain('rows[0].size');
     expect(errorOf(sampleWith({ rows: [{ ...row, pitch: 9 }] }))).toContain(
       'sample.json: rows[0] 有不認得的欄位：pitch',

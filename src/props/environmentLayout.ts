@@ -46,7 +46,7 @@ export interface EnvironmentSource {
   };
   readonly obstaclesFt: readonly (ObbFt & { readonly type: ObstacleType })[];
   /** 場內的車排（關卡 JSON 的 `rows` 展開的每一格）：畫成地上的車位線。不給 = 沒有車排。 */
-  readonly stallsFt?: readonly ObbFt[];
+  readonly stallsFt?: readonly (ObbFt & { readonly parallel?: true })[];
 }
 
 /**
@@ -348,6 +348,7 @@ const TARGET_STALL_MATCH_FT = 1;
 
 /**
  * 場內車排的車位線：每一格左右各一條、沿車位方向的白線（斜角車位就是斜的）。平貼地面，不是實體。
+ * 路邊的平行格頭尾相接，畫的是頭尾兩條（橫跨格寬）。
  * 相鄰兩格共用的那一條只畫一次；目標車位那一格不畫（它有自己的框線）。
  */
 function addRowStallLines(builder: Builder, source: EnvironmentSource): void {
@@ -360,10 +361,14 @@ function addRowStallLines(builder: Builder, source: EnvironmentSource): void {
     ) {
       continue;
     }
-    const across = right(degToRad(stall.headingDeg));
+    const parallel = stall.parallel === true;
+    // 線從格子中心往哪個方向偏：一般格往左右（偏半個格寬），平行格往頭尾（偏半個格長）。
+    const headingRad = degToRad(stall.headingDeg);
+    const offset = parallel ? forward(headingRad) : right(headingRad);
+    const offsetFt = (parallel ? stall.lengthFt : stall.widthFt) / 2;
     for (const side of [-1, 1]) {
-      const x = stall.centerXFt + across.x * side * (stall.widthFt / 2);
-      const z = stall.centerZFt + across.z * side * (stall.widthFt / 2);
+      const x = stall.centerXFt + offset.x * side * offsetFt;
+      const z = stall.centerZFt + offset.z * side * offsetFt;
       const key = `${x.toFixed(2)},${z.toFixed(2)},${stall.headingDeg % 180}`;
       if (drawn.has(key)) {
         continue;
@@ -372,7 +377,9 @@ function addRowStallLines(builder: Builder, source: EnvironmentSource): void {
       builder.prop(
         'stallLines',
         { x, z },
-        { x: LINE_WIDTH_FT, y: LINE_HEIGHT_FT, z: stall.lengthFt },
+        parallel
+          ? { x: stall.widthFt, y: LINE_HEIGHT_FT, z: LINE_WIDTH_FT }
+          : { x: LINE_WIDTH_FT, y: LINE_HEIGHT_FT, z: stall.lengthFt },
         stall.headingDeg,
         0,
         LINE_LIFT_FT,

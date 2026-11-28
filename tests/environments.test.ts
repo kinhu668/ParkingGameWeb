@@ -296,7 +296,7 @@ describe('場內車排（rows）的車位線', () => {
     lengthFt: 18,
   });
   const plain = createEnvironmentLayout(base, ULTRA)?.lot.stallLines ?? [];
-  const linesWith = (stallsFt: readonly ReturnType<typeof stallAt>[]) =>
+  const linesWith = (stallsFt: readonly (ReturnType<typeof stallAt> & { readonly parallel?: true })[]) =>
     (createEnvironmentLayout({ ...base, stallsFt }, ULTRA)?.lot.stallLines ?? []).slice(plain.length);
 
   test('沒有 stallsFt 或是空的：與原本一樣', () => {
@@ -335,6 +335,31 @@ describe('場內車排（rows）的車位線', () => {
     for (const line of lines) {
       expect(line.headingRad).toBeCloseTo(Math.PI / 4, 9);
     }
+  });
+
+  test('路邊的平行格：畫頭尾兩條（橫跨格寬）；頭尾相接的兩格共用中間那一條（3 條）', () => {
+    // 朝東的兩格平行格，8 × 22，頭尾相接（中心相距 22 ft）。
+    const curbStall = (index: number) => ({
+      centerXFt: spotFt.centerXFt + 40 + 22 * index,
+      centerZFt: spotFt.centerZFt + 40,
+      headingDeg: 90,
+      widthFt: 8,
+      lengthFt: 22,
+      parallel: true as const,
+    });
+    const lines = linesWith([curbStall(0), curbStall(1)]);
+    expect(lines).toHaveLength(3);
+    for (const line of lines) {
+      expect(line.headingRad).toBeCloseTo(Math.PI / 2, 9);
+      // 線的長邊橫跨格寬（本地 X），短邊是線寬。
+      expect(line.sizeX).toBeCloseTo(ftToM(8), 9);
+      expect(line.sizeZ).toBeLessThan(ftToM(0.6));
+      expect(line.z).toBeCloseTo(ftToM(spotFt.centerZFt + 40), 9);
+    }
+    const alongFt = lines.map((line) => line.x / ftToM(1) - (spotFt.centerXFt + 40)).sort((a, b) => a - b);
+    expect(alongFt[0]).toBeCloseTo(-11, 6);
+    expect(alongFt[1]).toBeCloseTo(11, 6);
+    expect(alongFt[2]).toBeCloseTo(33, 6);
   });
 });
 

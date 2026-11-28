@@ -71,7 +71,7 @@ const FULL_TURN_DEG = 360;
 /** `rows[].angle` 不填時的值：車位與車排垂直。 */
 const DEFAULT_ROW_ANGLE_DEG = 90;
 
-/** 車位與車排方向的夾角至少要這麼大（再小車位就疊在一起了）。 */
+/** 車位與車排方向的夾角至少要這麼大（再小車位就疊在一起了）；剛好 0 或 180 是路邊的平行格，另外算。 */
 const MIN_ROW_ANGLE_DEG = 30;
 
 /** `rows[].size` 不填時的車位大小（英尺）：寬 9、長 18。 */
@@ -108,6 +108,8 @@ export interface LevelStallFt {
   readonly lengthFt: number;
   /** 這一格有沒有停車（有 = 展開成一台 parked_car）。 */
   readonly occupied: boolean;
+  /** 路邊的平行格（`rows[].angle` 是 0 或 180）：格子沿車排方向頭尾相接。標線畫頭尾兩條，不是左右兩條。 */
+  readonly parallel?: true;
 }
 
 /** 可行駛範圍：軸對齊矩形（英尺）。 */
@@ -338,6 +340,7 @@ function readStart(value: unknown, at: Cursor): LevelStartFt & { readonly parked
  * `angle` 是從車排方向順時針轉到「車頭入庫方向」的角度：90（預設）= 車頭朝車排方向的右手邊、
  * 270 = 朝左手邊、45 或 135 之類 = 斜角車位。`count` 是格數，`empty` 是不停車的格子索引，
  * `size` 是每一格的 [寬, 長]（預設 9 × 18）。相鄰兩格的間距 = 車位寬 ÷ |sin(angle)|。
+ * `angle` 剛好是 0 或 180 = 路邊的平行格：格子沿車排方向頭尾相接（間距 = 車位長），車頭朝車排方向（180 是反向）。
  */
 function readRow(value: unknown, at: Cursor, rowIndex: number): readonly LevelStallFt[] {
   const fields = fieldsOf(value, at);
@@ -354,8 +357,12 @@ function readRow(value: unknown, at: Cursor, rowIndex: number): readonly LevelSt
   const stallCount = readInteger(count.value, count.at, 1, MAX_ROW_COUNT);
   const angleDeg = angle === undefined ? DEFAULT_ROW_ANGLE_DEG : readHeadingDeg(angle.value, angle.at);
   const sine = Math.sin(degToRad(angleDeg));
-  if (angle !== undefined && Math.abs(sine) < Math.sin(degToRad(MIN_ROW_ANGLE_DEG)) - 1e-9) {
-    fail(angle.at, `與車排方向的夾角至少要 ${MIN_ROW_ANGLE_DEG} 度，${got(angleDeg)}`);
+  const parallel = angleDeg % (FULL_TURN_DEG / 2) === 0;
+  if (!parallel && Math.abs(sine) < Math.sin(degToRad(MIN_ROW_ANGLE_DEG)) - 1e-9) {
+    fail(
+      angle?.at ?? at,
+      `與車排方向的夾角至少要 ${MIN_ROW_ANGLE_DEG} 度（平行格寫 0 或 180），${got(angleDeg)}`,
+    );
   }
   const emptyIndices = new Set<number>();
   if (empty !== undefined) {
@@ -374,7 +381,7 @@ function readRow(value: unknown, at: Cursor, rowIndex: number): readonly LevelSt
   }
   const { widthFt, lengthFt } =
     size === undefined ? DEFAULT_STALL_SIZE_FT : readSize(size.value, size.at);
-  const pitchFt = widthFt / Math.abs(sine);
+  const pitchFt = parallel ? lengthFt : widthFt / Math.abs(sine);
   const rowRad = degToRad(rowHeadingDeg);
   // heading 0 朝 −Z、順時針為正：前進方向 = (sin, −cos)。
   // 取到 1e-9 ft：cos 90° 不是剛好 0，不取整的話軸向的車排會帶著 1e-15 的零頭。
@@ -390,6 +397,7 @@ function readRow(value: unknown, at: Cursor, rowIndex: number): readonly LevelSt
     widthFt,
     lengthFt,
     occupied: !emptyIndices.has(index),
+    ...(parallel ? { parallel } : {}),
     // 垂直車位每隔幾格有一台倒車入庫的（每一排錯開）；格子本身的方向不變，只有車掉頭。
     ...(perpendicular && (index + rowIndex) % ROW_BACKED_IN_EVERY === ROW_BACKED_IN_EVERY - 1
       ? { backedIn: true }
@@ -695,16 +703,8 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     levelId,
     rowStalls.filter((stall) => stall.occupied).map(stallCar),
   );
-  const stallsFt: readonly LevelStallFt[] = rowStalls.map(
-    ({ centerXFt, centerZFt, headingDeg, widthFt, lengthFt, occupied }) => ({
-      centerXFt,
-      centerZFt,
-      headingDeg,
-      widthFt,
-      lengthFt,
-      occupied,
-    }),
-  );
+  // backedIn 只有展開成車的時候用得到，不留在車位上。
+  const stallsFt: readonly LevelStallFt[] = rowStalls.map(({ backedIn: _backedIn, ...stall }) => stall);
   const startStallFt = startParked ? startStallOf(startFt, stallsFt, start.at) : undefined;
 
   return {
