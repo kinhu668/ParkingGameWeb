@@ -48,9 +48,12 @@ async function expectWorldShown(page: Page, world: number): Promise<void> {
   await expect(panel(page).locator('.level-card')).toHaveCount(CARD_COUNT);
 }
 
-/** 網址上的 world 參數；沒有是 null。 */
-function worldParam(page: Page): string | null {
-  return new URL(page.url()).searchParams.get('world');
+/**
+ * 等網址上的 world 參數是 expected（null = 沒有這個參數）。
+ * 切分頁是用 history.replaceState 改網址，Playwright 這一頭晚一點才知道，所以用輪詢。
+ */
+async function expectWorldParam(page: Page, expected: string | null): Promise<void> {
+  await expect.poll(() => new URL(page.url()).searchParams.get('world')).toBe(expected);
 }
 
 /**
@@ -157,7 +160,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(page.locator('.select-tab-name')).toHaveText([...WORLD_NAMES['zh-TW']]);
   await expect(page.locator('.select-tab-number-text')).toHaveText(WORLDS.map((world) => `第 ${world} 世界`));
   await expectWorldShown(page, 1);
-  expect(worldParam(page)).toBeNull();
+  await expectWorldParam(page, null);
 
   // 空的存檔：第 1 世界開著（沒有鎖頭、卡片上方沒有那一行），第 1 關可以點；其餘三個世界鎖著。
   await expect(tab(page, 1)).toHaveAttribute('data-locked', 'false');
@@ -180,7 +183,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(CARD_COUNT);
   await expect(page.locator('.level-card:disabled')).toHaveCount(CARD_COUNT);
   await expect(page.locator('.level-card-name').first()).toHaveText('即將推出');
-  expect(worldParam(page)).toBe('2');
+  await expectWorldParam(page, '2');
   expect(new URL(page.url()).searchParams.get('lang')).toBe('zh-TW');
 
   // 鍵盤：→ 到下一個世界（焦點跟著走），到最後一個再按就繞回第 1 個；← 反方向；Home／End 跳到頭尾。
@@ -189,7 +192,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expectWorldShown(page, 3);
   await expect(tab(page, 3)).toBeFocused();
   await expect(worldNote(page)).toHaveText('再拿 18 顆星解鎖');
-  expect(worldParam(page)).toBe('3');
+  await expectWorldParam(page, '3');
   await page.keyboard.press('ArrowRight');
   await expectWorldShown(page, 4);
   await expect(tab(page, 4)).toBeFocused();
@@ -199,7 +202,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(tab(page, 1)).toBeFocused();
   await expect(worldNote(page)).toHaveCount(0);
   await expect(page.locator('.level-card[data-level]')).toHaveCount(CARD_COUNT);
-  expect(worldParam(page)).toBe('1');
+  await expectWorldParam(page, '1');
   await page.keyboard.press('ArrowLeft');
   await expectWorldShown(page, 4);
   await expect(tab(page, 4)).toBeFocused();
@@ -211,7 +214,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await page.keyboard.press('End');
   await expectWorldShown(page, 4);
   await expect(tab(page, 4)).toBeFocused();
-  expect(worldParam(page)).toBe('4');
+  await expectWorldParam(page, '4');
 
   // 切語言：留在同一個分頁，分頁與那一行都換成英文。
   await page.locator('#select-language').click();
@@ -238,7 +241,7 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   // 組合鍵不是給分頁的：Alt＋→（瀏覽器的下一頁）不會切世界。
   await page.keyboard.press('Alt+ArrowRight');
   await expectWorldShown(page, 1);
-  expect(worldParam(page)).toBeNull();
+  await expectWorldParam(page, null);
   await page.keyboard.press('Tab');
   await expect(page.locator('.level-card[data-level="w1_l01"]')).toBeFocused();
 
@@ -256,7 +259,7 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   // Enter 進關；world 參數（剛才切分頁時寫上的）跟著帶進去，回來還是第 1 世界、那張卡標成目前。
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-level', 'w1_l01');
-  expect(worldParam(page)).toBe('1');
+  await expectWorldParam(page, '1');
   await page.locator('#hud-level-select').click();
   await expect(page.locator('#level-select')).toBeVisible();
   await expectWorldShown(page, 1);
@@ -325,14 +328,12 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、�
     await expect(tab(page, world)).toHaveAttribute('data-locked', 'false');
   }
   await expect(page.locator('.select-tab-lock')).toHaveCount(0);
-  for (const card of await page.locator('.level-card[data-level]').all()) {
-    await expect(card).toHaveAttribute('data-state', 'unlocked');
-  }
+  await expect(page.locator('.level-card[data-state="unlocked"]')).toHaveCount(CARD_COUNT);
   await tab(page, 3).click();
   await expectWorldShown(page, 3);
   await expect(worldNote(page)).toHaveCount(0);
+  await expectWorldParam(page, '3');
   expect(new URL(page.url()).searchParams.get('unlock')).toBe('all');
-  expect(worldParam(page)).toBe('3');
   expect(await page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY)).toBeNull();
 });
 
@@ -346,25 +347,25 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
   await page.goto('/?lang=en&world=3');
   await expectWorldShown(page, 3);
   await expect(worldNote(page)).toHaveText('Earn 18 more stars to unlock');
-  expect(worldParam(page)).toBe('3');
+  await expectWorldParam(page, '3');
 
   // 沒有這個世界、不是數字：第 1 世界。
   for (const value of ['5', 'abc']) {
     await page.goto(`/?lang=en&world=${value}`);
     await expectWorldShown(page, 1);
-    expect(worldParam(page)).toBe(value);
+    await expectWorldParam(page, value);
   }
 
   // 切到第 2 個分頁後重新整理：還在第 2 個分頁。
   await tab(page, 2).click();
   await expectWorldShown(page, 2);
-  expect(worldParam(page)).toBe('2');
+  await expectWorldParam(page, '2');
   await page.reload();
   await expectWorldShown(page, 2);
 
   // 剛才看的是第 2 世界；直接開第 1 世界的關（網址沒有 world）再回來：開在那一關的世界，那張卡標成目前。
   await visitLevelAndReturn(page, '/?level=w1_l03&lang=en', 'w1_l03');
-  expect(worldParam(page)).toBeNull();
+  await expectWorldParam(page, null);
   await expectWorldShown(page, 1);
   await expect(current).toHaveCount(1);
   await expect(current).toHaveAttribute('data-level', 'w1_l03');
@@ -372,7 +373,7 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
 
   // 網址帶著有效的 world：它優先。第 4 世界的卡片裡沒有目前的關；切回第 1 世界，標籤還在那張卡上。
   await visitLevelAndReturn(page, '/?level=w1_l03&lang=en&world=4', 'w1_l03');
-  expect(worldParam(page)).toBe('4');
+  await expectWorldParam(page, '4');
   await expectWorldShown(page, 4);
   await expect(current).toHaveCount(0);
   await tab(page, 1).click();
@@ -383,7 +384,7 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
   // 從第 1 世界的卡片進關（網址這時是 world=1）再回來：還是第 1 世界。
   await page.locator('.level-card[data-level="w1_l01"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-level', 'w1_l01');
-  expect(worldParam(page)).toBe('1');
+  await expectWorldParam(page, '1');
   await page.locator('#hud-level-select').click();
   await expect(page.locator('#level-select')).toBeVisible();
   await expectWorldShown(page, 1);
