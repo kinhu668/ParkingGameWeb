@@ -49,6 +49,7 @@ const PLAN: readonly (readonly [
 ])[] = [
   ['w4_l01', 'open_lot', 'clear', 'exit', 4, 45, 120, 5, true, ['parked_car']],
   ['w4_l02', 'warehouse_club', 'wet', 'exit', 3, 50, 130, 5, true, ['parked_car']],
+  ['w4_l03', 'city_street', 'clear', 'exit', 4, 70, 160, 6, true, ['parked_car']],
 ];
 
 const WORLD_4 = worldLevels(4);
@@ -208,6 +209,7 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
   const CONTROLS: readonly (readonly [string, string, (obstacle: RawLevel['obstacles'][number]) => boolean])[] = [
     ['w4_l01', '走道上那台違停的大休旅', (obstacle) => obstacle.model !== 'suv'],
     ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
+    ['w4_l03', '路上並排違停的兩台車', (obstacle) => obstacle.model === undefined],
   ];
 
   test('對照組的表涵蓋第 4 世界的每一關', () => {

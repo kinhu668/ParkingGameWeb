@@ -1,0 +1,26 @@
+{
+  "id": "w4_l03",
+  "name_key": "level.w4_l03.name",
+  "world": 4,
+  "environment": "city_street",
+  "weather": "clear",
+  "vehicle": "sedan",
+  "goal": "exit",
+  "max_moves": 4,
+  "time_limit": 160,
+  "target_time": 70,
+  "max_collisions": 6,
+  "bounds": { "min": [-50, -16], "max": [44, 28] },
+  "start": { "pos": [0, 0, 19], "heading": 180, "parked": true },
+  "target": { "pos": [-40, 0, -3], "heading": 270, "size": [26, 20] },
+  "obstacles": [
+    { "type": "parked_car", "model": "minivan", "pos": [-10, 0, -6.0], "heading": 85 },
+    { "type": "parked_car", "model": "suv", "pos": [8, 0, -6.0], "heading": 95 }
+  ],
+  "markings": [
+    { "type": "exit_arrow", "pos": [0, 0, 6], "heading": 270, "size": [4, 10] }
+  ],
+  "rows": [
+    { "pos": [-36, 0, 19], "heading": 90, "count": 9, "empty": [4] }
+  ]
+}
