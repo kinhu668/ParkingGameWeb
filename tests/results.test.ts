@@ -51,6 +51,7 @@ describe('resultReadout', () => {
       time: '0:01.0',
       collisions: '0 / 2',
       angle: '0.0°',
+      exit: false,
       // 原型關是一般車位：五項挑戰；車頭朝車位底部停在正中央，倒車入庫以外都拿到。
       challenges: [
         { id: 'time', state: 'earned' },
@@ -115,6 +116,40 @@ describe('resultReadout', () => {
       { id: 'no_collisions', state: 'earned' },
       { id: 'centered', state: 'earned' },
     ]);
+  });
+
+  test('開出去的關：過關的結算沒有角度（null）、標記 exit，挑戰只有兩項；失敗的結算也沒有角度', () => {
+    // 車一開始就整台在出口帶裡：第一步（踩著剎車也算開始計時）就過關。
+    const exitLayout: SessionLayout = { ...IN_SPOT_LAYOUT, goal: 'exit' };
+    const out = run(startSession(exitLayout), BRAKE, 1);
+    expect(out.status).toBe('parked');
+    expect(resultReadout(out, NO_BEST)).toEqual({
+      outcome: 'parked',
+      stars: 3,
+      failReason: null,
+      time: '0:00.0',
+      collisions: '0 / 2',
+      angle: null,
+      exit: true,
+      challenges: [
+        { id: 'time', state: 'earned' },
+        { id: 'no_collisions', state: 'earned' },
+      ],
+      challengeTimeS: 10,
+    });
+
+    // 出口帶在遠處、時間上限 1 步：第 2 步超時。
+    const far: SessionLayout = {
+      ...exitLayout,
+      startState: PROTOTYPE_LAYOUT.startState,
+      rules: { timeLimitSteps: 1, targetSteps: 1, maxCollisions: 2 },
+    };
+    const failed = resultReadout(run(startSession(far), THROTTLE, 2), NO_BEST);
+    expect(failed?.outcome).toBe('failed');
+    expect(failed?.failReason).toBe('timeout');
+    expect(failed?.angle).toBeNull();
+    expect(failed?.exit).toBe(true);
+    expect(failed?.challenges).toEqual([]);
   });
 
   test('超時失敗：原因是 timeout，時間是到失敗那一步為止', () => {

@@ -30,6 +30,8 @@
   "status.parked": "停車成功！",
   "status.restartHint": "按 {key} 重來",
   "status.failed": "停車失敗",
+  "status.exited": "成功脫困！",
+  "status.exitFailed": "脫困失敗",
   "status.failTimeout": "時間到了",
   "status.failCollisions": "碰撞太多次",
   "result.time": "時間",

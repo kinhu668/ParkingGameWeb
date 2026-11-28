@@ -30,6 +30,8 @@
   "status.parked": "Parked!",
   "status.restartHint": "Press {key} to restart",
   "status.failed": "Failed",
+  "status.exited": "You're out!",
+  "status.exitFailed": "Failed",
   "status.failTimeout": "Out of time",
   "status.failCollisions": "Too many collisions",
   "result.time": "Time",

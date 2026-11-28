@@ -61,8 +61,10 @@ export interface ResultReadout {
   /** 花掉的時間 `m:ss.s`：停妥是成績時間，失敗是到失敗那一步為止。 */
   readonly time: string;
   readonly collisions: string;
-  /** 結束當下車頭與合法朝向的夾角（一般車位取較近的那個朝向）。 */
-  readonly angle: string;
+  /** 結束當下車頭與合法朝向的夾角（一般車位取較近的那個朝向）。開出去的關不看角度，是 null（不顯示那一列）。 */
+  readonly angle: string | null;
+  /** 這一關是不是「開出去」的關：標題用「成功脫困／脫困失敗」，不是「停車成功／停車失敗」。 */
+  readonly exit: boolean;
   /** 這一關的挑戰（依顯示順序）與各自的狀態；失敗的一局沒有挑戰，是空的。 */
   readonly challenges: readonly ChallengeCheck[];
   /** 「N 秒內」的 N（秒），填進那一項的名稱。 */
@@ -89,6 +91,7 @@ export function resultReadout(session: Session, challenges: ChallengeContext): R
   }
   const rules = session.layout.rules ?? UNLIMITED_RULES;
   const { result } = session;
+  const exit = session.layout.goal === 'exit';
   return {
     outcome: session.status,
     stars: result?.stars ?? null,
@@ -97,7 +100,10 @@ export function resultReadout(session: Session, challenges: ChallengeContext): R
     challengeTimeS: challenges.timeS,
     time: formatTime(stepsToSeconds(result?.timeSteps ?? session.elapsedSteps)),
     collisions: formatCollisions(result?.collisions ?? session.collisions, rules.maxCollisions),
-    angle: formatAngleDeg(result?.angleErrorRad ?? angleErrorRad(session.vehicle, session.layout.spot)),
+    angle: exit
+      ? null
+      : formatAngleDeg(result?.angleErrorRad ?? angleErrorRad(session.vehicle, session.layout.spot)),
+    exit,
   };
 }
 
@@ -148,15 +154,15 @@ export function createResultsPanel(
 
   // 時間、碰撞、角度誤差。
   const rows = ui.element('dl', 'result-rows', panel);
-  function row(id: string, label: TranslationKey): HTMLElement {
-    ui.translatedElement('dt', 'result-label', rows, label);
+  function row(id: string, label: TranslationKey): { label: HTMLElement; value: HTMLElement } {
+    const labelElement = ui.translatedElement('dt', 'result-label', rows, label);
     const value = ui.element('dd', 'result-value', rows);
     value.id = id;
-    return value;
+    return { label: labelElement, value };
   }
-  const timeValue = row('result-time', 'result.time');
-  const collisionsValue = row('result-collisions', 'result.collisions');
-  const angleValue = row('result-angle', 'result.angle');
+  const timeValue = row('result-time', 'result.time').value;
+  const collisionsValue = row('result-collisions', 'result.collisions').value;
+  const angleRow = row('result-angle', 'result.angle');
 
   // 按鈕：下一關只在過關而且真的有下一關時出現。
   const buttons = ui.element('div', 'panel-actions', panel);
@@ -208,19 +214,22 @@ export function createResultsPanel(
     challengeList.replaceChildren(...challenges.map((check) => challengeItem(check, challengeTimeS)));
     if (shown.outcome === 'parked') {
       const stars = shown.stars ?? 0;
-      title.textContent = t('status.parked');
+      title.textContent = t(shown.exit ? 'status.exited' : 'status.parked');
       starsText.textContent = formatStars(stars);
       starsText.dataset.stars = String(stars);
       detail.replaceChildren(starsText);
       detail.dataset.stars = String(stars);
     } else {
-      title.textContent = t('status.failed');
+      title.textContent = t(shown.exit ? 'status.exitFailed' : 'status.failed');
       detail.textContent = shown.failReason === null ? '' : t(FAIL_REASON_LABELS[shown.failReason]);
       delete detail.dataset.stars;
     }
     timeValue.textContent = shown.time;
     collisionsValue.textContent = shown.collisions;
-    angleValue.textContent = shown.angle;
+    // 開出去的關沒有角度：那一列（名稱與數值）整個收起來。
+    angleRow.label.hidden = shown.angle === null;
+    angleRow.value.hidden = shown.angle === null;
+    angleRow.value.textContent = shown.angle ?? '';
     if (nextButton !== undefined) {
       nextButton.hidden = shown.outcome !== 'parked';
     }
