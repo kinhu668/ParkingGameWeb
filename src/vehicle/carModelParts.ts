@@ -17,6 +17,7 @@ import {
 } from './carWheel';
 import { createRallyParts } from './carRally';
 import { createRoadsterParts } from './carRoadster';
+import { createSuvParts } from './carSuv';
 import { createWidebodyParts } from './carWidebody';
 import type { Point3 } from './facetBuilder';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
@@ -97,6 +98,7 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   widebody: createWidebodyParts,
   fastback: createFastbackParts,
   roadster: createRoadsterParts,
+  suv: createSuvParts,
 };
 
 /**

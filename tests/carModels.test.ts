@@ -11,8 +11,8 @@ import {
 import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
 describe('車款表', () => {
-  test('有轎車與四款新車，轎車排第一', () => {
-    expect(CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster']);
+  test('轎車排第一，接著四款佔地不超過轎車的車，比轎車大的車款（只由關卡指定）加在最後面', () => {
+    expect(CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster', 'suv']);
   });
 
   test('隨機配車只抽這五款（清單一變，每一關沒指定車款的停放車都會換款）', () => {
@@ -48,7 +48,23 @@ describe('車款表', () => {
     expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
   });
 
-  test('四款新車的尺寸彼此不同（不是同一台車換皮）', () => {
+  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model)))(
+    '%s：不進隨機配車的車款比轎車長、寬、高，比例仍像一台車',
+    (model) => {
+      const dims = CAR_MODEL_DIMS_FT[model];
+      expect(dims.lengthFt).toBeGreaterThan(VEHICLE_CONFIG_US.lengthFt);
+      expect(dims.widthFt).toBeGreaterThan(VEHICLE_CONFIG_US.widthFt);
+      expect(dims.heightFt).toBeGreaterThan(VEHICLE_CONFIG_US.heightFt);
+      expect(dims.lengthFt).toBeLessThanOrEqual(18);
+      expect(dims.widthFt).toBeLessThanOrEqual(7);
+      expect(dims.heightFt).toBeLessThan(6.6);
+      expect(dims.wheelbaseFt / dims.lengthFt).toBeGreaterThan(0.5);
+      expect(dims.wheelbaseFt / dims.lengthFt).toBeLessThan(0.7);
+      expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
+    },
+  );
+
+  test('每一款車的尺寸彼此不同（不是同一台車換皮）', () => {
     const footprints = CAR_MODEL_IDS.map((model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
       return `${dims.lengthFt}x${dims.widthFt}x${dims.heightFt}x${dims.wheelbaseFt}`;

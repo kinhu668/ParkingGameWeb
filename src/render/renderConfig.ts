@@ -1286,6 +1286,15 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0xcfd3d8, 0x7a1f1f],
     [0x1a3a6b, 0xd8dbe0],
   ],
+  // 全尺寸休旅車：都是深色，第一組是黑。
+  suv: [
+    [0x0b0c0e, 0x0b0c0e],
+    [0x24272c, 0x24272c],
+    [0x101c36, 0x101c36],
+    [0x15281d, 0x15281d],
+    [0x3a1218, 0x3a1218],
+    [0x35322c, 0x35322c],
+  ],
 };
 
 /**

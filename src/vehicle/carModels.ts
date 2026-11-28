@@ -7,8 +7,8 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
-/** 全部的車款；sedan 是玩家開的那一台，其餘四款只當停放的車。 */
-export const CAR_MODEL_IDS = ['sedan', 'rally', 'widebody', 'fastback', 'roadster'] as const;
+/** 全部的車款；sedan 是玩家開的那一台，其餘只當停放的車。新車款加在最後面。 */
+export const CAR_MODEL_IDS = ['sedan', 'rally', 'widebody', 'fastback', 'roadster', 'suv'] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
 
@@ -47,6 +47,8 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   fastback: { lengthFt: 15, widthFt: 5.9, heightFt: 4.25, wheelbaseFt: 9 },
   /** 兩座敞篷小跑車：最短、最矮。 */
   roadster: { lengthFt: 13, widthFt: 5.7, heightFt: 3.85, wheelbaseFt: 7.6 },
+  /** 全尺寸休旅車：比轎車長、寬、高；不進隨機配車，只由關卡指定（`obstacles[].model`）。 */
+  suv: { lengthFt: 17, widthFt: 6.8, heightFt: 6.2, wheelbaseFt: 9.8 },
 };
 
 /** 一款車的外框與軸距（公尺）。 */

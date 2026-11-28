@@ -178,7 +178,7 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
   },
 );
 
-describe('四款新車', () => {
+describe('轎車以外的車款', () => {
   test.each(NEW_MODELS)('%s：不是轎車換皮，烤漆的幾何與轎車不同', (model) => {
     const sedan = createCarModelParts('sedan', 'high').body.get('paint');
     const paint = createCarModelParts(model, 'high').body.get('paint');
