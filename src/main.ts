@@ -303,6 +303,7 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
         updateSave(storage, (save) => withAudio(save, next));
       },
     },
+    level.goal,
   );
   function setPaused(next: boolean): void {
     paused = next;

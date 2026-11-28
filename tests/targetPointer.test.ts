@@ -2,7 +2,11 @@
 import { describe, expect, test } from 'vitest';
 import { TARGET_POINTER_RULES } from '../src/core/gameConfig';
 import { LOCALES, setLocale, t } from '../src/core/i18n';
-import { targetPointer, type TargetView } from '../src/core/targetPointer';
+import {
+  targetPointer,
+  targetScreenBearingRad,
+  type TargetView,
+} from '../src/core/targetPointer';
 import { degToRad, ftToM, radToDeg } from '../src/core/units';
 import { worldLevels } from '../src/level/levelCatalog';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
@@ -82,6 +86,13 @@ describe('車位方向指標的規則', () => {
     const view: TargetView = { yawRad: degToRad(viewDeg), spotScreen: null };
     const pointer = targetPointer(CAR, spotAt(bearingDeg, 80), view, false);
     expect(radToDeg(pointer?.angleRad ?? NaN)).toBeCloseTo(expectedDeg, 6);
+  });
+
+  test('畫面上的方位不論遠近都算得出來（exit 關「開出去」旁的箭頭一直指向出口，近了也不收）', () => {
+    const view: TargetView = { yawRad: degToRad(90), spotScreen: { x: 0, y: 0 } };
+    expect(targetPointer(CAR, spotAt(135, 20), view, false)).toBeNull();
+    expect(radToDeg(targetScreenBearingRad(CAR, spotAt(135, 20), view))).toBeCloseTo(45, 6);
+    expect(radToDeg(targetScreenBearingRad(CAR, spotAt(0, 6), view))).toBeCloseTo(-90, 6);
   });
 });
 

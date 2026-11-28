@@ -220,6 +220,14 @@ describe('hudReadout：由一局的現況算出顯示內容', () => {
     expect(readout.collisions).toBe('0');
     expect(readout.lowTime).toBe(false);
   });
+
+  test('exit 關：沒有角度（那一格改顯示「開出去」），其餘照舊', () => {
+    const exitLayout: SessionLayout = { ...layout, goal: 'exit' };
+    expect(hudReadout(startSession(exitLayout))).toEqual({
+      ...hudReadout(startSession(layout)),
+      angle: null,
+    });
+  });
 });
 
 describe('controlRowKeys：HUD 操作說明要畫的鍵帽', () => {

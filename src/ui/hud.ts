@@ -1,4 +1,5 @@
-// 疊在畫布上的 HTML HUD：車速（mph）、倒數計時、碰撞次數、檔位、角度誤差、「車位在後方」的提示、簡要操作說明、
+// 疊在畫布上的 HTML HUD：車速（mph）、倒數計時、碰撞次數、檔位、角度誤差（exit 關是「開出去」與指向出口的箭頭）、
+// 「車位在後方」的提示、簡要操作說明、
 // 語言切換按鈕、關卡選擇按鈕、快速靜音鈕、目前鏡頭名稱、結算面板（results.ts）、暫停面板（pausePanel.ts）、
 // 按鍵設定面板（controlsPanel.ts）。操作說明列的是目前的按鍵綁定，不寫死。
 // 所有文字都走翻譯鍵；語言切換時就地更新，不重新載入頁面。
@@ -6,11 +7,16 @@ import type { GameCameraView } from '../core/cameraView';
 import type { ControlAction, ControlBindings } from '../core/controls';
 import { onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { spotBehindHint } from '../core/spotHint';
-import { targetPointer, type TargetPointer, type TargetView } from '../core/targetPointer';
+import {
+  targetPointer,
+  targetScreenBearingRad,
+  type TargetPointer,
+  type TargetView,
+} from '../core/targetPointer';
 import { mpsToMph, radToDeg } from '../core/units';
 import { angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
-import type { Session } from '../level/session';
+import type { Session, SessionGoal } from '../level/session';
 import type { Gear } from '../vehicle/gearbox';
 import { createControlsPanel, keyText, keysText, type ControlsAccess } from './controlsPanel';
 import { createUiBuilder } from './dom';
@@ -92,7 +98,8 @@ export interface HudReadout {
   /** 剩餘時間是否偏低。 */
   readonly lowTime: boolean;
   readonly collisions: string;
-  readonly angle: string;
+  /** 車頭與車位的夾角；exit 關不看角度，是 null（那一格改顯示「開出去」）。 */
+  readonly angle: string | null;
   /** 狀態面板：null = 不顯示（還在開）。 */
   readonly outcome: 'parked' | 'failed' | null;
   /** 停妥的星數；其他時候是 null。 */
@@ -109,7 +116,10 @@ export function hudReadout(session: Session): HudReadout {
     time: formatTime(remainingS),
     lowTime: remainingS < LOW_TIME_SECONDS,
     collisions: formatCollisions(session.collisions, rules.maxCollisions),
-    angle: formatAngleDeg(angleErrorRad(session.vehicle, session.layout.spot)),
+    angle:
+      session.layout.goal === 'exit'
+        ? null
+        : formatAngleDeg(angleErrorRad(session.vehicle, session.layout.spot)),
     outcome: session.status === 'parked' || session.status === 'failed' ? session.status : null,
     stars: session.result?.stars ?? null,
     failReason: session.failReason,
@@ -174,6 +184,7 @@ export interface Hud {
  * @param controls 按鍵綁定的存取（操作說明、提示文字、按鍵設定面板都用它）
  * @param challenges 這一關「N 秒內」的門檻與存檔裡拿過的挑戰（結算的打鉤用）
  * @param audio 音量與靜音的存取（右上角的靜音鈕與暫停面板的音效列共用）
+ * @param goal 這一關的過關條件：exit 關沒有角度那一格，提示與指標說的是「出口」
  */
 export function createHud(
   root: HTMLElement,
@@ -182,6 +193,7 @@ export function createHud(
   controls: ControlsAccess,
   challenges: ChallengeContext,
   audio: AudioAccess,
+  goal: SessionGoal,
 ): Hud {
   const ui = createUiBuilder();
   const { element, translatedElement } = ui;
@@ -194,6 +206,7 @@ export function createHud(
   translatedElement('span', 'hud-speed-unit', speedPanel, 'hud.speedUnit');
 
   // 行車資訊：上方置中一排。倒數、碰撞次數、檔位、角度誤差。
+  const exiting = goal === 'exit';
   const statsPanel = element('div', 'hud-panel hud-stats', root);
   function stat(id: string, label: TranslationKey): HTMLElement {
     const cell = element('div', 'hud-stat', statsPanel);
@@ -205,11 +218,24 @@ export function createHud(
   const timeValue = stat('hud-time', 'hud.time');
   const collisionsValue = stat('hud-collisions', 'hud.collisions');
   const gearValue = stat('hud-gear', 'hud.gear');
-  const angleValue = stat('hud-angle', 'hud.angle');
+  // exit 關不看角度：第四格是「目標：開出去」，前面的箭頭一直指向出口（倒車時也在）。
+  const angleValue = exiting ? null : stat('hud-angle', 'hud.angle');
+  const goalValue = exiting ? stat('hud-goal', 'hud.goal') : null;
+  const goalArrow = goalValue === null ? null : element('span', 'hud-target-arrow', goalValue);
+  if (goalValue !== null) {
+    goalValue.classList.add('hud-goal');
+    translatedElement('span', 'hud-goal-text', goalValue, 'hud.driveOut');
+  }
+  let goalArrowDeg: number | undefined;
 
   // 「車位在後方」：行車資訊下面一行低調的提示。車位在車後方、掛著前進檔（朝前看不到車位）時才顯示；
   // 掛倒檔時倒車輔助層已經在看後面了，不顯示。
-  const spotHint = translatedElement('div', 'hud-panel hud-spot-hint', root, 'hud.spotBehind');
+  const spotHint = translatedElement(
+    'div',
+    'hud-panel hud-spot-hint',
+    root,
+    exiting ? 'hud.exitBehind' : 'hud.spotBehind',
+  );
   spotHint.id = 'hud-spot-hint';
   spotHint.setAttribute('role', 'status');
   spotHint.hidden = true;
@@ -220,7 +246,12 @@ export function createHud(
   pointer.id = 'hud-target-pointer';
   pointer.hidden = true;
   const pointerArrow = element('span', 'hud-target-arrow', pointer);
-  translatedElement('span', 'hud-target-label', pointer, 'hud.targetPointer');
+  translatedElement(
+    'span',
+    'hud-target-label',
+    pointer,
+    exiting ? 'hud.exitPointer' : 'hud.targetPointer',
+  );
   // 距離：數字＋單位（單位走語系表，跟時速的單位一樣）。
   const pointerDistance = element('span', 'hud-target-distance', pointer);
   pointerDistance.id = 'hud-target-distance';
@@ -360,8 +391,19 @@ export function createHud(
       if (next.collisions !== previous?.collisions) {
         collisionsValue.textContent = next.collisions;
       }
-      if (next.angle !== previous?.angle) {
+      if (angleValue !== null && next.angle !== previous?.angle) {
         angleValue.textContent = next.angle;
+      }
+      if (goalValue !== null && goalArrow !== null) {
+        // 轉到整數度，理由與下面的車位方向指標相同。
+        const degrees = Math.round(
+          radToDeg(targetScreenBearingRad(session.vehicle, session.layout.spot, view)),
+        );
+        if (degrees !== goalArrowDeg) {
+          goalArrowDeg = degrees;
+          goalArrow.style.transform = `rotate(${degrees}deg)`;
+          goalValue.dataset.angle = String(degrees);
+        }
       }
       const hintNow = spotHintVisible(session, gear, spotHintShown);
       if (hintNow !== spotHintShown) {

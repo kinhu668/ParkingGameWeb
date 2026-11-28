@@ -19,6 +19,15 @@ export interface TargetPointer {
   readonly distanceFt: number;
 }
 
+/** 車位（或出口帶）中心在畫面上的方位（弧度，0 = 朝畫面上方，順時針為正）：箭頭要轉的角度。 */
+export function targetScreenBearingRad(
+  vehicle: { readonly x: number; readonly z: number },
+  spot: { readonly x: number; readonly z: number },
+  view: TargetView,
+): number {
+  return headingDelta(view.yawRad, headingFromDirection(spot.x - vehicle.x, spot.z - vehicle.z));
+}
+
 /**
  * 車位方向指標的內容；不用顯示時回傳 null。規則見 TARGET_POINTER_RULES：
  * 遠了一定顯示；近了只在車位中心不在畫面裡時顯示；已經在車位上不顯示。門檻附近維持原狀，不會閃。
@@ -45,7 +54,7 @@ export function targetPointer(
   }
   const step = RULES.distanceStepFt;
   return {
-    angleRad: headingDelta(view.yawRad, headingFromDirection(dx, dz)),
+    angleRad: targetScreenBearingRad(vehicle, spot, view),
     distanceFt: Math.round(mToFt(distanceM) / step) * step,
   };
 }

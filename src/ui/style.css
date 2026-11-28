@@ -192,6 +192,15 @@ body {
   color: #ffd76a;
 }
 
+/* exit 關的「目標」格：指向出口的箭頭＋「開出去」，與出口的地面標示同色。 */
+.hud-goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #ffc45c;
+}
+
 /* 右上角的按鈕：語言、關卡選擇，由上往下排。 */
 .hud-corner {
   grid-column: 2;
