@@ -17,6 +17,8 @@ import {
   type SaveData,
   type SaveStorage,
 } from '../src/core/save';
+import { CHALLENGE_IDS } from '../src/level/challenges';
+import { bestChallenges, recordResult } from '../src/level/progress';
 
 /** 記憶體裡的假 storage；items 可以直接讀來確認寫了什麼。 */
 function memoryStorage(initial: Record<string, string> = {}): SaveStorage & {
@@ -176,6 +178,31 @@ describe('parseSave：形狀不對就整份不要', () => {
       },
       settings: { locale: 'en' },
     });
+  });
+
+  test('加「幾把內完成」之前的存檔照原樣讀回來（版本仍是 1）；之後拿到 few_moves，清單尾端多一項', () => {
+    expect(SAVE_VERSION).toBe(1);
+    expect(CHALLENGE_IDS).toContain('few_moves');
+    const before = {
+      version: 1,
+      levelsRevision: LEVELS_REVISION,
+      levels: {
+        w1_l03: { stars: 3, bestTimeS: 21.5, challenges: ['time', 'no_collisions', 'clean_exit'] },
+        w4_l01: { stars: 2, bestTimeS: 30, challenges: ['time'] },
+      },
+      settings: { locale: 'zh-TW' },
+    };
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(before) });
+    expect(loadSave(storage)).toEqual(before);
+
+    updateSave(storage, (save) =>
+      recordResult(save, 'w4_l01', { stars: 3, timeS: 28, challenges: ['time', 'no_collisions', 'few_moves'] }),
+    );
+    const after = loadSave(storage);
+    expect(after.version).toBe(1);
+    expect(bestChallenges(after, 'w4_l01')).toEqual(['time', 'no_collisions', 'few_moves']);
+    // 別關的紀錄不動。
+    expect(levelRecord(after, 'w1_l03')).toEqual(before.levels.w1_l03);
   });
 
   test('challenges：不認得的 id 留著（之後的版本可能有），重複的只留一個', () => {

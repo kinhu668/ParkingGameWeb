@@ -1,4 +1,4 @@
-// 過關挑戰：六種規則、門檻邊界、每關的「N 秒內」門檻與官方路線實測。
+// 過關挑戰：七種規則、門檻邊界、每關的「N 秒內」門檻與官方路線實測。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { forward, right } from '../src/core/heading';
@@ -14,7 +14,7 @@ import {
   sessionChallenges,
   type ChallengeInput,
 } from '../src/level/challenges';
-import { LEVELS, levelById } from '../src/level/levelCatalog';
+import { LEVELS, levelById, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { parkingSpotFromFt, type ParkingSpot } from '../src/level/parkingJudge';
@@ -58,6 +58,7 @@ function perfect(changes: Partial<ChallengeInput> = {}): ChallengeInput {
     collisions: 0,
     challengeTimeS: TIME_S,
     exitCollisions: 0,
+    moves: 1,
     ...changes,
   };
 }
@@ -67,7 +68,15 @@ const START_STALL = obbFromFt({ centerXFt: -30, centerZFt: 40, widthFt: 9, lengt
 
 describe('每個車位有哪些挑戰', () => {
   test('挑戰 id 與顯示順序', () => {
-    expect(CHALLENGE_IDS).toEqual(['time', 'no_collisions', 'centered', 'head_in', 'back_in', 'clean_exit']);
+    expect(CHALLENGE_IDS).toEqual([
+      'time',
+      'no_collisions',
+      'centered',
+      'head_in',
+      'back_in',
+      'clean_exit',
+      'few_moves',
+    ]);
   });
 
   test('一般車位五項；路邊平行停車只有三項共通的，沒有車頭入庫／倒車入庫', () => {
@@ -76,7 +85,16 @@ describe('每個車位有哪些挑戰', () => {
   });
 
   test('起點停在車位裡的關卡多一項「安全出車」，排在最後', () => {
-    expect(challengesForLayout({ spot: BAY, startStall: START_STALL })).toEqual(CHALLENGE_IDS);
+    expect(challengesForLayout({ spot: BAY, startStall: START_STALL })).toEqual([
+      'time',
+      'no_collisions',
+      'centered',
+      'head_in',
+      'back_in',
+      'clean_exit',
+    ]);
+    // 再加上把數門檻就是全部七項。
+    expect(challengesForLayout({ spot: BAY, startStall: START_STALL, maxMoves: 4 })).toEqual(CHALLENGE_IDS);
     expect(challengesForLayout({ spot: PARALLEL, startStall: START_STALL })).toEqual([
       'time',
       'no_collisions',
@@ -133,6 +151,76 @@ describe('開出去的關（goal: exit）', () => {
     expect(session.status).toBe('parked');
     expect(sessionChallenges(session, TIME_S)).toEqual(['time', 'no_collisions']);
     expect(sessionChallenges(session, 1)).toEqual(['no_collisions']);
+  });
+});
+
+describe('幾把內完成（few_moves）', () => {
+  /** 出口帶：只有位置、方向與大小有意義。 */
+  const BAND: ParkingSpot = { ...PARALLEL, angleToleranceRad: Math.PI };
+
+  test('有把數門檻（max_moves）的關才有這一項，排在最後；停進去的關與開出去的關都可以有', () => {
+    expect(challengesForLayout({ spot: BAY })).not.toContain('few_moves');
+    expect(challengesForLayout({ spot: BAY, maxMoves: 4 })).toEqual([
+      'time',
+      'no_collisions',
+      'centered',
+      'head_in',
+      'back_in',
+      'few_moves',
+    ]);
+    expect(challengesForLayout({ goal: 'exit', spot: BAND, maxMoves: 3 })).toEqual([
+      'time',
+      'no_collisions',
+      'few_moves',
+    ]);
+  });
+
+  test('把數不超過門檻就拿到（剛好等於算過）；多一把就沒有；撞過、超時都不影響這一項', () => {
+    const run = perfect({ goal: 'exit', spot: BAND, maxMoves: 3 });
+    expect(earnedChallenges({ ...run, moves: 3 })).toEqual(['time', 'no_collisions', 'few_moves']);
+    expect(earnedChallenges({ ...run, moves: 2 })).toContain('few_moves');
+    expect(earnedChallenges({ ...run, moves: 4 })).toEqual(['time', 'no_collisions']);
+    expect(
+      earnedChallenges({ ...run, moves: 3, collisions: 2, timeSteps: secondsToSteps(TIME_S) + 1 }),
+    ).toEqual(['few_moves']);
+  });
+
+  test('沒有門檻的關就算只開一把也拿不到', () => {
+    expect(earnedChallenges(perfect({ moves: 1 }))).not.toContain('few_moves');
+  });
+
+  test('sessionChallenges 用這一局實際的把數與關卡的門檻', () => {
+    // 出口帶在正前方：直直開過去是 1 把。
+    const layout = {
+      goal: 'exit' as const,
+      spot: parkingSpotFromFt({ centerXFt: 0, centerZFt: -40, widthFt: 20, lengthFt: 20, headingDeg: 0 }),
+      startState: { x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 },
+      maxMoves: 1,
+    };
+    const drive = (session: Session, throttle: -1 | 1, steps: number): Session => {
+      let current = session;
+      for (let step = 0; step < steps && current.status !== 'parked'; step += 1) {
+        current = stepSession(current, { ...IDLE, throttle });
+      }
+      return current;
+    };
+    const straight = drive(startSession(layout), 1, 1200);
+    expect(straight.status).toBe('parked');
+    expect(straight.moves).toBe(1);
+    expect(sessionChallenges(straight, TIME_S)).toEqual(['time', 'no_collisions', 'few_moves']);
+
+    // 先倒車一段再前進：2 把，超過門檻。
+    const backFirst = drive(drive(startSession(layout), -1, 120), 1, 2400);
+    expect(backFirst.status).toBe('parked');
+    expect(backFirst.moves).toBe(2);
+    expect(sessionChallenges(backFirst, 60)).toEqual(['time', 'no_collisions']);
+  });
+
+  test('第 1 世界沒有一關有把數門檻（挑戰清單與存檔都不變）', () => {
+    for (const level of worldLevels(1)) {
+      expect(level.layout.maxMoves, level.id).toBeUndefined();
+      expect(challengesForLayout(level.layout), level.id).not.toContain('few_moves');
+    }
   });
 });
 
@@ -247,6 +335,7 @@ describe('earnedChallenges：五種規則', () => {
         collisions: 2,
         challengeTimeS: TIME_S,
         exitCollisions: 0,
+        moves: 1,
       }),
     ).toEqual([]);
   });
@@ -337,6 +426,7 @@ describe('每關的「N 秒內」門檻', () => {
       timeSteps: session.result?.timeSteps ?? Infinity,
       collisions: session.collisions,
       challengeTimeS: seconds,
+      moves: session.moves,
       ...(level.layout.startStall === undefined ? {} : { startStall: level.layout.startStall }),
       exitCollisions: session.exitCollisions,
     });

@@ -52,6 +52,7 @@ describe('resultReadout', () => {
       collisions: '0 / 2',
       angle: '0.0°',
       exit: false,
+      moves: null,
       // 原型關是一般車位：五項挑戰；車頭朝車位底部停在正中央，倒車入庫以外都拿到。
       challenges: [
         { id: 'time', state: 'earned' },
@@ -131,6 +132,7 @@ describe('resultReadout', () => {
       collisions: '0 / 2',
       angle: null,
       exit: true,
+      moves: null,
       challenges: [
         { id: 'time', state: 'earned' },
         { id: 'no_collisions', state: 'earned' },
@@ -150,6 +152,44 @@ describe('resultReadout', () => {
     expect(failed?.angle).toBeNull();
     expect(failed?.exit).toBe(true);
     expect(failed?.challenges).toEqual([]);
+  });
+
+  test('有把數門檻的關：結算帶著「幾把／目標幾把」（過關、失敗都有），挑戰多一項「幾把內完成」', () => {
+    // 出口帶在正前方 60 ft（原型關的車位位置）：直直開過去是 1 把。
+    const layout: SessionLayout = {
+      ...PROTOTYPE_LAYOUT,
+      goal: 'exit',
+      maxMoves: 1,
+      rules: { timeLimitSteps: 3600, targetSteps: 1800, maxCollisions: 2 },
+    };
+    let out = startSession(layout);
+    while (out.status !== 'parked' && out.elapsedSteps < 3000) {
+      out = stepSession(out, THROTTLE);
+    }
+    const cleared = resultReadout(out, { timeS: 60, best: () => [] });
+    expect(cleared?.moves).toEqual({ count: 1, target: 1 });
+    expect(cleared?.challenges).toEqual([
+      { id: 'time', state: 'earned' },
+      { id: 'no_collisions', state: 'earned' },
+      { id: 'few_moves', state: 'earned' },
+    ]);
+
+    // 先倒車再前進：2 把，沒拿到；存檔裡以前拿過就是 best。
+    let twice = run(startSession(layout), { throttle: -1, steer: 0 }, 120);
+    while (twice.status !== 'parked' && twice.elapsedSteps < 3000) {
+      twice = stepSession(twice, THROTTLE);
+    }
+    const over = resultReadout(twice, { timeS: 60, best: () => ['few_moves'] });
+    expect(over?.moves).toEqual({ count: 2, target: 1 });
+    expect(over?.challenges.at(-1)).toEqual({ id: 'few_moves', state: 'best' });
+
+    // 失敗的一局也顯示開了幾把。
+    const failed = resultReadout(
+      run(startSession({ ...layout, rules: { timeLimitSteps: 30, targetSteps: 30, maxCollisions: 2 } }), THROTTLE, 40),
+      NO_BEST,
+    );
+    expect(failed?.outcome).toBe('failed');
+    expect(failed?.moves).toEqual({ count: 1, target: 1 });
   });
 
   test('超時失敗：原因是 timeout，時間是到失敗那一步為止', () => {

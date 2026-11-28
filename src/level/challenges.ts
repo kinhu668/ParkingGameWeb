@@ -15,6 +15,7 @@ export const CHALLENGE_IDS = [
   'head_in',
   'back_in',
   'clean_exit',
+  'few_moves',
 ] as const;
 
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
@@ -65,18 +66,21 @@ export function challengeTimeS(levelId: string): number {
 /**
  * 這一關有哪些挑戰（顯示順序）。一般車位有車頭入庫／倒車入庫，路邊平行停車只接受單一朝向所以沒有；
  * 起點停在車位裡的關卡多一項「安全出車」。開出去的關只有 EXIT_CHALLENGES。
+ * 有把數門檻（`maxMoves`）的關，不論哪一種，最後多一項「幾把內完成」。
  */
 export function challengesForLayout(layout: {
   readonly goal?: SessionGoal;
   readonly spot: ParkingSpot;
   readonly startStall?: SessionLayout['startStall'];
+  readonly maxMoves?: number;
 }): readonly ChallengeId[] {
+  const moves: readonly ChallengeId[] = layout.maxMoves === undefined ? [] : ['few_moves'];
   if (layout.goal === 'exit') {
-    return EXIT_CHALLENGES;
+    return [...EXIT_CHALLENGES, ...moves];
   }
   const facing: readonly ChallengeId[] = layout.spot.headInHeadingRad === null ? [] : ['head_in', 'back_in'];
   const exit: readonly ChallengeId[] = layout.startStall === undefined ? [] : ['clean_exit'];
-  return [...COMMON_CHALLENGES, ...facing, ...exit];
+  return [...COMMON_CHALLENGES, ...facing, ...exit, ...moves];
 }
 
 /** 過關那一刻的狀態。 */
@@ -96,6 +100,10 @@ export interface ChallengeInput {
   readonly startStall?: SessionLayout['startStall'];
   /** 車身完全離開起始車位之前的碰撞次數。 */
   readonly exitCollisions: number;
+  /** 這一局開了幾把。 */
+  readonly moves: number;
+  /** 「幾把內完成」的門檻；這一關沒有這項挑戰就不填。 */
+  readonly maxMoves?: number;
 }
 
 /** 車中心在車位本地座標的偏移（橫向、縱向）是否都在 CENTERED_MAX_OFFSET_FT 以內。 */
@@ -114,7 +122,7 @@ function isCentered(vehicle: Pick<VehicleState, 'x' | 'z'>, spot: ParkingSpot): 
 /**
  * 這一局拿到哪些挑戰（依顯示順序）。只在停妥之後呼叫。
  * 時間剛好等於 N 秒算過；車頭入庫與倒車入庫看停妥的車頭朝向，同一局只會有一個；
- * 「安全出車」= 車身完全離開起始車位之前沒有碰撞。
+ * 「安全出車」= 車身完全離開起始車位之前沒有碰撞；「幾把內完成」= 把數不超過這一關的門檻（剛好等於算過）。
  */
 export function earnedChallenges(input: ChallengeInput): readonly ChallengeId[] {
   const { spot, vehicle } = input;
@@ -126,6 +134,7 @@ export function earnedChallenges(input: ChallengeInput): readonly ChallengeId[] 
     head_in: facing === 'head_in',
     back_in: facing === 'back_in',
     clean_exit: input.exitCollisions === 0,
+    few_moves: input.maxMoves !== undefined && input.moves <= input.maxMoves,
   };
   return challengesForLayout(input).filter((id) => earned[id]);
 }
@@ -145,5 +154,7 @@ export function sessionChallenges(session: Session, timeS: number): readonly Cha
     challengeTimeS: timeS,
     ...(session.layout.startStall === undefined ? {} : { startStall: session.layout.startStall }),
     exitCollisions: session.exitCollisions,
+    moves: session.moves,
+    ...(session.layout.maxMoves === undefined ? {} : { maxMoves: session.layout.maxMoves }),
   });
 }

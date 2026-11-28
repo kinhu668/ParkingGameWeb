@@ -458,10 +458,10 @@ body {
   border-color: rgb(255 212 94 / 0.6);
 }
 
-/* 結算的數字：時間、碰撞、角度誤差，三欄並排。 */
+/* 結算的數字：時間、碰撞、角度誤差，並排（開出去的關沒有角度，只有兩欄；欄數跟著內容，整排置中）。 */
 .result-rows {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-auto-columns: auto;
   grid-auto-flow: column;
   grid-template-rows: auto auto;
   justify-content: center;
@@ -478,6 +478,14 @@ body {
 .result-value {
   margin: 0;
   font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 把數（「5 把／目標 4 把」）：數字下面自己一行。 */
+.result-moves {
+  margin-top: 10px;
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

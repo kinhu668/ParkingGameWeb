@@ -1,5 +1,5 @@
 // 結算面板：停妥（成功）或失敗後顯示。成功有星數與一排挑戰打鉤，失敗有原因；兩者都列出時間、碰撞、角度誤差，
-// 以及下一關／重來／關卡選擇的按鈕。掛在 HUD 的 `#hud-status` 裡；還在開的時候整塊隱藏。
+// 有把數門檻的關再多一行「5 把／目標 4 把」，以及下一關／重來／關卡選擇的按鈕。掛在 HUD 的 `#hud-status` 裡；還在開的時候整塊隱藏。
 import { onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { challengesForLayout, sessionChallenges, type ChallengeId } from '../level/challenges';
 import { angleErrorRad } from '../level/parkingJudge';
@@ -15,7 +15,7 @@ const FAIL_REASON_LABELS: Readonly<Record<FailReason, TranslationKey>> = {
   collisions: 'status.failCollisions',
 };
 
-/** 挑戰 → 名稱的翻譯鍵；少列一個挑戰會編譯失敗。「N 秒內」的文字裡有 `{seconds}`。 */
+/** 挑戰 → 名稱的翻譯鍵；少列一個挑戰會編譯失敗。「N 秒內」的文字裡有 `{seconds}`，「幾把內完成」的有 `{moves}`。 */
 const CHALLENGE_LABELS: Readonly<Record<ChallengeId, TranslationKey>> = {
   time: 'challenge.time',
   no_collisions: 'challenge.noCollisions',
@@ -23,6 +23,7 @@ const CHALLENGE_LABELS: Readonly<Record<ChallengeId, TranslationKey>> = {
   head_in: 'challenge.headIn',
   back_in: 'challenge.backIn',
   clean_exit: 'challenge.cleanExit',
+  few_moves: 'challenge.fewMoves',
 };
 
 /**
@@ -65,6 +66,8 @@ export interface ResultReadout {
   readonly angle: string | null;
   /** 這一關是不是「開出去」的關：標題用「成功脫困／脫困失敗」，不是「停車成功／停車失敗」。 */
   readonly exit: boolean;
+  /** 這一局開了幾把與這一關的門檻（有沒有拿到都顯示）；沒有把數門檻的關是 null（不顯示那一行）。 */
+  readonly moves: { readonly count: number; readonly target: number } | null;
   /** 這一關的挑戰（依顯示順序）與各自的狀態；失敗的一局沒有挑戰，是空的。 */
   readonly challenges: readonly ChallengeCheck[];
   /** 「N 秒內」的 N（秒），填進那一項的名稱。 */
@@ -92,6 +95,7 @@ export function resultReadout(session: Session, challenges: ChallengeContext): R
   const rules = session.layout.rules ?? UNLIMITED_RULES;
   const { result } = session;
   const exit = session.layout.goal === 'exit';
+  const { maxMoves } = session.layout;
   return {
     outcome: session.status,
     stars: result?.stars ?? null,
@@ -104,6 +108,7 @@ export function resultReadout(session: Session, challenges: ChallengeContext): R
       ? null
       : formatAngleDeg(result?.angleErrorRad ?? angleErrorRad(session.vehicle, session.layout.spot)),
     exit,
+    moves: maxMoves === undefined ? null : { count: session.moves, target: maxMoves },
   };
 }
 
@@ -163,6 +168,9 @@ export function createResultsPanel(
   const timeValue = row('result-time', 'result.time').value;
   const collisionsValue = row('result-collisions', 'result.collisions').value;
   const angleRow = row('result-angle', 'result.angle');
+  // 把數：數字下面自己一行（「5 把／目標 4 把」比其他數字長，排在同一排手機上放不下）。
+  const movesLine = ui.element('div', 'result-moves', panel);
+  movesLine.id = 'result-moves';
 
   // 按鈕：下一關只在過關而且真的有下一關時出現。
   const buttons = ui.element('div', 'panel-actions', panel);
@@ -195,7 +203,10 @@ export function createResultsPanel(
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', state);
     const text = document.createElement('span');
-    text.textContent = fillTemplate(t(CHALLENGE_LABELS[check.id]), { seconds: String(seconds) });
+    text.textContent = fillTemplate(t(CHALLENGE_LABELS[check.id]), {
+      seconds: String(seconds),
+      moves: String(shown?.moves?.target ?? ''),
+    });
     item.append(box, text);
     return item;
   }
@@ -230,6 +241,18 @@ export function createResultsPanel(
     angleRow.label.hidden = shown.angle === null;
     angleRow.value.hidden = shown.angle === null;
     angleRow.value.textContent = shown.angle ?? '';
+    const { moves } = shown;
+    movesLine.hidden = moves === null;
+    if (moves === null) {
+      movesLine.textContent = '';
+    } else {
+      movesLine.textContent = fillTemplate(t(moves.count === 1 ? 'result.movesOne' : 'result.moves'), {
+        moves: String(moves.count),
+        target: String(moves.target),
+      });
+      movesLine.dataset.moves = String(moves.count);
+      movesLine.dataset.target = String(moves.target);
+    }
     if (nextButton !== undefined) {
       nextButton.hidden = shown.outcome !== 'parked';
     }
