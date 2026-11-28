@@ -9,7 +9,12 @@ import {
   createCarModelParts,
   type CarModelParts,
 } from '../src/vehicle/carModelParts';
-import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../src/vehicle/carModels';
+import {
+  CAR_MODEL_IDS,
+  MIXED_CAR_MODEL_IDS,
+  carModelDimsM,
+  type CarModelId,
+} from '../src/vehicle/carModels';
 
 const DETAILS = ['low', 'high'] as const;
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan');
@@ -103,9 +108,9 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       const rim = boundsOf(wheel.rim);
       expect(rim.max.y).toBeLessThanOrEqual(wheel.radiusM);
       expect(wheel.rimRadiusM).toBeLessThan(wheel.radiusM);
-      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft）。
+      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）。
       expect(wheel.radiusM).toBeGreaterThan(0.28);
-      expect(wheel.radiusM).toBeLessThan(0.37);
+      expect(wheel.radiusM).toBeLessThan(MIXED_CAR_MODEL_IDS.includes(model) ? 0.37 : 0.42);
     });
 
     test('每個分區都是認得的、有東西、位置與法線都是有限的數字，法線是單位長', () => {
