@@ -234,6 +234,7 @@ describe('sessionSnapshot（e2e 用的唯讀狀態）', () => {
       angleErrorDeg: 0,
       stars: null,
       failReason: null,
+      moves: 0,
     });
   });
 
@@ -1006,5 +1007,101 @@ describe('開出去的關（goal: exit）', () => {
     const { end } = driveOut(tight, FULL_THROTTLE);
     expect(end.status).toBe('failed');
     expect(end.failReason).toBe('timeout');
+  });
+});
+
+describe('把數（few_moves 挑戰用）', () => {
+  /** 四周沒有東西、不限時的空地；目標車位在很遠的地方（不會不小心停進去）。 */
+  const OPEN: SessionLayout = {
+    spot: parkingSpotFromFt({ centerXFt: 900, centerZFt: 900, widthFt: 9, lengthFt: 18, headingDeg: 0 }),
+    startState: { x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 },
+  };
+
+  /** 車頭朝 −Z：往前開了幾英尺（倒車是負的）。 */
+  function aheadFt(session: Session): number {
+    return -mToFt(session.vehicle.z);
+  }
+
+  /** 踩住剎車到車停下來。 */
+  function stop(session: Session): Session {
+    let current = session;
+    for (let step = 0; step < 600 && current.vehicle.speedMps !== 0; step += 1) {
+      current = stepSession(current, BRAKE);
+    }
+    return current;
+  }
+
+  test('還沒動是 0 把；往前累計開滿 1 ft 的那一步才算第 1 把，之後一直往前不再增加', () => {
+    let session = startSession(OPEN);
+    expect(session.moves).toBe(0);
+    expect(session.moveDirection).toBe(0);
+    let before = session;
+    while (session.moves === 0 && session.stepCount < 600) {
+      before = session;
+      session = stepSession(session, FULL_THROTTLE);
+    }
+    expect(session.moves).toBe(1);
+    expect(session.moveDirection).toBe(1);
+    expect(aheadFt(session)).toBeGreaterThanOrEqual(1);
+    expect(aheadFt(before)).toBeLessThan(1);
+    expect(repeat(session, FULL_THROTTLE, 300).moves).toBe(1);
+    expect(sessionSnapshot(session).moves).toBe(1);
+  });
+
+  test('前進、倒車、再前進（每一段都超過 1 ft）是 3 把；停下來再往同一個方向起步不算新的一把', () => {
+    let session = stop(repeat(startSession(OPEN), FULL_THROTTLE, 120));
+    session = stop(repeat(session, FULL_THROTTLE, 60));
+    expect(session.moves).toBe(1);
+    session = stop(repeat(session, FULL_REVERSE, 180));
+    expect(session.moves).toBe(2);
+    expect(session.moveDirection).toBe(-1);
+    session = stop(repeat(session, FULL_THROTTLE, 120));
+    expect(session.moves).toBe(3);
+    expect(session.moveDirection).toBe(1);
+  });
+
+  test('第一把是倒車也一樣算 1 把', () => {
+    const session = repeat(startSession(OPEN), FULL_REVERSE, 180);
+    expect(aheadFt(session)).toBeLessThan(-1);
+    expect(session.moves).toBe(1);
+    expect(session.moveDirection).toBe(-1);
+  });
+
+  test('原地抖一下（往回不到 1 ft）不算；一直抖，往回的距離加總滿 1 ft 就算一把', () => {
+    let session = stop(repeat(startSession(OPEN), FULL_THROTTLE, 120));
+    expect(session.moves).toBe(1);
+    /** 倒車點一下（往回不到半英尺就剎住），再往前補回來。回傳這一下往回了多少。 */
+    const jiggle = (): number => {
+      const from = aheadFt(session);
+      while (from - aheadFt(session) < 0.25) {
+        session = stepSession(session, FULL_REVERSE);
+      }
+      session = stop(session);
+      const backFt = from - aheadFt(session);
+      while (aheadFt(session) < from) {
+        session = stepSession(session, FULL_THROTTLE);
+      }
+      session = stop(session);
+      return backFt;
+    };
+    const firstBackFt = jiggle();
+    expect(firstBackFt).toBeGreaterThan(0.25);
+    expect(firstBackFt).toBeLessThan(1);
+    expect(session.moves).toBe(1);
+    let totalBackFt = firstBackFt;
+    while (totalBackFt < 1) {
+      expect(session.moves).toBe(1);
+      totalBackFt += jiggle();
+    }
+    expect(session.moves).toBeGreaterThan(1);
+  });
+
+  test('重來之後把數歸零', () => {
+    const driven = stop(repeat(stop(repeat(startSession(OPEN), FULL_THROTTLE, 120)), FULL_REVERSE, 180));
+    expect(driven.moves).toBe(2);
+    const restarted = restartSession(driven);
+    expect(restarted.moves).toBe(0);
+    expect(restarted.moveDirection).toBe(0);
+    expect(restarted.counterTravelM).toBe(0);
   });
 });

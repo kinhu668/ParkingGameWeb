@@ -1,7 +1,8 @@
 // 一局遊戲：車輛狀態 + 碰撞 + 計時 + 失敗條件 + 停車判定 + 評分 + 重來。不 import three、不碰 DOM。
 // Session 是不可變的值；每一步回傳新的 Session。
-import { COLLISION_RULES, FIXED_STEP_SECONDS, PHYSICS_HZ } from '../core/gameConfig';
-import { mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
+import { COLLISION_RULES, FIXED_STEP_SECONDS, MOVE_RULES, PHYSICS_HZ } from '../core/gameConfig';
+import { forward } from '../core/heading';
+import { ftToM, mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
 import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicycleModel';
 import { obbsOverlap, vehicleHits, vehicleObb, type Obb } from './collision';
 import {
@@ -83,6 +84,12 @@ export interface Session {
   readonly inStartStall: boolean;
   /** 車身完全離開起始車位之前計入的碰撞次數。 */
   readonly exitCollisions: number;
+  /** 已經開了幾把：車往同一個方向（前進或倒車）連續開的一段算一把。過關或失敗後不再增加。 */
+  readonly moves: number;
+  /** 目前這一把的方向：1 = 前進、−1 = 倒車；還沒開出第一把是 0。 */
+  readonly moveDirection: number;
+  /** 車往「目前這一把的反方向」累計開了多遠（公尺）；滿 MOVE_RULES.minTravelFt 就算新的一把並歸零。 */
+  readonly counterTravelM: number;
   /** 失敗原因；沒有失敗是 null。 */
   readonly failReason: FailReason | null;
   /** 停妥的成績；還沒停妥是 null。 */
@@ -94,6 +101,9 @@ export const COLLISION_COOLDOWN_STEPS = Math.round(COLLISION_RULES.cooldownSecon
 
 /** 反彈車速（絕對值）的上限。 */
 const MAX_BOUNCE_SPEED_MPS = mphToMps(COLLISION_RULES.maxBounceSpeedMph);
+
+/** 反方向累計開了這麼遠（公尺）才算新的一把。 */
+const MOVE_MIN_TRAVEL_M = ftToM(MOVE_RULES.minTravelFt);
 
 const NO_OBSTACLES: readonly Obb[] = [];
 
@@ -116,6 +126,9 @@ export function startSession(layout: SessionLayout): Session {
     hitCooldownUntil: (layout.obstacles ?? NO_OBSTACLES).map(() => 0),
     inStartStall: layout.startStall !== undefined,
     exitCollisions: 0,
+    moves: 0,
+    moveDirection: 0,
+    counterTravelM: 0,
     failReason: null,
     result: null,
   };
@@ -139,6 +152,29 @@ function bounceBack(previous: VehicleState, moved: VehicleState): VehicleState {
     speedMps: Math.min(Math.max(bounceMps, -MAX_BOUNCE_SPEED_MPS), MAX_BOUNCE_SPEED_MPS),
     steerRad: moved.steerRad,
   };
+}
+
+/**
+ * 這一步之後的把數。看車這一步實際的位移（撞到退回上一步的那一步是 0）沿車頭方向是往前還是往後：
+ * 與目前這一把同向就不變；反向（或還沒有第一把）就把距離累加起來，滿 MOVE_MIN_TRAVEL_M 才算新的一把。
+ * 累加值在算成新的一把之前不歸零：連續很多次不到門檻的小抖動也會加總成一把。
+ */
+function countMoves(
+  session: Session,
+  vehicle: VehicleState,
+): Pick<Session, 'moves' | 'moveDirection' | 'counterTravelM'> {
+  const ahead = forward(vehicle.headingRad);
+  const travelM =
+    (vehicle.x - session.vehicle.x) * ahead.x + (vehicle.z - session.vehicle.z) * ahead.z;
+  const direction = Math.sign(travelM);
+  const { moves, moveDirection } = session;
+  if (direction === 0 || direction === moveDirection) {
+    return { moves, moveDirection, counterTravelM: session.counterTravelM };
+  }
+  const counterTravelM = session.counterTravelM + Math.abs(travelM);
+  return counterTravelM < MOVE_MIN_TRAVEL_M
+    ? { moves, moveDirection, counterTravelM }
+    : { moves: moves + 1, moveDirection: direction, counterTravelM: 0 };
 }
 
 /**
@@ -183,6 +219,8 @@ export function stepSession(session: Session, input: DriveInput): Session {
     layout.startStall !== undefined &&
     obbsOverlap(vehicleObb(vehicle), layout.startStall);
 
+  const moveCount = countMoves(session, vehicle);
+
   // 計時：第一次有駕駛輸入的那一步開始算，之後不論有沒有輸入都繼續。
   const driving = session.status === 'driving' || hasDriveInput(input);
   const elapsedSteps = driving ? session.elapsedSteps + 1 : 0;
@@ -202,6 +240,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       hitCooldownUntil,
       inStartStall,
       exitCollisions,
+      ...moveCount,
       failReason: failed,
       result: null,
     };
@@ -225,6 +264,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       hitCooldownUntil,
       inStartStall,
       exitCollisions,
+      ...moveCount,
       failReason: null,
       result: {
         stars: starsFor({
@@ -251,6 +291,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
     hitCooldownUntil,
     inStartStall,
     exitCollisions,
+    ...moveCount,
     failReason: null,
     result: null,
   };
@@ -279,6 +320,8 @@ export interface SessionSnapshot {
   readonly stars: Stars | null;
   /** 失敗原因；沒有失敗是 null。 */
   readonly failReason: FailReason | null;
+  /** 已經開了幾把（前進與倒車各算一把，原地抖一下不算）。 */
+  readonly moves: number;
 }
 
 /** 把一局的現況換成對外單位的快照。每次回傳新物件，改它不會影響遊戲。 */
@@ -295,5 +338,6 @@ export function sessionSnapshot(session: Session): SessionSnapshot {
     angleErrorDeg: radToDeg(angleErrorRad(session.vehicle, session.layout.spot)),
     stars: session.result?.stars ?? null,
     failReason: session.failReason,
+    moves: session.moves,
   };
 }

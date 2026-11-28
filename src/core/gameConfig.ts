@@ -22,6 +22,15 @@ export const PARKING_RULES = {
   defaultAngleToleranceDeg: 8,
 } as const;
 
+/** 「幾把」的計法（few_moves 挑戰）：車往同一個方向連續開的一段算一把。 */
+export const MOVE_RULES = {
+  /**
+   * 車往「目前這一把的反方向」累計開了這麼遠（ft）才算新的一把（第一把從靜止起算也一樣）。
+   * 原地抖一下不算；很多次小抖動會加總起來，所以不能靠抖動白拿轉向。
+   */
+  minTravelFt: 1,
+} as const;
+
 /** 碰撞規則（計畫 5.2、7.2）。 */
 export const COLLISION_RULES = {
   /** 同一個物件撞到之後多久內不重複計次。 */
