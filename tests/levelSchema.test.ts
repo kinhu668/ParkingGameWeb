@@ -237,6 +237,49 @@ describe('parseLevel：合法關卡', () => {
   });
 });
 
+describe('parseLevel：指定停放車的車款（obstacles[].model）', () => {
+  const cars = (models: readonly (string | undefined)[]) =>
+    models.map((model, index) => ({
+      type: 'parked_car',
+      pos: [-30 + 10 * index, 0, 30],
+      heading: 0,
+      ...(model === undefined ? {} : { model }),
+    }));
+
+  test('指定的車照指定的車款，碰撞盒是那款車的外框（休旅車 6.8 × 17、MPV 6.5 × 16.5）', () => {
+    const level = parseLevel(sampleWith({ obstacles: cars(['suv', 'minivan']) }), SOURCE);
+    expect(level.obstaclesFt.map((car) => [car.model, car.widthFt, car.lengthFt])).toEqual([
+      ['suv', 6.8, 17],
+      ['minivan', 6.5, 16.5],
+    ]);
+    // 碰撞用的矩形（公尺）也是這個大小。
+    expect(level.layout.obstacles?.[0]?.halfWidthM).toBeCloseTo(ftToM(3.4), 9);
+    expect(level.layout.obstacles?.[0]?.halfLengthM).toBeCloseTo(ftToM(8.5), 9);
+  });
+
+  test('指定車款的車不佔隨機配車的名額：其餘的車與「沒有那幾台」時抽到的一樣', () => {
+    const mixedOnly = parseLevel(sampleWith({ obstacles: cars([undefined, undefined, undefined]) }), SOURCE);
+    const withNamed = parseLevel(
+      sampleWith({ obstacles: cars(['suv', undefined, 'minivan', undefined, undefined]) }),
+      SOURCE,
+    );
+    const models = withNamed.obstaclesFt.map((car) => car.model);
+    expect(models[0]).toBe('suv');
+    expect(models[2]).toBe('minivan');
+    expect([models[1], models[3], models[4]]).toEqual(mixedOnly.obstaclesFt.map((car) => car.model));
+    expect(mixedOnly.obstaclesFt.map((car) => car.model)).toEqual(carModelMix(mixedOnly.id, 3));
+  });
+
+  test('model 的錯誤：不認得的車款、用在不是車的障礙物上', () => {
+    expect(errorOf(sampleWith({ obstacles: cars(['limo']) }))).toContain(
+      'sample.json: obstacles[0].model 必須是 sedan、rally、widebody、fastback、roadster、suv、minivan 其中之一',
+    );
+    expect(
+      errorOf(sampleWith({ obstacles: [{ type: 'cone', pos: [0, 0, 30], model: 'suv' }] })),
+    ).toBe('sample.json: obstacles[0].model 只能用在 parked_car');
+  });
+});
+
 describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
   test.each([
     'id',

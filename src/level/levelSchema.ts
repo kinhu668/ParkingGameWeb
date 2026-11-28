@@ -3,7 +3,12 @@
 // 座標約定（規格第 6 節）：pos 是 [x, y, z]（英尺），heading 0 朝 −Z、從上方看順時針為正（度）。
 import { PARKING_RULES } from '../core/gameConfig';
 import { degToRad, ftToM } from '../core/units';
-import { CAR_MODEL_DIMS_FT, carModelMix, type CarModelId } from '../vehicle/carModels';
+import {
+  CAR_MODEL_DIMS_FT,
+  CAR_MODEL_IDS,
+  carModelMix,
+  type CarModelId,
+} from '../vehicle/carModels';
 import { boundsWallsFt, obbFromFt } from './collision';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
@@ -519,6 +524,7 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   const pos = fields.required('pos');
   const heading = fields.optional('heading');
   const size = fields.optional('size');
+  const model = fields.optional('model');
   fields.done();
 
   const typeName = readString(typeField.value, typeField.at);
@@ -528,6 +534,11 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   if (typeName === 'parked_car' && size !== undefined) {
     return fail(size.at, '不能用在 parked_car：碰撞盒就是車款的外框');
   }
+  if (typeName !== 'parked_car' && model !== undefined) {
+    return fail(model.at, '只能用在 parked_car');
+  }
+  // 指定車款的停放車（比轎車大的休旅車、MPV 只能這樣放）；不寫 = 由關卡 id 隨機配車。
+  const modelId = model === undefined ? undefined : readOneOf(model.value, model.at, CAR_MODEL_IDS);
   const center = readGroundPos(pos.value, pos.at);
   const footprint =
     size === undefined ? defaultObstacleSizeFt(typeName) : readSize(size.value, size.at);
@@ -542,12 +553,13 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
     headingDeg: heading === undefined ? 0 : readHeadingDeg(heading.value, heading.at),
     widthFt: footprint.widthFt,
     lengthFt: footprint.lengthFt,
+    ...(modelId === undefined ? {} : { model: modelId }),
   };
 }
 
 /**
  * 障礙物清單：JSON 的 `obstacles` 在前，`rows` 展開的停放車（rowCars）在後。停放車輛的車款由關卡 id 決定（固定種子，同一關永遠是同一組），碰撞盒換成那款車的外框：
- * 看到的車有多大，會撞到的範圍就有多大。
+ * 看到的車有多大，會撞到的範圍就有多大。JSON 裡用 `model` 指定了車款的車照指定的，不佔隨機配車的名額。
  */
 function readObstacles(
   value: unknown,
@@ -562,15 +574,19 @@ function readObstacles(
   const obstacles = [...items.map((item, index) => readObstacle(item, child(at, index))), ...rowCars];
   const models = carModelMix(
     levelId,
-    obstacles.filter((obstacle) => obstacle.type === 'parked_car').length,
+    obstacles.filter((obstacle) => obstacle.type === 'parked_car' && obstacle.model === undefined)
+      .length,
   );
-  let parked = 0;
+  let mixed = 0;
   return obstacles.map((obstacle) => {
     if (obstacle.type !== 'parked_car') {
       return obstacle;
     }
-    const model = models[parked] ?? 'sedan';
-    parked += 1;
+    let { model } = obstacle;
+    if (model === undefined) {
+      model = models[mixed] ?? 'sedan';
+      mixed += 1;
+    }
     const { widthFt, lengthFt } = CAR_MODEL_DIMS_FT[model];
     return { ...obstacle, widthFt, lengthFt, model };
   });
