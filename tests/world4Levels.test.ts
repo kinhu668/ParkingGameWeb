@@ -10,6 +10,7 @@ import { obbCorners, obbFromFt } from '../src/level/collision';
 import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
+import { parkingConditionsMet } from '../src/level/parkingJudge';
 import { stepsToSeconds } from '../src/level/scoring';
 import { startSession, stepSession, type Session } from '../src/level/session';
 
@@ -50,6 +51,7 @@ const PLAN: readonly (readonly [
   ['w4_l01', 'open_lot', 'clear', 'exit', 4, 45, 120, 5, true, ['parked_car']],
   ['w4_l02', 'warehouse_club', 'wet', 'exit', 3, 50, 130, 5, true, ['parked_car']],
   ['w4_l03', 'city_street', 'clear', 'exit', 4, 70, 160, 6, true, ['parked_car']],
+  ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'railing']],
 ];
 
 const WORLD_4 = worldLevels(4);
@@ -158,8 +160,6 @@ const SWEEP_TURN_DEG = [30, 60, 90, 120, 150, 180];
 /** 掃描時的車速上限（m/s，約 3.6 mph）與每一次嘗試的時間上限（秒）。 */
 const SWEEP_SPEED_MPS = 1.6;
 const SWEEP_SECONDS = 40;
-/** 停進去的關：車身中心離車位中心這麼近就踩煞車（公尺）。 */
-const SWEEP_BRAKE_WITHIN_M = 0.5;
 
 /** 掃描的全部組合：前進、倒車各一次直線，加上每一種「直走 → 轉 → 回正」。 */
 const SWEEPS: readonly Sweep[] = ([1, -1] as const).flatMap((gear) => [
@@ -182,8 +182,8 @@ function sweepClears(level: LevelDefinition, sweep: Sweep): boolean {
     const { vehicle } = session;
     const travelledFt = mToFt(Math.hypot(vehicle.x - startState.x, vehicle.z - startState.z));
     const turning = travelledFt >= sweep.straightFt && turnedRad < degToRad(sweep.turnDeg);
-    const atSpot =
-      level.goal === 'park' && Math.hypot(vehicle.x - spot.x, vehicle.z - spot.z) < SWEEP_BRAKE_WITHIN_M;
+    // 停進去的關：四個角一進到格子裡、角度也在容許值內就踩煞車（只差還沒停住）。
+    const atSpot = level.goal === 'park' && parkingConditionsMet({ ...vehicle, speedMps: 0 }, spot);
     session = stepSession(session, {
       throttle: !atSpot && Math.abs(vehicle.speedMps) < SWEEP_SPEED_MPS ? sweep.gear : 0,
       steer: turning ? sweep.steer : 0,
@@ -210,6 +210,7 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     ['w4_l01', '走道上那台違停的大休旅', (obstacle) => obstacle.model !== 'suv'],
     ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
     ['w4_l03', '路上並排違停的兩台車', (obstacle) => obstacle.model === undefined],
+    ['w4_l04', '消防通道上的 MPV、鄰格的大休旅與車位旁的欄杆', () => false],
   ];
 
   test('對照組的表涵蓋第 4 世界的每一關', () => {
