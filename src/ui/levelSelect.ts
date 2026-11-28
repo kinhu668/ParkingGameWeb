@@ -9,7 +9,7 @@ import { createUiBuilder, type UiBuilder } from './dom';
 import { formatStars, formatTime } from './format';
 
 /**
- * 一張卡的狀態：unlocked = 可以點；locked = 前一關還沒過；soon = 這一關還沒做（目錄裡沒有）。
+ * 一張卡的狀態：unlocked = 可以點；locked = 還不能點（前一關還沒過，或它的世界還沒解鎖）；soon = 這一關還沒做（目錄裡沒有）。
  */
 export type LevelCardState = 'unlocked' | 'locked' | 'soon';
 
@@ -180,9 +180,10 @@ function addCards(
  *
  * 世界分頁：`.select-tabs`（`role="tablist"`）裡每個世界一個 `.select-tab`（`role="tab"`，有 `data-world` 與 `data-locked`）；
  * 選到的那個 `aria-selected="true"`。點分頁就切換；鍵盤照 ARIA tabs 的慣例：Tab 鍵走到選到的分頁，
- * ←／→ 切到前一個／下一個世界（到頭繞回去），Home／End 跳到第一個／最後一個，再按 Tab 進卡片。
+ * ←／→ 切到前一個／下一個世界（到頭繞回去；按住不放只算一次），Home／End 跳到第一個／最後一個，再按 Tab 進卡片。
  * 卡片區 `#select-panel`（`role="tabpanel"`，`data-world`）一次只放選到的那個世界；
  * 世界還沒解鎖時，卡片上方多一行 `.select-world-note`（還差幾顆星）。
+ * 這個世界沒有可以點的卡時，卡片區自己是 Tab 的停駐點（鍵盤與螢幕報讀才到得了那一塊）。
  *
  * 每張卡是 `.level-card`，有 `data-state`；做好的關另有 `data-level`（關卡 id）與 `data-stars`。
  * 正在玩／剛離開的那一關多一個 `data-current="true"`、亮色外框與右上角的「目前」標籤（`.level-card-badge`）。
@@ -255,6 +256,11 @@ export function createLevelSelect(
     }
     panel.setAttribute('aria-labelledby', `select-tab-${view.world}`);
     panel.dataset.world = String(view.world);
+    if (view.cards.some((card) => card.state === 'unlocked')) {
+      panel.removeAttribute('tabindex');
+    } else {
+      panel.tabIndex = 0;
+    }
     panel.replaceChildren();
     panelUi = createUiBuilder();
     if (view.starsToUnlock > 0) {
@@ -293,6 +299,10 @@ export function createLevelSelect(
       return;
     }
     event.preventDefault();
+    // 按住不放只算一次：每切一次就改一次網址，Safari 在 30 秒內改超過 100 次會丟例外。
+    if (event.repeat) {
+      return;
+    }
     select(view);
     tabs[target]?.focus();
   });

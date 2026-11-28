@@ -245,14 +245,24 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   await page.keyboard.press('Tab');
   await expect(page.locator('.level-card[data-level="w1_l01"]')).toBeFocused();
 
-  // 往回一步是分頁列；→ 換到第 2 世界，← 回來，再按 Tab 還是進第 1 世界的第 1 張卡。
+  // 往回一步是分頁列；按住 → 不放（自動重複）只切一次，到第 2 世界。
   await page.keyboard.press('Shift+Tab');
   await expect(tab(page, 1)).toBeFocused();
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('ArrowRight');
   await expectWorldShown(page, 2);
   await expect(tab(page, 2)).toBeFocused();
+  // 第 2 世界沒有可以點的卡：再按 Tab 停在卡片區本身（報讀讀得到「還差幾顆星」），Shift+Tab 回分頁。
+  await page.keyboard.press('Tab');
+  await expect(panel(page)).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(tab(page, 2)).toBeFocused();
+  // ← 回第 1 世界：有可以點的卡，卡片區自己不是停駐點，再按 Tab 進第 1 張卡。
   await page.keyboard.press('ArrowLeft');
   await expectWorldShown(page, 1);
+  await expect(panel(page)).not.toHaveAttribute('tabindex');
   await page.keyboard.press('Tab');
   await expect(page.locator('.level-card[data-level="w1_l01"]')).toBeFocused();
 
