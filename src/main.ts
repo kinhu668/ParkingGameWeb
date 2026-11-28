@@ -35,6 +35,8 @@ import {
   parseTouchParam,
   parseUnlockAllParam,
   parseUrlMode,
+  parseWorldParam,
+  worldSearch,
   type CameraPreset,
 } from './core/urlParams';
 import {
@@ -63,10 +65,10 @@ import {
 import { DEMO_ROUTE_STEPS, demoVehicleAfterSteps } from './level/demoRoute';
 import {
   LEVEL_IDS,
+  entryWorld,
   nextLevelId,
   resolveLevelRequest,
   worldLevels,
-  worldSlots,
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
@@ -104,7 +106,7 @@ import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { weatherPreset } from './render/weatherPresets';
 import { createHud } from './ui/hud';
-import { createLevelSelect, levelCards } from './ui/levelSelect';
+import { createLevelSelect, worldTabs } from './ui/levelSelect';
 import { showChoicesNotice } from './ui/notice';
 import { createReverseAssist } from './ui/reverseAssist';
 import type { ControlsAccess } from './ui/controlsPanel';
@@ -151,8 +153,8 @@ declare global {
 /** 沒有車在晃、這一幀也沒有車被撞（絕大多數的幀）：共用的空清單，不必每幀配置。 */
 const NO_KICKS: readonly SwayKick[] = [];
 
-/** 關卡選擇畫面列的世界（本階段只有第 1 世界）。 */
-const SELECT_WORLD = 1;
+/** 關卡選擇畫面的背景用哪個世界的第 1 關（切世界分頁時背景不換）。 */
+const SELECT_BACKDROP_WORLD = 1;
 
 /**
  * 記住鏡頭、存檔與按鍵綁定用的 localStorage；瀏覽器停用儲存時連讀 `window.localStorage` 都會丟例外，那就當作沒有。
@@ -645,11 +647,11 @@ function runCameraShot(
 }
 
 /**
- * 關卡選擇（首頁）：背景是第 1 關場景的固定鏡頭定格（CSS 壓暗），上面是關卡卡片。
- * 點已解鎖的卡就換網址進關。`?unlock=all` 讓每一關都可以點，但不寫入存檔。
+ * 關卡選擇（首頁）：背景是第 1 關場景的固定鏡頭定格（CSS 壓暗），上面是世界分頁與選到的那個世界的關卡卡片。
+ * 點已解鎖的卡就換網址進關。`?unlock=all` 讓每個世界、每一關都可以點，但不寫入存檔；`?world=N` 開在第 N 個世界。
  */
 function runLevelSelect({ renderer, quality, pipeline }: RenderContext): void {
-  const backdrop = worldLevels(SELECT_WORLD)[0] ?? PROTOTYPE_LEVEL;
+  const backdrop = worldLevels(SELECT_BACKDROP_WORLD)[0] ?? PROTOTYPE_LEVEL;
   const { spot, startState } = backdrop.layout;
   const gameScene = createLevelScene(renderer, quality, backdrop);
   gameScene.update(startState);
@@ -674,15 +676,21 @@ function runLevelSelect({ renderer, quality, pipeline }: RenderContext): void {
     audio.setHidden(document.hidden);
   });
 
+  // 一進來顯示哪個世界：有效的 ?world= ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界。
+  const currentLevelId = loadCurrentLevel(browserSessionStorage());
   createLevelSelect(
     document.body,
-    levelCards(
-      worldSlots(SELECT_WORLD),
-      loadSave(browserStorage()),
-      parseUnlockAllParam(window.location.search),
-      loadCurrentLevel(browserSessionStorage()),
-    ),
+    worldTabs(loadSave(browserStorage()), parseUnlockAllParam(window.location.search), currentLevelId),
+    entryWorld(parseWorldParam(window.location.search), currentLevelId),
     navigateTo,
+    (world) => {
+      // 網址跟著分頁走（不重新載入）：重新整理會留在這一頁，進關再回來也還是這個世界。
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${worldSearch(window.location.search, world)}`,
+      );
+    },
   );
 }
 

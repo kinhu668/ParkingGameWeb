@@ -224,6 +224,7 @@ body {
 
 .hud-button:focus-visible,
 .panel-button:focus-visible,
+.select-tab:focus-visible,
 .level-card:focus-visible {
   outline: 2px solid var(--ui-text);
   outline-offset: 2px;
@@ -745,11 +746,73 @@ body {
   line-height: 1.2;
 }
 
-.select-world {
-  margin: 4px 0 20px;
+/* 世界分頁：標題下面一排，每個世界一個；選到的那個亮著，還沒解鎖的多一個鎖頭。 */
+.select-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+
+.select-tab {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 14px 10px;
   color: var(--ui-text-dim);
-  font-size: 17px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.select-tab:hover {
+  background: var(--ui-panel-hover);
+}
+
+.select-tab[aria-selected='true'] {
+  border-color: var(--ui-text);
+  background: var(--ui-panel-hover);
+  color: var(--ui-text);
+}
+
+.select-tab-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
   letter-spacing: 0.08em;
+}
+
+.select-tab-lock {
+  width: 13px;
+  height: 13px;
+}
+
+.select-tab-name {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* 分頁上的「再拿 N 顆星解鎖」只給螢幕報讀（畫面上是鎖頭）；看得到的那一行在卡片上方。 */
+.select-tab-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.select-world-note {
+  margin: 0 0 12px;
+  color: #ffd45e;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .select-grid {
@@ -761,6 +824,22 @@ body {
 @media (max-width: 900px) {
   .select-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 直式手機：四個分頁排成 2 × 2，每個都放得下世界名稱。 */
+@media (max-width: 600px) {
+  .select-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .select-tab {
+    padding: 8px 12px 9px;
+  }
+
+  .select-tab-name {
+    font-size: 16px;
   }
 }
 

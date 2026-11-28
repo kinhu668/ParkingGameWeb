@@ -44,7 +44,6 @@ const PLANNED_KEYS = [
   'pause.resume',
   'pause.hint',
   'select.title',
-  'select.world',
   'select.bestTime',
   'select.locked',
   'select.comingSoon',
@@ -109,6 +108,28 @@ describe('翻譯檔', () => {
 
   test.each(Object.keys(MESSAGES))('%s：包含計畫預計的鍵', (locale) => {
     expect(Object.keys(MESSAGES[locale] ?? {})).toEqual(expect.arrayContaining(PLANNED_KEYS));
+  });
+
+  test('世界分頁：四個世界的名稱、「第 N 世界」與「再拿 N 顆星解鎖」兩種語言都有；舊的 select.world 拿掉了', () => {
+    expect(
+      [1, 2, 3, 4].map((world) => [zhTW[`select.world${world}` as keyof typeof zhTW], en[`select.world${world}` as keyof typeof en]]),
+    ).toEqual([
+      ['停車場入門', 'Parking Lot Basics'],
+      ['路邊停車', 'Street Parking'],
+      ['立體停車場', 'The Garage'],
+      ['窄位脫困', 'Tight Squeeze'],
+    ]);
+    expect(zhTW['select.worldLocked']).toBe('再拿 {stars} 顆星解鎖');
+    expect(en['select.worldLocked']).toBe('Earn {stars} more stars to unlock');
+    for (const locale of Object.keys(MESSAGES)) {
+      const messages = MESSAGES[locale] ?? {};
+      expect(String(messages['select.worldNumber']), locale).toContain('{number}');
+      // 1 顆星另有一句（英文要單數），裡面沒有要代換的部分。
+      expect(String(messages['select.worldLockedOne']), locale).toContain('1');
+      expect(String(messages['select.worldLockedOne']), locale).not.toContain('{');
+      expect(String(messages['select.worlds']).trim(), locale).not.toBe('');
+      expect(Object.keys(messages), locale).not.toContain('select.world');
+    }
   });
 
   test('操作說明有「切換鏡頭」，五個鏡頭模式各有名稱', () => {

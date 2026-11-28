@@ -1,10 +1,11 @@
-// 關卡選擇畫面（首頁）：一個世界 10 張卡，每張有編號、名稱、星數、最佳時間；
+// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界的 10 張卡，每張有編號、名稱、星數、最佳時間；
 // 還沒解鎖的顯示鎖頭、不能點；目錄裡還沒有的關顯示「即將推出」。點已解鎖的卡由呼叫端換網址進關。
-import { isTranslationKey, onLocaleChange, type TranslationKey } from '../core/i18n';
+// 還沒解鎖的世界一樣可以打開分頁：卡片上方寫還差幾顆星，裡面的關都鎖著。
+import { isTranslationKey, onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { levelRecord, type SaveData } from '../core/save';
-import type { WorldSlot } from '../level/levelCatalog';
-import { isUnlocked } from '../level/progress';
-import { createUiBuilder } from './dom';
+import { WORLDS, worldSlots, type WorldSlot } from '../level/levelCatalog';
+import { isUnlocked, starsToUnlockWorld } from '../level/progress';
+import { createUiBuilder, type UiBuilder } from './dom';
 import { formatStars, formatTime } from './format';
 
 /**
@@ -56,13 +57,46 @@ export function levelCards(
   });
 }
 
+/** 一個世界分頁要顯示的內容（純資料）。 */
+export interface WorldTabView {
+  /** 世界編號（從 1 開始）。 */
+  readonly world: number;
+  /** 世界名稱的翻譯鍵（`select.world<編號>`）；翻譯檔裡沒有就是 undefined（分頁上只有「第 N 世界」）。 */
+  readonly nameKey: TranslationKey | undefined;
+  /** 還差幾顆星才解鎖這個世界；0 = 已經解鎖。 */
+  readonly starsToUnlock: number;
+  /** 這個世界的 10 張卡。 */
+  readonly cards: readonly LevelCardView[];
+}
+
+/**
+ * 每個世界分頁的內容，依分頁順序（levelCatalog.WORLDS）。
+ * @param unlockAll `?unlock=all`：每個世界、每一關都算解鎖
+ * @param currentLevelId 這個分頁正在玩／剛離開的關卡 id（那張卡標成「目前」，在哪個世界都一樣）
+ */
+export function worldTabs(
+  save: SaveData,
+  unlockAll: boolean,
+  currentLevelId?: string,
+): readonly WorldTabView[] {
+  return WORLDS.map((world) => {
+    const nameKey = `select.world${world}`;
+    return {
+      world,
+      nameKey: isTranslationKey(nameKey) ? nameKey : undefined,
+      starsToUnlock: unlockAll ? 0 : starsToUnlockWorld(world, save),
+      cards: levelCards(worldSlots(world), save, unlockAll, currentLevelId),
+    };
+  });
+}
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /** 鎖頭圖示（內嵌 SVG；不靠表情符號字型，每台機器畫出來都一樣）。 */
-function lockIcon(): SVGSVGElement {
+function lockIcon(className: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'level-card-lock');
+  svg.setAttribute('class', className);
   svg.setAttribute('aria-hidden', 'true');
   const shackle = document.createElementNS(SVG_NAMESPACE, 'path');
   shackle.setAttribute('d', 'M7.5 11V8a4.5 4.5 0 0 1 9 0v3');
@@ -80,29 +114,19 @@ function lockIcon(): SVGSVGElement {
   return svg;
 }
 
-/**
- * 在 parent 裡建立關卡選擇畫面（`#level-select`），並訂閱語言切換。
- * 每張卡是 `.level-card`，有 `data-state`；做好的關另有 `data-level`（關卡 id）與 `data-stars`。
- * 正在玩／剛離開的那一關多一個 `data-current="true"`、亮色外框與右上角的「目前」標籤（`.level-card-badge`）。
- * @param onPick 點了已解鎖的卡；參數是關卡 id
- */
-export function createLevelSelect(
-  parent: HTMLElement,
-  cards: readonly LevelCardView[],
+/** 「再拿 {stars} 顆星解鎖」的翻譯鍵：英文的 1 顆要用單數，所以 1 顆另有一句。 */
+function worldLockedKey(starsToUnlock: number): TranslationKey {
+  return starsToUnlock === 1 ? 'select.worldLockedOne' : 'select.worldLocked';
+}
+
+/** 把一個世界的卡片建在 grid 裡。世界還鎖著時，鎖著的卡只有鎖頭（「前一關拿到 1 顆星」不是它鎖著的原因）。 */
+function addCards(
+  ui: UiBuilder,
+  grid: HTMLElement,
+  view: WorldTabView,
   onPick: (levelId: string) => void,
 ): void {
-  const ui = createUiBuilder();
-  const root = ui.element('div', 'level-select', parent);
-  root.id = 'level-select';
-
-  ui.languageButton('select-language', 'hud-panel hud-button select-language', root);
-
-  const inner = ui.element('main', 'select-inner', root);
-  ui.translatedElement('h1', 'select-title', inner, 'select.title');
-  ui.translatedElement('div', 'select-world', inner, 'select.world');
-  const grid = ui.element('div', 'select-grid', inner);
-
-  for (const card of cards) {
+  for (const card of view.cards) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'hud-panel level-card';
@@ -131,8 +155,10 @@ export function createLevelSelect(
     }
 
     if (card.state === 'locked') {
-      button.append(lockIcon());
-      ui.translatedElement('span', 'level-card-note', button, 'select.locked');
+      button.append(lockIcon('level-card-lock'));
+      if (view.starsToUnlock === 0) {
+        ui.translatedElement('span', 'level-card-note', button, 'select.locked');
+      }
       continue;
     }
 
@@ -147,9 +173,136 @@ export function createLevelSelect(
       onPick(card.id);
     });
   }
+}
 
-  ui.refreshTexts();
-  onLocaleChange(() => {
-    ui.refreshTexts();
+/**
+ * 在 parent 裡建立關卡選擇畫面（`#level-select`），並訂閱語言切換。
+ *
+ * 世界分頁：`.select-tabs`（`role="tablist"`）裡每個世界一個 `.select-tab`（`role="tab"`，有 `data-world` 與 `data-locked`）；
+ * 選到的那個 `aria-selected="true"`。點分頁就切換；鍵盤照 ARIA tabs 的慣例：Tab 鍵走到選到的分頁，
+ * ←／→ 切到前一個／下一個世界（到頭繞回去），Home／End 跳到第一個／最後一個，再按 Tab 進卡片。
+ * 卡片區 `#select-panel`（`role="tabpanel"`，`data-world`）一次只放選到的那個世界；
+ * 世界還沒解鎖時，卡片上方多一行 `.select-world-note`（還差幾顆星）。
+ *
+ * 每張卡是 `.level-card`，有 `data-state`；做好的關另有 `data-level`（關卡 id）與 `data-stars`。
+ * 正在玩／剛離開的那一關多一個 `data-current="true"`、亮色外框與右上角的「目前」標籤（`.level-card-badge`）。
+ * @param initialWorld 一進來顯示的世界（不在 worlds 裡就顯示第一個）
+ * @param onPick 點了已解鎖的卡；參數是關卡 id
+ * @param onWorldChange 玩家切到另一個世界的分頁；參數是世界編號（一進來顯示的那個不會通知）
+ */
+export function createLevelSelect(
+  parent: HTMLElement,
+  worlds: readonly WorldTabView[],
+  initialWorld: number,
+  onPick: (levelId: string) => void,
+  onWorldChange: (world: number) => void,
+): void {
+  const ui = createUiBuilder();
+  const root = ui.element('div', 'level-select', parent);
+  root.id = 'level-select';
+
+  ui.languageButton('select-language', 'hud-panel hud-button select-language', root);
+
+  const inner = ui.element('main', 'select-inner', root);
+  ui.translatedElement('h1', 'select-title', inner, 'select.title');
+  const tabList = ui.element('div', 'select-tabs', inner);
+  tabList.setAttribute('role', 'tablist');
+  const panel = ui.element('div', 'select-panel', inner);
+  panel.id = 'select-panel';
+  panel.setAttribute('role', 'tabpanel');
+
+  const tabs = worlds.map((view) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.id = `select-tab-${view.world}`;
+    tab.className = 'hud-panel select-tab';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    tab.dataset.world = String(view.world);
+    tab.dataset.locked = String(view.starsToUnlock > 0);
+    tabList.append(tab);
+
+    const number = ui.element('span', 'select-tab-number', tab);
+    ui.translatedElement('span', 'select-tab-number-text', number, 'select.worldNumber', (text) =>
+      text.replace('{number}', String(view.world)),
+    );
+    if (view.nameKey !== undefined) {
+      ui.translatedElement('span', 'select-tab-name', tab, view.nameKey);
+    }
+    if (view.starsToUnlock > 0) {
+      number.append(lockIcon('select-tab-lock'));
+      // 畫面上只有鎖頭；螢幕報讀唸得到「再拿 N 顆星解鎖」。
+      ui.translatedElement('span', 'select-tab-note', tab, worldLockedKey(view.starsToUnlock), (text) =>
+        text.replace('{stars}', String(view.starsToUnlock)),
+      );
+    }
+    tab.addEventListener('click', () => {
+      select(view);
+    });
+    return tab;
   });
+
+  // 卡片區的文字用自己的一份（切分頁就整份換掉），語言切換時與外框的那一份一起重填。
+  let panelUi = createUiBuilder();
+  let shown: WorldTabView | undefined;
+
+  function show(view: WorldTabView): void {
+    shown = view;
+    for (const [index, tab] of tabs.entries()) {
+      const selected = worlds[index] === view;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    panel.setAttribute('aria-labelledby', `select-tab-${view.world}`);
+    panel.dataset.world = String(view.world);
+    panel.replaceChildren();
+    panelUi = createUiBuilder();
+    if (view.starsToUnlock > 0) {
+      panelUi.translatedElement('p', 'select-world-note', panel, worldLockedKey(view.starsToUnlock), (text) =>
+        text.replace('{stars}', String(view.starsToUnlock)),
+      );
+    }
+    addCards(panelUi, panelUi.element('div', 'select-grid', panel), view, onPick);
+    panelUi.refreshTexts();
+  }
+
+  function select(view: WorldTabView): void {
+    if (view === shown) {
+      return;
+    }
+    show(view);
+    onWorldChange(view.world);
+  }
+
+  tabList.addEventListener('keydown', (event) => {
+    const index = shown === undefined ? 0 : worlds.indexOf(shown);
+    const last = worlds.length - 1;
+    const targets: Readonly<Record<string, number>> = {
+      ArrowLeft: index === 0 ? last : index - 1,
+      ArrowRight: index === last ? 0 : index + 1,
+      Home: 0,
+      End: last,
+    };
+    const target = Object.hasOwn(targets, event.key) ? targets[event.key] : undefined;
+    const view = target === undefined ? undefined : worlds[target];
+    if (target === undefined || view === undefined) {
+      return;
+    }
+    event.preventDefault();
+    select(view);
+    tabs[target]?.focus();
+  });
+
+  function refreshTexts(): void {
+    tabList.setAttribute('aria-label', t('select.worlds'));
+    ui.refreshTexts();
+    panelUi.refreshTexts();
+  }
+
+  const first = worlds.find((view) => view.world === initialWorld) ?? worlds[0];
+  if (first !== undefined) {
+    show(first);
+  }
+  refreshTexts();
+  onLocaleChange(refreshTexts);
 }

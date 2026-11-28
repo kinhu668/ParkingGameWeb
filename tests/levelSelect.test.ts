@@ -2,9 +2,9 @@
 // 目前第 1 世界只做好一部分的關（其餘顯示「即將推出」）；這裡的斷言不寫死做好了哪幾關。
 import { describe, expect, test } from 'vitest';
 import { EMPTY_SAVE } from '../src/core/save';
-import { LEVELS_PER_WORLD, worldLevels, worldSlots } from '../src/level/levelCatalog';
+import { LEVELS_PER_WORLD, WORLDS, worldLevels, worldSlots } from '../src/level/levelCatalog';
 import { recordResult } from '../src/level/progress';
-import { levelCards } from '../src/ui/levelSelect';
+import { levelCards, worldTabs } from '../src/ui/levelSelect';
 
 describe('關卡選擇的卡片', () => {
   const slots = worldSlots(1);
@@ -78,5 +78,66 @@ describe('關卡選擇的卡片', () => {
     for (const [index, card] of cards.entries()) {
       expect(card.state, card.id).toBe(slots[index]?.level === undefined ? 'soon' : 'unlocked');
     }
+  });
+});
+
+describe('世界分頁的內容', () => {
+  /** 第 1 世界的前 count 關各拿 1 星。 */
+  function oneStarEach(count: number) {
+    return worldLevels(1)
+      .slice(0, count)
+      .reduce(
+        (save, level) => recordResult(save, level.id, { stars: 1, timeS: 30, challenges: [] }),
+        EMPTY_SAVE,
+      );
+  }
+
+  test('四個分頁，依世界順序；名稱的翻譯鍵是 select.world1 … select.world4；每個世界 10 張卡', () => {
+    const tabs = worldTabs(EMPTY_SAVE, false);
+    expect(tabs.map((tab) => tab.world)).toEqual(WORLDS);
+    expect(tabs.map((tab) => tab.nameKey)).toEqual([
+      'select.world1',
+      'select.world2',
+      'select.world3',
+      'select.world4',
+    ]);
+    for (const tab of tabs) {
+      expect(tab.cards, String(tab.world)).toHaveLength(LEVELS_PER_WORLD);
+      expect(tab.cards).toEqual(levelCards(worldSlots(tab.world), EMPTY_SAVE, false));
+    }
+  });
+
+  test('空的存檔：第 1 世界開著，第 2、3、4 世界各差 12、18、10 顆星；鎖著的世界裡沒有可以點的卡', () => {
+    const tabs = worldTabs(EMPTY_SAVE, false);
+    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 12, 18, 10]);
+    for (const tab of tabs.slice(1)) {
+      expect(tab.cards.some((card) => card.state === 'unlocked'), String(tab.world)).toBe(false);
+    }
+  });
+
+  test('第 1 世界 10 顆星：第 4 世界解鎖，第 2 世界還差 2 顆', () => {
+    const tabs = worldTabs(oneStarEach(10), false);
+    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 2, 8, 0]);
+  });
+
+  test('第 1 世界 9 顆星：第 4 世界還差 1 顆', () => {
+    expect(worldTabs(oneStarEach(9), false)[3]?.starsToUnlock).toBe(1);
+  });
+
+  test('unlockAll：每個世界都解鎖；還沒做的關仍然是「即將推出」', () => {
+    const tabs = worldTabs(EMPTY_SAVE, true);
+    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 0, 0, 0]);
+    for (const tab of tabs) {
+      for (const [index, card] of tab.cards.entries()) {
+        const made = worldSlots(tab.world)[index]?.level !== undefined;
+        expect(card.state, card.id).toBe(made ? 'unlocked' : 'soon');
+      }
+    }
+  });
+
+  test('目前的關卡：只有它所在的世界的那一張卡標成目前', () => {
+    const tabs = worldTabs(EMPTY_SAVE, false, 'w1_l04');
+    const current = tabs.flatMap((tab) => tab.cards.filter((card) => card.current).map((card) => card.id));
+    expect(current).toEqual(['w1_l04']);
   });
 });
