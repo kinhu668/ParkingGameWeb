@@ -94,17 +94,18 @@ export function worldSlots(world: number): readonly WorldSlot[] {
 /**
  * 進關卡選擇畫面時顯示哪個世界：有效的 `?world=` ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界。
  * @param requestedWorld `parseWorldParam` 的結果；不在 WORLDS 裡就當作沒給
- * @param currentLevelId 這個分頁正在玩／剛離開的關卡 id；原型關、目錄裡沒有的 id 當作沒有
+ * @param currentWorld 這個分頁正在玩／剛離開的那一關所在的世界；沒有、或不在 WORLDS 裡（原型關的世界 0）就當作沒有
  */
 export function entryWorld(
   requestedWorld: number | undefined,
-  currentLevelId: string | undefined,
+  currentWorld: number | undefined,
 ): number {
-  if (requestedWorld !== undefined && WORLDS.includes(requestedWorld)) {
-    return requestedWorld;
+  for (const world of [requestedWorld, currentWorld]) {
+    if (world !== undefined && WORLDS.includes(world)) {
+      return world;
+    }
   }
-  const currentWorld = currentLevelId === undefined ? undefined : levelById(currentLevelId)?.world;
-  return currentWorld !== undefined && WORLDS.includes(currentWorld) ? currentWorld : DEFAULT_WORLD;
+  return DEFAULT_WORLD;
 }
 
 /** 同一個世界的下一關的 id；最後一關、原型關或不認得的 id 回傳 undefined。 */

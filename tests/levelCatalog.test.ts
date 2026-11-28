@@ -166,27 +166,28 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
     }
   });
 
-  test('entryWorld：有效的 ?world= 優先', () => {
+  test('entryWorld：有效的 ?world= 優先，不管剛離開的那一關在哪個世界', () => {
     for (const world of WORLDS) {
-      expect(entryWorld(world, undefined)).toBe(world);
-      expect(entryWorld(world, 'w1_l03')).toBe(world);
+      for (const currentWorld of [undefined, 0, ...WORLDS]) {
+        expect(entryWorld(world, currentWorld)).toBe(world);
+      }
     }
   });
 
   test('entryWorld：沒給或無效的 ?world= → 剛離開的那一關所在的世界', () => {
     for (const requested of [undefined, 0, 5, 9]) {
-      for (const level of LEVELS) {
-        // 原型關（世界 0）不在分頁裡：回第 1 世界。
-        expect(entryWorld(requested, level.id), level.id).toBe(level.world === 0 ? 1 : level.world);
+      for (const world of WORLDS) {
+        expect(entryWorld(requested, world), `${requested} / ${world}`).toBe(world);
       }
     }
   });
 
-  test('entryWorld：都沒有（第一次來、目錄裡沒有的 id）→ 第 1 世界', () => {
+  test('entryWorld：都沒有（第一次來、原型關的世界 0、沒有這個世界）→ 第 1 世界', () => {
     expect(entryWorld(undefined, undefined)).toBe(1);
-    expect(entryWorld(undefined, 'nope')).toBe(1);
-    expect(entryWorld(undefined, '')).toBe(1);
-    expect(entryWorld(7, 'prototype')).toBe(1);
+    expect(entryWorld(undefined, 0)).toBe(1);
+    expect(entryWorld(undefined, 5)).toBe(1);
+    expect(entryWorld(7, 0)).toBe(1);
+    expect(entryWorld(0, undefined)).toBe(1);
   });
 });
 

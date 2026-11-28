@@ -66,6 +66,7 @@ import { DEMO_ROUTE_STEPS, demoVehicleAfterSteps } from './level/demoRoute';
 import {
   LEVEL_IDS,
   entryWorld,
+  levelById,
   nextLevelId,
   resolveLevelRequest,
   worldLevels,
@@ -678,10 +679,11 @@ function runLevelSelect({ renderer, quality, pipeline }: RenderContext): void {
 
   // 一進來顯示哪個世界：有效的 ?world= ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界。
   const currentLevelId = loadCurrentLevel(browserSessionStorage());
+  const currentWorld = currentLevelId === undefined ? undefined : levelById(currentLevelId)?.world;
   createLevelSelect(
     document.body,
     worldTabs(loadSave(browserStorage()), parseUnlockAllParam(window.location.search), currentLevelId),
-    entryWorld(parseWorldParam(window.location.search), currentLevelId),
+    entryWorld(parseWorldParam(window.location.search), currentWorld),
     navigateTo,
     (world) => {
       // 網址跟著分頁走（不重新載入）：重新整理會留在這一頁，進關再回來也還是這個世界。
