@@ -4,7 +4,7 @@
 import { isTranslationKey, onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { levelRecord, type SaveData } from '../core/save';
 import { WORLDS, worldSlots, type WorldSlot } from '../level/levelCatalog';
-import { isUnlocked, starsToUnlockWorld } from '../level/progress';
+import { isUnlocked, isWorldUnlocked, starsToUnlockWorld } from '../level/progress';
 import { createUiBuilder, type UiBuilder } from './dom';
 import { formatStars, formatTime } from './format';
 
@@ -84,7 +84,7 @@ export function worldTabs(
     return {
       world,
       nameKey: isTranslationKey(nameKey) ? nameKey : undefined,
-      starsToUnlock: unlockAll ? 0 : starsToUnlockWorld(world, save),
+      starsToUnlock: isWorldUnlocked(world, save, unlockAll) ? 0 : starsToUnlockWorld(world, save),
       cards: levelCards(worldSlots(world), save, unlockAll, currentLevelId),
     };
   });

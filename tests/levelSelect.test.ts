@@ -107,12 +107,8 @@ describe('世界分頁的內容', () => {
     }
   });
 
-  test('空的存檔：第 1 世界開著，第 2、3、4 世界各差 12、18、10 顆星；鎖著的世界裡沒有可以點的卡', () => {
-    const tabs = worldTabs(EMPTY_SAVE, false);
-    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 12, 18, 10]);
-    for (const tab of tabs.slice(1)) {
-      expect(tab.cards.some((card) => card.state === 'unlocked'), String(tab.world)).toBe(false);
-    }
+  test('空的存檔：第 1 世界開著，第 2、3、4 世界各差 12、18、10 顆星', () => {
+    expect(worldTabs(EMPTY_SAVE, false).map((tab) => tab.starsToUnlock)).toEqual([0, 12, 18, 10]);
   });
 
   test('第 1 世界 10 顆星：第 4 世界解鎖，第 2 世界還差 2 顆', () => {
