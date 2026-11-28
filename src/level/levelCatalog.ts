@@ -14,6 +14,15 @@ const JSON_EXTENSION = '.json';
 /** 一個世界有幾關（關卡選擇畫面的格子數）。 */
 export const LEVELS_PER_WORLD = 10;
 
+/**
+ * 關卡選擇畫面的世界分頁，依顯示順序：1 停車場入門、2 路邊停車、3 立體停車場、4 窄位脫困。
+ * 還沒有任何關卡的世界也列在這裡（分頁照樣顯示，格子都是「即將推出」）。
+ */
+export const WORLDS: readonly number[] = [1, 2, 3, 4];
+
+/** 沒有別的依據時，關卡選擇畫面顯示的世界。 */
+const DEFAULT_WORLD = 1;
+
 /** 關卡 id 裡的編號固定兩位數（`w1_l03`）。 */
 const SLOT_NUMBER_DIGITS = 2;
 
@@ -80,6 +89,22 @@ export function worldSlots(world: number): readonly WorldSlot[] {
     const id = slotLevelId(world, index + 1);
     return { number: index + 1, id, level: levelById(id) };
   });
+}
+
+/**
+ * 進關卡選擇畫面時顯示哪個世界：有效的 `?world=` ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界。
+ * @param requestedWorld `parseWorldParam` 的結果；不在 WORLDS 裡就當作沒給
+ * @param currentLevelId 這個分頁正在玩／剛離開的關卡 id；原型關、目錄裡沒有的 id 當作沒有
+ */
+export function entryWorld(
+  requestedWorld: number | undefined,
+  currentLevelId: string | undefined,
+): number {
+  if (requestedWorld !== undefined && WORLDS.includes(requestedWorld)) {
+    return requestedWorld;
+  }
+  const currentWorld = currentLevelId === undefined ? undefined : levelById(currentLevelId)?.world;
+  return currentWorld !== undefined && WORLDS.includes(currentWorld) ? currentWorld : DEFAULT_WORLD;
 }
 
 /** 同一個世界的下一關的 id；最後一關、原型關或不認得的 id 回傳 undefined。 */

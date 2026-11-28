@@ -8,6 +8,8 @@ import {
   parseShowAngles,
   parseUnlockAllParam,
   parseUrlMode,
+  parseWorldParam,
+  worldSearch,
 } from '../src/core/urlParams';
 import { parseLensFxParam } from '../src/render/quality';
 
@@ -152,7 +154,66 @@ describe('parseUnlockAllParam', () => {
   });
 });
 
+describe('parseWorldParam：?world=N', () => {
+  test('十進位的正整數：照數字回傳（前後空白不算）', () => {
+    expect(parseWorldParam('?world=1')).toBe(1);
+    expect(parseWorldParam('?world=4')).toBe(4);
+    expect(parseWorldParam('?lang=en&world=2&unlock=all')).toBe(2);
+    expect(parseWorldParam('?world=%203%20')).toBe(3);
+    expect(parseWorldParam('?world=02')).toBe(2);
+  });
+
+  test('有沒有這個世界不在這裡判斷：9 照樣回傳 9', () => {
+    expect(parseWorldParam('?world=9')).toBe(9);
+  });
+
+  test.each([
+    '',
+    '?world',
+    '?world=',
+    '?world=0',
+    '?world=-1',
+    '?world=2.5',
+    '?world=1e1',
+    '?world=0x2',
+    '?world=two',
+    '?world=2a',
+    '?world=1234',
+    '?level=2',
+  ])('%j → undefined', (search) => {
+    expect(parseWorldParam(search)).toBeUndefined();
+  });
+
+  test('不是啟動模式：不影響 parseUrlMode 與 parseLevelParam', () => {
+    expect(parseUrlMode('?world=2')).toEqual({ kind: 'game' });
+    expect(parseLevelParam('?world=2')).toBeUndefined();
+  });
+});
+
+describe('worldSearch：切世界分頁後的查詢字串', () => {
+  test('原本沒有 world：加在最後，其餘原樣保留', () => {
+    expect(worldSearch('', 2)).toBe('?world=2');
+    expect(worldSearch('?lang=en&unlock=all', 4)).toBe('?lang=en&unlock=all&world=4');
+  });
+
+  test('原本有 world：換掉，位置不變，不會出現兩個', () => {
+    expect(worldSearch('?world=2&quality=low', 3)).toBe('?world=3&quality=low');
+    expect(worldSearch('?world=nope', 1)).toBe('?world=1');
+  });
+
+  test('結果解析回來就是那個世界', () => {
+    expect(parseWorldParam(worldSearch('?world=3&lang=zh-TW', 4))).toBe(4);
+  });
+});
+
 describe('navigationSearch：換關／回關卡選擇的查詢字串', () => {
+  test('world 與其他參數一樣原樣保留：進關、下一關、回關卡選擇都還在', () => {
+    expect(navigationSearch('?world=4&lang=en', 'w4_l01', 'en')).toBe('?level=w4_l01&world=4&lang=en');
+    expect(navigationSearch('?level=w4_l01&world=4', 'w4_l02', 'en')).toBe('?level=w4_l02&world=4');
+    expect(navigationSearch('?level=w4_l02&world=4', undefined, 'en')).toBe('?world=4');
+    expect(parseWorldParam(navigationSearch('?level=w4_l02&world=4', undefined, 'en'))).toBe(4);
+  });
+
   test('進關：加上 level，放在最前面；quality、lang、view 原樣保留', () => {
     expect(navigationSearch('?quality=low&lang=zh-TW&view=top', 'w1_l01', 'zh-TW')).toBe(
       '?level=w1_l01&quality=low&lang=zh-TW&view=top',

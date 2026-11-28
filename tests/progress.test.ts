@@ -8,7 +8,10 @@ import {
   bestStars,
   isUnlocked,
   isUnlockedIn,
+  isWorldUnlocked,
   recordResult,
+  starsToUnlockWorld,
+  worldStars,
 } from '../src/level/progress';
 
 const ORDER = ['a', 'b', 'c', 'd'];
@@ -75,6 +78,46 @@ describe('isUnlocked：目錄裡的關卡', () => {
 
   test('原型關（不在關卡選擇裡）不受進度影響', () => {
     expect(isUnlocked('prototype', EMPTY_SAVE)).toBe(true);
+  });
+});
+
+describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.test.ts）', () => {
+  const world1 = worldLevels(1).map((level) => level.id);
+
+  /** 第 1 世界的前 count 關各拿 stars 顆星。 */
+  function world1Save(count: number, stars: 1 | 2 | 3): SaveData {
+    return world1
+      .slice(0, count)
+      .reduce((save, id) => recordResult(save, id, { stars, timeS: 30, challenges: [] }), EMPTY_SAVE);
+  }
+
+  test('空的存檔：第 1 世界開著；第 2、3、4 世界各差 12、18、10 顆', () => {
+    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 12, 18, 10]);
+    expect(isWorldUnlocked(1, EMPTY_SAVE)).toBe(true);
+    expect(isWorldUnlocked(4, EMPTY_SAVE)).toBe(false);
+  });
+
+  test('第 1 世界 10 關各 1 星（10 顆）：第 4 世界解鎖，第 2 世界還差 2 顆', () => {
+    const save = world1Save(10, 1);
+    expect(worldStars(save, 1)).toBe(10);
+    expect(isWorldUnlocked(4, save)).toBe(true);
+    expect(starsToUnlockWorld(2, save)).toBe(2);
+    expect(starsToUnlockWorld(3, save)).toBe(8);
+  });
+
+  test('第 1 世界 10 關都 3 星（30 顆）：四個世界都解鎖', () => {
+    const save = world1Save(10, 3);
+    expect(worldStars(save, 1)).toBe(30);
+    expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, save))).toBe(true);
+  });
+
+  test('unlockAll：不看星數，每個世界都解鎖', () => {
+    expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
+  });
+
+  test('第 1 世界的解鎖不受世界門檻影響：舊存檔讀進來，各關的狀態與以前相同', () => {
+    const save = world1Save(3, 2);
+    expect(world1.map((id) => isUnlocked(id, save))).toEqual(world1.map((_, index) => index <= 3));
   });
 });
 

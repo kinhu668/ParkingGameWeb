@@ -3,7 +3,7 @@
 // `?lang=` 不在這裡處理（i18n.detectLocale 負責），所以可以與任何模式並用。
 // `?view=`（一般遊戲的初始鏡頭）也不在這裡：它不是啟動模式，由 cameraView.ts 解析。
 // `?level=`（要進哪一關）同樣不是啟動模式：一般遊戲、`?cam`、`?bench` 都可以帶，由 parseLevelParam 解析。
-// 一般遊戲沒帶 `?level=` 就是關卡選擇畫面；`?unlock=all` 讓那個畫面的每一關都可以點。
+// 一般遊戲沒帶 `?level=` 就是關卡選擇畫面；`?unlock=all` 讓那個畫面的每一關都可以點，`?world=N` 讓它開在第 N 個世界的分頁。
 import { LANG_PARAM, type Locale } from './i18n';
 
 /** `?cam=` 可用的固定鏡頭預設。 */
@@ -29,6 +29,7 @@ const CAM_TIME_PARAM = 't';
 const BENCH_PARAM = 'bench';
 const LEVEL_PARAM = 'level';
 const UNLOCK_PARAM = 'unlock';
+const WORLD_PARAM = 'world';
 const FX_PARAM = 'fx';
 const FX_OFF_VALUE = 'off';
 /** `?unlock=` 只認這個值。 */
@@ -90,6 +91,26 @@ export function parseUnlockAllParam(urlSearch: string): boolean {
 }
 
 /**
+ * `?world=N`：關卡選擇畫面開在第 N 個世界的分頁。只認十進位的正整數（前後空白不算）；
+ * 沒給、空值、小數、負數、不是數字都回傳 undefined。有沒有這個世界由關卡目錄決定（levelCatalog.entryWorld）。
+ */
+export function parseWorldParam(urlSearch: string): number | undefined {
+  const text = new URLSearchParams(urlSearch).get(WORLD_PARAM)?.trim() ?? '';
+  return /^[0-9]{1,3}$/.test(text) && Number(text) > 0 ? Number(text) : undefined;
+}
+
+/**
+ * 在關卡選擇畫面切到另一個世界的分頁後，網址該有的查詢字串：`world` 換成選到的世界（原本沒有就加在最後），其餘原樣保留。
+ * 這樣重新整理會留在同一個分頁，進關再回來時 `?world=` 也不會指向別的世界。
+ * @returns 含開頭 `?` 的查詢字串
+ */
+export function worldSearch(urlSearch: string, world: number): string {
+  const params = new URLSearchParams(urlSearch);
+  params.set(WORLD_PARAM, String(world));
+  return `?${params.toString()}`;
+}
+
+/**
  * `?fx=off`：不建立會自己動的環境效果（落葉、雨絲、閃電），也不做跟車鏡頭的遮擋半透明，
  * 畫面在車不動時每一幀都相同（e2e 逐像素比對用）。景深、動態模糊、鏡頭光暈也一併關掉（render/quality.ts 的 parseLensFxParam）。
  * 其他的值當作沒給。不是啟動模式，不影響 parseUrlMode。
@@ -126,7 +147,7 @@ export function parseShowAngles(urlSearch: string): ShowAngles {
 }
 
 /**
- * 換關／回關卡選擇要去的查詢字串：`level` 換成目的地，其餘參數（`quality`、`view`、`unlock`…）原樣保留。
+ * 換關／回關卡選擇要去的查詢字串：`level` 換成目的地，其餘參數（`quality`、`view`、`unlock`、`world`…）原樣保留。
  * 網址原本有 `lang` 就改成現在的語言：玩家在這一頁按過語言按鈕的話，不會被舊的參數蓋回去
  * （原本沒有 `lang` 就不加，由存檔或瀏覽器語言決定）。
  * @param urlSearch 目前的 `window.location.search`

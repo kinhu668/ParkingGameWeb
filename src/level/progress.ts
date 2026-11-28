@@ -1,10 +1,18 @@
-// 進度：解鎖規則與「過關後怎麼更新存檔」。純函式，不 import three、不碰 DOM。
+// 進度：解鎖規則（關卡與世界）與「過關後怎麼更新存檔」。純函式，不 import three、不碰 DOM。
 // 「已解鎖」不另外存，一律由各關星數推導（計畫 7.1）。
 import { levelRecord, type SaveData, type SavedStars } from '../core/save';
 import { levelById, worldLevels } from './levelCatalog';
 
 /** 解鎖下一關需要的星數：前一關過關（至少 1 星）就行。 */
 export const STARS_TO_UNLOCK_NEXT = 1;
+
+/**
+ * 解鎖某個世界要在「編號比它小的世界」累計拿到幾顆星（可調）。
+ * 沒列的世界（第 1 世界、原型關的世界 0）一開始就開著。
+ * 第 4 世界（窄位脫困）只要 10 顆：大約是第 1 世界每關 1 星全過。它比第 2、3 世界低，
+ * 因為第 2、3 世界還沒有關卡，第 4 世界是玩家接下來會玩到的內容（docs/web-c1-plan.md）。
+ */
+export const WORLD_UNLOCK_TOTAL_STARS: Readonly<Record<number, number>> = { 2: 12, 3: 18, 4: 10 };
 
 /** 一次過關的成績（要寫進存檔的部分）。 */
 export interface LevelResult {
@@ -38,8 +46,34 @@ export function isUnlockedIn(
   return previousId === undefined || bestStars(save, previousId) >= STARS_TO_UNLOCK_NEXT;
 }
 
+/** 某個世界現在拿到的星數（各關最佳星數的總和；只算目錄裡有的關）。 */
+export function worldStars(save: SaveData, world: number): number {
+  return worldLevels(world).reduce((total, level) => total + bestStars(save, level.id), 0);
+}
+
 /**
- * 目錄裡的某一關有沒有解鎖。「前一關」是同一個世界裡已經做好的前一關
+ * 還差幾顆星才解鎖這個世界；0 = 已經解鎖。
+ * 算的是編號比它小的世界（1 … world − 1）累計的星數，門檻在 WORLD_UNLOCK_TOTAL_STARS。
+ */
+export function starsToUnlockWorld(world: number, save: SaveData): number {
+  const needed = WORLD_UNLOCK_TOTAL_STARS[world];
+  if (needed === undefined) {
+    return 0;
+  }
+  let earned = 0;
+  for (let earlier = 1; earlier < world; earlier += 1) {
+    earned += worldStars(save, earlier);
+  }
+  return Math.max(needed - earned, 0);
+}
+
+/** 這個世界有沒有解鎖。`?unlock=all`（unlockAll）時每個世界都算解鎖；這只影響畫面，不會寫進存檔。 */
+export function isWorldUnlocked(world: number, save: SaveData, unlockAll = false): boolean {
+  return unlockAll || starsToUnlockWorld(world, save) === 0;
+}
+
+/**
+ * 目錄裡的某一關有沒有解鎖：它的世界要解鎖，而且同一個世界裡已經做好的前一關至少 1 星
  * （目錄暫時缺號時，例如只有第 1、3 關，第 3 關的前一關就是第 1 關）。
  * `?unlock=all`（unlockAll）時目錄裡的每一關都算解鎖；這只影響畫面，不會寫進存檔。
  */
@@ -51,10 +85,13 @@ export function isUnlocked(levelId: string, save: SaveData, unlockAll = false): 
   if (unlockAll) {
     return true;
   }
-  return isUnlockedIn(
-    worldLevels(level.world).map((sibling) => sibling.id),
-    levelId,
-    save,
+  return (
+    isWorldUnlocked(level.world, save) &&
+    isUnlockedIn(
+      worldLevels(level.world).map((sibling) => sibling.id),
+      levelId,
+      save,
+    )
   );
 }
 

@@ -6,11 +6,15 @@ import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
+  LEVELS_PER_WORLD,
   LEVEL_IDS,
+  WORLDS,
+  entryWorld,
   levelById,
   nextLevelId,
   resolveLevelRequest,
   worldLevels,
+  worldSlots,
 } from '../src/level/levelCatalog';
 import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import {
@@ -126,6 +130,63 @@ describe('關卡目錄', () => {
     expect(nextLevelId('w1_l10')).toBeUndefined();
     expect(nextLevelId('prototype')).toBeUndefined();
     expect(nextLevelId('nope')).toBeUndefined();
+  });
+});
+
+describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
+  test('四個世界，依分頁順序 1–4；目錄裡每一關的世界不是原型關的 0 就在這裡面', () => {
+    expect(WORLDS).toEqual([1, 2, 3, 4]);
+    for (const level of LEVELS) {
+      expect(level.world === 0 || WORLDS.includes(level.world), level.id).toBe(true);
+    }
+  });
+
+  test.each([1, 2, 3, 4])('第 %i 世界固定 10 格，id 是 w<世界>_l01 … l10，有做的關才有 level', (world) => {
+    const slots = worldSlots(world);
+    expect(slots).toHaveLength(LEVELS_PER_WORLD);
+    expect(slots.map((slot) => slot.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(slots[0]?.id).toBe(`w${world}_l01`);
+    expect(slots[9]?.id).toBe(`w${world}_l10`);
+    for (const slot of slots) {
+      expect(slot.level, slot.id).toBe(levelById(slot.id));
+    }
+    // 做好的關都排得進格子（不會有做好了卻選不到的關）。
+    expect(slots.flatMap((slot) => (slot.level === undefined ? [] : [slot.level.id]))).toEqual(
+      worldLevels(world).map((level) => level.id),
+    );
+  });
+
+  test('關卡 JSON 可以是第 4 世界的 id（w4_l01 … w4_l08）：world 4 與 id 都驗得過', () => {
+    const raw = RAW_FILES['../src/levels/w1_l01.json'];
+    expect(raw).toBeDefined();
+    for (const id of ['w4_l01', 'w4_l08']) {
+      const level = parseLevel({ ...(raw as Record<string, unknown>), id, world: 4 }, `${id}.json`);
+      expect(level.id).toBe(id);
+      expect(level.world).toBe(4);
+    }
+  });
+
+  test('entryWorld：有效的 ?world= 優先', () => {
+    for (const world of WORLDS) {
+      expect(entryWorld(world, undefined)).toBe(world);
+      expect(entryWorld(world, 'w1_l03')).toBe(world);
+    }
+  });
+
+  test('entryWorld：沒給或無效的 ?world= → 剛離開的那一關所在的世界', () => {
+    for (const requested of [undefined, 0, 5, 9]) {
+      for (const level of LEVELS) {
+        // 原型關（世界 0）不在分頁裡：回第 1 世界。
+        expect(entryWorld(requested, level.id), level.id).toBe(level.world === 0 ? 1 : level.world);
+      }
+    }
+  });
+
+  test('entryWorld：都沒有（第一次來、目錄裡沒有的 id）→ 第 1 世界', () => {
+    expect(entryWorld(undefined, undefined)).toBe(1);
+    expect(entryWorld(undefined, 'nope')).toBe(1);
+    expect(entryWorld(undefined, '')).toBe(1);
+    expect(entryWorld(7, 'prototype')).toBe(1);
   });
 });
 
