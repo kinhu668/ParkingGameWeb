@@ -1,6 +1,6 @@
 // exit 關出口帶的地面標示：漆的版面不超出帶子、帶子淺就縮短；漆面貼地、蓋住整個帶子、不進濕地倒影；
 // EXIT 牌立在帶子右緣、出口線往裡一點，牌面朝著開過來的車。不開 WebGL、沒有 DOM（漆面退回素色）。
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
@@ -121,8 +121,11 @@ describe('關卡的地面標示（markings）', () => {
     false,
   );
   group.updateMatrixWorld(true);
-  const named = (name: string): Mesh[] =>
-    group.children.filter((child): child is Mesh => child instanceof Mesh && child.name === name);
+  const named = (name: string): Mesh<BufferGeometry, MeshStandardMaterial>[] =>
+    group.children.filter(
+      (child): child is Mesh<BufferGeometry, MeshStandardMaterial> =>
+        child instanceof Mesh && child.material instanceof MeshStandardMaterial && child.name === name,
+    );
 
   test('exit_arrow：一片貼地的漆，中心與大小照關卡寫的，貼圖的上方（箭頭的尖端）朝 heading', () => {
     const [paint] = named('exit-arrow');
