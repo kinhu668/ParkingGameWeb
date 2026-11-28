@@ -16,6 +16,9 @@
   "obstacles": [
     { "type": "parked_car", "model": "suv", "pos": [2, 0, -5.5], "heading": 90 }
   ],
+  "markings": [
+    { "type": "exit_arrow", "pos": [0, 0, 8], "heading": 270, "size": [4, 10] }
+  ],
   "rows": [
     { "pos": [-36, 0, 21], "heading": 90, "count": 9, "empty": [4] },
     { "pos": [-36, 0, -21], "heading": 90, "angle": 270, "count": 9, "empty": [6] }
