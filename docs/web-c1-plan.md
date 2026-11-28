@@ -87,7 +87,8 @@
 - 審查（`stage-reviewer`）沒有擋住交付的問題；找到的都修了：分頁列攔了組合鍵、按住方向鍵會連續改網址、
   沒有可點的卡時卡片區 Tab 不到、`isWorldUnlocked` 的 `unlockAll` 只有測試在用、兩個測不出東西的測試、
   e2e 的網址檢查改成輪詢、這份文件與程式不一致的幾處。
-  留著沒改的一項：分頁上的 `data-locked` 只有 e2e 在讀（與卡片上的 `data-stars` 同一種給測試看的屬性）。
+  留著沒改的：分頁上的 `data-locked` 只有 e2e 在讀（與卡片上的 `data-stars` 同一種給測試看的屬性）；
+  `tests/worldUnlock.test.ts` 用 `vi.mock` 換掉關卡目錄（見下面給 X1 的備註）；Shift＋←／→ 仍會切分頁（沒有別的用途，無害）。
 - 截圖：`e2e/output/worlds-desktop-zh.png`（桌機 zh-TW，第 1 世界、有「目前」標籤）、`worlds-phone-locked-en.png`（直式手機 en，鎖著的第 2 世界）、
   `worlds-phone-world1-{en,zh-TW}.png`、`worlds-landscape-locked-{en,zh-TW}.png`；交付用的 JPG 是同名的 `.jpg`（由 e2e 用 `type: 'jpeg'` 存，品質 92）。
 - 怎麼試：首頁就是選關畫面；`/?world=2` 開在第 2 個分頁、`/?unlock=all` 全開；鍵盤 Tab 到分頁列後 ←／→／Home／End。
