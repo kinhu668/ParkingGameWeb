@@ -7,7 +7,12 @@ import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createLotLayout, type ParkedCar } from '../src/props/lotLayout';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
-import { CAR_MODEL_DIMS_FT, CAR_MODEL_IDS, carModelDimsM } from '../src/vehicle/carModels';
+import {
+  CAR_MODEL_DIMS_FT,
+  CAR_MODEL_IDS,
+  MIXED_CAR_MODEL_IDS,
+  carModelDimsM,
+} from '../src/vehicle/carModels';
 
 const rawLevels = import.meta.glob<unknown>('../src/levels/*.json', { eager: true, import: 'default' });
 
@@ -37,7 +42,7 @@ describe('關卡 JSON 的停放車輛', () => {
         expect(car.model).not.toBe(cars[index + 1]?.model);
       });
       expect(new Set(cars.map((car) => car.model)).size).toBe(
-        Math.min(cars.length, CAR_MODEL_IDS.length),
+        Math.min(cars.length, MIXED_CAR_MODEL_IDS.length),
       );
       // 不是停放車輛的障礙物沒有車款。
       for (const obstacle of level.obstaclesFt) {
@@ -61,7 +66,7 @@ describe('關卡 JSON 的停放車輛', () => {
     const all = withCars.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
     );
-    expect(new Set(all)).toEqual(new Set(CAR_MODEL_IDS));
+    expect(new Set(all)).toEqual(new Set(MIXED_CAR_MODEL_IDS));
     const firstTwo = new Set(
       withCars.map((level) =>
         level.obstaclesFt
@@ -96,7 +101,7 @@ describe.each(
 
   test('有五台以上就不只兩款', () => {
     const cars = carsAt('ultra');
-    if (cars.length >= CAR_MODEL_IDS.length) {
+    if (cars.length >= MIXED_CAR_MODEL_IDS.length) {
       expect(new Set(cars.map((car) => car.model)).size).toBeGreaterThanOrEqual(3);
     }
   });
@@ -125,7 +130,7 @@ describe('背景車的車款跟著關卡走', () => {
     const cars = layout(DEFAULT_SEED);
     cars.forEach(expectFootprintOfModel);
     expect(layout(DEFAULT_SEED)).toEqual(cars);
-    expect(new Set(cars.map((car) => car.model))).toEqual(new Set(CAR_MODEL_IDS));
+    expect(new Set(cars.map((car) => car.model))).toEqual(new Set(MIXED_CAR_MODEL_IDS));
     expect(layout(DEFAULT_SEED + 1).map((car) => car.model)).not.toEqual(cars.map((car) => car.model));
     const low = createLotLayout(spot, startState, DEFAULT_SEED, QUALITY_PRESETS.low.props).parkedCars;
     expect(low).toEqual(cars.slice(0, low.length));

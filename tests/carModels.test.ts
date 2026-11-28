@@ -4,6 +4,7 @@ import { ftToM } from '../src/core/units';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
+  MIXED_CAR_MODEL_IDS,
   carModelDimsM,
   carModelMix,
 } from '../src/vehicle/carModels';
@@ -12,6 +13,10 @@ import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConf
 describe('車款表', () => {
   test('有轎車與四款新車，轎車排第一', () => {
     expect(CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster']);
+  });
+
+  test('隨機配車只抽這五款（清單一變，每一關沒指定車款的停放車都會換款）', () => {
+    expect(MIXED_CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster']);
   });
 
   test('轎車的尺寸就是玩家車的 VehicleConfig', () => {
@@ -29,7 +34,7 @@ describe('車款表', () => {
     });
   });
 
-  test.each(CAR_MODEL_IDS)('%s：佔地不超過轎車，比例像一台車', (model) => {
+  test.each(MIXED_CAR_MODEL_IDS)('%s：佔地不超過轎車，比例像一台車', (model) => {
     const dims = CAR_MODEL_DIMS_FT[model];
     expect(dims.lengthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
     expect(dims.widthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.widthFt);
@@ -71,9 +76,9 @@ describe('車款組合（carModelMix）', () => {
     '「%s」：每五台五款各一台，相鄰兩台不同款',
     (key) => {
       const mix = carModelMix(key, 60);
-      for (let start = 0; start < mix.length; start += CAR_MODEL_IDS.length) {
-        expect([...mix.slice(start, start + CAR_MODEL_IDS.length)].sort()).toEqual(
-          [...CAR_MODEL_IDS].sort(),
+      for (let start = 0; start < mix.length; start += MIXED_CAR_MODEL_IDS.length) {
+        expect([...mix.slice(start, start + MIXED_CAR_MODEL_IDS.length)].sort()).toEqual(
+          [...MIXED_CAR_MODEL_IDS].sort(),
         );
       }
       mix.forEach((model, index) => {

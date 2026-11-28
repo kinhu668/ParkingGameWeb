@@ -1,7 +1,8 @@
 // 車款表：每一款車的外框尺寸（英尺）。不 import three、不碰 DOM——關卡的碰撞盒與程序化模型都讀這一份，
 // 所以「看到的車有多大」與「會撞到的範圍」是同一組數字。
 // 外框 = 整台車最外緣（含車外後視鏡、保險桿、尾翼、輪胎）；模型必須剛好填滿長與寬。
-// 每一款的長寬都不超過轎車（15 × 6 ft）：關卡 JSON 的 parked_car 換成別款只會變小，原本開得過的路線仍然開得過。
+// 隨機配車的車款（MIXED_CAR_MODEL_IDS）長寬都不超過轎車（15 × 6 ft）：關卡 JSON 裡沒指定車款的 parked_car 換成哪一款都只會變小，
+// 原本開得過的路線仍然開得過。
 import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
@@ -10,6 +11,18 @@ import { VEHICLE_CONFIG_US } from './vehicleConfig';
 export const CAR_MODEL_IDS = ['sedan', 'rally', 'widebody', 'fastback', 'roadster'] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
+
+/**
+ * 隨機配車（carModelMix）抽的車款。比轎車大的車款只能由關卡指定（`obstacles[].model`），不放進這裡：
+ * 這份清單一變，每一關沒指定車款的停放車都會換款。
+ */
+export const MIXED_CAR_MODEL_IDS: readonly CarModelId[] = [
+  'sedan',
+  'rally',
+  'widebody',
+  'fastback',
+  'roadster',
+];
 
 /** 一款車的外框與軸距（英尺）。 */
 export interface CarModelDimsFt {
@@ -72,7 +85,7 @@ export function carModelMix(key: string, count: number): CarModelId[] {
   const rng = createRng(seedOf(key));
   const mix: CarModelId[] = [];
   while (mix.length < count) {
-    const round: CarModelId[] = [...CAR_MODEL_IDS];
+    const round: CarModelId[] = [...MIXED_CAR_MODEL_IDS];
     for (let index = round.length - 1; index > 0; index -= 1) {
       const other = Math.floor(rng() * (index + 1));
       const moved = round[index] ?? 'sedan';
