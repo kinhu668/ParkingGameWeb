@@ -21,7 +21,7 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
-import type { LevelGoal } from '../level/levelSchema';
+import type { LevelGoal, LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import {
   configureSurfaceLibrary,
@@ -30,7 +30,7 @@ import {
 } from '../materials/surfaceLibrary';
 import { surfacesUsedIn } from '../materials/surfaceMaterial';
 import { createGround } from '../props/ground';
-import { createExitMarking } from '../props/groundMarkings';
+import { createExitMarking, createLevelMarkings } from '../props/groundMarkings';
 import { groundEdgeShadows, groundMirrorMode, type GroundMirrorMode } from '../props/groundShader';
 import {
   createCurbs,
@@ -524,7 +524,12 @@ export function createGameScene(
   quality: QualitySettings,
   spot: ParkingSpot,
   start: GroundVector,
-  level?: ObstacleSource & EnvironmentSource & { readonly id?: string; readonly goal?: LevelGoal },
+  level?: ObstacleSource &
+    EnvironmentSource & {
+      readonly id?: string;
+      readonly goal?: LevelGoal;
+      readonly markingsFt?: readonly LevelMarkingFt[];
+    },
   weather: WeatherId = 'dusk',
   ambientFx = true,
 ): GameScene {
@@ -658,6 +663,9 @@ export function createGameScene(
     const spotMarkings = createSpotMarkings(spot);
     spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
     scene.add(spotMarkings);
+  }
+  if (level?.markingsFt !== undefined && level.markingsFt.length > 0) {
+    scene.add(createLevelMarkings(level.markingsFt, preset.lampsOn));
   }
   if (lotLayout !== undefined) {
     // 路緣石與車擋只是擺設：沒有碰撞，也不進停車判定。

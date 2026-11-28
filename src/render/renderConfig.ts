@@ -886,6 +886,34 @@ export const GROUND_MARKING_CONFIG = {
     arrowHeadFraction: 0.42,
     arrowStemFraction: 0.3,
   },
+  /** 出口方向的箭頭（`markings` 的 exit_arrow）：EXIT 字與箭頭各佔長度的哪一段（0 = 靠近的那一頭）、佔寬度的比例。 */
+  exitArrow: {
+    textFrom: 0.04,
+    textTo: 0.34,
+    arrowFrom: 0.42,
+    arrowTo: 0.98,
+    widthFraction: 0.92,
+  },
+  /** COMPACT 字四周留白佔標示大小的比例。 */
+  compact: { margin: 0.06 },
+  /** 消防通道（`markings` 的 fire_lane）。 */
+  fireLane: {
+    color: '#d23a2c',
+    /** 整段等分成幾片，每片最接近這個長度（貼圖解析度才夠寫字）。 */
+    tileFt: 20,
+    /** 左緣紅色路緣漆的寬度、斜線的線寬與間距。 */
+    curbFt: 0.7,
+    stripeFt: 0.5,
+    stripeGapFt: 3.2,
+    /** 每片裡斜線佔的範圍、兩個字各佔的範圍（佔片長的比例，0 = 靠近的那一頭）。 */
+    hatchFrom: 0.03,
+    hatchTo: 0.36,
+    wordRows: [
+      [0.44, 0.66],
+      [0.73, 0.95],
+    ],
+    textWidthFraction: 0.8,
+  },
   sign: {
     /** 牌子的桿子立在帶子右緣、出口線往裡這麼遠的地方。 */
     pastLineFt: 2,
@@ -895,6 +923,8 @@ export const GROUND_MARKING_CONFIG = {
     widthFt: 3.4,
     heightFt: 1.3,
     plateFt: 0.08,
+    /** 一根桿子上有幾片牌子時，上下兩片之間的空隙。 */
+    gapFt: 0.12,
     metalColor: 0x5b6066,
     /** 黃昏與夜晚牌面自己亮的強度。 */
     glow: 0.5,

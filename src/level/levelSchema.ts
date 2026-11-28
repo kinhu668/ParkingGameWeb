@@ -139,6 +139,34 @@ export interface LevelObstacleFt {
   readonly model?: CarModelId;
 }
 
+/**
+ * 地面標示的種類（`markings`）：不會撞到、不進判定，只是畫在地上的漆。
+ * `exit_arrow` 出口方向的箭頭與 EXIT 字（指向 heading）；`compact` 小車位口的 COMPACT 字（字的上方朝 heading）；
+ * `fire_lane` 消防通道（紅色斜線區，heading 的左手邊是紅色路緣漆，地上寫 FIRE LANE、NO PARKING，左緣立一面牌子）。
+ */
+export const LEVEL_MARKING_TYPES = ['exit_arrow', 'compact', 'fire_lane'] as const;
+
+export type LevelMarkingType = (typeof LEVEL_MARKING_TYPES)[number];
+
+/** `markings[].size` 不填時的大小（英尺）；null = 必填。 */
+const DEFAULT_MARKING_SIZE_FT: Record<LevelMarkingType, { readonly widthFt: number; readonly lengthFt: number } | null> = {
+  exit_arrow: { widthFt: 4, lengthFt: 13 },
+  compact: { widthFt: 6.4, lengthFt: 2.6 },
+  fire_lane: null,
+};
+
+/** 一個地面標示：中心、方向與大小（英尺、度）；大小已經補上類型的預設值。 */
+export interface LevelMarkingFt {
+  readonly type: LevelMarkingType;
+  readonly centerXFt: number;
+  readonly centerZFt: number;
+  readonly headingDeg: number;
+  /** 橫向（垂直於 heading）的寬度。 */
+  readonly widthFt: number;
+  /** 縱向（沿 heading）的長度。 */
+  readonly lengthFt: number;
+}
+
 /** 解析、驗證過的一關。選填欄位已補上預設值。 */
 export interface LevelDefinition {
   /** 與檔名相同，全域唯一。 */
@@ -170,6 +198,8 @@ export interface LevelDefinition {
   readonly obstaclesFt: readonly LevelObstacleFt[];
   /** `rows` 展開的全部車位（含空格），依 rows 的順序；畫標線用。沒有 rows 是空的。 */
   readonly stallsFt: readonly LevelStallFt[];
+  /** `markings`：地面標示（依原順序）；沒有這個欄位是空的。 */
+  readonly markingsFt: readonly LevelMarkingFt[];
   /** `start.parked`：起點所在的那一格（一定是空格）。沒有 = 起點不在車位裡。 */
   readonly startStallFt?: LevelStallFt;
   /**
@@ -557,6 +587,38 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   };
 }
 
+function readMarking(value: unknown, at: Cursor): LevelMarkingFt {
+  const fields = fieldsOf(value, at);
+  const typeField = fields.required('type');
+  const pos = fields.required('pos');
+  const heading = fields.required('heading');
+  const size = fields.optional('size');
+  fields.done();
+
+  const type = readOneOf(typeField.value, typeField.at, LEVEL_MARKING_TYPES);
+  const center = readGroundPos(pos.value, pos.at);
+  const footprint = size === undefined ? DEFAULT_MARKING_SIZE_FT[type] : readSize(size.value, size.at);
+  if (footprint === null) {
+    return fail(child(at, 'size'), `是必填欄位（${type} 沒有預設大小）`);
+  }
+  return {
+    type,
+    centerXFt: center.xFt,
+    centerZFt: center.zFt,
+    headingDeg: readHeadingDeg(heading.value, heading.at),
+    widthFt: footprint.widthFt,
+    lengthFt: footprint.lengthFt,
+  };
+}
+
+function readMarkings(value: unknown, at: Cursor): readonly LevelMarkingFt[] {
+  if (!Array.isArray(value)) {
+    return fail(at, `必須是陣列，${got(value)}`);
+  }
+  const items: readonly unknown[] = value;
+  return items.map((item, index) => readMarking(item, child(at, index)));
+}
+
 /**
  * 障礙物清單：JSON 的 `obstacles` 在前，`rows` 展開的停放車（rowCars）在後。停放車輛的車款由關卡 id 決定（固定種子，同一關永遠是同一組），碰撞盒換成那款車的外框：
  * 看到的車有多大，會撞到的範圍就有多大。JSON 裡用 `model` 指定了車款的車照指定的，不佔隨機配車的名額。
@@ -652,6 +714,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const target = fields.required('target');
   const obstacles = fields.required('obstacles');
   const rows = fields.optional('rows');
+  const markings = fields.optional('markings');
   fields.done();
 
   const levelId = readString(id.value, id.at);
@@ -744,6 +807,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     spotFt,
     obstaclesFt,
     stallsFt,
+    markingsFt: markings === undefined ? [] : readMarkings(markings.value, markings.at),
     ...(startStallFt === undefined ? {} : { startStallFt }),
     layout: layoutOf(
       startFt,

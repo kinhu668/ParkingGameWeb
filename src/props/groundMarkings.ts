@@ -1,5 +1,8 @@
-// 地面標示（不會撞到、不進判定、純視覺）。exit 關的出口帶：靠車那一邊的出口線、地上的 EXIT 字與箭頭、帶子右側的 EXIT 牌。
-// 線、字、箭頭用 2D canvas 畫成一張貼圖，貼在一片平貼地面的平面上（舊漆：略透、有剝落的斑點，每次都一樣）。
+// 地面標示（不會撞到、不進判定、純視覺）。
+// 1. exit 關的出口帶：靠車那一邊的出口線、地上的 EXIT 字與箭頭、帶子右側的 EXIT 牌。
+// 2. 關卡的 `markings`：出口方向的箭頭（exit_arrow：EXIT 字＋箭頭）、小車位的 COMPACT 字（compact）、
+//    消防通道（fire_lane：紅色斜線、左緣的紅色路緣漆、FIRE LANE／NO PARKING 字，左緣立一面牌子）。
+// 線、字、箭頭用 2D canvas 畫成貼圖，貼在平貼地面的平面上（舊漆：略透、有剝落的斑點，每次都一樣）。
 // 沒有 DOM 的環境（單元測試）畫不了貼圖：那片平面退回成素色的漆，位置與大小不變。
 import {
   BoxGeometry,
@@ -13,8 +16,9 @@ import {
 } from 'three';
 import { forward, headingToRotationY, right } from '../core/heading';
 import { createRng } from '../core/rng';
-import { ftToM, mToFt } from '../core/units';
+import { degToRad, ftToM, mToFt } from '../core/units';
 import { PROP_SIGNS } from '../level/environmentSigns';
+import type { LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { GROUND_MARKING_CONFIG as CONFIG, SPOT_MARKING_CONFIG } from '../render/renderConfig';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
@@ -70,8 +74,15 @@ function chipPaint(context: CanvasRenderingContext2D, width: number, height: num
   context.globalCompositeOperation = 'source-over';
 }
 
-/** 出口帶的地面漆貼圖（畫布的下緣是出口線、上方是開出去的方向）；沒有 DOM 就回傳 undefined。 */
-function exitPaintTexture(widthFt: number, depthFt: number): Texture | undefined {
+type Painter = (
+  context: CanvasRenderingContext2D,
+  widthPx: number,
+  heightPx: number,
+  pxPerFt: number,
+) => void;
+
+/** 畫一張地面漆的貼圖（畫布的下緣是靠近的那一邊、上方是 heading）；沒有 DOM 就回傳 undefined。 */
+function paintTexture(widthFt: number, depthFt: number, paint: Painter): Texture | undefined {
   if (typeof document === 'undefined') {
     return undefined;
   }
@@ -83,35 +94,47 @@ function exitPaintTexture(widthFt: number, depthFt: number): Texture | undefined
   if (context === null) {
     return undefined;
   }
-  const layout = exitPaintLayout(widthFt, depthFt);
-  /** along（英尺）→ 畫布的 y（下緣是 0）。 */
-  const y = (alongFt: number): number => canvas.height - alongFt * pxPerFt;
-  const centerX = canvas.width / 2;
   context.fillStyle = CONFIG.paintColor;
+  paint(context, canvas.width, canvas.height, pxPerFt);
+  chipPaint(context, canvas.width, canvas.height);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
 
-  // 出口線。
-  context.fillRect(0, y(layout.lineFt), canvas.width, layout.lineFt * pxPerFt);
-
-  // EXIT：路面字是拉長的（從駕駛座低角度看才不會扁掉），所以先照寬度定字級，再把高度拉到版面的範圍。
-  const textWidthPx = layout.text.widthFt * pxPerFt;
-  const textHeightPx = (layout.text.toFt - layout.text.fromFt) * pxPerFt;
-  const fontPx = 100;
-  context.font = `bold ${fontPx}px sans-serif`;
+/**
+ * 路面字：拉長的（從駕駛座低角度看才不會扁掉），所以先照寬度定字級，再把高度拉到指定的範圍。
+ * baselineY 是字的下緣（靠近的那一邊）。
+ */
+function drawRoadText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  baselineY: number,
+  widthPx: number,
+  heightPx: number,
+): void {
+  context.font = 'bold 100px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
-  const metrics = context.measureText(PROP_SIGNS.exit);
-  const capHeightPx = metrics.actualBoundingBoxAscent;
+  const metrics = context.measureText(text);
   context.save();
-  context.translate(centerX, y(layout.text.fromFt));
-  context.scale(textWidthPx / metrics.width, textHeightPx / capHeightPx);
-  context.fillText(PROP_SIGNS.exit, 0, 0);
+  context.translate(centerX, baselineY);
+  context.scale(widthPx / metrics.width, heightPx / metrics.actualBoundingBoxAscent);
+  context.fillText(text, 0, 0);
   context.restore();
+}
 
-  // 箭頭：桿子＋三角形的頭，指向畫布上方。
-  const halfHead = (layout.arrow.widthFt / 2) * pxPerFt;
+/** 箭頭：桿子＋三角形的頭，從 tailY 指向 tipY（畫布上方）。 */
+function drawArrow(
+  context: CanvasRenderingContext2D,
+  centerX: number,
+  tailY: number,
+  tipY: number,
+  halfHead: number,
+): void {
   const halfStem = halfHead * CONFIG.exit.arrowStemFraction;
-  const tipY = y(layout.arrow.toFt);
-  const tailY = y(layout.arrow.fromFt);
   const neckY = tipY + (tailY - tipY) * CONFIG.exit.arrowHeadFraction;
   context.beginPath();
   context.moveTo(centerX, tipY);
@@ -123,12 +146,112 @@ function exitPaintTexture(widthFt: number, depthFt: number): Texture | undefined
   context.lineTo(centerX - halfHead, neckY);
   context.closePath();
   context.fill();
+}
 
-  chipPaint(context, canvas.width, canvas.height);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
+/** 出口帶的地面漆貼圖（畫布的下緣是出口線、上方是開出去的方向）。 */
+function exitPaintTexture(widthFt: number, depthFt: number): Texture | undefined {
+  return paintTexture(widthFt, depthFt, (context, widthPx, heightPx, pxPerFt) => {
+    const layout = exitPaintLayout(widthFt, depthFt);
+    /** along（英尺）→ 畫布的 y（下緣是 0）。 */
+    const y = (alongFt: number): number => heightPx - alongFt * pxPerFt;
+    context.fillRect(0, y(layout.lineFt), widthPx, layout.lineFt * pxPerFt);
+    drawRoadText(
+      context,
+      PROP_SIGNS.exit,
+      widthPx / 2,
+      y(layout.text.fromFt),
+      layout.text.widthFt * pxPerFt,
+      (layout.text.toFt - layout.text.fromFt) * pxPerFt,
+    );
+    drawArrow(
+      context,
+      widthPx / 2,
+      y(layout.arrow.fromFt),
+      y(layout.arrow.toFt),
+      (layout.arrow.widthFt / 2) * pxPerFt,
+    );
+  });
+}
+
+/**
+ * 一片平貼地面的漆：中心、方向、大小（公尺），貼圖的上方朝 heading。只收陰影、不寫深度、不畫進濕地的倒影。
+ * 沒有貼圖（沒有 DOM）時整片都是漆，壓得很淡。
+ */
+function createPaintPlane(
+  name: string,
+  x: number,
+  z: number,
+  headingRad: number,
+  widthM: number,
+  lengthM: number,
+  texture: Texture | undefined,
+): Mesh {
+  const paint = new Mesh(
+    // PlaneGeometry 立在 XY 平面；繞 X 轉 −90° 躺平之後 +Y 變成本地 −Z（heading 的方向），+X 是 heading 的右手邊。
+    new PlaneGeometry(widthM, lengthM).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({
+      color: SPOT_MARKING_CONFIG.color,
+      roughness: SPOT_MARKING_CONFIG.roughness,
+      metalness: 0,
+      transparent: true,
+      opacity: texture === undefined ? 0.12 : SPOT_MARKING_CONFIG.opacity,
+      depthWrite: false,
+      ...(texture === undefined ? {} : { map: texture }),
+    }),
+  );
+  paint.name = name;
+  paint.position.set(x, SPOT_MARKING_CONFIG.liftM, z);
+  paint.rotation.y = headingToRotationY(headingRad);
+  paint.receiveShadow = true;
+  paint.userData[SKIP_GROUND_REFLECTION] = true;
+  return paint;
+}
+
+/**
+ * 立牌：一根桿子，桿頂往下一片一片的牌子（每片一行字，招牌的做法；背面是素面的底板），牌面朝 facingRad。
+ * @param lit 牌面要不要自己亮（黃昏與夜晚）
+ */
+function createPostSign(
+  texts: readonly string[],
+  x: number,
+  z: number,
+  facingRad: number,
+  lit: boolean,
+): Mesh[] {
+  const { sign } = CONFIG;
+  const metal = new MeshStandardMaterial({ color: sign.metalColor, roughness: 0.55, metalness: 0.6 });
+  const post = new Mesh(new BoxGeometry(ftToM(sign.postFt), ftToM(sign.topFt), ftToM(sign.postFt)), metal);
+  post.position.set(x, ftToM(sign.topFt) / 2, z);
+  post.rotation.y = headingToRotationY(facingRad);
+  post.castShadow = true;
+  // 底板在桿子朝車的那一面；牌面再往外一點，不與底板共面。
+  const toward = forward(facingRad);
+  const plateOutM = ftToM(sign.postFt / 2 + sign.plateFt / 2);
+  const faceOutM = plateOutM + ftToM(sign.plateFt / 2 + 0.02);
+  const meshes: Mesh[] = [post];
+  texts.forEach((text, index) => {
+    const plateY = ftToM(sign.topFt - sign.heightFt / 2 - index * (sign.heightFt + sign.gapFt));
+    const back = new Mesh(
+      new BoxGeometry(ftToM(sign.widthFt), ftToM(sign.heightFt), ftToM(sign.plateFt)),
+      metal,
+    );
+    back.position.set(x + toward.x * plateOutM, plateY, z + toward.z * plateOutM);
+    back.rotation.y = headingToRotationY(facingRad);
+    back.castShadow = true;
+    const face = createSignMesh({
+      text,
+      style: 'street',
+      x: x + toward.x * faceOutM,
+      y: plateY,
+      z: z + toward.z * faceOutM,
+      facingRad,
+      widthM: ftToM(sign.widthFt - 0.1),
+      heightM: ftToM(sign.heightFt - 0.1),
+      glow: lit ? sign.glow : 0,
+    });
+    meshes.push(back, face);
+  });
+  return meshes;
 }
 
 /**
@@ -153,66 +276,141 @@ export function exitSignPosition(band: ExitBand): { readonly x: number; readonly
 export function createExitMarking(band: ExitBand, lit: boolean): Group {
   const group = new Group();
   group.name = 'exit-marking';
-
-  const widthFt = mToFt(band.widthM);
-  const depthFt = mToFt(band.lengthM);
-  const texture = exitPaintTexture(widthFt, depthFt);
-  const paint = new Mesh(
-    // PlaneGeometry 立在 XY 平面；繞 X 轉 −90° 躺平之後 +Y 變成本地 −Z（開出去的方向），貼圖的上方就是出口的方向。
-    new PlaneGeometry(band.widthM, band.lengthM).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({
-      color: SPOT_MARKING_CONFIG.color,
-      roughness: SPOT_MARKING_CONFIG.roughness,
-      metalness: 0,
-      transparent: true,
-      // 沒有貼圖（沒有 DOM）時整片都是漆，壓得很淡。
-      opacity: texture === undefined ? 0.12 : SPOT_MARKING_CONFIG.opacity,
-      depthWrite: false,
-      ...(texture === undefined ? {} : { map: texture }),
-    }),
+  const texture = exitPaintTexture(mToFt(band.widthM), mToFt(band.lengthM));
+  group.add(
+    createPaintPlane('exit-paint', band.x, band.z, band.headingRad, band.widthM, band.lengthM, texture),
   );
-  paint.name = 'exit-paint';
-  paint.position.set(band.x, SPOT_MARKING_CONFIG.liftM, band.z);
-  paint.rotation.y = headingToRotationY(band.headingRad);
-  paint.receiveShadow = true;
-  paint.userData[SKIP_GROUND_REFLECTION] = true;
-  group.add(paint);
-
-  // 牌子：一根桿子、一片底板，正面是 EXIT（招牌的做法），背面是素面的底板。
-  const { sign } = CONFIG;
+  // 牌面朝著開過來的車。
   const at = exitSignPosition(band);
-  const facingRad = band.headingRad + Math.PI;
-  const metal = new MeshStandardMaterial({ color: sign.metalColor, roughness: 0.55, metalness: 0.6 });
-  const post = new Mesh(
-    new BoxGeometry(ftToM(sign.postFt), ftToM(sign.topFt), ftToM(sign.postFt)),
-    metal,
-  );
-  post.position.set(at.x, ftToM(sign.topFt) / 2, at.z);
-  post.rotation.y = headingToRotationY(band.headingRad);
-  post.castShadow = true;
-  const plateY = ftToM(sign.topFt - sign.heightFt / 2);
-  const back = new Mesh(
-    new BoxGeometry(ftToM(sign.widthFt), ftToM(sign.heightFt), ftToM(sign.plateFt)),
-    metal,
-  );
-  // 底板在桿子朝車的那一面；牌面再往外一點，不與底板共面。
-  const toward = forward(facingRad);
-  const plateOutM = ftToM(sign.postFt / 2 + sign.plateFt / 2);
-  back.position.set(at.x + toward.x * plateOutM, plateY, at.z + toward.z * plateOutM);
-  back.rotation.y = headingToRotationY(band.headingRad);
-  back.castShadow = true;
-  const faceOutM = plateOutM + ftToM(sign.plateFt / 2 + 0.02);
-  const face = createSignMesh({
-    text: PROP_SIGNS.exit,
-    style: 'street',
-    x: at.x + toward.x * faceOutM,
-    y: plateY,
-    z: at.z + toward.z * faceOutM,
-    facingRad,
-    widthM: ftToM(sign.widthFt - 0.1),
-    heightM: ftToM(sign.heightFt - 0.1),
-    glow: lit ? sign.glow : 0,
+  group.add(...createPostSign([PROP_SIGNS.exit], at.x, at.z, band.headingRad + Math.PI, lit));
+  return group;
+}
+
+/** 出口方向的箭頭：靠近的那一頭寫 EXIT，後面一支指向 heading 的箭頭。 */
+function exitArrowTexture(widthFt: number, lengthFt: number): Texture | undefined {
+  const { textFrom, textTo, arrowFrom, arrowTo, widthFraction } = CONFIG.exitArrow;
+  return paintTexture(widthFt, lengthFt, (context, widthPx, heightPx) => {
+    const y = (fraction: number): number => heightPx * (1 - fraction);
+    drawRoadText(
+      context,
+      PROP_SIGNS.exit,
+      widthPx / 2,
+      y(textFrom),
+      widthPx * widthFraction,
+      heightPx * (textTo - textFrom),
+    );
+    drawArrow(context, widthPx / 2, y(arrowFrom), y(arrowTo), (widthPx * widthFraction) / 2);
   });
-  group.add(post, back, face);
+}
+
+/** 小車位口的 COMPACT 字。 */
+function compactTexture(widthFt: number, lengthFt: number): Texture | undefined {
+  const { margin } = CONFIG.compact;
+  return paintTexture(widthFt, lengthFt, (context, widthPx, heightPx) => {
+    drawRoadText(
+      context,
+      PROP_SIGNS.compact,
+      widthPx / 2,
+      heightPx * (1 - margin),
+      widthPx * (1 - 2 * margin),
+      heightPx * (1 - 2 * margin),
+    );
+  });
+}
+
+/** 消防通道一段有幾片、每片多長（英尺）：整段等分，每片最接近 tileFt。 */
+export function fireLaneTiles(lengthFt: number): { readonly count: number; readonly tileFt: number } {
+  const count = Math.max(1, Math.round(lengthFt / CONFIG.fireLane.tileFt));
+  return { count, tileFt: lengthFt / count };
+}
+
+/** 消防通道的一片：左緣的紅色路緣漆、靠近的那一段紅色斜線、後面上下兩個字（近的先讀）。 */
+function fireLaneTexture(
+  widthFt: number,
+  tileFt: number,
+  words: readonly string[],
+): Texture | undefined {
+  const lane = CONFIG.fireLane;
+  return paintTexture(widthFt, tileFt, (context, widthPx, heightPx, pxPerFt) => {
+    const y = (fraction: number): number => heightPx * (1 - fraction);
+    const curbPx = lane.curbFt * pxPerFt;
+    context.fillStyle = lane.color;
+    context.strokeStyle = lane.color;
+    context.fillRect(0, 0, curbPx, heightPx);
+    // 斜線只畫在路緣漆右邊、hatchFrom–hatchTo 的範圍裡。
+    context.save();
+    context.beginPath();
+    context.rect(curbPx, y(lane.hatchTo), widthPx - curbPx, heightPx * (lane.hatchTo - lane.hatchFrom));
+    context.clip();
+    context.lineWidth = lane.stripeFt * pxPerFt;
+    const stepPx = lane.stripeGapFt * pxPerFt;
+    context.beginPath();
+    for (let offset = -heightPx; offset < widthPx + heightPx; offset += stepPx) {
+      context.moveTo(offset, heightPx);
+      context.lineTo(offset + heightPx, 0);
+    }
+    context.stroke();
+    context.restore();
+    const centerX = curbPx + (widthPx - curbPx) / 2;
+    const textWidthPx = (widthPx - curbPx) * lane.textWidthFraction;
+    words.forEach((word, index) => {
+      const [from, to] = lane.wordRows[index] ?? lane.wordRows[0];
+      drawRoadText(context, word, centerX, y(from), textWidthPx, heightPx * (to - from));
+    });
+  });
+}
+
+/**
+ * 關卡 `markings` 的地面標示。
+ * @param lit 牌面要不要自己亮（黃昏與夜晚）
+ */
+export function createLevelMarkings(markings: readonly LevelMarkingFt[], lit: boolean): Group {
+  const group = new Group();
+  group.name = 'level-markings';
+  for (const marking of markings) {
+    const headingRad = degToRad(marking.headingDeg);
+    const x = ftToM(marking.centerXFt);
+    const z = ftToM(marking.centerZFt);
+    const widthM = ftToM(marking.widthFt);
+    const lengthM = ftToM(marking.lengthFt);
+    if (marking.type === 'exit_arrow') {
+      const texture = exitArrowTexture(marking.widthFt, marking.lengthFt);
+      group.add(createPaintPlane('exit-arrow', x, z, headingRad, widthM, lengthM, texture));
+    } else if (marking.type === 'compact') {
+      const texture = compactTexture(marking.widthFt, marking.lengthFt);
+      group.add(createPaintPlane('compact-paint', x, z, headingRad, widthM, lengthM, texture));
+    } else {
+      // 消防通道：等分成幾片，FIRE LANE 與 NO PARKING 輪流；牌子立在左緣（靠牆那一邊）的中點，面向通道。
+      const ahead = forward(headingRad);
+      const side = right(headingRad);
+      const { count, tileFt } = fireLaneTiles(marking.lengthFt);
+      const textures = [PROP_SIGNS.fireLane, PROP_SIGNS.noParking].map((text) =>
+        fireLaneTexture(marking.widthFt, tileFt, text.split(' ')),
+      );
+      for (let index = 0; index < count; index += 1) {
+        const alongM = ftToM(-marking.lengthFt / 2 + (index + 0.5) * tileFt);
+        group.add(
+          createPaintPlane(
+            'fire-lane-paint',
+            x + ahead.x * alongM,
+            z + ahead.z * alongM,
+            headingRad,
+            widthM,
+            ftToM(tileFt),
+            textures[index % textures.length],
+          ),
+        );
+      }
+      group.add(
+        ...createPostSign(
+          [PROP_SIGNS.fireLane, PROP_SIGNS.noParking],
+          x - (side.x * widthM) / 2,
+          z - (side.z * widthM) / 2,
+          headingRad + Math.PI / 2,
+          lit,
+        ),
+      );
+    }
+  }
   return group;
 }

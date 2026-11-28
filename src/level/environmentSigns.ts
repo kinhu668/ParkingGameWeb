@@ -50,6 +50,10 @@ export const PROP_SIGNS = {
   ambulanceUnit: 'MEDIC 7',
   /** exit 關出口帶的地面字與牌子（通用字，不是名稱）。 */
   exit: 'EXIT',
+  /** 地面標示（`markings`）的字：小車位、消防通道的地面字與牌子（通用字，不是名稱）。 */
+  compact: 'COMPACT',
+  fireLane: 'FIRE LANE',
+  noParking: 'NO PARKING',
 } as const;
 
 /** 一個環境的全部招牌文字（主招牌在最前面）。 */
