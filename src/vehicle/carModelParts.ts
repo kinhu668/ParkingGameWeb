@@ -7,6 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import { BODY_LAYOUT } from './carBody';
 import { createFastbackParts } from './carFastback';
+import { createMinivanParts } from './carMinivan';
 import { createBodyGeometries, createPlateTextGeometry } from './carFittings';
 import type { CarModelId } from './carModels';
 import {
@@ -99,6 +100,7 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   fastback: createFastbackParts,
   roadster: createRoadsterParts,
   suv: createSuvParts,
+  minivan: createMinivanParts,
 };
 
 /**

@@ -12,7 +12,15 @@ import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConf
 
 describe('車款表', () => {
   test('轎車排第一，接著四款佔地不超過轎車的車，比轎車大的車款（只由關卡指定）加在最後面', () => {
-    expect(CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster', 'suv']);
+    expect(CAR_MODEL_IDS).toEqual([
+      'sedan',
+      'rally',
+      'widebody',
+      'fastback',
+      'roadster',
+      'suv',
+      'minivan',
+    ]);
   });
 
   test('隨機配車只抽這五款（清單一變，每一關沒指定車款的停放車都會換款）', () => {

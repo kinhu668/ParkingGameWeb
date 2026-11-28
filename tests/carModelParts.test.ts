@@ -244,6 +244,20 @@ describe('轎車以外的車款', () => {
     }
     expect(rear.min.z).toBeGreaterThan(carModelDimsM('rally').lengthM * 0.25);
   });
+
+  test('只由關卡指定的兩款大車：休旅車第一組車色是黑、有引擎蓋；MPV 第一組是銀、單廂（玻璃從前軸前面開始）', () => {
+    const firstPaint = (model: CarModelId): { h: number; s: number; l: number } =>
+      new Color(PARKED_CAR_PAINTS[model][0]?.[0] ?? 0xff00ff).getHSL({ h: 0, s: 0, l: 0 });
+    expect(firstPaint('suv').l).toBeLessThan(0.1);
+    expect(firstPaint('minivan').l).toBeGreaterThan(0.5);
+    expect(firstPaint('minivan').s).toBeLessThan(0.15);
+    const glassFrontZ = (model: CarModelId): number => {
+      const glass = createCarModelParts(model, 'high').body.get('glass');
+      return glass === undefined ? Number.NaN : boundsOf(glass).min.z;
+    };
+    expect(glassFrontZ('suv')).toBeGreaterThan(-carModelDimsM('suv').wheelbaseM / 2 + 0.2);
+    expect(glassFrontZ('minivan')).toBeLessThan(-carModelDimsM('minivan').wheelbaseM / 2);
+  });
 });
 
 describe('停放車輛的配色', () => {

@@ -1295,6 +1295,15 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0x3a1218, 0x3a1218],
     [0x35322c, 0x35322c],
   ],
+  // 多功能休旅車：淺色為主，第一組是銀。
+  minivan: [
+    [0xc3c7cc, 0xc3c7cc],
+    [0xecebe6, 0xecebe6],
+    [0xb9ad9a, 0xb9ad9a],
+    [0x8fa0b3, 0x8fa0b3],
+    [0x5b6068, 0x5b6068],
+    [0x5e1b24, 0x5e1b24],
+  ],
 };
 
 /**
