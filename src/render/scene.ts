@@ -21,6 +21,7 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
+import type { LevelGoal } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import {
   configureSurfaceLibrary,
@@ -29,6 +30,7 @@ import {
 } from '../materials/surfaceLibrary';
 import { surfacesUsedIn } from '../materials/surfaceMaterial';
 import { createGround } from '../props/ground';
+import { createExitMarking } from '../props/groundMarkings';
 import { groundEdgeShadows, groundMirrorMode, type GroundMirrorMode } from '../props/groundShader';
 import {
   createCurbs,
@@ -522,7 +524,7 @@ export function createGameScene(
   quality: QualitySettings,
   spot: ParkingSpot,
   start: GroundVector,
-  level?: ObstacleSource & EnvironmentSource & { readonly id?: string },
+  level?: ObstacleSource & EnvironmentSource & { readonly id?: string; readonly goal?: LevelGoal },
   weather: WeatherId = 'dusk',
   ambientFx = true,
 ): GameScene {
@@ -649,9 +651,14 @@ export function createGameScene(
   };
 
   // 標線貼在地面上：鏡像之後還在原地，不畫進倒影。
-  const spotMarkings = createSpotMarkings(spot);
-  spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
-  scene.add(spotMarkings);
+  // exit 關的 spot 是出口帶：不畫車位的外框，畫出口線、EXIT 字、箭頭與一面牌子（漆面自己標了不進倒影）。
+  if (level?.goal === 'exit') {
+    scene.add(createExitMarking(spot, preset.lampsOn));
+  } else {
+    const spotMarkings = createSpotMarkings(spot);
+    spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
+    scene.add(spotMarkings);
+  }
   if (lotLayout !== undefined) {
     // 路緣石與車擋只是擺設：沒有碰撞，也不進停車判定。
     scene.add(createCurbs(spot), createWheelStop(spot));

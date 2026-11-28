@@ -857,6 +857,51 @@ export const SPOT_MARKING_CONFIG = {
 } as const;
 
 /**
+ * 地面標示（props/groundMarkings.ts）：exit 關出口帶上的出口線、EXIT 字、箭頭與帶子旁的 EXIT 牌。
+ * 漆的顏色、粗糙度、離地高度沿用 SPOT_MARKING_CONFIG（同一種舊漆）。
+ */
+export const GROUND_MARKING_CONFIG = {
+  /** 畫布上漆的顏色（貼圖乘上材質的舊漆色）。 */
+  paintColor: '#ffffff',
+  /** 貼圖的解析度：每英尺幾個像素，長的那一邊不超過 maxTexturePx。 */
+  maxPxPerFt: 26,
+  maxTexturePx: 512,
+  /** 剝落的斑點：每這麼多平方像素一個，位置由固定的種子決定。 */
+  pxPerChip: 150,
+  chipSeed: 4107,
+  exit: {
+    /** 出口線的寬度（沿開出去的方向）。 */
+    lineFt: 0.5,
+    /** 字與箭頭的位置是照這個帶深排的（從出口線量起）；帶子比較淺就等比例縮短。 */
+    fullDepthFt: 16,
+    textFromFt: 2.2,
+    textToFt: 6.8,
+    textWidthFt: 8,
+    arrowFromFt: 8.6,
+    arrowToFt: 14.6,
+    arrowWidthFt: 3.6,
+    /** 字與箭頭最多佔帶寬的比例。 */
+    maxWidthFraction: 0.7,
+    /** 箭頭的頭佔全長的比例、桿子的寬度佔頭寬的比例。 */
+    arrowHeadFraction: 0.42,
+    arrowStemFraction: 0.3,
+  },
+  sign: {
+    /** 牌子的桿子立在帶子右緣、出口線往裡這麼遠的地方。 */
+    pastLineFt: 2,
+    /** 桿子的粗細、牌子頂端的高度、牌面的寬高、底板的厚度。 */
+    postFt: 0.25,
+    topFt: 8.2,
+    widthFt: 3.4,
+    heightFt: 1.3,
+    plateFt: 0.08,
+    metalColor: 0x5b6066,
+    /** 黃昏與夜晚牌面自己亮的強度。 */
+    glow: 0.5,
+  },
+} as const;
+
+/**
  * 目標車位的發光標記（props/spotGlow.ts）：沿車位輪廓從地面升起的一圈低矮半透明光牆＋輪廓內側貼地的光暈。
  * 駕駛座視角很平，看不清地上的標線；這圈光讓玩家遠遠就知道目標在哪。每一關都有（含原型關）。
  * 它是玩法標記，不是環境效果：`?fx=off` 也顯示（只是不脈動）、低畫質也有、不吃霧、不靠光暈。
