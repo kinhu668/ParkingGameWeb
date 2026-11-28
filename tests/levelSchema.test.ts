@@ -525,6 +525,68 @@ describe('parseLevel：停車種類與車頭入庫的方向', () => {
   });
 });
 
+describe('parseLevel：過關條件（goal）', () => {
+  /** 開出去的關：沒有 parking、head_in_heading、angle_tolerance。 */
+  function exitSample(changes: Record<string, unknown> = {}): Record<string, unknown> {
+    return sampleWith({
+      goal: 'exit',
+      parking: undefined,
+      head_in_heading: undefined,
+      angle_tolerance: undefined,
+      ...changes,
+    });
+  }
+
+  test('不填 = park：與原本的關卡完全相同，layout 沒有 goal 這個鍵', () => {
+    const level = parseLevel(sample(), SOURCE);
+    expect(level.goal).toBe('park');
+    expect(level.layout).not.toHaveProperty('goal');
+    expect(parseLevel(sampleWith({ goal: 'park' }), SOURCE)).toEqual(level);
+  });
+
+  test('exit：target 是出口帶，layout.goal 是 exit；沒有停車種類，不看角度', () => {
+    const level = parseLevel(exitSample(), SOURCE);
+    expect(level.goal).toBe('exit');
+    expect(level).not.toHaveProperty('parking');
+    expect(level.layout.goal).toBe('exit');
+    expect(level.spotFt).toEqual({
+      centerXFt: 20,
+      centerZFt: 13,
+      widthFt: 9.5,
+      lengthFt: 18.5,
+      headingDeg: 90,
+      angleToleranceDeg: 180,
+    });
+    expect(level.layout.spot.headingRad).toBe(degToRad(90));
+    expect(level.layout.spot.headInHeadingRad).toBeNull();
+    expect(level.layout.spot.widthM).toBe(ftToM(9.5));
+    expect(level.layout.spot.lengthM).toBe(ftToM(18.5));
+  });
+
+  test('exit 關不能寫 parking、head_in_heading、angle_tolerance', () => {
+    expect(errorOf(exitSample({ parking: 'bay' }))).toBe(
+      `${SOURCE}: parking goal 是 exit 時不能有這個欄位`,
+    );
+    expect(errorOf(exitSample({ head_in_heading: 90 }))).toBe(
+      `${SOURCE}: head_in_heading goal 是 exit 時不能有這個欄位`,
+    );
+    expect(errorOf(exitSample({ angle_tolerance: 6 }))).toBe(
+      `${SOURCE}: angle_tolerance goal 是 exit 時不能有這個欄位`,
+    );
+  });
+
+  test('park 關少了 parking 仍然不合格', () => {
+    expect(errorOf(sampleWith({ parking: undefined }))).toBe(`${SOURCE}: parking 是必填欄位`);
+    expect(errorOf(sampleWith({ goal: 'park', parking: undefined }))).toBe(
+      `${SOURCE}: parking 是必填欄位`,
+    );
+  });
+
+  test.each(['leave', 'EXIT', 1, null])('goal = %j 不合格', (goal) => {
+    expect(errorOf(sampleWith({ goal }))).toMatch(/^sample\.json: goal 必須是 park、exit 其中之一/);
+  });
+});
+
 describe('parseLevel：車排（rows）與停在車位裡的起點（start.parked）', () => {
   /** 一排 4 格、往東排、車頭朝南（heading 90 + angle 90 = 180），第 1 格是空的。 */
   const row = { pos: [-10, 0, -20], heading: 90, count: 4, empty: [1] };

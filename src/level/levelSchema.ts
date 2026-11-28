@@ -13,7 +13,7 @@ import {
 } from './obstacleTypes';
 import { parkingSpotFromFt, type ParkingSpotFt } from './parkingJudge';
 import { rulesFromLevel, type SessionRules } from './scoring';
-import type { SessionLayout } from './session';
+import type { SessionGoal, SessionLayout } from './session';
 
 /** `environment` 可用的值：做好擺設的場景環境。 */
 export const LEVEL_ENVIRONMENTS = [
@@ -46,6 +46,17 @@ export type LevelVehicle = (typeof LEVEL_VEHICLES)[number];
 export const LEVEL_PARKINGS = ['bay', 'parallel'] as const;
 
 export type LevelParking = (typeof LEVEL_PARKINGS)[number];
+
+/**
+ * `goal` 可用的值：park = 停進 `target` 車位（預設）；exit = 開出去，`target` 是出口帶
+ * （`heading` 是開出去的方向，`size` 是 [橫向寬, 沿方向的深]，出口線是靠車那一邊的邊）。
+ */
+export const LEVEL_GOALS = ['park', 'exit'] as const satisfies readonly SessionGoal[];
+
+export type LevelGoal = (typeof LEVEL_GOALS)[number];
+
+/** `goal` 不填時的值。 */
+export const DEFAULT_LEVEL_GOAL: LevelGoal = 'park';
 
 /** `world` 的範圍：1–5 是正式世界，0 保留給原型關（不出現在選關、不存檔）。 */
 export const PROTOTYPE_WORLD = 0;
@@ -140,9 +151,11 @@ export interface LevelDefinition {
   /** 可行駛範圍；沒有這個欄位 = 沒有邊界。 */
   readonly boundsFt?: LevelBoundsFt;
   readonly startFt: LevelStartFt;
-  /** 停車種類；bay 的 spotFt 一定有 headInHeadingDeg，parallel 一定沒有。 */
-  readonly parking: LevelParking;
-  /** 目標車位；angleToleranceDeg 一定有值。 */
+  /** 過關條件：停進去，或開出去。 */
+  readonly goal: LevelGoal;
+  /** 停車種類；bay 的 spotFt 一定有 headInHeadingDeg，parallel 一定沒有。開出去的關沒有車位可停，沒有這個欄位。 */
+  readonly parking?: LevelParking;
+  /** 目標車位；angleToleranceDeg 一定有值。開出去的關是出口帶（不看角度，容許值是 180）。 */
   readonly spotFt: ParkingSpotFt;
   /** 障礙物：JSON 的 `obstacles`（依原順序）在前，`rows` 展開的停放車在後。 */
   readonly obstaclesFt: readonly LevelObstacleFt[];
@@ -564,9 +577,11 @@ function layoutOf(
   boundsFt: LevelBoundsFt | undefined,
   rules: SessionRules,
   startStallFt: LevelStallFt | undefined,
+  goal: LevelGoal,
 ): SessionLayout {
   const wallsFt = boundsFt === undefined ? [] : boundsWallsFt(boundsFt);
   return {
+    ...(goal === DEFAULT_LEVEL_GOAL ? {} : { goal }),
     spot: parkingSpotFromFt(spotFt),
     startState: {
       x: ftToM(startFt.xFt),
@@ -600,7 +615,8 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const targetTime = fields.required('target_time');
   const maxCollisions = fields.required('max_collisions');
   const angleTolerance = fields.optional('angle_tolerance');
-  const parkingField = fields.required('parking');
+  const goalField = fields.optional('goal');
+  const parkingField = fields.optional('parking');
   const headInHeading = fields.optional('head_in_heading');
   const bounds = fields.optional('bounds');
   const start = fields.required('start');
@@ -620,23 +636,45 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     fail(targetTime.at, `必須小於 time_limit（${timeLimitS}），${got(targetTimeS)}`);
   }
 
+  const goal =
+    goalField === undefined
+      ? DEFAULT_LEVEL_GOAL
+      : readOneOf(goalField.value, goalField.at, LEVEL_GOALS);
+  if (goal === 'exit') {
+    // 開出去的關沒有車位可停：停車種類、車頭入庫的方向、角度容許值都不能寫。
+    for (const field of [parkingField, headInHeading, angleTolerance]) {
+      if (field !== undefined) {
+        fail(field.at, 'goal 是 exit 時不能有這個欄位');
+      }
+    }
+  }
+
+  // 開出去的關不看角度：容許值放到最大。
   const angleToleranceDeg =
-    angleTolerance === undefined
-      ? PARKING_RULES.defaultAngleToleranceDeg
-      : readPositive(angleTolerance.value, angleTolerance.at);
+    goal === 'exit'
+      ? MAX_ANGLE_TOLERANCE_DEG
+      : angleTolerance === undefined
+        ? PARKING_RULES.defaultAngleToleranceDeg
+        : readPositive(angleTolerance.value, angleTolerance.at);
   if (angleTolerance !== undefined && angleToleranceDeg > MAX_ANGLE_TOLERANCE_DEG) {
     fail(angleTolerance.at, `不能超過 ${MAX_ANGLE_TOLERANCE_DEG}，${got(angleToleranceDeg)}`);
   }
 
   const { parked: startParked, ...startFt } = readStart(start.value, start.at);
-  const parking = readOneOf(parkingField.value, parkingField.at, LEVEL_PARKINGS);
+  const parkingAt =
+    goal === 'exit' ? undefined : (parkingField ?? fail({ source, path: 'parking' }, '是必填欄位'));
+  const parking =
+    parkingAt === undefined ? undefined : readOneOf(parkingAt.value, parkingAt.at, LEVEL_PARKINGS);
   const strictSpotFt = readTarget(target.value, target.at, angleToleranceDeg);
-  const headInHeadingDeg = readHeadInHeading(
-    parking,
-    headInHeading?.value,
-    { source, path: 'head_in_heading' },
-    strictSpotFt.headingDeg,
-  );
+  const headInHeadingDeg =
+    parking === undefined
+      ? undefined
+      : readHeadInHeading(
+          parking,
+          headInHeading?.value,
+          { source, path: 'head_in_heading' },
+          strictSpotFt.headingDeg,
+        );
   const spotFt =
     headInHeadingDeg === undefined ? strictSpotFt : { ...strictSpotFt, headInHeadingDeg };
   const maxCollisionCount = readInteger(maxCollisions.value, maxCollisions.at, 0, Infinity);
@@ -675,7 +713,8 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     maxCollisions: maxCollisionCount,
     ...(boundsFt === undefined ? {} : { boundsFt }),
     startFt,
-    parking,
+    goal,
+    ...(parking === undefined ? {} : { parking }),
     spotFt,
     obstaclesFt,
     stallsFt,
@@ -687,6 +726,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
       boundsFt,
       rulesFromLevel(timeLimitS, targetTimeS, maxCollisionCount),
       startStallFt,
+      goal,
     ),
   };
 }
