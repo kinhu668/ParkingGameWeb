@@ -42,8 +42,11 @@ describe('環境佈局', () => {
     expect(prototype === undefined ? null : createEnvironmentLayout(prototype, ULTRA)).toBeUndefined();
   });
 
-  test('第 1 世界 10 關都有 bounds，都有環境佈局', () => {
-    expect(BOUNDED).toHaveLength(10);
+  test('原型關以外的每一關（第 1 世界 10 關與第 4 世界）都有 bounds，都有環境佈局', () => {
+    expect(BOUNDED.map((level) => level.id)).toEqual(
+      LEVELS.filter((level) => level.world !== 0).map((level) => level.id),
+    );
+    expect(BOUNDED.filter((level) => level.world === 1)).toHaveLength(10);
   });
 
   test('車一開始面對哪一邊', () => {

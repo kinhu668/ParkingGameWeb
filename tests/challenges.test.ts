@@ -105,9 +105,16 @@ describe('每個車位有哪些挑戰', () => {
 
   test.each(LEVELS.map((level) => [level.id, level] as const))('%s 的清單', (_id, level) => {
     const list = challengesForLayout(level.layout);
+    const fewMoves = level.maxMoves === undefined ? 0 : 1;
+    expect(list.includes('few_moves')).toBe(level.maxMoves !== undefined);
+    if (level.goal === 'exit') {
+      // 開出去的關：N 秒內、零碰撞，有 max_moves 再加幾把內完成；沒有車位，也不給安全出車。
+      expect(list).toEqual(['time', 'no_collisions', 'few_moves'].slice(0, 2 + fewMoves));
+      return;
+    }
     const parallel = level.parking === 'parallel';
     const parkedStart = level.startStallFt !== undefined;
-    expect(list).toHaveLength(3 + (parallel ? 0 : 2) + (parkedStart ? 1 : 0));
+    expect(list).toHaveLength(3 + (parallel ? 0 : 2) + (parkedStart ? 1 : 0) + fewMoves);
     expect(list.includes('head_in')).toBe(!parallel);
     expect(list.includes('back_in')).toBe(!parallel);
     expect(list.includes('clean_exit')).toBe(parkedStart);
@@ -381,6 +388,7 @@ describe('每關的「N 秒內」門檻', () => {
     ['w1_l08', 32],
     ['w1_l09', 28],
     ['w1_l10', 38],
+    ['w4_l01', 31],
   ];
 
   /** 官方路線跑到停妥；原型關沒有路線，直線開進去。 */

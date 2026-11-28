@@ -31,18 +31,26 @@ describe('關卡 JSON 的停放車輛', () => {
   });
 
   test.each(withCars.map((level) => [level.id, level] as const))(
-    '%s：每一台都有車款，碰撞盒是那款車的外框，相鄰兩台不同款',
+    '%s：每一台都有車款，碰撞盒是那款車的外框；隨機配的車相鄰兩台不同款，關卡指定車款的不佔名額',
     (_id, level) => {
-      const cars = level.obstaclesFt.filter((obstacle) => obstacle.type === 'parked_car');
-      cars.forEach((car, index) => {
+      // JSON 的 obstacles 排在 obstaclesFt 的最前面、順序不變：寫了 model 的就是關卡指定的車款。
+      const raw = rawLevels[`../src/levels/${level.id}.json`] as { obstacles: { model?: string }[] };
+      const cars = level.obstaclesFt.flatMap((obstacle, index) =>
+        obstacle.type === 'parked_car' ? [{ ...obstacle, named: raw.obstacles[index]?.model !== undefined }] : [],
+      );
+      for (const car of cars) {
         const model = car.model ?? 'sedan';
         expect(CAR_MODEL_IDS).toContain(car.model);
         expect(car.widthFt).toBe(CAR_MODEL_DIMS_FT[model].widthFt);
         expect(car.lengthFt).toBe(CAR_MODEL_DIMS_FT[model].lengthFt);
-        expect(car.model).not.toBe(cars[index + 1]?.model);
+      }
+      const mixed = cars.filter((car) => !car.named);
+      mixed.forEach((car, index) => {
+        expect(MIXED_CAR_MODEL_IDS).toContain(car.model);
+        expect(car.model).not.toBe(mixed[index + 1]?.model);
       });
-      expect(new Set(cars.map((car) => car.model)).size).toBe(
-        Math.min(cars.length, MIXED_CAR_MODEL_IDS.length),
+      expect(new Set(mixed.map((car) => car.model)).size).toBe(
+        Math.min(mixed.length, MIXED_CAR_MODEL_IDS.length),
       );
       // 不是停放車輛的障礙物沒有車款。
       for (const obstacle of level.obstaclesFt) {
@@ -63,12 +71,13 @@ describe('關卡 JSON 的停放車輛', () => {
   });
 
   test('整個第 1 世界五款車都出場，各關的組合不全相同', () => {
-    const all = withCars.flatMap((level) =>
+    const worldOne = withCars.filter((level) => level.world === 1);
+    const all = worldOne.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
     );
     expect(new Set(all)).toEqual(new Set(MIXED_CAR_MODEL_IDS));
     const firstTwo = new Set(
-      withCars.map((level) =>
+      worldOne.map((level) =>
         level.obstaclesFt
           .flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model]))
           .slice(0, 2)
