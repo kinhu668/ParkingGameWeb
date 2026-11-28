@@ -11,7 +11,6 @@ import {
   createExhaustTip,
   createLidSeams,
   createQuadPatch,
-  createRoundPatch,
   createShellArchLips,
   createSideSeam,
   onFace,
@@ -126,7 +125,7 @@ export function createSuvParts(detail: VehicleDetail): CarModelParts {
     ...[0.81, 0.885, 0.96].map((yM) =>
       createQuadPatch(nose, [[-0.5, yM - 0.011], [0.5, yM - 0.011], [0.5, yM + 0.011], [-0.5, yM + 0.011]], 0.012, 6),
     ),
-    createRoundPatch(nose, [0, 0.885], [0.075, 0.05], 0.016, 12),
+    createQuadPatch(nose, [[-0.07, 0.855], [0.07, 0.855], [0.07, 0.915], [-0.07, 0.915]], 0.016),
   );
   add('trim', bothSides(createQuadPatch(nose, [[0.56, 0.76], [0.89, 0.76], [0.89, 1.04], [0.56, 1.04]], 0.004, 3, 2)));
   add('headlight', bothSides(createQuadPatch(nose, [[0.58, 0.87], [0.87, 0.87], [0.87, 1.02], [0.58, 1.02]], 0.01, 3)));
