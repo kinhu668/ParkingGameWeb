@@ -59,6 +59,7 @@ const CHALLENGE_TIME_S: ReadonlyMap<string, number> = new Map([
   ['w4_l05', 35],
   ['w4_l06', 42],
   ['w4_l07', 53],
+  ['w4_l08', 42],
 ]);
 
 /** 這一關「N 秒內」的 N（秒）。目錄裡的每一關都有（由測試把關）；沒有就是資料漏了，直接丟錯。 */

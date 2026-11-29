@@ -41,7 +41,7 @@ const WORLD_1_IDS = [
 ];
 
 /** 第 4 世界（窄位脫困）目前做好的關，依關卡順序。 */
-const WORLD_4_IDS = ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07'];
+const WORLD_4_IDS = ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w4_l08'];
 
 /** 測試自己再讀一次原始 JSON（不經過目錄），用來對照。 */
 const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/*.json', {
