@@ -12,7 +12,7 @@ import {
   type RouteLeg,
 } from '../e2e/driving';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
-import { sessionChallenges } from '../src/level/challenges';
+import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
 import { levelById } from '../src/level/levelCatalog';
 import { sessionSnapshot, startSession, stepSession, type Session } from '../src/level/session';
 import { driveInputForGear } from '../src/vehicle/gearbox';
@@ -78,13 +78,16 @@ describe('e2e 的鍵盤路線', () => {
     });
   }
 
-  // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）；
-  // 10 FPS 以上零碰撞，再低最多擦到一下（e2e 的斷言也容許）。
-  it.each(framesSteps)('w4_l06 開出去：每幀 %i 步物理都過關、4 把', (stepsPerFrame) => {
+  // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」；
+  // 10 FPS 以上零碰撞，再低最多擦到一下。4 步是 e2e 的節拍（e2e/tightSqueeze.spec.ts 的 FRAME_MS：每幀 1/15 秒），那裡斷言零碰撞、三項挑戰全拿。
+  it.each([...framesSteps, 4])('w4_l06 開出去：每幀 %i 步物理都過關、4 把、時間內', (stepsPerFrame) => {
     const session = drive('w4_l06', W4_L06_EXIT, stepsPerFrame);
     expect(session.status).toBe('parked');
     expect(session.moves).toBe(4);
     expect(session.collisions).toBeLessThanOrEqual(stepsPerFrame <= 6 ? 0 : 1);
-    expect(sessionChallenges(session, CHALLENGE_TIME_S)).toContain('few_moves');
+    const earned = sessionChallenges(session, challengeTimeS('w4_l06'));
+    expect(earned).toContain('few_moves');
+    expect(earned).toContain('time');
+    expect(earned.includes('no_collisions')).toBe(session.collisions === 0);
   });
 });
