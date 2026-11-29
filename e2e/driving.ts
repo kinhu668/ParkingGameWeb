@@ -295,8 +295,13 @@ export const W4_L06_EXIT: readonly RouteLeg[] = [
 /**
  * 照路線把車開到停妥（開出去的關是開過出口線）：每幀讀狀態 → 規劃 → 只對有變化的鍵送 keydown／keyup；換檔都在停住的時候。
  * 進場時必須是 D 檔（新的一局）。回傳時已停妥，所有鍵都已放開；這一局失敗、路線走完或超過時間還沒停妥就丟例外。
+ * @param next 等下一幀並讀狀態的方法；由測試自己推進畫面幀的規格檔（e2e/tightSqueeze.spec.ts）換成「跑一幀再讀」
  */
-export async function driveRoute(page: Page, legs: readonly RouteLeg[]): Promise<SessionSnapshot> {
+export async function driveRoute(
+  page: Page,
+  legs: readonly RouteLeg[],
+  next: (page: Page) => Promise<SessionSnapshot> = nextSnapshot,
+): Promise<SessionSnapshot> {
   const plan = createRoutePlanner(legs);
   const held = new Set<RouteKey>();
   async function hold(wanted: readonly RouteKey[]): Promise<void> {
@@ -313,7 +318,7 @@ export async function driveRoute(page: Page, legs: readonly RouteLeg[]): Promise
 
   const deadlineMs = performance.now() + ROUTE_DEADLINE_MS;
   let reverse = false;
-  let snapshot = await nextSnapshot(page);
+  let snapshot = await next(page);
   while (!snapshot.parked) {
     const step = plan(snapshot);
     if (step === null || snapshot.status === 'failed' || performance.now() > deadlineMs) {
@@ -325,7 +330,7 @@ export async function driveRoute(page: Page, legs: readonly RouteLeg[]): Promise
       reverse = step.reverse;
     }
     await hold(step.keys);
-    snapshot = await nextSnapshot(page);
+    snapshot = await next(page);
   }
   await hold([]);
   return snapshot;
