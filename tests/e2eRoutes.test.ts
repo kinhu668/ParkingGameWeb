@@ -1,11 +1,13 @@
 // e2e 用鍵盤照路線開車（e2e/driving.ts 的 driveRoute）：這裡用同一份規劃邏輯在物理模型上跑，
-// 確認第 1 關的車頭入庫與倒車入庫、第 3 關的倒車出庫再倒車入庫，在各種幀率下都停得進去、不碰到任何東西。
+// 確認第 1 關的車頭入庫與倒車入庫、第 3 關的倒車出庫再倒車入庫，在各種幀率下都停得進去、不碰到任何東西；
+// 還有第 4 世界 w4_l06 開出去的那一條，在各種幀率下都過得了出口線。
 // e2e 一次要幾十秒；路線或關卡改了，先在這裡知道。
 import { describe, expect, it } from 'vitest';
 import {
   W1_L01_BACK_IN,
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
+  W4_L06_EXIT,
   createRoutePlanner,
   type RouteLeg,
 } from '../e2e/driving';
@@ -75,4 +77,14 @@ describe('e2e 的鍵盤路線', () => {
       expect(earned.includes('clean_exit')).toBe(levelId === 'w1_l03');
     });
   }
+
+  // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）；
+  // 10 FPS 以上零碰撞，再低最多擦到一下（e2e 的斷言也容許）。
+  it.each(framesSteps)('w4_l06 開出去：每幀 %i 步物理都過關、4 把', (stepsPerFrame) => {
+    const session = drive('w4_l06', W4_L06_EXIT, stepsPerFrame);
+    expect(session.status).toBe('parked');
+    expect(session.moves).toBe(4);
+    expect(session.collisions).toBeLessThanOrEqual(stepsPerFrame <= 6 ? 0 : 1);
+    expect(sessionChallenges(session, CHALLENGE_TIME_S)).toContain('few_moves');
+  });
 });

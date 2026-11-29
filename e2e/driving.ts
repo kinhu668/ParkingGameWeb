@@ -1,6 +1,6 @@
 // e2e 共用的開車方法：用真實鍵盤事件，閉迴路把車開進車位。
 // driveIntoSpot：起點朝北（−Z）、車位在正前方而且與車同向的關卡（原型關）。
-// driveRoute：要轉彎的關卡（第 1 世界），由「直線開到某個座標停下」與「原地把方向盤打到底、轉到某個車頭方向停下」兩種路段組成；
+// driveRoute：要轉彎的關卡（第 1 世界、第 4 世界開出去的關），由「直線開到某個座標停下」與「原地把方向盤打到底、轉到某個車頭方向停下」兩種路段組成；
 // 兩種路段都是閉迴路、停下來才換下一段，所以幀率多低都走同一條路。
 // 車的狀態只透過 window.__parkingGame.snapshot() 讀取（唯讀）；操作一律送鍵盤事件。
 import type { Page } from '@playwright/test';
@@ -275,7 +275,22 @@ export const W1_L03_BACK_OUT_AND_IN: readonly RouteLeg[] = [
 ];
 
 /**
- * 照路線把車開到停妥：每幀讀狀態 → 規劃 → 只對有變化的鍵送 keydown／keyup；換檔都在停住的時候。
+ * w4_l06（src/levels/w4_l06.json，開出去的關）：起點車頭朝南停在 8 ft 寬的小車位裡 (0, 20) ft，兩側各一台大車、
+ * 對面一台車頭凸進走道；出口在走道西端。直退到車身中心 z = 4，左打到底倒到車頭方向 194°，往前直走到 z = 3 讓出車尾的空間，
+ * 再左打到底倒到 206°，右打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
+ * 兩側只有 1 ft 多：10 FPS 以上不會碰到東西，再低可能擦到一下（這一關碰 6 次才失敗），照樣開得出去。
+ */
+export const W4_L06_EXIT: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: 4, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 194, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: 3 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 206, reverse: true },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 270 },
+  { kind: 'straight', axis: 'x', stopAtFt: -44 },
+];
+
+/**
+ * 照路線把車開到停妥（開出去的關是開過出口線）：每幀讀狀態 → 規劃 → 只對有變化的鍵送 keydown／keyup；換檔都在停住的時候。
  * 進場時必須是 D 檔（新的一局）。回傳時已停妥，所有鍵都已放開；這一局失敗、路線走完或超過時間還沒停妥就丟例外。
  */
 export async function driveRoute(page: Page, legs: readonly RouteLeg[]): Promise<SessionSnapshot> {
