@@ -106,6 +106,7 @@ test('沒給 level：一般遊戲是關卡選擇；?cam、?bench 是原型關（
     status: 'ready',
     elapsedS: 0,
     collisions: 0,
+    moves: 0,
     angleErrorDeg: 0,
     stars: null,
     failReason: null,
@@ -152,6 +153,14 @@ test('不認得的 level：不啟動遊戲，畫面列出可用的關卡 id', as
     'w1_l08',
     'w1_l09',
     'w1_l10',
+    'w4_l01',
+    'w4_l02',
+    'w4_l03',
+    'w4_l04',
+    'w4_l05',
+    'w4_l06',
+    'w4_l07',
+    'w4_l08',
   ]);
   // 沒有悄悄退回原型關：沒有決議出關卡，也沒有遊戲狀態與 HUD。
   await expect(page.locator('html')).not.toHaveAttribute('data-level');
