@@ -190,10 +190,10 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
         const position = new Vector3().setFromMatrixPosition(matrix);
         expect(position.x).toBeCloseTo(box?.x ?? NaN, 5);
         expect(position.z).toBeCloseTo(box?.z ?? NaN, 5);
-        // 車頭（本地 −Z）朝碰撞盒的 heading。
+        // 車頭（本地 −Z）朝碰撞盒的 heading（實例矩陣是 float32：斜停的車只對得到 6 位）。
         const nose = new Vector3(0, 0, -1).transformDirection(matrix);
-        expect(nose.x).toBeCloseTo(Math.sin(box?.headingRad ?? NaN), 9);
-        expect(nose.z).toBeCloseTo(-Math.cos(box?.headingRad ?? NaN), 9);
+        expect(nose.x).toBeCloseTo(Math.sin(box?.headingRad ?? NaN), 6);
+        expect(nose.z).toBeCloseTo(-Math.cos(box?.headingRad ?? NaN), 6);
       }
     }
     // 每一款的實例數就是這一關那一款有幾台，沒有多畫的車。
