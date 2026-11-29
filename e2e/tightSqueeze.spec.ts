@@ -11,11 +11,33 @@ const SAVE_KEY = 'parkinggame.save.v1';
 const TARGET_MOVES = 4;
 const MAX_COLLISIONS = 6;
 const URL = '/?level=w4_l06&lang=zh-TW&touch=off&quality=low';
+/**
+ * 開車時的畫面：軟體算圖在 1280×720 畫第 4 世界只有 2–3 FPS，車位兩側又只有 1 ft 多，照真實時間開一定擦撞。
+ * 所以（1）視窗先縮小（約 9 FPS），過關後再放大回來截圖；（2）把 requestAnimationFrame 交給遊戲的時間換成固定的節拍：
+ * 每畫一幀遊戲裡剛好過 1/30 秒（2 步物理），機器多慢都走同一條路（tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線）。
+ */
+const DRIVE_VIEWPORT = { width: 480, height: 270 };
+const FULL_VIEWPORT = { width: 1280, height: 720 };
+const FRAME_MS = 1000 / 30;
 
 test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就過關，結算有把數、沒有角度，存檔記下拿到的挑戰', async ({
   page,
 }) => {
   test.slow();
+  // 同一個畫面幀裡的每個回呼（遊戲的、測試讀狀態的）拿到同一個時間。
+  await page.addInitScript((frameMs) => {
+    const real = window.requestAnimationFrame.bind(window);
+    let lastRealMs: number | undefined;
+    let virtualMs = 0;
+    window.requestAnimationFrame = (callback) =>
+      real((realMs) => {
+        if (realMs !== lastRealMs) {
+          lastRealMs = realMs;
+          virtualMs += frameMs;
+        }
+        callback(virtualMs);
+      });
+  }, FRAME_MS);
   await page.goto(URL);
   await page.evaluate(() => {
     window.localStorage.clear();
@@ -31,7 +53,9 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
   await expect(page.locator('#hud-status')).toBeHidden();
   await page.screenshot({ path: `${OUTPUT_DIR}/x1-w4_l06-opening-zh.png` });
 
+  await page.setViewportSize(DRIVE_VIEWPORT);
   const cleared = await driveRoute(page, W4_L06_EXIT);
+  await page.setViewportSize(FULL_VIEWPORT);
   expect(cleared.status).toBe('parked');
   expect(cleared.collisions).toBeLessThanOrEqual(1);
   expect(cleared.moves).toBe(TARGET_MOVES);

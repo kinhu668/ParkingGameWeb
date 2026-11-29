@@ -14,7 +14,10 @@ const MIN_APPROACH_MPH = 1.5;
 const MAX_APPROACH_MPH = 10;
 /** 比目標車速快超過這麼多就踩剎車，否則只放開油門滑行。 */
 const OVERSPEED_MPH = 1;
-/** 整段駕駛的真實時間上限；軟體算圖幀率低也綽綽有餘。 */
+/**
+ * 整段駕駛的真實時間上限；軟體算圖幀率低也綽綽有餘。
+ * 期限都用 performance.now()（單調時鐘）算：測試機被暫停、牆上時鐘往前跳的時候，Date.now() 會讓還在照路線開的車提早「逾時」。
+ */
 const DRIVE_DEADLINE_MS = 90_000;
 /** 照路線開（driveRoute）的真實時間上限：路線比直線長，幀率低時遊戲時間走得比真實時間慢。 */
 const ROUTE_DEADLINE_MS = 150_000;
@@ -98,11 +101,11 @@ export async function driveIntoSpot(page: Page, spotCenterZFt: number): Promise<
     }
   }
 
-  const deadlineMs = Date.now() + DRIVE_DEADLINE_MS;
+  const deadlineMs = performance.now() + DRIVE_DEADLINE_MS;
   let reverse = false;
   let snapshot = await nextSnapshot(page);
   while (!snapshot.parked) {
-    if (Date.now() > deadlineMs) {
+    if (performance.now() > deadlineMs) {
       await hold([]);
       throw new Error(`時間內沒有停妥，最後狀態：${JSON.stringify(snapshot)}`);
     }
@@ -308,12 +311,12 @@ export async function driveRoute(page: Page, legs: readonly RouteLeg[]): Promise
     }
   }
 
-  const deadlineMs = Date.now() + ROUTE_DEADLINE_MS;
+  const deadlineMs = performance.now() + ROUTE_DEADLINE_MS;
   let reverse = false;
   let snapshot = await nextSnapshot(page);
   while (!snapshot.parked) {
     const step = plan(snapshot);
-    if (step === null || snapshot.status === 'failed' || Date.now() > deadlineMs) {
+    if (step === null || snapshot.status === 'failed' || performance.now() > deadlineMs) {
       await hold([]);
       throw new Error(`沒有停妥，最後狀態：${JSON.stringify(snapshot)}`);
     }
