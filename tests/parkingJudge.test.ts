@@ -522,11 +522,14 @@ describe('開出去的關：四個角過出口線（exitCrossed）', () => {
     expect(exitCrossed(carInSpot(band, { headingDeg: 0 }), band)).toBe(true);
   });
 
-  test('橫向要在帶子的寬度以內（從帶子外面繞過去不算）', () => {
-    const edgeFt = 12 - HALF_CAR_WIDTH_FT;
-    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: edgeFt }), band)).toBe(true);
-    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: edgeFt + 0.01 }), band)).toBe(false);
-    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: -edgeFt - 0.01 }), band)).toBe(false);
+  test('橫向看車身中心：貼著出口邊緣、一個角壓在帶子外面也算；中心在帶子外面（從外面繞過去）不算', () => {
+    // 車身整個在帶子裡。
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: 12 - HALF_CAR_WIDTH_FT }), band)).toBe(true);
+    // 半台車壓在帶子外面：中心剛好在邊上。
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: 12 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: -12 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: 12.01 }), band)).toBe(false);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 270, lateralFt: -12.01 }), band)).toBe(false);
   });
 
   test('過線之後開得再遠（超過帶子的另一邊）仍然算', () => {
