@@ -233,7 +233,7 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
     ['w4_l03', '路上並排違停的兩台車', (obstacle) => obstacle.model === undefined],
     ['w4_l04', '消防通道上的 MPV、鄰格的大休旅與車位旁的欄杆', () => false],
-    ['w4_l05', '並排的貨車與前面兩格的車', (obstacle) => obstacle.type !== 'delivery_van', [[2, 3, 4]]],
+    ['w4_l05', '並排的貨車與前面兩格的車', () => false, [[2, 3, 4]]],
     ['w4_l06', '兩邊的大休旅與對面車頭凸出來的 MPV', (obstacle) => obstacle.model === undefined],
     [
       'w4_l07',

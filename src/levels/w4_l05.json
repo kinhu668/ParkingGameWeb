@@ -14,12 +14,13 @@
   "start": { "pos": [0, 0, 9.5], "heading": 90, "parked": true },
   "target": { "pos": [60, 0, -2.25], "heading": 90, "size": [31.5, 20] },
   "obstacles": [
-    { "type": "delivery_van", "pos": [18, 0, 1.5], "heading": 90 }
+    { "type": "delivery_van", "pos": [18, 0, 1.5], "heading": 90 },
+    { "type": "parked_car", "model": "roadster", "pos": [23, 0, 9.5], "heading": 90 }
   ],
   "markings": [
     { "type": "exit_arrow", "pos": [-3, 0, 3.6], "heading": 90, "size": [3.5, 10] }
   ],
   "rows": [
-    { "pos": [-40, 0, 9.5], "heading": 90, "angle": 0, "count": 5, "empty": [2], "size": [8, 20] }
+    { "pos": [-40, 0, 9.5], "heading": 90, "angle": 0, "count": 5, "empty": [2, 3], "size": [8, 20] }
   ]
 }
