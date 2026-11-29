@@ -45,9 +45,9 @@ async function holdUntil(
   await page.keyboard.down(code);
   try {
     let snapshot = await nextSnapshot(page);
-    const deadlineMs = Date.now() + 30_000;
+    const deadlineMs = performance.now() + 30_000;
     while (!done(snapshot)) {
-      if (Date.now() > deadlineMs) {
+      if (performance.now() > deadlineMs) {
         throw new Error(`按住 ${code} 等不到要的狀態：${JSON.stringify(snapshot)}`);
       }
       snapshot = await nextSnapshot(page);

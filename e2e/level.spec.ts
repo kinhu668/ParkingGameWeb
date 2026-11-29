@@ -66,10 +66,10 @@ test('?level=w1_l05：車在起點、車頭朝 +X（heading 90），按 W 沿車
 
   // 只踩油門、不轉向：車沿車頭方向走。heading 90 → x 變大，z 不動。
   await page.keyboard.down('KeyW');
-  const deadlineMs = Date.now() + DRIVE_DEADLINE_MS;
+  const deadlineMs = performance.now() + DRIVE_DEADLINE_MS;
   let state = await nextState(page);
   while (state.snapshot.xFt < W1_L05_START.xFt + MIN_ADVANCE_FT) {
-    if (Date.now() > deadlineMs) {
+    if (performance.now() > deadlineMs) {
       throw new Error(`車沒有往 +X 前進，最後狀態：${JSON.stringify(state.snapshot)}`);
     }
     state = await nextState(page);

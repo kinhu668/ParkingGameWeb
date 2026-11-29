@@ -39,10 +39,10 @@ function overlaps(a: Box, b: Box): boolean {
 
 /** 每幀讀狀態直到符合條件；等不到就丟錯。 */
 async function waitFor(page: Page, what: string, done: (snapshot: Snapshot) => boolean): Promise<Snapshot> {
-  const deadlineMs = Date.now() + 30_000;
+  const deadlineMs = performance.now() + 30_000;
   let snapshot = await nextSnapshot(page);
   while (!done(snapshot)) {
-    if (Date.now() > deadlineMs) {
+    if (performance.now() > deadlineMs) {
       throw new Error(`等不到「${what}」：${JSON.stringify(snapshot)}`);
     }
     snapshot = await nextSnapshot(page);

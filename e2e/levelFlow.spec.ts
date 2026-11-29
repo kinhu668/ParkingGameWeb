@@ -59,11 +59,11 @@ async function levelIdOf(card: Locator): Promise<string> {
 /** 按住 W 直到車離開起點至少 MIN_ADVANCE_FT，放開後回傳當下的 z（ft）。 */
 async function driveForwardABit(page: Page): Promise<number> {
   const startZFt = (await nextSnapshot(page)).zFt;
-  const deadlineMs = Date.now() + MOVE_DEADLINE_MS;
+  const deadlineMs = performance.now() + MOVE_DEADLINE_MS;
   await page.keyboard.down('KeyW');
   let zFt = startZFt;
   while (startZFt - zFt < MIN_ADVANCE_FT) {
-    if (Date.now() > deadlineMs) {
+    if (performance.now() > deadlineMs) {
       await page.keyboard.up('KeyW');
       throw new Error(`時間內車沒有往前走，z = ${zFt}`);
     }

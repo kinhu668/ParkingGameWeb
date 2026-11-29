@@ -37,10 +37,10 @@ async function watchUntil(
   page: Page,
   done: (snapshot: SessionSnapshot) => boolean,
 ): Promise<SessionSnapshot> {
-  const deadlineMs = Date.now() + DEADLINE_MS;
+  const deadlineMs = performance.now() + DEADLINE_MS;
   let snapshot = await nextSnapshot(page);
   while (!done(snapshot)) {
-    if (Date.now() > deadlineMs) {
+    if (performance.now() > deadlineMs) {
       throw new Error(`時間內條件沒有成立，最後狀態：${JSON.stringify(snapshot)}`);
     }
     expect(snapshot.zFt).toBeGreaterThanOrEqual(NORTHMOST_CENTER_Z_FT - POSITION_TOLERANCE_FT);
