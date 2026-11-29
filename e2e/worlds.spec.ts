@@ -3,8 +3,8 @@
 // 世界解鎖看「編號比它小的世界累計的星數」（2: 12、3: 18、4: 10）；還鎖著的分頁打得開，卡片上方寫還差幾顆星。
 // 進場的分頁：有效的 ?world= ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界；切分頁時網址的 world 跟著換。
 //
-// 這一批第 2、3、4 世界都還沒有關卡（10 格都是「即將推出」），所以「從某一關回來」只能用第 1 世界的關驗；
-// 其他世界的那一半由 tests/levelCatalog.test.ts 的 entryWorld 蓋住，第 4 世界有關卡之後再補 e2e。
+// 第 2、3 世界還沒有關卡（10 格都是「即將推出」）；第 4 世界有 8 關（批次 X1），後 2 格即將推出。
+// 「從某一關回來」用第 1 世界與第 4 世界的關各驗一次。
 // 這裡沒有任何牆上時鐘的期限：全部用 expect 的輪詢等畫面。
 import type { Locator, Page } from '@playwright/test';
 import { expect, OUTPUT_DIR, test } from './fixtures';
@@ -17,6 +17,8 @@ const LEVELS_REVISION = 2;
 const WORLDS = [1, 2, 3, 4] as const;
 /** 一個世界的格子數。 */
 const CARD_COUNT = 10;
+/** 第 4 世界做好的關數（w4_l01–w4_l08）；其餘的格子是「即將推出」。 */
+const WORLD_4_LEVELS = 8;
 /** 交付用 JPG 的品質：這個畫面大半是壓暗的背景，80 只有 73／88 KB；92 才落在要求的 100–250 KB。 */
 const DELIVERY_JPEG_QUALITY = 92;
 const WORLD_NAMES = {
@@ -224,7 +226,11 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(page.locator('.select-tab-name')).toHaveText([...WORLD_NAMES.en]);
   await expect(page.locator('.select-tab-number-text')).toHaveText(WORLDS.map((world) => `World ${world}`));
   await expect(worldNote(page)).toHaveText('Earn 10 more stars to unlock');
-  await expect(page.locator('.level-card-name').first()).toHaveText('Coming soon');
+  // 第 4 世界還鎖著：做好的 8 關都上鎖、不能點，後 2 格即將推出。
+  await expect(page.locator('.level-card-name').first()).toHaveText('Just a Little Back');
+  await expect(page.locator('.level-card-name').last()).toHaveText('Coming soon');
+  await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(WORLD_4_LEVELS);
+  await expect(page.locator('.level-card:disabled')).toHaveCount(CARD_COUNT);
   await expect(tab(page, 4)).toHaveAccessibleName('World 4 Tight Squeeze Earn 10 more stars to unlock');
   await expect(tab(page, 1)).toHaveAccessibleName('World 1 Parking Lot Basics');
 });
@@ -276,6 +282,35 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   await expect(page.locator('.level-card[data-current="true"]')).toHaveAttribute('data-level', 'w1_l01');
 });
 
+test('第 4 世界的關回到選關畫面：開在第 4 個分頁，那張卡標成目前（網址沒有 world）', async ({ page }) => {
+  test.slow();
+  await page.goto('/?lang=zh-TW');
+  // 第 1 世界 12 顆星：第 4 世界（10 顆）已經解鎖，第 1 關能點，第 2 關要等第 1 關拿到星。
+  await openWithStars(page, [3, 3, 3, 3], '/?lang=zh-TW');
+  await tab(page, 4).click();
+  await expectWorldShown(page, 4);
+  const first = page.locator('.level-card[data-level="w4_l01"]');
+  await expect(first).toHaveAttribute('data-state', 'unlocked');
+  await expect(first).toBeEnabled();
+  await expect(first.locator('.level-card-name')).toHaveText('退一點就好');
+  await expect(page.locator('.level-card[data-level="w4_l02"]')).toHaveAttribute('data-state', 'locked');
+  await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(CARD_COUNT - WORLD_4_LEVELS);
+
+  // 直接開第 4 世界的關（網址沒有 world）再按 HUD 的「關卡選擇」回來。
+  await visitLevelAndReturn(page, '/?level=w4_l01&lang=zh-TW', 'w4_l01');
+  await expectWorldParam(page, null);
+  await expectWorldShown(page, 4);
+  const current = page.locator('.level-card[data-current="true"]');
+  await expect(current).toHaveCount(1);
+  await expect(current).toHaveAttribute('data-level', 'w4_l01');
+  await expect(current.locator('.level-card-badge')).toHaveText('目前');
+
+  // 切到第 1 世界：那裡沒有目前的關。
+  await tab(page, 1).click();
+  await expectWorldShown(page, 1);
+  await expect(current).toHaveCount(0);
+});
+
 test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、第 2 世界 12 顆、第 3 世界 18 顆；?unlock=all 全開但不寫存檔', async ({
   page,
 }) => {
@@ -322,8 +357,20 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、�
         await expect(worldNote(page), label).toHaveCount(0);
         await expect(tab(page, world), label).toHaveAccessibleName(`World ${world} ${WORLD_NAMES.en[world - 1]}`);
       }
-      // 這幾個世界還沒有關卡：解鎖與否，10 格都是「即將推出」。
-      await expect(page.locator('.level-card[data-state="soon"]'), label).toHaveCount(CARD_COUNT);
+      // 第 2、3 世界還沒有關卡：解鎖與否，10 格都是「即將推出」。
+      // 第 4 世界有 8 關：世界還鎖著時 8 張都上鎖；解鎖後第 1 關能點，後面的照「上一關拿到星」的規則鎖著。
+      const built = world === 4 ? WORLD_4_LEVELS : 0;
+      await expect(page.locator('.level-card[data-state="soon"]'), label).toHaveCount(CARD_COUNT - built);
+      if (built > 0) {
+        await expect(page.locator('.level-card[data-state="unlocked"]'), label).toHaveCount(needed > 0 ? 0 : 1);
+        await expect(page.locator('.level-card[data-state="locked"]'), label).toHaveCount(
+          needed > 0 ? built : built - 1,
+        );
+        await expect(page.locator('.level-card[data-level="w4_l01"]'), label).toHaveAttribute(
+          'data-state',
+          needed > 0 ? 'locked' : 'unlocked',
+        );
+      }
     }
   }
 
