@@ -77,18 +77,18 @@
   每種鏡頭（預設、追車近、追車遠、車頭、俯視）開場都要看得到玩家的車，以及目標車位（T4）或出口線中點與箭頭（exit 關）。
 - 窄位關的出口都排在離起點 60 ft 以內、而且在開場鏡頭的視野裡；做不到的關才用下面的規格提案 4（單關預設鏡頭）。
 
-## 關卡表（路線調好之後回填實際數字）
+## 關卡表（實際數字，與 tests/world4Levels.test.ts 的 PLAN 一致）
 
 | id | 名稱（zh-TW／en） | 參考 | 目標 | 環境、天氣 | 佈局重點 | max_moves | target_time／time_limit（秒） | 碰撞上限 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| w4_l01 | 退一點就好／Just a Little Back | P1 | exit | open_lot、clear | 車頭朝內停在一排中間；24 ft 走道對面一台違停車斜停，倒車深度約 14 ft；出口在走道左端 | 3 | 45／120 | 5 |
+| w4_l01 | 退一點就好／Just a Little Back | P1 | exit | open_lot、clear | 車頭朝內停在一排中間；24 ft 走道上一台違停的大休旅橫在車後 15.6 ft；出口在走道西端 | 4 | 45／120 | 5 |
 | w4_l02 | 窄道出庫／Narrow Aisle Exit | P4 | exit | warehouse_club、wet | 垂直車位、16 ft 走道，對面整排停滿，正對面那台車尾凸出 | 3 | 50／130 | 5 |
-| w4_l03 | 左右平移／Side Step | P2 | exit | city_street、clear | 路邊垂直車位；走道上兩台違停車一前一後斜停，可用寬度 12–13 ft | 5 | 70／160 | 6 |
+| w4_l03 | 左右平移／Side Step | P2 | exit | city_street、clear | 路邊垂直車位（車頭朝內）；兩台大車斜斜併排違停，車位後面只剩 12 ft；出口在西端 | 4 | 70／160 | 6 |
 | w4_l04 | 消防通道／Fire Lane | P5 | park | warehouse_club、clear | 牆邊消防通道（紅線、斜線、牌子），對面 MPV 停進消防通道；目標是盡頭 8 × 16 ft 的 COMPACT 格，鄰格大休旅 | 4 | 60／150 | 5 |
-| w4_l05 | 被併排堵住／Boxed In at the Curb | P3 | exit | city_street、dusk | 起點在路邊平行格，前後各一台車，左邊併排一台 `delivery_van` | 3 | 50／130 | 5 |
+| w4_l05 | 被併排堵住／Boxed In at the Curb | P3 | exit | city_street、dusk | 起點在路邊平行格，前後各一台車，左前方併排一台 `delivery_van`（車尾在前葉子板旁）；出口在東端 | 4 | 50／130 | 5 |
 | w4_l06 | 夾在兩台大車中間／Between Two SUVs | P6 | exit | open_lot、night | 起點在 COMPACT 格，兩邊 `suv`，對面 `minivan` 車頭凸出 | 4 | 60／150 | 6 |
-| w4_l07 | 髮夾彎／Hairpin | P7 | exit | narrow_alley、rain | 兩條 12 ft 窄道中間一道矮牆、四周欄杆；繞過牆的盡頭（多 14 ft）調頭 180° | 5 | 75／170 | 6 |
-| w4_l08 | 歪停鄰居／Crooked Neighbor | P1 | exit | warehouse_club、storm（雨夜） | 同 T1，再加右邊鄰車歪 8°、車頭侵入 1.5 ft | 4 | 60／150 | 6 |
+| w4_l07 | 髮夾彎／Hairpin | P7 | exit | narrow_alley、rain | 兩條 12 ft 窄道中間一道分隔護欄、四周欄杆；繞過護欄盡頭 17 ft 深的口袋調頭 180°（14 ft 要 9 把、18 ft 只要 3 把）；左道在起點後面封住；口袋與出口道各一個 EXIT 箭頭 | 5 | 75／170 | 6 |
+| w4_l08 | 歪停鄰居／Crooked Neighbor | P1 | exit | warehouse_club、storm（雨夜） | 同 w4_l01（走道上一台大休旅），右邊鄰格的 MPV 倒車入庫歪 8°、車頭在格口壓線 0.5 ft（x=-8.4；-8.0 要 6 把）；w4_l01 的路線最後一把倒車會掃到它 | 4 | 60／150 | 6 |
 
 - 「N 秒內」的 N = round(0.7 × target_time)，官方路線（零碰撞、把數 ≤ max_moves）要在 N 以內。
 - 每關一個「一把出不去」的掃描測試（`tests/levelCatalog.test.ts`，比照 l07 的 anti-skip）：
