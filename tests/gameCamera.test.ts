@@ -27,6 +27,7 @@ import { BODY_LAYOUT } from '../src/vehicle/carBody';
 import {
   createCarMesh,
   setCarHoodView,
+  setCarIndoorGlass,
   setCarInteriorView,
   updateCarMesh,
   type CarMesh,
@@ -779,5 +780,17 @@ describe('切換模式 setView', () => {
     const offset = offsetFromCar(game.camera, later);
     expect(offset.aheadM).toBeCloseTo(-(HALF_LENGTH_M + GAME_CAMERA_CONFIG.chaseNear.behindRearM), 3);
     expect(offset.rightM).toBeCloseTo(0, 3);
+  });
+});
+
+describe('室內玻璃 setCarIndoorGlass', () => {
+  test('開啟時玻璃變粗（頂燈不在後窗上打出亮斑），關閉後恢復', () => {
+    const car = createCarMesh();
+    const glass = car.glass.material as MeshStandardMaterial;
+    const outdoor = glass.roughness;
+    setCarIndoorGlass(car, true);
+    expect(glass.roughness).toBeGreaterThan(outdoor + 0.2);
+    setCarIndoorGlass(car, false);
+    expect(glass.roughness).toBe(outdoor);
   });
 });
