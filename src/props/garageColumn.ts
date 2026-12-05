@@ -1,6 +1,7 @@
 // 室內車庫的結構柱：方形水泥柱，從地坪頂到天花板（GARAGE_CONFIG.ceilingFt）。
 // 戶外柱列的柱子（pillar.ts）連柱頭約 11 ft，比車庫的天花板還高，不能用在室內。
-// 底座、柱身（模板接縫）、黃黑相間的警示漆、四個轉角的橡膠護角、頂端接天花板的托座。
+// 底座、柱身（模板接縫）、黃黑相間的警示漆（上緣一道白線，車身高度有蹭痕）、柱身上一圈分區的色帶（沒有字）、
+// 四個轉角的橡膠護角（兩道黃色反光帶）、頂端接天花板的托座與收邊。
 // 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（2 × 2 ft）。
 import type { BufferGeometry } from 'three';
 import { GARAGE_CONFIG } from '../render/renderConfig';
@@ -11,6 +12,11 @@ const CONCRETE_DARK = 0x97938a;
 const HAZARD_YELLOW = 0xe6b91e;
 const HAZARD_BLACK = 0x1c1c1e;
 const RUBBER = 0x242528;
+const LINE_WHITE = 0xd8d6cf;
+const ZONE_BLUE = 0x3d6c8c;
+/** 蹭痕：輪胎與保險桿留下的黑膠、漆被刮掉露出來的水泥。 */
+const SCUFF_RUBBER = 0x2b2b2d;
+const SCUFF_BARE = 0xa39f96;
 
 /** 車庫柱的幾何（公尺，底面在 y = 0、頂面在天花板，帶頂點顏色）。 */
 export function createGarageColumnGeometry(): BufferGeometry {
@@ -23,7 +29,13 @@ export function createGarageColumnGeometry(): BufferGeometry {
     box(1.76, topFt - baseFt - capFt, 1.76, 0, baseFt, 0, CONCRETE),
     box(2, capFt, 2, 0, topFt - capFt, 0, CONCRETE_DARK),
     // 模板接縫。
-    box(1.78, 0.05, 1.78, 0, 5.6, 0, CONCRETE_DARK),
+    box(1.78, 0.05, 1.78, 0, 5.9, 0, CONCRETE_DARK),
+    // 托座底下的一圈收邊。
+    box(1.88, 0.16, 1.88, 0, topFt - capFt - 0.16, 0, CONCRETE),
+    // 分區的色帶：上下各一道白線。
+    box(1.78, 0.9, 1.78, 0, 4.5, 0, ZONE_BLUE),
+    box(1.79, 0.07, 1.79, 0, 4.43, 0, LINE_WHITE),
+    box(1.79, 0.07, 1.79, 0, 5.4, 0, LINE_WHITE),
   ];
   // 警示漆：從底座到 3.45 ft，黃黑相間；最下面兩道被輪胎蹭得比較髒。
   const stripeFt = 0.4;
@@ -32,10 +44,42 @@ export function createGarageColumnGeometry(): BufferGeometry {
     const color = yellow ? (stripe < 2 ? 0xb9962a : HAZARD_YELLOW) : HAZARD_BLACK;
     parts.push(box(1.8, stripeFt, 1.8, 0, baseFt + stripe * stripeFt, 0, color));
   }
-  // 轉角的橡膠護角。
+  // 警示漆上緣的白線。
+  parts.push(box(1.8, 0.09, 1.8, 0, baseFt + 8 * stripeFt, 0, LINE_WHITE));
+  // 四面的蹭痕（貼在警示漆上的薄片；每一面的位置錯開一點）：一道黑膠、一塊刮掉漆的水泥、一條長刮痕。
+  const scuffs = [
+    { y: 1.5, height: 0.1, width: 0.7, offset: -0.2, color: SCUFF_RUBBER },
+    { y: 1.02, height: 0.15, width: 0.42, offset: 0.28, color: SCUFF_BARE },
+    { y: 2.02, height: 0.035, width: 1.0, offset: 0.08, color: SCUFF_RUBBER },
+  ];
+  for (let face = 0; face < 4; face += 1) {
+    const alongX = face % 2 === 0;
+    const side = face < 2 ? 1 : -1;
+    for (const scuff of scuffs) {
+      const y = scuff.y + face * 0.07;
+      const along = scuff.offset * (face % 3 === 0 ? 1 : -1);
+      parts.push(
+        alongX
+          ? box(scuff.width, scuff.height, 0.02, along, y, side * 0.905, scuff.color)
+          : box(0.02, scuff.height, scuff.width, side * 0.905, y, along, scuff.color),
+      );
+    }
+  }
+  // 轉角的橡膠護角：一段一段疊起來，中間兩道黃色反光帶。
+  const guard = [
+    { height: 0.95, color: RUBBER },
+    { height: 0.22, color: HAZARD_YELLOW },
+    { height: 0.86, color: RUBBER },
+    { height: 0.22, color: HAZARD_YELLOW },
+    { height: 0.95, color: RUBBER },
+  ];
   for (const sideX of [-1, 1]) {
     for (const sideZ of [-1, 1]) {
-      parts.push(box(0.24, 3.2, 0.24, sideX * 0.88, baseFt, sideZ * 0.88, RUBBER));
+      let y = baseFt;
+      for (const piece of guard) {
+        parts.push(box(0.24, piece.height, 0.24, sideX * 0.88, y, sideZ * 0.88, piece.color));
+        y += piece.height;
+      }
     }
   }
   return assemble(parts);

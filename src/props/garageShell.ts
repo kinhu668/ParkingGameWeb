@@ -102,7 +102,7 @@ const TUBE_INTENSITY = { hdr: 5.5, direct: 1.6 };
 const POOL_FT = { radiusX: 12, radiusZ: 10, lift: 0.08 };
 const POOL_BRIGHTNESS = { hdr: 0.11, direct: 0.028 };
 const CEILING_GLOW_FT = { radiusX: 7, radiusZ: 4.5 };
-const CEILING_GLOW_BRIGHTNESS = { hdr: 0.34, direct: 0.1 };
+const CEILING_GLOW_BRIGHTNESS = { hdr: 0.24, direct: 0.1 };
 
 /** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子就每隔 gridSpacing 一道。 */
 function beamLines(columns: readonly number[], min: number, max: number): number[] {
