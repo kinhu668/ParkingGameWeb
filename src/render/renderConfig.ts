@@ -269,6 +269,8 @@ export const GARAGE_CONFIG = {
   ceilingFt: 8.2,
   /** 地坪到樑底；限高牌寫的就是這個高度（6 FT 8 IN）。 */
   beamClearFt: 6.8,
+  /** 玩家車頭前方光斑亮度的倍率：淺色的地坪在日光燈下已經是亮的，戶外夜裡的亮度在這裡是一團白。 */
+  headlightPoolScale: 0.5,
 } as const;
 
 /**

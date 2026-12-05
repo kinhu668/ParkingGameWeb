@@ -165,11 +165,13 @@ function createHeadlightShafts(hdr: boolean, shafts: ShaftSetup): Mesh[] {
  * @param settings 這個畫質級別的頭燈做法
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定光斑的亮度）
  * @param shafts 光柱所在的空氣與畫質做法；不給（或空氣的亮度倍率是 0）= 不建立光柱
+ * @param poolScale 車頭前方光斑亮度的倍率（室內車庫的淺色地坪上要淡一些）
  */
 export function createCarHeadlights(
   settings: HeadlightQualitySettings,
   hdr: boolean,
   shafts?: ShaftSetup,
+  poolScale = 1,
 ): CarHeadlights {
   const root = new Group();
   root.name = 'headlights';
@@ -182,7 +184,7 @@ export function createCarHeadlights(
 
   let reversePool: Mesh | undefined;
   if (settings.groundPool) {
-    const front = hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct;
+    const front = (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) * poolScale;
     const headlightPool = createPool(
       'headlightPool',
       CONFIG.frontPool,

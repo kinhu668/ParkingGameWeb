@@ -754,10 +754,12 @@ export function createGameScene(
   const car = createCarMesh(quality.vehicleDetail);
   scene.add(car.root);
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
+  const headlightPoolScale = garage === undefined ? 1 : GARAGE_CONFIG.headlightPoolScale;
   const headlights = createCarHeadlights(
     quality.headlights,
     usesHdrChain(quality),
     shaftAir(preset.air.headlightShaft),
+    headlightPoolScale,
   );
   car.root.add(headlights.root);
 
@@ -766,6 +768,7 @@ export function createGameScene(
     raisedBoxesOf(spot, lotLayout, environmentLayout, level),
     quality.headlights,
     usesHdrChain(quality),
+    headlightPoolScale,
   );
   if (raisedPool !== undefined) {
     scene.add(raisedPool.mesh);

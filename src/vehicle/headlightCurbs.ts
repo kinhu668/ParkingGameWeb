@@ -280,6 +280,7 @@ export function createRaisedPoolLight(
   boxes: readonly RaisedBox[],
   settings: HeadlightQualitySettings,
   hdr: boolean,
+  poolScale = 1,
 ): RaisedPoolLight | undefined {
   if (!settings.groundPool || boxes.length === 0) {
     return undefined;
@@ -303,10 +304,11 @@ export function createRaisedPoolLight(
   geometry.setIndex(new BufferAttribute(indices, 1));
   geometry.setDrawRange(0, 0);
 
-  // 亮度與貼地的光斑相同：有真光源時只補一點形狀。
+  // 亮度與貼地的光斑相同（poolScale 也是同一個倍率）：有真光源時只補一點形狀。
   const frontScale =
     (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) *
-    (settings.spotLights > 0 ? CONFIG.poolWithLightScale : 1);
+    (settings.spotLights > 0 ? CONFIG.poolWithLightScale : 1) *
+    poolScale;
   const frontColor = new Color(CONFIG.color).multiplyScalar(frontScale);
   const reverseColor = new Color(CONFIG.reverseColor).multiplyScalar(
     hdr ? CONFIG.reverseBrightness.hdr : CONFIG.reverseBrightness.direct,
