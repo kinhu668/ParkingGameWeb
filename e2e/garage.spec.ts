@@ -1,7 +1,14 @@
 // 第 3 世界（室內車庫）的 e2e：w3_l01 進場。用鍵盤照 e2e/driving.ts 的 W3_L01_HEAD_IN 車頭入庫，
-// 遊戲的時間由測試一幀一幀推進（每幀 1/15 秒；tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍）。
+// 遊戲的時間由測試一幀一幀推進（每幀剛好 4 步物理，見 STEPPED_FRAME_MS；tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍）。
 // 室內不吃 ?weather=：網址帶 rain 照樣是車庫。過關後 3 顆星、零碰撞，紀錄寫進存檔（存檔版本沒有變）。
-import { driveRoute, installSteppedFrames, nextSnapshot, stepFrame, W3_L01_HEAD_IN } from './driving';
+import {
+  driveRoute,
+  installSteppedFrames,
+  nextSnapshot,
+  stepFrame,
+  STEPPED_FRAME_MS,
+  W3_L01_HEAD_IN,
+} from './driving';
 import { canvasStats, expect, MAX_DOMINANT_FRACTION, MIN_DISTINCT_COLORS, OUTPUT_DIR, test } from './fixtures';
 
 /** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
@@ -9,11 +16,10 @@ const SAVE_KEY = 'parkinggame.save.v1';
 const URL = '/?level=w3_l01&lang=zh-TW&touch=off&quality=low&weather=rain';
 const DRIVE_VIEWPORT = { width: 480, height: 270 };
 const FULL_VIEWPORT = { width: 1280, height: 720 };
-const FRAME_MS = 1000 / 15;
 
 test('w3_l01 進場：室內車庫畫得出來，照路線車頭入庫，3 顆星、零碰撞，存檔記下來', async ({ page }) => {
   test.slow();
-  await installSteppedFrames(page, FRAME_MS);
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(URL);
   await page.evaluate(() => {
     window.localStorage.clear();
@@ -33,7 +39,7 @@ test('w3_l01 進場：室內車庫畫得出來，照路線車頭入庫，3 顆�
       window.__frames.frozen = true;
     }
   });
-  const parked = await driveRoute(page, W3_L01_HEAD_IN, (target) => stepFrame(target, FRAME_MS));
+  const parked = await driveRoute(page, W3_L01_HEAD_IN, (target) => stepFrame(target, STEPPED_FRAME_MS));
   await page.evaluate(() => {
     if (window.__frames !== undefined) {
       window.__frames.frozen = false;

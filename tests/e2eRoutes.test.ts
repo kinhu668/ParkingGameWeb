@@ -8,11 +8,14 @@ import {
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
   W3_L01_HEAD_IN,
+  STEPPED_FRAME_MS,
   W4_L06_EXIT,
   createRoutePlanner,
   type RouteLeg,
 } from '../e2e/driving';
+import { advanceFixedLoop } from '../src/core/fixedLoop';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
+import { msToS } from '../src/core/units';
 import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
 import { levelById } from '../src/level/levelCatalog';
 import { sessionSnapshot, startSession, stepSession, type Session } from '../src/level/session';
@@ -81,7 +84,7 @@ describe('e2e 的鍵盤路線', () => {
   }
 
   // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」；
-  // 10 FPS 以上零碰撞，再低最多擦到一下。4 步是 e2e 的節拍（e2e/tightSqueeze.spec.ts 的 FRAME_MS：每幀 1/15 秒），那裡斷言零碰撞、三項挑戰全拿。
+  // 10 FPS 以上零碰撞，再低最多擦到一下。4 步是 e2e 的節拍（e2e/driving.ts 的 STEPPED_FRAME_MS），e2e/tightSqueeze.spec.ts 斷言零碰撞、三項挑戰全拿。
   it.each([...framesSteps, 4])('w4_l06 開出去：每幀 %i 步物理都過關、4 把、時間內', (stepsPerFrame) => {
     const session = drive('w4_l06', W4_L06_EXIT, stepsPerFrame);
     expect(session.status).toBe('parked');
@@ -91,5 +94,27 @@ describe('e2e 的鍵盤路線', () => {
     expect(earned).toContain('few_moves');
     expect(earned).toContain('time');
     expect(earned.includes('no_collisions')).toBe(session.collisions === 0);
+  });
+
+  // 上面「每幀 4 步」的結果要搬得到瀏覽器裡，靠的是這件事：時鐘照 installSteppedFrames 的方式往前走，
+  // 遊戲的累加器（src/main.ts 每一幀的算法）每一幀都剛好給 4 步，路線從第幾幀開始開都一樣。
+  // 400 秒的遊戲時間，比任何一條路線都長。
+  it('由測試推進畫面幀的節拍：每一幀都剛好 4 步物理', () => {
+    const oddFrames: string[] = [];
+    let nowMs = 0;
+    let lastFrameMs: number | undefined;
+    let accumulatorSeconds = 0;
+    for (let frame = 0; frame < 6000; frame += 1) {
+      nowMs += STEPPED_FRAME_MS;
+      const frameSeconds = lastFrameMs === undefined ? 0 : msToS(nowMs - lastFrameMs);
+      lastFrameMs = nowMs;
+      const loop = advanceFixedLoop(accumulatorSeconds, frameSeconds);
+      accumulatorSeconds = loop.accumulatorSeconds;
+      // 第一幀沒有「上一幀」，經過時間是 0。
+      if (loop.steps !== (frame === 0 ? 0 : 4)) {
+        oddFrames.push(`第 ${frame} 幀 ${loop.steps} 步`);
+      }
+    }
+    expect(oddFrames).toEqual([]);
   });
 });
