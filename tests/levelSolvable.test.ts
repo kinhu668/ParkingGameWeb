@@ -49,10 +49,10 @@ function describeEnd(level: LevelDefinition, session: Session): string {
 }
 
 describe('第 1 世界的參考路線', () => {
-  // 第 4 世界的路線（把數、N 秒內）在 tests/world4Levels.test.ts。
-  test('10 關都有參考路線，而且沒有多出不屬於任何關卡的路線（其餘的都是第 4 世界的）', () => {
+  // 第 3 世界的路線在 tests/world3Levels.test.ts，第 4 世界的（把數、N 秒內）在 tests/world4Levels.test.ts。
+  test('10 關都有參考路線，而且沒有多出不屬於任何關卡的路線（其餘的都是第 3、第 4 世界的）', () => {
     expect(WORLD_1).toHaveLength(10);
-    expect(ROUTE_LEVEL_IDS).toEqual([...WORLD_1, ...worldLevels(4)].map((level) => level.id));
+    expect(ROUTE_LEVEL_IDS).toEqual([...WORLD_1, ...worldLevels(3), ...worldLevels(4)].map((level) => level.id));
   });
 });
 

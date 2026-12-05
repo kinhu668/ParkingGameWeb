@@ -40,6 +40,9 @@ const WORLD_1_IDS = [
   'w1_l10',
 ];
 
+/** 第 3 世界（立體停車場）目前做好的關，依關卡順序。 */
+const WORLD_3_IDS = ['w3_l01'];
+
 /** 第 4 世界（窄位脫困）目前做好的關，依關卡順序。 */
 const WORLD_4_IDS = ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w4_l08'];
 
@@ -70,7 +73,7 @@ function facingTargetFt(level: LevelDefinition): number {
 
 describe('關卡目錄', () => {
   test('原型關、第 1 世界的 10 關與第 4 世界的關都載得進來，依 id 排序', () => {
-    expect(LEVEL_IDS).toEqual(['prototype', ...WORLD_1_IDS, ...WORLD_4_IDS]);
+    expect(LEVEL_IDS).toEqual(['prototype', ...WORLD_1_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS]);
     expect(LEVELS.map((level) => level.id)).toEqual(LEVEL_IDS);
   });
 
@@ -78,7 +81,7 @@ describe('關卡目錄', () => {
     const fileIds = Object.keys(RAW_FILES)
       .map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.json$/, ''))
       .sort();
-    expect(fileIds).toHaveLength(1 + WORLD_1_IDS.length + WORLD_4_IDS.length);
+    expect(fileIds).toHaveLength(1 + WORLD_1_IDS.length + WORLD_3_IDS.length + WORLD_4_IDS.length);
     expect([...LEVEL_IDS].sort()).toEqual(fileIds);
     expect(new Set(LEVEL_IDS).size).toBe(LEVEL_IDS.length);
   });
@@ -124,6 +127,7 @@ describe('關卡目錄', () => {
     expect(worldLevels(1).map((level) => level.id)).toEqual(WORLD_1_IDS);
     expect(worldLevels(0).map((level) => level.id)).toEqual(['prototype']);
     expect(worldLevels(2)).toEqual([]);
+    expect(worldLevels(3).map((level) => level.id)).toEqual(WORLD_3_IDS);
     expect(worldLevels(4).map((level) => level.id)).toEqual(WORLD_4_IDS);
   });
 
@@ -200,7 +204,7 @@ describe('resolveLevelRequest：網址要求的關卡', () => {
     expect(resolveLevelRequest(undefined)).toEqual({ kind: 'level', level: PROTOTYPE_LEVEL });
   });
 
-  test.each(['prototype', ...WORLD_1_IDS, ...WORLD_4_IDS])('%s → 那一關', (id) => {
+  test.each(['prototype', ...WORLD_1_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS])('%s → 那一關', (id) => {
     expect(resolveLevelRequest(id)).toEqual({ kind: 'level', level: mustFind(id) });
   });
 
@@ -647,6 +651,7 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w1_l08', 0],
     ['w1_l09', null],
     ['w1_l10', 0],
+    ['w3_l01', 90],
     ['w4_l04', 180],
   ];
 

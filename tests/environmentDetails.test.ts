@@ -5,7 +5,7 @@ import { InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
-import type { LevelDefinition } from '../src/level/levelSchema';
+import { INDOOR_ENVIRONMENT, type LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import { placementFootprint, type PropCategory, type PropPlacement } from '../src/props/lotLayout';
@@ -150,8 +150,8 @@ describe('停車場類的環境：四周的小東西', () => {
         }
         expect(lot.cameras.length).toBeLessThanOrEqual(lot.lamps.length);
       }
-      // 每一關（含街道與窄巷）high 畫質至少一台。
-      expect(layoutOf(level, 'high').lot.cameras.length).toBeGreaterThan(0);
+      // 戶外的每一關（含街道與窄巷）high 畫質至少一台；室內車庫沒有路燈桿，也就沒有掛在上面的監視器。
+      expect(layoutOf(level, 'high').lot.cameras.length > 0).toBe(level.environment !== INDOOR_ENVIRONMENT);
     },
   );
 

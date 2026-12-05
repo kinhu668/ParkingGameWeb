@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
+import { INDOOR_ENVIRONMENT } from '../src/level/levelSchema';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { curbInnerBounds } from '../src/props/lotEdges';
@@ -184,13 +185,13 @@ describe('場景裡的矮東西', () => {
     }
   });
 
-  test('第 1 世界：矮路緣的關卡四面邊界都算；窄巷的邊界是高牆，不算', () => {
+  test('矮路緣的關卡四面邊界都算；窄巷與室內車庫的邊界是高牆，不算', () => {
     const bounded = LEVELS.filter((level) => level.boundsFt !== undefined);
     expect(bounded.length).toBeGreaterThanOrEqual(10);
     for (const level of bounded) {
       const layout = createEnvironmentLayout(level, QUALITY_PRESETS.medium.props);
       const boxes = raisedBoxesOf(level.layout.spot, undefined, layout, level);
-      if (level.environment === 'narrow_alley') {
+      if (level.environment === 'narrow_alley' || level.environment === INDOOR_ENVIRONMENT) {
         expect(boxes.every((box) => box.heightM <= RAISED.maxHeightM), level.id).toBe(true);
         expect(boxes.some((box) => box.heightM > ftToM(2)), level.id).toBe(false);
       } else {
