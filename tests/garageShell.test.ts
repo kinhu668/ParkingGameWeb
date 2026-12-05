@@ -119,37 +119,71 @@ describe('第 3 世界每一關的吊牌', () => {
     expect(readable.length).toBeGreaterThanOrEqual(1);
   });
 
-  test.each(LEVELS.filter(([, level]) => Math.abs(forward(degToRad(level.startFt.headingDeg)).x) > 0.5))(
-    '%s（東西向的車道）：橫跨車道的牌子不切過燈管',
-    (_id, level) => {
-      for (const quality of ['low', 'high'] as const) {
-        const { shell, faces } = signFaces(level, quality);
-        const tubes = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageTubes');
-        const position = tubes?.geometry.getAttribute('position');
-        // 每根燈管的頂點數相同：一根一根取出它在 X、Z 的範圍（頂點只在燈管的兩端，要比的是整根的範圍）。
-        const perTube = roller(1, 1, 0, 0, 0, 0xffffff).getAttribute('position').count;
-        const tubeCount = (position?.count ?? 0) / perTube;
-        expect(tubeCount).toBeGreaterThan(0);
-        expect(Number.isInteger(tubeCount)).toBe(true);
-        for (let tube = 0; tube < tubeCount; tube += 1) {
-          const xs: number[] = [];
-          const zs: number[] = [];
-          for (let index = tube * perTube; index < (tube + 1) * perTube; index += 1) {
-            xs.push(mToFt(position?.getX(index) ?? 0));
-            zs.push(mToFt(position?.getZ(index) ?? 0));
-          }
-          // 燈管沿著車道，有長度。
-          expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
-          for (const face of faces) {
-            // 牌子寬 3.8 ft（橫跨車道）：燈管經過牌子這一段車道寬度的，兩端都要在牌子的同一側、離牌子 0.5 ft 以上。
-            const besidePlate = Math.max(...zs) > face.zFt - 2.4 && Math.min(...zs) < face.zFt + 2.4;
-            const clear = face.xFt < Math.min(...xs) - 0.5 || face.xFt > Math.max(...xs) + 0.5;
-            expect(!besidePlate || clear, `${quality} ${face.xFt}, ${face.zFt}`).toBe(true);
-          }
+  // 燈管一律沿 X；牌子橫跨車道：東西向的車道牌子沿 Z 寬 3.8 ft，南北向的沿 X 寬 3.8 ft。
+  test.each(LEVELS)('%s：橫跨車道的牌子不切過燈管', (_id, level) => {
+    const alongX = Math.abs(forward(degToRad(level.startFt.headingDeg)).x) > 0.5;
+    const [halfXFt, halfZFt] = alongX ? [0, 1.9] : [1.9, 0];
+    for (const quality of ['low', 'high'] as const) {
+      const { shell, faces } = signFaces(level, quality);
+      const tubes = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageTubes');
+      const position = tubes?.geometry.getAttribute('position');
+      // 每根燈管的頂點數相同：一根一根取出它在 X、Z 的範圍（頂點只在燈管的兩端，要比的是整根的範圍）。
+      const perTube = roller(1, 1, 0, 0, 0, 0xffffff).getAttribute('position').count;
+      const tubeCount = (position?.count ?? 0) / perTube;
+      expect(tubeCount).toBeGreaterThan(0);
+      expect(Number.isInteger(tubeCount)).toBe(true);
+      for (let tube = 0; tube < tubeCount; tube += 1) {
+        const xs: number[] = [];
+        const zs: number[] = [];
+        for (let index = tube * perTube; index < (tube + 1) * perTube; index += 1) {
+          xs.push(mToFt(position?.getX(index) ?? 0));
+          zs.push(mToFt(position?.getZ(index) ?? 0));
+        }
+        const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+        // 每一組頂點真的是一根燈管（長 7.8 ft、直徑 0.14 ft）：分組分錯了這裡就會失敗。
+        expect(maxX - minX).toBeGreaterThan(5);
+        expect(maxZ - minZ).toBeLessThan(0.2);
+        for (const face of faces) {
+          // 牌子和整根燈管在 X 或 Z 至少有一個方向隔開 0.5 ft 以上。
+          const apartX = face.xFt + halfXFt < minX - 0.5 || face.xFt - halfXFt > maxX + 0.5;
+          const apartZ = face.zFt + halfZFt < minZ - 0.5 || face.zFt - halfZFt > maxZ + 0.5;
+          expect(apartX || apartZ, `${quality} ${face.xFt}, ${face.zFt}`).toBe(true);
         }
       }
-    },
-  );
+    }
+  });
+
+  /** 牌子的位置（英尺，四捨五入到 0.5；一塊牌子兩片字算一個）。 */
+  const signSpots = (source: GarageShellSource): string[] => {
+    const shell = createGarageShell(source, qualitySettings('high').props, true);
+    const spots = meshesUnder(shell.roof)
+      .filter((mesh) => mesh.name === 'sign')
+      .map((mesh) => [mesh.position.x, mesh.position.z].map((m) => Math.round(mToFt(m) * 2) / 2 + 0).join(','));
+    return [...new Set(spots)].sort();
+  };
+
+  test('東西向車道的兩關：牌子掛在起點那條車道的中線上', () => {
+    const [l02, l04] = ['w3_l02', 'w3_l04'].map((id) => LEVELS.find(([levelId]) => levelId === id)?.[1]);
+    if (l02?.boundsFt === undefined || l04?.boundsFt === undefined) {
+      throw new Error('找不到關卡');
+    }
+    expect(signSpots({ ...l02, boundsFt: l02.boundsFt })).toEqual(['-8,0', '18,0']);
+    expect(signSpots({ ...l04, boundsFt: l04.boundsFt })).toEqual(['-27.5,0', '0.5,0']);
+  });
+
+  test('起點在兩道擠在一起的樑之間：牌子掛在旁邊夠寬的那一格，不是全場最寬的那一格', () => {
+    // 橫樑在 Z = -10、-8、10：起點（Z = -8.5）在 2 ft 的窄縫裡，離 18 ft 的 [-8, 10] 比較近；最寬的是 20 ft 的 [-30, -10]。
+    const source: GarageShellSource = {
+      boundsFt: { minXFt: -40, maxXFt: 40, minZFt: -30, maxZFt: 28 },
+      obstaclesFt: [-20, 20].flatMap((x) => [-10, -8, 10].map((z) => obstacle('garage_column', x, z))),
+      startFt: { xFt: -30, zFt: -8.5, headingDeg: 90 },
+    };
+    const zs = signSpots(source).map((spot) => Number(spot.split(',')[1]));
+    expect(zs.length).toBeGreaterThan(0);
+    for (const z of zs) {
+      expect(z).toBeCloseTo(1, 5);
+    }
+  });
 });
 
 describe('室內車庫的外殼', () => {

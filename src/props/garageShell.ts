@@ -489,6 +489,8 @@ export function createGarageShell(
   const walls = solidWalls.map(obbFromFt);
   const spacingFt = TUBE_FT.spacing / Math.max(0.5, props.detailFraction);
   const spanEdges = [minZFt, ...crossZs, maxZFt];
+  /** 兩道橫樑之間（寬 widthFt）沿 Z 排幾盞燈。 */
+  const lightsAcross = (widthFt: number): number => Math.max(1, Math.round(widthFt / spacingFt));
   const fixtures: { x: number; z: number }[] = [];
   for (const bay of bays) {
     if (bay.toFt - bay.fromFt < TUBE_FT.minBay) {
@@ -500,7 +502,7 @@ export function createGarageShell(
       if (to - from < TUBE_FT.minBay) {
         return;
       }
-      const count = Math.max(1, Math.round((to - from) / spacingFt));
+      const count = lightsAcross(to - from);
       for (let step = 0; step < count; step += 1) {
         const z = from + ((step + 0.5) * (to - from)) / count;
         const footprint = obbFromFt({
@@ -560,19 +562,25 @@ export function createGarageShell(
   }
 
   // 指示牌：掛在車子出發的那條車道的中線上，牌面朝車道的兩頭；背板與吊桿是金屬件，兩面各貼一片字。
-  // 南北向的車道（沿 Z）：中線是起點所在那個開間的中央，每兩道橫樑之間一塊，在兩盞燈的正中間。
+  // 南北向的車道（沿 Z）：中線是起點所在那個開間的中央，每兩道橫樑之間一塊，在中間兩盞燈的正中間；
+  // 只有一盞燈（低畫質）的話燈在正中央，牌子掛在四分之三的地方。
   // 東西向的車道（沿 X）：中線是起點所在那兩道橫樑的中央，每個開間一塊；開間的正中央是橫著的燈，牌子掛在四分之三的地方。
   const startAhead = forward(degToRad(source.startFt.headingDeg));
   const alongX = Math.abs(startAhead.x) > Math.abs(startAhead.z);
   const spans = spanEdges.slice(1).map((to, index) => ({ fromFt: spanEdges[index] ?? to, toFt: to }));
   const [laneSpans, signSpans] = alongX ? [spans, bays] : [bays, spans];
   const startAcrossFt = alongX ? source.startFt.zFt : source.startFt.xFt;
-  // 起點那一格太窄（兩道擠在一起的樑之間）或不在任何一格裡（壓在樑的正下方）就用最寬的那一格。
+  // 夠寬（放得下一排燈）的格子裡離起點最近的那一格：起點在裡面的距離是 0；起點那一格太窄（兩道擠在一起的樑之間）就用旁邊的。
+  // 沒有一格夠寬才用最寬的。
+  const offLaneFt = (span: { fromFt: number; toFt: number }): number =>
+    Math.max(span.fromFt - startAcrossFt, startAcrossFt - span.toFt, 0);
   const lane =
-    laneSpans.find(
-      (span) =>
-        startAcrossFt >= span.fromFt && startAcrossFt <= span.toFt && span.toFt - span.fromFt >= TUBE_FT.minBay,
-    ) ?? laneSpans.reduce((widest, span) => (span.toFt - span.fromFt > widest.toFt - widest.fromFt ? span : widest));
+    laneSpans
+      .filter((span) => span.toFt - span.fromFt >= TUBE_FT.minBay)
+      .reduce<(typeof laneSpans)[number] | undefined>(
+        (nearest, span) => (nearest === undefined || offLaneFt(span) < offLaneFt(nearest) ? span : nearest),
+        undefined,
+      ) ?? laneSpans.reduce((widest, span) => (span.toFt - span.fromFt > widest.toFt - widest.fromFt ? span : widest));
   const laneCenterFt = (lane.fromFt + lane.toFt) / 2;
   /** 車道上的一點（英尺）：沿車道 along，離中線 across。 */
   const onLane = (along: number, across = 0): { x: number; z: number } =>
@@ -585,7 +593,11 @@ export function createGarageShell(
   const signTopFt = SIGN_FT.bottom + SIGN_FT.height;
   signSpans
     .filter((span) => span.toFt - span.fromFt >= SIGN_FT.minSpan)
-    .map((span) => span.fromFt + (span.toFt - span.fromFt) * (alongX ? 0.75 : 0.5))
+    .map((span) => {
+      const lights = lightsAcross(span.toFt - span.fromFt);
+      const fraction = alongX || lights === 1 ? 0.75 : Math.floor(lights / 2) / lights;
+      return span.fromFt + (span.toFt - span.fromFt) * fraction;
+    })
     .filter((along) => {
       const { x, z } = onLane(along);
       const footprint = obbFromFt({
