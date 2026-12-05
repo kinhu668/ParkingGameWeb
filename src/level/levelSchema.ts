@@ -810,6 +810,10 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
         : `${INDOOR_WEATHER} 只能用在 ${INDOOR_ENVIRONMENT}，environment 是 ${environmentId}`,
     );
   }
+  // 車庫四周的牆與天花板的範圍就是 bounds。
+  if (environmentId === INDOOR_ENVIRONMENT && boundsFt === undefined) {
+    fail({ source, path: 'bounds' }, `在 ${INDOOR_ENVIRONMENT} 是必填欄位`);
+  }
 
   return {
     id: levelId,

@@ -239,6 +239,14 @@ describe('parseLevel：合法關卡', () => {
     expect(INDOOR_WEATHER).toBe('garage');
   });
 
+  test('室內車庫一定要有 bounds：四周的牆與天花板的範圍就是它', () => {
+    const garage = { environment: 'parking_garage', weather: 'garage' };
+    expect(parseLevel(sampleWith(garage), SOURCE).boundsFt).toBeDefined();
+    expect(errorOf(sampleWith({ ...garage, bounds: undefined }))).toBe(
+      `${SOURCE}: bounds 在 parking_garage 是必填欄位`,
+    );
+  });
+
   test('室內車庫與日光燈一定成對：車庫不能配戶外的天氣（不填也不行），戶外的環境不能配 garage', () => {
     for (const weather of OUTDOOR_WEATHERS) {
       expect(errorOf(sampleWith({ environment: 'parking_garage', weather }))).toBe(

@@ -21,7 +21,7 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
-import type { LevelGoal, LevelMarkingFt } from '../level/levelSchema';
+import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import {
   configureSurfaceLibrary,
@@ -59,6 +59,7 @@ import {
   type EnvironmentSource,
 } from '../props/environmentLayout';
 import { createEnvironment } from '../props/environments';
+import { createGarageShell } from '../props/garageShell';
 import {
   BOUNDS_STYLES,
   boundsVisualBoxesFt,
@@ -143,6 +144,11 @@ export interface GameScene {
   setHoodView(enabled: boolean): void;
   /** 燈號：煞車燈、倒車燈。 */
   setLights(lights: CarLights): void;
+  /**
+   * 室內車庫的天花板與吊在上面的東西（樑、燈管、管線）畫不畫：鏡頭在天花板上方時藏起來，看到的是剖面。
+   * 柱子與牆永遠畫。沒有天花板的關卡什麼都不做。
+   */
+  setRoofVisible(visible: boolean): void;
   /**
    * 遮擋半透明：把擋在鏡頭與車之間的擺設（路燈、樹、背景車、建築塊…）淡成半透明，不擋了再淡回來。
    * 每個畫面幀、鏡頭就位之後呼叫。`?fx=off` 時什麼都不做。
@@ -613,7 +619,15 @@ export function createGameScene(
       : undefined;
   // 雨滴打在積水上的漣漪：正在下雨而且會動的環境效果開著才有；時間每幀往前走（定格截圖停在 0）。
   const rippleTime = { value: 0 };
-  const ground = createGround(
+  // 室內車庫：沒有戶外那一大片柏油，地坪、天花板、樑與燈管是車庫的外殼（props/garageShell.ts）。
+  const garage =
+    level?.environment === INDOOR_ENVIRONMENT && bounds !== undefined
+      ? createGarageShell({ ...level, boundsFt: bounds }, quality.props, usesHdrChain(quality))
+      : undefined;
+  if (garage !== undefined) {
+    scene.add(garage.root);
+  }
+  const ground = garage !== undefined ? undefined : createGround(
     DEFAULT_SEED,
     quality.ground,
     renderer.capabilities.getMaxAnisotropy(),
@@ -638,7 +652,9 @@ export function createGameScene(
       ripples: ambientFx && preset.rain > 0 ? { rain: preset.rain, time: rippleTime } : undefined,
     },
   );
-  scene.add(ground);
+  if (ground !== undefined) {
+    scene.add(ground);
+  }
 
   // 亮著的路燈登記給鏡頭光暈（有太陽的天氣只有太陽起光暈）。佈局裡燈的座標是 props 這個物件的本地座標。
   const registerFlareLamps = (props: Object3D, lamps: readonly PropPlacement[]): void => {
@@ -813,7 +829,7 @@ export function createGameScene(
   // 倒影那一遍不畫地面自己，也不畫貼地的標記、光斑與細小的粒子（各自標了 SKIP_GROUND_REFLECTION）。
   // 登記之後，framePipeline 每一幀畫主畫面之前會先畫倒影。
   if (reflection !== undefined) {
-    reflection.exclude([ground, ...collectReflectionSkips(scene)]);
+    reflection.exclude([...(ground === undefined ? [] : [ground]), ...collectReflectionSkips(scene)]);
     registerGroundReflection(scene, reflection);
   }
 
@@ -890,14 +906,21 @@ export function createGameScene(
 
       // 地面跟著車走，車怎麼開都開不到邊緣。柏油的紋路是著色器用世界座標算的，
       // 網格平移時紋路留在原地，不會跟著滑動或跳格。
-      ground.position.x = pose.x;
-      ground.position.z = pose.z;
+      if (ground !== undefined) {
+        ground.position.x = pose.x;
+        ground.position.z = pose.z;
+      }
     },
     setInteriorView(enabled) {
       setCarInteriorView(car, enabled);
     },
     setHoodView(enabled) {
       setCarHoodView(car, enabled);
+    },
+    setRoofVisible(visible) {
+      if (garage !== undefined) {
+        garage.roof.visible = visible;
+      }
     },
     setLights(lights) {
       setCarLights(car, lights);
