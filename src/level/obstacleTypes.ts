@@ -47,6 +47,13 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
    * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。
    */
   railing: { widthFt: 8, lengthFt: 0.5 },
+  /** 室內車庫的結構柱：方形水泥柱，頂到天花板（戶外的 pillar 連柱頭約 11 ft，比車庫的天花板高）。 */
+  garage_column: { widthFt: 2, lengthFt: 2 },
+  /**
+   * 限高桿的立柱。兩根立柱（中心相距不超過 22 ft）之間自動架一根橫樑、吊一根橫桿與限高牌；
+   * 橫桿只是佈景，車從下面過（碰撞是 2D 的，只有立柱會撞到）。
+   */
+  clearance_post: { widthFt: 0.8, lengthFt: 0.8 },
   wall: null,
 } as const satisfies Readonly<Record<string, ObstacleSizeFt | null>>;
 

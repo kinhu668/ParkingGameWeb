@@ -43,7 +43,9 @@ import { createDeliveryVanGeometry } from './deliveryVan';
 import { createFireHydrantGeometry } from './fireHydrant';
 import { createFoodTruckGeometry } from './foodTruck';
 import { createLampIslandGeometry } from './lampIsland';
+import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
 import { createColonnadeBeamGeometry } from './colonnadeBeam';
+import { createGarageColumnGeometry } from './garageColumn';
 import { createPillarGeometry } from './pillar';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
@@ -378,6 +380,10 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createFireHydrantGeometry();
     case 'railing':
       return assemble(railingParts());
+    case 'garage_column':
+      return createGarageColumnGeometry();
+    case 'clearance_post':
+      return createClearancePostGeometry();
     case 'wall':
       return tinted(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff);
   }
@@ -409,6 +415,8 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   pineapple_standee: 'plastic',
   fire_hydrant: 'paintedMetal',
   railing: 'galvanized',
+  garage_column: 'concrete',
+  clearance_post: 'paintedMetal',
 };
 
 /** 牆（JSON 的 wall 與巷子的邊界）在各環境是什麼表面：郵局與巷子是磚，其餘是水泥。 */
@@ -573,46 +581,93 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
 
 /** 相鄰兩根柱子的中心相距不超過這麼多英尺，柱頭上就跨一根橫樑（柱列的柱距是 10.5 ft）。 */
 const PILLAR_BEAM_MAX_SPAN_FT = 14;
+/** 限高桿：兩根立柱的中心相距不超過這麼多英尺，中間就架一根橫桿（一個車道 10–20 ft）。 */
+const CLEARANCE_BAR_MAX_SPAN_FT = 22;
+/** 限高牌（橫桿兩面各一塊）：最寬多寬、多高（英尺）。 */
+const CLEARANCE_SIGN_FT = { maxWidth: 9, height: 0.8 } as const;
 
-/**
- * 柱列頂上的橫樑：每一對相鄰的柱子之間一根，架在柱頭上（topM），整排柱子才像一道拱廊，不是一根根孤立的柱子。
- * 只是裝飾，不是障礙物：樑在車頂上方，車從下面過。同一種跨距共用一個 InstancedMesh。
- */
-function createPillarBeams(
-  pillars: readonly ObbFt[],
-  topM: number,
-  material: MeshStandardMaterial,
-): InstancedMesh[] {
-  const matricesBySpan = new Map<number, Matrix4[]>();
-  pillars.forEach((from, index) => {
-    for (const to of pillars.slice(index + 1)) {
-      const dx = to.centerXFt - from.centerXFt;
-      const dz = to.centerZFt - from.centerZFt;
-      const spanFt = Math.round(Math.hypot(dx, dz) * 100) / 100;
-      if (spanFt > PILLAR_BEAM_MAX_SPAN_FT) {
-        continue;
+/** 一對立柱之間的跨距：長度（英尺，取到 0.01）、正中間的位置（英尺）與兩根的連線方向。 */
+interface PostSpan {
+  readonly spanFt: number;
+  readonly centerXFt: number;
+  readonly centerZFt: number;
+  readonly dxFt: number;
+  readonly dzFt: number;
+}
+
+/** 每一對中心相距不超過 maxSpanFt 的立柱。 */
+function postSpans(posts: readonly ObbFt[], maxSpanFt: number): PostSpan[] {
+  const spans: PostSpan[] = [];
+  posts.forEach((from, index) => {
+    for (const to of posts.slice(index + 1)) {
+      const dxFt = to.centerXFt - from.centerXFt;
+      const dzFt = to.centerZFt - from.centerZFt;
+      const spanFt = Math.round(Math.hypot(dxFt, dzFt) * 100) / 100;
+      if (spanFt <= maxSpanFt) {
+        spans.push({
+          spanFt,
+          centerXFt: (from.centerXFt + to.centerXFt) / 2,
+          centerZFt: (from.centerZFt + to.centerZFt) / 2,
+          dxFt,
+          dzFt,
+        });
       }
-      // 樑的本地 Z 對準兩根柱子的連線，中心在兩根柱子的正中間。
-      const matrix = new Matrix4().compose(
-        new Vector3(
-          ftToM((from.centerXFt + to.centerXFt) / 2),
-          topM,
-          ftToM((from.centerZFt + to.centerZFt) / 2),
-        ),
-        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(dx, dz)),
-        new Vector3(1, 1, 1),
-      );
-      matricesBySpan.set(spanFt, [...(matricesBySpan.get(spanFt) ?? []), matrix]);
     }
   });
+  return spans;
+}
+
+/**
+ * 跨在一對對立柱之間的東西（柱列頂上的橫樑、限高桿的橫桿）：模型的本地 Z 對準兩根立柱的連線，原點在正中間、高度 yM。
+ * 只是裝飾，不是障礙物：車從下面過。同一種跨距共用一個 InstancedMesh。
+ */
+function createSpanMeshes(
+  spans: readonly PostSpan[],
+  yM: number,
+  createGeometry: (spanFt: number) => BufferGeometry,
+  material: MeshStandardMaterial,
+  name: string,
+): InstancedMesh[] {
+  const matricesBySpan = new Map<number, Matrix4[]>();
+  for (const span of spans) {
+    const matrix = new Matrix4().compose(
+      new Vector3(ftToM(span.centerXFt), yM, ftToM(span.centerZFt)),
+      new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(span.dxFt, span.dzFt)),
+      new Vector3(1, 1, 1),
+    );
+    matricesBySpan.set(span.spanFt, [...(matricesBySpan.get(span.spanFt) ?? []), matrix]);
+  }
   return [...matricesBySpan].map(([spanFt, matrices]) => {
-    const mesh = new InstancedMesh(createColonnadeBeamGeometry(spanFt), material, matrices.length);
+    const mesh = new InstancedMesh(createGeometry(spanFt), material, matrices.length);
     matrices.forEach((matrix, instance) => mesh.setMatrixAt(instance, matrix));
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.name = 'pillarBeams';
+    mesh.name = name;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
+  });
+}
+
+/** 限高牌：每一根橫桿的兩面各一塊，寫樑底的高度。牌子的下緣與橫桿的底面齊平。 */
+function clearanceSigns(spans: readonly PostSpan[]): Mesh[] {
+  return spans.flatMap((span) => {
+    // 牌面朝橫桿的兩側（與兩根立柱的連線垂直）。
+    const facingRad = Math.atan2(-span.dzFt, -span.dxFt);
+    return [0, Math.PI].map((turnRad) => {
+      const ahead = forward(facingRad + turnRad);
+      const outFt = 0.23;
+      return createSignMesh({
+        text: signText('parking_garage', 'CLEARANCE 6 FT 8 IN'),
+        style: 'alley',
+        x: ftToM(span.centerXFt + ahead.x * outFt),
+        y: ftToM(GARAGE_CONFIG.beamClearFt + CLEARANCE_SIGN_FT.height / 2),
+        z: ftToM(span.centerZFt + ahead.z * outFt),
+        facingRad: facingRad + turnRad,
+        widthM: ftToM(Math.min(CLEARANCE_SIGN_FT.maxWidth, span.spanFt - 3)),
+        heightM: ftToM(CLEARANCE_SIGN_FT.height),
+        glow: 0,
+      });
+    });
   });
 }
 
@@ -743,8 +798,32 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     mesh.receiveShadow = true;
     group.add(mesh);
     registerOccluders(group, occluders);
-    if (type === 'pillar') {
-      group.add(...createPillarBeams(indices.map(obstacleAt), heightM, materialFor(OBSTACLE_SURFACES.pillar)));
+    // 柱列頂上的橫樑：相鄰的柱子連成一道拱廊，不是一根根孤立的柱子。
+    const beams =
+      type === 'pillar'
+        ? createSpanMeshes(
+            postSpans(indices.map(obstacleAt), PILLAR_BEAM_MAX_SPAN_FT),
+            heightM,
+            createColonnadeBeamGeometry,
+            materialFor(OBSTACLE_SURFACES.pillar),
+            'pillarBeams',
+          )
+        : [];
+    if (beams.length > 0) {
+      group.add(...beams);
+    }
+    if (type === 'clearance_post') {
+      const spans = postSpans(indices.map(obstacleAt), CLEARANCE_BAR_MAX_SPAN_FT);
+      const bars = createSpanMeshes(
+        spans,
+        ftToM(GARAGE_CONFIG.beamClearFt),
+        createClearanceBarGeometry,
+        materialFor(OBSTACLE_SURFACES.clearance_post),
+        'clearanceBars',
+      );
+      if (bars.length > 0) {
+        group.add(...bars, ...clearanceSigns(spans));
+      }
     }
   }
 
