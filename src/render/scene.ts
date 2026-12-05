@@ -78,6 +78,7 @@ import {
 } from '../vehicle/headlightCurbs';
 import {
   createCarMesh,
+  setCarIndoorGlass,
   setCarHoodView,
   setCarInteriorView,
   setCarLights,
@@ -752,6 +753,7 @@ export function createGameScene(
   scene.add(glow.root, glow.veil);
 
   const car = createCarMesh(quality.vehicleDetail);
+  setCarIndoorGlass(car, garage !== undefined);
   scene.add(car.root);
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
   const headlightPoolScale = garage === undefined ? 1 : GARAGE_CONFIG.headlightPoolScale;
