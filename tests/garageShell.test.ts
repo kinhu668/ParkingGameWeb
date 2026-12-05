@@ -168,11 +168,18 @@ describe('室內車庫的外殼', () => {
         .count ?? 0;
     expect(tubeVertices('low')).toBeGreaterThan(0);
     expect(tubeVertices('low')).toBeLessThanOrEqual(tubeVertices('high'));
+    // 燈座、灑水幹管、灑水頭、吊架、電管是同一個網格：low 的管子邊數少、灑水頭也少。
+    const serviceVertices = (level: 'low' | 'high') =>
+      meshesUnder(build(level).roof).find((mesh) => mesh.name === 'garageFixtures')?.geometry.getAttribute('position')
+        .count ?? 0;
+    expect(serviceVertices('low')).toBeGreaterThan(0);
+    expect(serviceVertices('low')).toBeLessThan(serviceVertices('high'));
   });
 
   test('沒有柱子的車庫也有樑（大約每 27 ft 一道）與燈', () => {
     const shell = build('high', { boundsFt: SOURCE.boundsFt, obstaclesFt: [] });
     expect(meshesUnder(shell.roof).map((mesh) => mesh.name)).toContain('garageTubes');
+    expect(meshesUnder(shell.roof).map((mesh) => mesh.name)).toContain('garageFixtures');
     const ceiling = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageCeiling');
     // 一片天花板（4 個頂點）之外還有樑。
     expect(ceiling?.geometry.getAttribute('position').count).toBeGreaterThan(4 + 24);

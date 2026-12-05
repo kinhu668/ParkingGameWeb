@@ -1,5 +1,6 @@
 // 室內車庫的外殼（純視覺，沒有碰撞）：環氧地坪與地上的燈光，以及天花板和吊在上面的東西（樑、日光燈）。
 // 四周的牆、場內的牆、柱子、限高桿是關卡的障礙物與邊界（obstacleMeshes.ts），不在這裡。
+// 樑與樑之間還有消防灑水的紅色幹管（灑水頭、吊架）與串起燈具的電管。
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
 // 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
@@ -9,6 +10,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   Color,
+  CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -29,7 +31,7 @@ import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
 import { tinted } from './lotProps';
 import { BOUNDS_STYLES, boundsVisualBoxesFt } from './obstacleMeshes';
-import { assemble, box, roller } from './partShapes';
+import { assemble, box, cylinder, roller } from './partShapes';
 
 /** 蓋外殼要用到的關卡資料。LevelDefinition（有 bounds 的）本身就符合這個形狀。 */
 export interface GarageShellSource {
@@ -78,6 +80,21 @@ const TUBE_FT = {
   minBay: 10,
 };
 
+/** 消防灑水的幹管、灑水頭與吊架，以及燈具的電管（英尺）。全部在樑底（6.8 ft）以上。 */
+const PIPE_FT = {
+  mainRadius: 0.14,
+  mainY: 7.55,
+  /** 幹管離開間中線多遠（開間寬度的比例）：貼著主樑走，避開橫在中線上的燈座，也不在車道正上方。 */
+  mainOffset: 0.42,
+  /** 灑水頭與吊架的間距（最高的擺設密度）。 */
+  headSpacing: 9,
+  headDrop: 0.36,
+  conduitRadius: 0.045,
+};
+const SPRINKLER_RED = 0xb8443a;
+const GALVANIZED = 0xb4b9bd;
+const BRASS = 0xb08d4a;
+
 /** 燈管的顏色（冷白）與亮度；走後製鏈的級別要亮過泛光的門檻。 */
 const TUBE_COLOR = 0xeaf3ff;
 const TUBE_INTENSITY = { hdr: 5.5, direct: 1.6 };
@@ -113,6 +130,24 @@ function slab(footprint: ObbFt, growFt: number, fromFt: number, toFt: number, co
     new BoxGeometry(footprint.widthFt + 2 * growFt, toFt - fromFt, footprint.lengthFt + 2 * growFt)
       .rotateY(headingToRotationY(degToRad(footprint.headingDeg)))
       .translate(footprint.centerXFt, (fromFt + toFt) / 2, footprint.centerZFt),
+    color,
+  );
+}
+
+/** 沿 Z 的圓管：從 fromZ 到 toZ，中心線在 (x, y)。 */
+function pipeAlongZ(
+  radius: number,
+  x: number,
+  y: number,
+  fromZ: number,
+  toZ: number,
+  color: number,
+  segments: number,
+): BufferGeometry {
+  return tinted(
+    new CylinderGeometry(radius, radius, toZ - fromZ, segments)
+      .rotateX(Math.PI / 2)
+      .translate(x, y, (fromZ + toZ) / 2),
     color,
   );
 }
@@ -284,14 +319,55 @@ export function createGarageShell(
       }
     });
   }
+  // 消防灑水的幹管（紅漆）沿著每個開間走、穿過橫樑；每隔一段一個往下的灑水頭，兩個灑水頭之間一根吊架。
+  // 電管貼著天花板把同一排燈串起來。這些與燈座同一種烤漆金屬，合成一個網格。
+  const pipeSegments = props.meshDetail === 'high' ? 10 : 6;
+  const headSpacingFt = PIPE_FT.headSpacing / Math.max(0.5, props.detailFraction);
+  const headCount = Math.max(1, Math.floor((maxZFt - minZFt) / headSpacingFt));
+  const headStepFt = (maxZFt - minZFt) / headCount;
+  const dropBottomFt = PIPE_FT.mainY - PIPE_FT.mainRadius - PIPE_FT.headDrop;
+  const clampFt = 2 * PIPE_FT.mainRadius + 0.08;
+  const metalParts: BufferGeometry[] = [];
+  for (const bay of bays) {
+    const bayWidthFt = bay.toFt - bay.fromFt;
+    if (bayWidthFt < TUBE_FT.minBay) {
+      continue;
+    }
+    const x = (bay.fromFt + bay.toFt) / 2 - bayWidthFt * PIPE_FT.mainOffset;
+    metalParts.push(pipeAlongZ(PIPE_FT.mainRadius, x, PIPE_FT.mainY, minZFt, maxZFt, SPRINKLER_RED, pipeSegments));
+    for (let head = 0; head < headCount; head += 1) {
+      const z = minZFt + (head + 0.5) * headStepFt;
+      const hangerZ = z - headStepFt / 2 + 0.3;
+      metalParts.push(
+        cylinder(0.04, 0.04, PIPE_FT.headDrop, x, dropBottomFt, z, BRASS, 6),
+        cylinder(0.1, 0.1, 0.03, x, dropBottomFt - 0.03, z, BRASS, 8),
+        // 吊架：從天花板垂下來的螺桿與抱住幹管的環。
+        box(0.04, ceilingFt - PIPE_FT.mainY, 0.04, x, PIPE_FT.mainY, hangerZ, GALVANIZED),
+        box(clampFt, clampFt, 0.1, x, PIPE_FT.mainY - clampFt / 2, hangerZ, GALVANIZED),
+      );
+    }
+  }
+  for (const x of new Set(fixtures.map((fixture) => fixture.x))) {
+    const row = fixtures.filter((fixture) => fixture.x === x).map((fixture) => fixture.z);
+    metalParts.push(
+      pipeAlongZ(
+        PIPE_FT.conduitRadius,
+        x,
+        ceilingFt - PIPE_FT.conduitRadius - 0.01,
+        Math.min(...row),
+        Math.max(...row),
+        GALVANIZED,
+        6,
+      ),
+    );
+  }
+
   if (fixtures.length > 0) {
     const housingBottomFt = ceilingFt - TUBE_FT.housingHeight;
     const tubeYFt = housingBottomFt - TUBE_FT.tubeRadius - 0.03;
     const socketFt = 0.22;
-    addMesh(
-      roof,
-      'garageFixtures',
-      fixtures.flatMap(({ x, z }) => [
+    metalParts.push(
+      ...fixtures.flatMap(({ x, z }) => [
         box(TUBE_FT.housingLength, TUBE_FT.housingHeight, TUBE_FT.housingWidth, x, housingBottomFt, z, FIXTURE_ENAMEL),
         ...[-1, 1].map((end) =>
           box(
@@ -305,7 +381,6 @@ export function createGarageShell(
           ),
         ),
       ]),
-      createScenerySurface('paintedMetal', { color: 0xffffff, parameters: { vertexColors: true } }),
     );
     addMesh(
       roof,
@@ -343,6 +418,13 @@ export function createGarageShell(
     // 貼地的光暈：鏡像之後還在原地，不必畫進倒影。
     pools.userData[SKIP_GROUND_REFLECTION] = true;
   }
+
+  addMesh(
+    roof,
+    'garageFixtures',
+    metalParts,
+    createScenerySurface('paintedMetal', { color: 0xffffff, parameters: { vertexColors: true } }),
+  );
 
   root.add(roof);
   return { root, roof };
