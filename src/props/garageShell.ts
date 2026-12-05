@@ -567,10 +567,12 @@ export function createGarageShell(
   const spans = spanEdges.slice(1).map((to, index) => ({ fromFt: spanEdges[index] ?? to, toFt: to }));
   const [laneSpans, signSpans] = alongX ? [spans, bays] : [bays, spans];
   const startAcrossFt = alongX ? source.startFt.zFt : source.startFt.xFt;
-  // 起點不在任何一格裡（壓在樑的正下方）就用最寬的那一格。
+  // 起點那一格太窄（兩道擠在一起的樑之間）或不在任何一格裡（壓在樑的正下方）就用最寬的那一格。
   const lane =
-    laneSpans.find((span) => startAcrossFt >= span.fromFt && startAcrossFt <= span.toFt) ??
-    laneSpans.reduce((widest, span) => (span.toFt - span.fromFt > widest.toFt - widest.fromFt ? span : widest));
+    laneSpans.find(
+      (span) =>
+        startAcrossFt >= span.fromFt && startAcrossFt <= span.toFt && span.toFt - span.fromFt >= TUBE_FT.minBay,
+    ) ?? laneSpans.reduce((widest, span) => (span.toFt - span.fromFt > widest.toFt - widest.fromFt ? span : widest));
   const laneCenterFt = (lane.fromFt + lane.toFt) / 2;
   /** 車道上的一點（英尺）：沿車道 along，離中線 across。 */
   const onLane = (along: number, across = 0): { x: number; z: number } =>

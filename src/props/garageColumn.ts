@@ -55,8 +55,9 @@ export function createGarageColumnGeometry(): BufferGeometry {
     box(2, baseFt, 2, 0, 0, 0, CONCRETE_DARK),
     box(1.76, topFt - baseFt - capFt, 1.76, 0, baseFt, 0, CONCRETE),
     box(2, capFt - GARAGE_CUT.thicknessFt, 2, 0, topFt - capFt, 0, CONCRETE_DARK),
-    // 柱頂的剖面：是柱子模型的一部分，柱子擋到鏡頭淡掉時跟著淡。
-    box(2, GARAGE_CUT.thicknessFt, 2, 0, topFt - GARAGE_CUT.thicknessFt, 0, GARAGE_CUT.color),
+    // 柱頂的剖面：是柱子模型的一部分，柱子擋到鏡頭淡掉時跟著淡。比托座窄一點：柱子站在主樑的正下方，
+    // 托座的側面與樑的側面同一個平面，深色的這一片縮進去才不會和樑的側面搶著畫。
+    box(1.96, GARAGE_CUT.thicknessFt, 1.96, 0, topFt - GARAGE_CUT.thicknessFt, 0, GARAGE_CUT.color),
     // 模板接縫。
     box(1.78, 0.05, 1.78, 0, 5.9, 0, CONCRETE_DARK),
     // 托座底下的一圈收邊。

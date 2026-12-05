@@ -6,6 +6,7 @@ import { obbFromFt, obbsOverlap } from '../src/level/collision';
 import { worldLevels } from '../src/level/levelCatalog';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { createGarageShell, type GarageShellSource } from '../src/props/garageShell';
+import { roller } from '../src/props/partShapes';
 import { BOUNDS_STYLES } from '../src/props/obstacleMeshes';
 import { qualitySettings } from '../src/render/quality';
 import { GARAGE_CONFIG } from '../src/render/renderConfig';
@@ -125,13 +126,25 @@ describe('第 3 世界每一關的吊牌', () => {
         const { shell, faces } = signFaces(level, quality);
         const tubes = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageTubes');
         const position = tubes?.geometry.getAttribute('position');
-        expect(position?.count).toBeGreaterThan(0);
-        for (const face of faces) {
-          for (let index = 0; index < (position?.count ?? 0); index += 1) {
-            const alongFt = Math.abs(mToFt(position?.getX(index) ?? 0) - face.xFt);
-            const acrossFt = Math.abs(mToFt(position?.getZ(index) ?? 0) - face.zFt);
-            // 牌子寬 3.8 ft（橫跨車道），燈管沿著車道：牌子兩側 0.5 ft 內不能有燈管。
-            expect(alongFt > 0.5 || acrossFt > 2.4, `${quality} ${face.xFt}, ${face.zFt}`).toBe(true);
+        // 每根燈管的頂點數相同：一根一根取出它在 X、Z 的範圍（頂點只在燈管的兩端，要比的是整根的範圍）。
+        const perTube = roller(1, 1, 0, 0, 0, 0xffffff).getAttribute('position').count;
+        const tubeCount = (position?.count ?? 0) / perTube;
+        expect(tubeCount).toBeGreaterThan(0);
+        expect(Number.isInteger(tubeCount)).toBe(true);
+        for (let tube = 0; tube < tubeCount; tube += 1) {
+          const xs: number[] = [];
+          const zs: number[] = [];
+          for (let index = tube * perTube; index < (tube + 1) * perTube; index += 1) {
+            xs.push(mToFt(position?.getX(index) ?? 0));
+            zs.push(mToFt(position?.getZ(index) ?? 0));
+          }
+          // 燈管沿著車道，有長度。
+          expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
+          for (const face of faces) {
+            // 牌子寬 3.8 ft（橫跨車道）：燈管經過牌子這一段車道寬度的，兩端都要在牌子的同一側、離牌子 0.5 ft 以上。
+            const besidePlate = Math.max(...zs) > face.zFt - 2.4 && Math.min(...zs) < face.zFt + 2.4;
+            const clear = face.xFt < Math.min(...xs) - 0.5 || face.xFt > Math.max(...xs) + 0.5;
+            expect(!besidePlate || clear, `${quality} ${face.xFt}, ${face.zFt}`).toBe(true);
           }
         }
       }
