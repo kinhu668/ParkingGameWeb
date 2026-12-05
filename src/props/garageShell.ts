@@ -146,7 +146,7 @@ const MIRROR_FT = { radius: 0.72, centerY: 5.95, fromCorner: 1.5, plate: 0.08, r
 /** 鏡面上半映著天花板（亮）、下半映著地坪（暗一點）。 */
 const MIRROR_COLORS = { rim: 0xd9621e, plate: 0x2a2d30, ceiling: 0xd3dce2, floor: 0x7d8992 };
 
-/** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子就每隔 gridSpacing 一道。 */
+/** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子（或柱子擠在一起量不出柱距）就每隔 gridSpacing 一道。 */
 function beamLines(columns: readonly number[], min: number, max: number): number[] {
   const lines = [...new Set(columns.map((value) => Math.round(value * 100) / 100))].sort((a, b) => a - b);
   const first = lines[0];
@@ -154,8 +154,9 @@ function beamLines(columns: readonly number[], min: number, max: number): number
     const count = Math.max(1, Math.round((max - min) / BEAM_FT.gridSpacing));
     return Array.from({ length: count - 1 }, (_, index) => min + ((index + 1) * (max - min)) / count);
   }
-  const second = lines[1];
-  const spacing = second === undefined ? BEAM_FT.gridSpacing : second - first;
+  // 柱距 = 相鄰柱線之間最大的那一格（規則的柱網就是柱距；轉角多出來的一根柱子不會把樑排成一片實心的天花板）。
+  const widestGap = Math.max(0, ...lines.slice(1).map((line, index) => line - (lines[index] ?? line)));
+  const spacing = widestGap >= TUBE_FT.minBay ? widestGap : BEAM_FT.gridSpacing;
   const margin = spacing / 2;
   for (let line = first - spacing; line > min + margin; line -= spacing) {
     lines.unshift(line);

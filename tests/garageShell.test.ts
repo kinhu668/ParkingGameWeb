@@ -1,6 +1,7 @@
 import { Box3, Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { mToFt } from '../src/core/units';
+import { worldLevels } from '../src/level/levelCatalog';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { createGarageShell, type GarageShellSource } from '../src/props/garageShell';
 import { BOUNDS_STYLES } from '../src/props/obstacleMeshes';
@@ -43,6 +44,34 @@ function boxFt(mesh: Mesh): { min: number[]; max: number[] } {
   const box = new Box3().setFromObject(mesh);
   return { min: box.min.toArray().map(mToFt), max: box.max.toArray().map(mToFt) };
 }
+
+describe('第 3 世界每一關的外殼', () => {
+  // 柱子不在規則柱網上的關（w3_l04 的轉角）：樑照最寬的柱距排，起點與車位頭上都還有燈。
+  test.each(worldLevels(3).map((level) => [level.id, level] as const))('%s：起點與目標車位 10 ft 內都有一盞燈', (_id, level) => {
+    if (level.boundsFt === undefined) {
+      throw new Error('室內關一定有邊界');
+    }
+    const shell = createGarageShell({ ...level, boundsFt: level.boundsFt }, qualitySettings('high').props, true);
+    const tubes = meshesUnder(shell.root).find((mesh) => mesh.name === 'garageTubes');
+    const position = tubes?.geometry.getAttribute('position');
+    if (position === undefined) {
+      throw new Error('沒有燈管');
+    }
+    for (const [xFt, zFt] of [
+      [level.startFt.xFt, level.startFt.zFt],
+      [level.spotFt.centerXFt, level.spotFt.centerZFt],
+    ] as const) {
+      let nearestFt = Infinity;
+      for (let index = 0; index < position.count; index += 1) {
+        nearestFt = Math.min(
+          nearestFt,
+          Math.hypot(mToFt(position.getX(index)) - xFt, mToFt(position.getZ(index)) - zFt),
+        );
+      }
+      expect(nearestFt).toBeLessThan(10);
+    }
+  });
+});
 
 describe('室內車庫的外殼', () => {
   const build = (level: 'low' | 'high' = 'high', source = SOURCE) =>
