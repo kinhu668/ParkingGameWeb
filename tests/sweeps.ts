@@ -23,13 +23,15 @@ const SWEEP_TURN_DEG = [30, 60, 90, 120, 150, 180];
 const SWEEP_SPEED_MPS = 1.6;
 const SWEEP_SECONDS = 40;
 
-/** 掃描的全部組合：前進、倒車各一次直線，加上每一種「直走 → 轉 → 回正」。 */
-const SWEEPS: readonly Sweep[] = ([1, -1] as const).flatMap((gear) => [
-  { gear, straightFt: 0, steer: 0, turnDeg: 0 },
-  ...SWEEP_STRAIGHT_FT.flatMap((straightFt) =>
-    SWEEP_STEERS.flatMap((steer) => SWEEP_TURN_DEG.map((turnDeg) => ({ gear, straightFt, steer, turnDeg }))),
-  ),
-]);
+/** 掃描的全部組合：前進、倒車各一次直線，加上每一種「直走 → 轉 → 回正」；目標離起點遠的關自己給直走的距離。 */
+function sweeps(straightsFt: readonly number[]): readonly Sweep[] {
+  return ([1, -1] as const).flatMap((gear) => [
+    { gear, straightFt: 0, steer: 0, turnDeg: 0 },
+    ...straightsFt.flatMap((straightFt) =>
+      SWEEP_STEERS.flatMap((steer) => SWEEP_TURN_DEG.map((turnDeg) => ({ gear, straightFt, steer, turnDeg }))),
+    ),
+  ]);
+}
 
 /** 這一把有沒有零碰撞過關（開出去的關 = 四個角過線；停進去的關 = 停妥）。撞到任何東西就算失敗。 */
 function sweepClears(level: LevelDefinition, sweep: Sweep): boolean {
@@ -56,6 +58,9 @@ function sweepClears(level: LevelDefinition, sweep: Sweep): boolean {
   return session.status === 'parked' && session.collisions === 0;
 }
 
-export function cleanSweeps(level: LevelDefinition): readonly Sweep[] {
-  return SWEEPS.filter((sweep) => sweepClears(level, sweep));
+export function cleanSweeps(
+  level: LevelDefinition,
+  straightsFt: readonly number[] = SWEEP_STRAIGHT_FT,
+): readonly Sweep[] {
+  return sweeps(straightsFt).filter((sweep) => sweepClears(level, sweep));
 }

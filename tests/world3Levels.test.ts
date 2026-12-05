@@ -22,6 +22,7 @@ import { cleanSweeps } from './sweeps';
 const PLAN: readonly (readonly [string, number, number, number, readonly string[]])[] = [
   ['w3_l01', 30, 100, 5, ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
   ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
+  ['w3_l03', 60, 180, 5, ['garage_column', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);
@@ -123,28 +124,58 @@ interface RawObstacle {
   readonly model?: string;
 }
 
-/** 對照組：同一關拿掉擋路的東西（keep 回傳 false 的障礙物）。 */
-function without(id: string, keep: (obstacle: RawObstacle) => boolean): LevelDefinition {
-  const raw = RAW_FILES[`../src/levels/${id}.json`] as { readonly obstacles: readonly RawObstacle[] };
-  return parseLevel({ ...raw, obstacles: raw.obstacles.filter(keep) }, `${id}（對照組）`);
+interface RawLevel {
+  readonly start: { readonly pos: readonly [number, number, number]; readonly heading: number };
+  readonly bounds: { readonly min: readonly [number, number]; readonly max: readonly [number, number] };
+  readonly obstacles: readonly RawObstacle[];
+}
+
+/** 對照組：同一關改掉擋路的東西。 */
+function control(id: string, change: (raw: RawLevel) => RawLevel): LevelDefinition {
+  return parseLevel(change(RAW_FILES[`../src/levels/${id}.json`] as RawLevel), `${id}（對照組）`);
 }
 
 describe('一把停不進去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或停不進格子', () => {
-  /** 每一關的對照組拿掉什麼：拿掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
-  const CONTROLS: readonly (readonly [string, string, (obstacle: RawObstacle) => boolean])[] = [
+  /** 每一關的對照組改掉什麼：改掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
+  /** w3_l03 的目標在起點前方 50 ft 的死路盡頭：直走的距離要掃到那裡。 */
+  const DEAD_END_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 20 + index);
+
+  /** w3_l03 從走道左側（離目標最遠的一側）進場。 */
+  const wideApproach = (raw: RawLevel): RawLevel => ({
+    ...raw,
+    start: { ...raw.start, pos: [-raw.start.pos[0], raw.start.pos[1], raw.start.pos[2]] },
+  });
+
+  const CONTROLS: readonly (readonly [string, string, (raw: RawLevel) => RawLevel, (readonly number[])?])[] = [
     // 18 ft 走道旁的小車位：車頭一把轉進去，外側的車頭角一定掃到塞在隔壁小車位裡的大休旅。
-    ['w3_l02', '隔壁小車位裡的大休旅', (obstacle) => obstacle.model !== 'suv'],
+    [
+      'w3_l02',
+      '拿掉隔壁小車位裡的大休旅',
+      (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.model !== 'suv') }),
+    ],
+    // 死路盡頭貼著底牆的車位：車頭一把轉進去，外側的車頭角會多甩出去幾英尺，一定掃到底牆。
+    // 對照組從走道的另一側進場（轉彎的空間最大），底牆再往後退 6 ft。
+    [
+      'w3_l03',
+      '從走道左側進場、底牆往後退 6 ft',
+      (raw) => ({ ...wideApproach(raw), bounds: { ...raw.bounds, min: [raw.bounds.min[0], raw.bounds.min[1] - 6] } }),
+      DEAD_END_STRAIGHTS_FT,
+    ],
   ];
 
-  for (const [id, what, keep] of CONTROLS) {
+  for (const [id, what, change, straightsFt] of CONTROLS) {
     test(`${id}：沒有任何一把能零碰撞停妥`, () => {
       const level = WORLD_3.find((candidate) => candidate.id === id);
       expect(level).toBeDefined();
-      expect(level === undefined ? [] : cleanSweeps(level)).toEqual([]);
+      expect(level === undefined ? [] : cleanSweeps(level, straightsFt)).toEqual([]);
     });
 
-    test(`${id} 的對照組（拿掉${what}）：一把就停得進去`, () => {
-      expect(cleanSweeps(without(id, keep)).length).toBeGreaterThan(0);
+    test(`${id} 的對照組（${what}）：一把就停得進去`, () => {
+      expect(cleanSweeps(control(id, change), straightsFt).length).toBeGreaterThan(0);
     });
   }
+
+  test('w3_l03 就算先靠到走道左側再轉（底牆還在）：還是沒有任何一把能停妥', () => {
+    expect(cleanSweeps(control('w3_l03', wideApproach), DEAD_END_STRAIGHTS_FT)).toEqual([]);
+  });
 });
