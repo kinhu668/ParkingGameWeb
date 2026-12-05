@@ -336,6 +336,19 @@ export function setCarInteriorView(car: CarMesh, enabled: boolean): void {
   car.glass.visible = !enabled;
 }
 
+/** 室內的玻璃：主光是代替整片日光燈的一盞平行光，照在光滑的後擋上會變成一顆刺眼的白點；霧一點、反光弱一點就只剩一片柔光。 */
+const INDOOR_GLASS = { roughness: 0.4, specularIntensity: 0.2 };
+
+/** 室內（車庫）開關：開啟時玻璃換成 INDOOR_GLASS 的數值，關閉就恢復戶外的光滑玻璃。只改數值，不必重新編譯著色器。 */
+export function setCarIndoorGlass(car: CarMesh, enabled: boolean): void {
+  const glass = car.glass.material;
+  if (!(glass instanceof MeshPhysicalMaterial)) {
+    return;
+  }
+  glass.roughness = enabled ? INDOOR_GLASS.roughness : VISUAL.minGlossRoughness;
+  glass.specularIntensity = enabled ? INDOOR_GLASS.specularIntensity : 1;
+}
+
 /**
  * 引擎蓋視角開關：開啟時烤漆換成 hoodViewPaint 的數值（掠射反光收斂，看得出車色與摺線），關閉就恢復。
  * 只改材質的數值、不換材質也不增減功能（清漆始終開著），所以切換鏡頭不必重新編譯著色器。
