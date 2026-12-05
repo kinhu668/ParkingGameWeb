@@ -1,0 +1,9 @@
+{
+  "level": "w3_l04",
+  "segments": [
+    { "type": "path", "gear": "forward", "speed_mph": 8, "points": [[-24.0, 4.0], [-6.0, 4.0]] },
+    { "type": "path", "gear": "forward", "speed_mph": 3, "points": [[-6.0, 4.0], [7.0, 4.0]] },
+    { "type": "arc", "gear": "forward", "steer": 1, "distance_ft": 20.19, "speed_mph": 4 },
+    { "type": "path", "gear": "reverse", "speed_mph": 3, "points": [[14.5, 17.0], [14.5, 0.0], [14.5, -19.3]] }
+  ]
+}

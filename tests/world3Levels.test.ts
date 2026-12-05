@@ -23,6 +23,7 @@ const PLAN: readonly (readonly [string, number, number, number, readonly string[
   ['w3_l01', 30, 100, 5, ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
   ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
   ['w3_l03', 60, 180, 5, ['garage_column', 'parked_car']],
+  ['w3_l04', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);
@@ -121,6 +122,7 @@ const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w3_*.
 
 interface RawObstacle {
   readonly type: string;
+  readonly pos: readonly [number, number, number];
   readonly model?: string;
 }
 
@@ -139,6 +141,9 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
   /** 每一關的對照組改掉什麼：改掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
   /** w3_l03 的目標在起點前方 50 ft 的死路盡頭：直走的距離要掃到那裡。 */
   const DEAD_END_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 20 + index);
+
+  /** w3_l04 的目標在起點前方 38 ft 的轉角。 */
+  const CORNER_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 10 + index);
 
   /** w3_l03 從走道左側（離目標最遠的一側）進場。 */
   const wideApproach = (raw: RawLevel): RawLevel => ({
@@ -160,6 +165,13 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
       '從走道左側進場、底牆往後退 6 ft',
       (raw) => ({ ...wideApproach(raw), bounds: { ...raw.bounds, min: [raw.bounds.min[0], raw.bounds.min[1] - 6] } }),
       DEAD_END_STRAIGHTS_FT,
+    ],
+    // 轉角的車位：車頭一把轉進去，外側的車頭角一定掃到立在入口外側那一角的柱子。
+    [
+      'w3_l04',
+      '拿掉入口那一角的柱子',
+      (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.pos[0] !== 20) }),
+      CORNER_STRAIGHTS_FT,
     ],
   ];
 
