@@ -61,6 +61,7 @@ describe('室內車庫的外殼', () => {
     const outside = shell.root.children.filter((child) => child !== shell.roof).map((child) => child.name);
     expect(outside).toContain('garageFloor');
     expect(outside).toContain('garageFloorStains');
+    expect(outside).toContain('garageMirrors');
     expect(outside).toContain('garageLightPools');
     expect(outside).toContain('garageWallTrim');
   });
@@ -183,10 +184,50 @@ describe('室內車庫的外殼', () => {
     }
   });
 
-  test('畫的次數少（外殼 8 個網格，加上吊牌的 6 片字），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
+  test('轉角的凸面鏡在 root、不投影，貼著牆（不超過 0.5 ft）、在樑底以下；車道口的兩個轉角與場地南邊的兩個角有，埋在牆裡的角沒有', () => {
+    const { minXFt, maxXFt, minZFt, maxZFt } = SOURCE.boundsFt;
+    const walls = SOURCE.obstaclesFt.filter((candidate) => candidate.type === 'wall');
+    for (const level of ['low', 'high'] as const) {
+      const shell = build(level);
+      const mirrors = meshesUnder(shell.root).find((mesh) => mesh.name === 'garageMirrors');
+      expect(mirrors?.parent).toBe(shell.root);
+      expect(mirrors?.castShadow).toBe(false);
+      const position = mirrors?.geometry.getAttribute('position');
+      const points: [number, number][] = [];
+      for (let index = 0; index < (position?.count ?? 0); index += 1) {
+        const [xFt, yFt, zFt] = [position?.getX(index), position?.getY(index), position?.getZ(index)].map((value) =>
+          mToFt(value ?? 0),
+        ) as [number, number, number];
+        expect(yFt).toBeGreaterThan(5);
+        expect(yFt).toBeLessThan(GARAGE_CONFIG.beamClearFt);
+        const onBoundsWall =
+          xFt <= minXFt + 0.5 || xFt >= maxXFt - 0.5 || zFt <= minZFt + 0.5 || zFt >= maxZFt - 0.5;
+        const onWall = walls.some(
+          (wall) =>
+            Math.abs(xFt - wall.centerXFt) <= wall.widthFt / 2 + 0.5 &&
+            Math.abs(zFt - wall.centerZFt) <= wall.lengthFt / 2 + 0.5,
+        );
+        expect(onBoundsWall || onWall, `${xFt}, ${yFt}, ${zFt}`).toBe(true);
+        expect(xFt).toBeGreaterThanOrEqual(minXFt - EPSILON_FT);
+        expect(xFt).toBeLessThanOrEqual(maxXFt + EPSILON_FT);
+        points.push([xFt, zFt]);
+      }
+      const mirrorAt = (x: number, z: number): boolean =>
+        points.some(([xFt, zFt]) => Math.hypot(xFt - x, zFt - z) < 0.3);
+      for (const side of [-1, 1]) {
+        // 車道口的轉角（±12, 7）：朝車道的牆面與朝大廳的牆面各一面；場地南邊的角一面；北邊的角埋在牆裡。
+        expect(mirrorAt(side * 12, 8.5), `車道側 ${side}`).toBe(true);
+        expect(mirrorAt(side * 13.5, 7), `大廳側 ${side}`).toBe(true);
+        expect(mirrorAt(side * 29, -58.5), `南邊的角 ${side}`).toBe(true);
+        expect(points.some(([, zFt]) => zFt > 10)).toBe(false);
+      }
+    }
+  });
+
+  test('畫的次數少（外殼 9 個網格，加上吊牌的 6 片字），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
     const vertexCounts = (shell: ReturnType<typeof build>) =>
       meshesUnder(shell.root).map((mesh) => mesh.geometry.getAttribute('position').count);
-    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(14);
+    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(15);
     expect(vertexCounts(build())).toEqual(vertexCounts(build()));
     const tubeVertices = (level: 'low' | 'high') =>
       meshesUnder(build(level).roof).find((mesh) => mesh.name === 'garageTubes')?.geometry.getAttribute('position')

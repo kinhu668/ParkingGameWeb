@@ -4,7 +4,7 @@
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
 // 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
-// 可以開車的地坪才跳得出來。
+// 可以開車的地坪才跳得出來。轉角的凸面鏡也貼在牆上（root）。
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -12,11 +12,13 @@ import {
   Color,
   CylinderGeometry,
   Group,
+  MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RingGeometry,
+  SphereGeometry,
   type BufferGeometry,
   type Material,
 } from 'three';
@@ -103,8 +105,12 @@ const BRASS = 0xb08d4a;
  * 橫樑之間短過 minSpan 的不掛；離限高桿不到 gantryGap 的也不掛（兩塊牌子會疊在一起）。
  */
 const SIGN_FT = { width: 3.8, height: 0.95, bottom: 6.9, thickness: 0.08, minSpan: 20, gantryGap: 5 };
-/** 指示牌的文字（由南到北輪流）；自己會發光一點，暗處也讀得到。 */
-const AISLE_SIGNS = ['EXIT', 'LEVEL P1', 'SLOW'] as const;
+/** 指示牌的文字與樣式（由南到北輪流）：出口綠底、樓層藍底、提醒黃底；自己會發光一點，暗處也讀得到。 */
+const AISLE_SIGNS = [
+  { text: 'EXIT', style: 'garageExit' },
+  { text: 'LEVEL P1', style: 'garageInfo' },
+  { text: 'SLOW', style: 'alley' },
+] as const;
 const AISLE_SIGN_GLOW = 0.25;
 
 /** 燈管的顏色（冷白）與亮度；走後製鏈的級別要亮過泛光的門檻。 */
@@ -131,6 +137,14 @@ const STAIN = {
   lift: 0.02,
   seed: 0x6a2a,
 } as const;
+
+/**
+ * 轉角的凸面鏡（英尺）：貼在牆面上，凸出牆面不到 0.5 ft；樑就壓在牆邊上，所以整面在樑底（6.8 ft）以下。
+ * fromCorner = 鏡心離轉角多遠。
+ */
+const MIRROR_FT = { radius: 0.72, centerY: 5.95, fromCorner: 1.5, plate: 0.08, rim: 0.1, bulge: 0.16 };
+/** 鏡面上半映著天花板（亮）、下半映著地坪（暗一點）。 */
+const MIRROR_COLORS = { rim: 0xd9621e, plate: 0x2a2d30, ceiling: 0xd3dce2, floor: 0x7d8992 };
 
 /** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子就每隔 gridSpacing 一道。 */
 function beamLines(columns: readonly number[], min: number, max: number): number[] {
@@ -217,6 +231,100 @@ function stainBlob(rng: Rng, x: number, z: number): BufferGeometry {
     .scale(radius * (1 + 1.2 * rng()), 1, radius)
     .rotateY(rng() * Math.PI)
     .translate(x, STAIN.lift, z);
+}
+
+/** 一面凸面鏡（英尺）：鏡心在牆面上的 (x, MIRROR_FT.centerY, z)，朝 (normalX, normalZ) 凸出去。 */
+function convexMirror(x: number, z: number, normalX: number, normalZ: number, segments: number): BufferGeometry[] {
+  const { radius, centerY, plate, rim, bulge } = MIRROR_FT;
+  const glassRadius = radius - 0.07;
+  const sphereRadius = (glassRadius ** 2 + bulge ** 2) / (2 * bulge);
+  const capAngle = Math.asin(glassRadius / sphereRadius);
+  const glass = new SphereGeometry(sphereRadius, segments, 6, 0, 2 * Math.PI, 0, capAngle)
+    .translate(0, -sphereRadius * Math.cos(capAngle), 0)
+    .rotateX(Math.PI / 2)
+    .translate(0, 0, plate + rim);
+  const position = glass.getAttribute('position');
+  const tones = new Float32Array(position.count * 3);
+  const ceiling = new Color(MIRROR_COLORS.ceiling);
+  const tone = new Color();
+  for (let index = 0; index < position.count; index += 1) {
+    tone.set(MIRROR_COLORS.floor).lerp(ceiling, MathUtils.smoothstep(position.getY(index) / glassRadius, -0.25, 0.25));
+    tones.set([tone.r, tone.g, tone.b], index * 3);
+  }
+  glass.setAttribute('color', new BufferAttribute(tones, 3));
+  return [
+    tinted(new BoxGeometry(0.5, 0.5, plate).translate(0, 0, plate / 2), MIRROR_COLORS.plate),
+    tinted(
+      new CylinderGeometry(radius, radius, rim, segments).rotateX(Math.PI / 2).translate(0, 0, plate + rim / 2),
+      MIRROR_COLORS.rim,
+    ),
+    glass,
+  ].map((part) => part.rotateY(Math.atan2(normalX, normalZ)).translate(x, centerY, z));
+}
+
+/**
+ * 轉角的凸面鏡：場內的牆每個露在場內的轉角，兩側的牆面各一面；四周的牆在場地的四個角各一面。
+ * 鏡子前面落在場外、別的牆或柱子裡的不裝。
+ */
+function cornerMirrors(source: GarageShellSource, segments: number): BufferGeometry[] {
+  const { minXFt, maxXFt, minZFt, maxZFt } = source.boundsFt;
+  const { radius, fromCorner } = MIRROR_FT;
+  const solids = source.obstaclesFt.filter(
+    (obstacle) => obstacle.type === 'wall' || obstacle.type === 'garage_column',
+  );
+  const parts: BufferGeometry[] = [];
+  /** host 自己的座標換成場地的座標；host 是四周的牆（undefined）時兩者相同。 */
+  const place = (host: ObbFt | undefined, x: number, z: number) => {
+    const rotation = host === undefined ? 0 : headingToRotationY(degToRad(host.headingDeg));
+    return {
+      rotation,
+      centerXFt: (host?.centerXFt ?? 0) + x * Math.cos(rotation) + z * Math.sin(rotation),
+      centerZFt: (host?.centerZFt ?? 0) - x * Math.sin(rotation) + z * Math.cos(rotation),
+    };
+  };
+  /** 這一點周圍 sizeFt 見方在場內，而且不碰 host 以外的牆與柱子。 */
+  const clear = (host: ObbFt | undefined, x: number, z: number, sizeFt: number): boolean => {
+    const { centerXFt, centerZFt } = place(host, x, z);
+    const footprint = obbFromFt({ centerXFt, centerZFt, widthFt: sizeFt, lengthFt: sizeFt, headingDeg: 0 });
+    return (
+      centerXFt > minXFt + 0.1 &&
+      centerXFt < maxXFt - 0.1 &&
+      centerZFt > minZFt + 0.1 &&
+      centerZFt < maxZFt - 0.1 &&
+      !solids.some((solid) => solid !== host && obbsOverlap(footprint, obbFromFt(solid)))
+    );
+  };
+  const mount = (host: ObbFt | undefined, x: number, z: number, normalX: number, normalZ: number): void => {
+    if (!clear(host, x + normalX * radius, z + normalZ * radius, 2 * radius)) {
+      return;
+    }
+    const { rotation } = place(host, x, z);
+    parts.push(
+      ...convexMirror(x, z, normalX, normalZ, segments).map((part) =>
+        part.rotateY(rotation).translate(host?.centerXFt ?? 0, 0, host?.centerZFt ?? 0),
+      ),
+    );
+  };
+  const reachFt = fromCorner + radius;
+  for (const sideX of [-1, 1]) {
+    for (const sideZ of [-1, 1]) {
+      mount(undefined, sideX > 0 ? maxXFt : minXFt, (sideZ > 0 ? maxZFt : minZFt) - sideZ * fromCorner, -sideX, 0);
+      for (const wall of solids.filter((solid) => solid.type === 'wall')) {
+        const halfWidth = wall.widthFt / 2;
+        const halfLength = wall.lengthFt / 2;
+        if (!clear(wall, sideX * (halfWidth + 1), sideZ * (halfLength + 1), 0.5)) {
+          continue;
+        }
+        if (wall.lengthFt >= 2 * reachFt) {
+          mount(wall, sideX * halfWidth, sideZ * (halfLength - fromCorner), sideX, 0);
+        }
+        if (wall.widthFt >= 2 * reachFt) {
+          mount(wall, sideX * (halfWidth - fromCorner), sideZ * halfLength, 0, sideZ);
+        }
+      }
+    }
+  }
+  return parts;
 }
 
 /** 加色的光暈材質。不做色調映射：否則「沒有光」的邊緣也會被抬成一圈看得見的冷色。 */
@@ -325,6 +433,21 @@ export function createGarageShell(
     createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } }),
   );
   trim.receiveShadow = true;
+
+  const mirrors = cornerMirrors(source, props.meshDetail === 'high' ? 24 : 14);
+  if (mirrors.length > 0) {
+    addMesh(
+      root,
+      'garageMirrors',
+      mirrors,
+      createScenerySurface('paintedMetal', {
+        color: 0xffffff,
+        roughness: 0.22,
+        metalness: 0.35,
+        parameters: { vertexColors: true },
+      }),
+    );
+  }
 
   // 天花板（只有朝下的那一面）與樑：柱線上沿 Z 的主樑，柱與柱之間沿 X 的橫樑（一段一段接在主樑的側面，不重疊）。
   const columns = source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column');
@@ -462,6 +585,7 @@ export function createGarageShell(
     })
     .slice(0, AISLE_SIGNS.length)
     .forEach((z, index) => {
+      const sign = AISLE_SIGNS[index] ?? AISLE_SIGNS[0];
       metalParts.push(
         box(SIGN_FT.width, SIGN_FT.height, SIGN_FT.thickness, aisleX, SIGN_FT.bottom, z, FIXTURE_SOCKET),
         ...[-1, 1].map((side) =>
@@ -472,8 +596,8 @@ export function createGarageShell(
         const ahead = forward(facingRad);
         const outFt = SIGN_FT.thickness / 2 + 0.012;
         const face = createSignMesh({
-          text: signText('parking_garage', AISLE_SIGNS[index] ?? AISLE_SIGNS[0]),
-          style: 'alley',
+          text: signText('parking_garage', sign.text),
+          style: sign.style,
           x: ftToM(aisleX + ahead.x * outFt),
           y: ftToM(SIGN_FT.bottom + SIGN_FT.height / 2),
           z: ftToM(z + ahead.z * outFt),

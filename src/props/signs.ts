@@ -51,6 +51,9 @@ export const SIGN_STYLES = {
   alley: { background: '#e2c33b', color: '#1b1b1a', border: '#1b1b1a' },
   /** 禁止停車：白底、暗紅字。 */
   warning: { background: '#f4f2ea', color: '#8f2a22', border: '#8f2a22' },
+  /** 室內車庫的吊牌：出口是綠底白字，樓層是藍底白字。 */
+  garageExit: { background: '#1f7a3d', color: '#ffffff', border: '#ffffff' },
+  garageInfo: { background: '#1d4f8f', color: '#ffffff', border: '#ffffff' },
 } as const satisfies Readonly<Record<string, SignStyle>>;
 
 export type SignStyleId = keyof typeof SIGN_STYLES;
