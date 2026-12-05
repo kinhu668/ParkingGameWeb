@@ -1,5 +1,6 @@
 // 第 3 世界（立體停車場，室內平面的前幾關）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
-// 以及室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 18–20 ft、起點後面留得下近距離跟車鏡頭）。
+// 室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 18–20 ft、起點後面留得下近距離跟車鏡頭），
+// 以及各關「一把停不進去」的掃描（比照第 4 世界，附拿掉擋路東西的對照組）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { mToFt } from '../src/core/units';
@@ -7,10 +8,12 @@ import { runRoute } from '../src/level/autoDriver';
 import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
 import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
+import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
 import { GAME_CAMERA_CONFIG } from '../src/render/renderConfig';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
+import { cleanSweeps } from './sweeps';
 
 /**
  * 關卡表（docs/web-c2-plan.md）：id、目標時間、時間上限、碰撞上限、這一關少不了的障礙物類型。
@@ -18,6 +21,7 @@ import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
  */
 const PLAN: readonly (readonly [string, number, number, number, readonly string[]])[] = [
   ['w3_l01', 30, 100, 5, ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
+  ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);
@@ -107,4 +111,40 @@ describe.each(CASES)('%s 的官方路線', (id, level) => {
     expect(slow.status).toBe('parked');
     expect(slow.collisions).toBe(0);
   });
+});
+
+const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w3_*.json', {
+  import: 'default',
+  eager: true,
+});
+
+interface RawObstacle {
+  readonly type: string;
+  readonly model?: string;
+}
+
+/** 對照組：同一關拿掉擋路的東西（keep 回傳 false 的障礙物）。 */
+function without(id: string, keep: (obstacle: RawObstacle) => boolean): LevelDefinition {
+  const raw = RAW_FILES[`../src/levels/${id}.json`] as { readonly obstacles: readonly RawObstacle[] };
+  return parseLevel({ ...raw, obstacles: raw.obstacles.filter(keep) }, `${id}（對照組）`);
+}
+
+describe('一把停不進去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或停不進格子', () => {
+  /** 每一關的對照組拿掉什麼：拿掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
+  const CONTROLS: readonly (readonly [string, string, (obstacle: RawObstacle) => boolean])[] = [
+    // 18 ft 走道旁的小車位：車頭一把轉進去，外側的車頭角一定掃到塞在隔壁小車位裡的大休旅。
+    ['w3_l02', '隔壁小車位裡的大休旅', (obstacle) => obstacle.model !== 'suv'],
+  ];
+
+  for (const [id, what, keep] of CONTROLS) {
+    test(`${id}：沒有任何一把能零碰撞停妥`, () => {
+      const level = WORLD_3.find((candidate) => candidate.id === id);
+      expect(level).toBeDefined();
+      expect(level === undefined ? [] : cleanSweeps(level)).toEqual([]);
+    });
+
+    test(`${id} 的對照組（拿掉${what}）：一把就停得進去`, () => {
+      expect(cleanSweeps(without(id, keep)).length).toBeGreaterThan(0);
+    });
+  }
 });
