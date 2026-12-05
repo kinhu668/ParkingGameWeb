@@ -17,6 +17,8 @@ const LEVELS_REVISION = 2;
 const WORLDS = [1, 2, 3, 4] as const;
 /** 一個世界的格子數。 */
 const CARD_COUNT = 10;
+/** 第 3 世界做好的關數（w3_l01–w3_l04，室內車庫的平面關）；其餘的格子是「即將推出」。 */
+const WORLD_3_LEVELS = 4;
 /** 第 4 世界做好的關數（w4_l01–w4_l08）；其餘的格子是「即將推出」。 */
 const WORLD_4_LEVELS = 8;
 /** 交付用 JPG 的品質：這個畫面大半是壓暗的背景，80 只有 73／88 KB；92 才落在要求的 100–250 KB。 */
@@ -357,16 +359,16 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、�
         await expect(worldNote(page), label).toHaveCount(0);
         await expect(tab(page, world), label).toHaveAccessibleName(`World ${world} ${WORLD_NAMES.en[world - 1]}`);
       }
-      // 第 2、3 世界還沒有關卡：解鎖與否，10 格都是「即將推出」。
-      // 第 4 世界有 8 關：世界還鎖著時 8 張都上鎖；解鎖後第 1 關能點，後面的照「上一關拿到星」的規則鎖著。
-      const built = world === 4 ? WORLD_4_LEVELS : 0;
+      // 第 2 世界還沒有關卡：解鎖與否，10 格都是「即將推出」。
+      // 第 3 世界有 4 關、第 4 世界有 8 關：世界還鎖著時做好的都上鎖；解鎖後第 1 關能點，後面的照「上一關拿到星」的規則鎖著。
+      const built = world === 4 ? WORLD_4_LEVELS : world === 3 ? WORLD_3_LEVELS : 0;
       await expect(page.locator('.level-card[data-state="soon"]'), label).toHaveCount(CARD_COUNT - built);
       if (built > 0) {
         await expect(page.locator('.level-card[data-state="unlocked"]'), label).toHaveCount(needed > 0 ? 0 : 1);
         await expect(page.locator('.level-card[data-state="locked"]'), label).toHaveCount(
           needed > 0 ? built : built - 1,
         );
-        await expect(page.locator('.level-card[data-level="w4_l01"]'), label).toHaveAttribute(
+        await expect(page.locator(`.level-card[data-level="w${world}_l01"]`), label).toHaveAttribute(
           'data-state',
           needed > 0 ? 'locked' : 'unlocked',
         );
@@ -392,6 +394,31 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、�
   await expectWorldParam(page, '3');
   expect(new URL(page.url()).searchParams.get('unlock')).toBe('all');
   expect(await page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY)).toBeNull();
+});
+
+test('第 3 世界的關回到選關畫面：開在第 3 個分頁，4 關做好、6 格即將推出，那張卡標成目前', async ({ page }) => {
+  test.slow();
+  await page.goto('/?lang=zh-TW');
+  // 第 1 世界 18 顆星：第 3 世界解鎖，第 1 關能點，第 2 關要等第 1 關拿到星。
+  await openWithStars(page, [3, 3, 3, 3, 3, 3], '/?lang=zh-TW');
+  await tab(page, 3).click();
+  await expectWorldShown(page, 3);
+  await expect(tab(page, 3)).toHaveAccessibleName('第 3 世界 立體停車場');
+  const first = page.locator('.level-card[data-level="w3_l01"]');
+  await expect(first).toHaveAttribute('data-state', 'unlocked');
+  await expect(first).toBeEnabled();
+  await expect(page.locator('.level-card[data-level] .level-card-name')).toHaveText(['進場', '小車位', '死路', '柱子後面']);
+  await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(WORLD_3_LEVELS - 1);
+  await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(CARD_COUNT - WORLD_3_LEVELS);
+
+  // 直接開第 3 世界的關（網址沒有 world）再按 HUD 的「關卡選擇」回來。
+  await visitLevelAndReturn(page, '/?level=w3_l01&lang=zh-TW', 'w3_l01');
+  await expectWorldParam(page, null);
+  await expectWorldShown(page, 3);
+  const current = page.locator('.level-card[data-current="true"]');
+  await expect(current).toHaveCount(1);
+  await expect(current).toHaveAttribute('data-level', 'w3_l01');
+  await expect(current.locator('.level-card-badge')).toHaveText('目前');
 });
 
 test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在同一頁；從關卡回來開在那一關的世界，?world= 優先', async ({
