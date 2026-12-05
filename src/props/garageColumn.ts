@@ -1,10 +1,11 @@
 // 室內車庫的結構柱：方形水泥柱，從地坪頂到天花板（GARAGE_CONFIG.ceilingFt）。
 // 戶外柱列的柱子（pillar.ts）連柱頭約 11 ft，比車庫的天花板還高，不能用在室內。
-// 底座、柱身（模板接縫）、黃黑相間的警示漆（上緣一道白線，車身高度有蹭痕）、柱身上一圈分區的色帶（沒有字）、
+// 底座、柱身（模板接縫）、黃黑斜紋的警示漆（上緣一道白線，車身高度有蹭痕）、柱身上一圈分區的色帶（沒有字）、
 // 四個轉角的橡膠護角（兩道黃色反光帶）、頂端接天花板的托座與收邊。
 // 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（2 × 2 ft）。
-import type { BufferGeometry } from 'three';
+import { Shape, ShapeGeometry, Vector2, type BufferGeometry } from 'three';
 import { GARAGE_CONFIG } from '../render/renderConfig';
+import { tinted } from './lotProps';
 import { assemble, box } from './partShapes';
 
 const CONCRETE = 0xb5b1a8;
@@ -17,6 +18,30 @@ const ZONE_BLUE = 0x3d6c8c;
 /** 蹭痕：輪胎與保險桿留下的黑膠、漆被刮掉露出來的水泥。 */
 const SCUFF_RUBBER = 0x2b2b2d;
 const SCUFF_BARE = 0xa39f96;
+
+type Point2 = readonly [number, number];
+
+/** 把多邊形（u = 橫向、v = 高度）裁到 0 ≤ v ≤ topFt。 */
+function clipToBand(outline: readonly Point2[], topFt: number): Point2[] {
+  let points = [...outline];
+  for (const [limit, sign] of [[0, 1], [topFt, -1]] as const) {
+    const kept: Point2[] = [];
+    points.forEach((from, index) => {
+      const to = points[(index + 1) % points.length]!;
+      const fromInside = (from[1] - limit) * sign >= 0;
+      const toInside = (to[1] - limit) * sign >= 0;
+      if (fromInside) {
+        kept.push(from);
+      }
+      if (fromInside !== toInside) {
+        const t = (limit - from[1]) / (to[1] - from[1]);
+        kept.push([from[0] + (to[0] - from[0]) * t, limit]);
+      }
+    });
+    points = kept;
+  }
+  return points;
+}
 
 /** 車庫柱的幾何（公尺，底面在 y = 0、頂面在天花板，帶頂點顏色）。 */
 export function createGarageColumnGeometry(): BufferGeometry {
@@ -37,12 +62,32 @@ export function createGarageColumnGeometry(): BufferGeometry {
     box(1.79, 0.07, 1.79, 0, 4.43, 0, LINE_WHITE),
     box(1.79, 0.07, 1.79, 0, 5.4, 0, LINE_WHITE),
   ];
-  // 警示漆：從底座到 3.45 ft，黃黑相間；最下面兩道被輪胎蹭得比較髒。
+  // 警示漆：從底座到 3.45 ft，黃底上四面各一排 45° 的黑色斜紋（貼在漆面上的薄片）。
+  const hazardFt = 3.2;
   const stripeFt = 0.4;
-  for (let stripe = 0; stripe < 8; stripe += 1) {
-    const yellow = stripe % 2 === 0;
-    const color = yellow ? (stripe < 2 ? 0xb9962a : HAZARD_YELLOW) : HAZARD_BLACK;
-    parts.push(box(1.8, stripeFt, 1.8, 0, baseFt + stripe * stripeFt, 0, color));
+  parts.push(box(1.8, hazardFt, 1.8, 0, baseFt, 0, HAZARD_YELLOW));
+  for (let face = 0; face < 4; face += 1) {
+    for (let start = -1.8; start < hazardFt; start += 2 * stripeFt) {
+      const outline = clipToBand(
+        [
+          [-0.9, start],
+          [0.9, start + 1.8],
+          [0.9, start + 1.8 + stripeFt],
+          [-0.9, start + stripeFt],
+        ],
+        hazardFt,
+      );
+      if (outline.length >= 3) {
+        parts.push(
+          tinted(
+            new ShapeGeometry(new Shape(outline.map(([u, v]) => new Vector2(u, v))))
+              .translate(0, baseFt, 0.903)
+              .rotateY((face * Math.PI) / 2),
+            HAZARD_BLACK,
+          ),
+        );
+      }
+    }
   }
   // 警示漆上緣的白線。
   parts.push(box(1.8, 0.09, 1.8, 0, baseFt + 8 * stripeFt, 0, LINE_WHITE));
@@ -60,8 +105,8 @@ export function createGarageColumnGeometry(): BufferGeometry {
       const along = scuff.offset * (face % 3 === 0 ? 1 : -1);
       parts.push(
         alongX
-          ? box(scuff.width, scuff.height, 0.02, along, y, side * 0.905, scuff.color)
-          : box(0.02, scuff.height, scuff.width, side * 0.905, y, along, scuff.color),
+          ? box(scuff.width, scuff.height, 0.02, along, y, side * 0.912, scuff.color)
+          : box(0.02, scuff.height, scuff.width, side * 0.912, y, along, scuff.color),
       );
     }
   }
