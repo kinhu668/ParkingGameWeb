@@ -1,6 +1,8 @@
 import { Box3, Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
-import { mToFt } from '../src/core/units';
+import { forward } from '../src/core/heading';
+import { degToRad, mToFt } from '../src/core/units';
+import { obbFromFt, obbsOverlap } from '../src/level/collision';
 import { worldLevels } from '../src/level/levelCatalog';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { createGarageShell, type GarageShellSource } from '../src/props/garageShell';
@@ -25,6 +27,8 @@ const SOURCE: GarageShellSource = {
     obstacle('wall', 20.5, 36.5, 17, 59),
     ...[-11, 11].flatMap((x) => [-2, -29, -56].map((z) => obstacle('garage_column', x, z))),
   ],
+  // 從入口車道往北開。
+  startFt: { xFt: -5.75, zFt: 44, headingDeg: 0 },
 };
 const EPSILON_FT = 0.01;
 
@@ -71,6 +75,68 @@ describe('第 3 世界每一關的外殼', () => {
       expect(nearestFt).toBeLessThan(10);
     }
   });
+});
+
+describe('第 3 世界每一關的吊牌', () => {
+  const LEVELS = worldLevels(3).map((level) => [level.id, level] as const);
+  /** 每一片字：位置（英尺）與字朝的方向。 */
+  const signFaces = (level: (typeof LEVELS)[number][1], quality: 'low' | 'high') => {
+    if (level.boundsFt === undefined) {
+      throw new Error('室內關一定有邊界');
+    }
+    const shell = createGarageShell({ ...level, boundsFt: level.boundsFt }, qualitySettings(quality).props, quality === 'high');
+    return {
+      shell,
+      faces: meshesUnder(shell.roof)
+        .filter((mesh) => mesh.name === 'sign')
+        .map((mesh) => ({
+          xFt: mToFt(mesh.position.x),
+          zFt: mToFt(mesh.position.z),
+          facing: new Vector3(0, 0, 1).applyQuaternion(mesh.quaternion),
+        })),
+    };
+  };
+
+  // 東西向車道的關（w3_l02、w3_l04）牌子要橫跨車道：以前一律朝南北，開車的人只看得到牌子的側邊。
+  test.each(LEVELS)('%s：掛在起點那條車道的上方（不在車位上方），字朝車道的兩頭，起點前方至少一塊正對著車', (_id, level) => {
+    const ahead = forward(degToRad(level.startFt.headingDeg));
+    const { faces } = signFaces(level, 'high');
+    expect(faces.length).toBeGreaterThanOrEqual(2);
+    for (const face of faces) {
+      // 字朝著車道的方向（正對或背對起點的車頭），不是朝旁邊。
+      expect(Math.abs(face.facing.x * ahead.x + face.facing.z * ahead.z)).toBeCloseTo(1, 5);
+      const plate = obbFromFt({ centerXFt: face.xFt, centerZFt: face.zFt, widthFt: 1, lengthFt: 1, headingDeg: 0 });
+      for (const stall of level.stallsFt) {
+        expect(obbsOverlap(plate, obbFromFt(stall)), `${face.xFt}, ${face.zFt}`).toBe(false);
+      }
+    }
+    const readable = faces.filter(
+      (face) =>
+        (face.xFt - level.startFt.xFt) * ahead.x + (face.zFt - level.startFt.zFt) * ahead.z > 5 &&
+        face.facing.x * ahead.x + face.facing.z * ahead.z < -0.99,
+    );
+    expect(readable.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test.each(LEVELS.filter(([, level]) => Math.abs(forward(degToRad(level.startFt.headingDeg)).x) > 0.5))(
+    '%s（東西向的車道）：橫跨車道的牌子不切過燈管',
+    (_id, level) => {
+      for (const quality of ['low', 'high'] as const) {
+        const { shell, faces } = signFaces(level, quality);
+        const tubes = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageTubes');
+        const position = tubes?.geometry.getAttribute('position');
+        expect(position?.count).toBeGreaterThan(0);
+        for (const face of faces) {
+          for (let index = 0; index < (position?.count ?? 0); index += 1) {
+            const alongFt = Math.abs(mToFt(position?.getX(index) ?? 0) - face.xFt);
+            const acrossFt = Math.abs(mToFt(position?.getZ(index) ?? 0) - face.zFt);
+            // 牌子寬 3.8 ft（橫跨車道），燈管沿著車道：牌子兩側 0.5 ft 內不能有燈管。
+            expect(alongFt > 0.5 || acrossFt > 2.4, `${quality} ${face.xFt}, ${face.zFt}`).toBe(true);
+          }
+        }
+      }
+    },
+  );
 });
 
 describe('室內車庫的外殼', () => {
@@ -271,7 +337,7 @@ describe('室內車庫的外殼', () => {
   });
 
   test('沒有柱子的車庫也有樑（大約每 27 ft 一道）與燈', () => {
-    const shell = build('high', { boundsFt: SOURCE.boundsFt, obstaclesFt: [] });
+    const shell = build('high', { ...SOURCE, obstaclesFt: [] });
     expect(meshesUnder(shell.roof).map((mesh) => mesh.name)).toContain('garageTubes');
     expect(meshesUnder(shell.roof).map((mesh) => mesh.name)).toContain('garageFixtures');
     const ceiling = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageCeiling');

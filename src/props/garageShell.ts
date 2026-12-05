@@ -1,6 +1,6 @@
 // 室內車庫的外殼（純視覺，沒有碰撞）：環氧地坪與地上的燈光，以及天花板和吊在上面的東西（樑、日光燈）。
 // 四周的牆、場內的牆、柱子、限高桿是關卡的障礙物與邊界（obstacleMeshes.ts），不在這裡。
-// 樑與樑之間還有消防灑水的紅色幹管（灑水頭、吊架）與串起燈具的電管；車道上方吊著兩面有字的指示牌。
+// 樑與樑之間還有消防灑水的紅色幹管（灑水頭、吊架）與串起燈具的電管；車子出發的那條車道上方吊著兩面有字的指示牌。
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
 // 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
@@ -45,6 +45,8 @@ export interface GarageShellSource {
   readonly boundsFt: BoundsFt;
   /** 柱子（garage_column）、牆與其他障礙物：樑與燈管照著柱位排。 */
   readonly obstaclesFt: readonly (ObbFt & { readonly type: ObstacleType })[];
+  /** 起點：指示牌掛在車子出發的那條車道上方，牌面朝車道的兩頭。 */
+  readonly startFt: { readonly xFt: number; readonly zFt: number; readonly headingDeg: number };
 }
 
 export interface GarageShell {
@@ -103,11 +105,11 @@ const GALVANIZED = 0xb4b9bd;
 const BRASS = 0xb08d4a;
 
 /**
- * 車道上方吊著的指示牌（英尺）：掛在兩道橫樑的正中間（兩盞燈之間），整塊在樑底以上。
- * 橫樑之間短過 minSpan 的不掛；離限高桿不到 gantryGap 的也不掛（兩塊牌子會疊在一起）。
+ * 車道上方吊著的指示牌（英尺）：沿著車道每兩道樑之間一塊，整塊在樑底以上。
+ * 兩道樑之間短過 minSpan 的不掛；離限高桿不到 gantryGap 的也不掛（兩塊牌子會疊在一起）。
  */
 const SIGN_FT = { width: 3.8, height: 0.95, bottom: 6.9, thickness: 0.08, minSpan: 20, gantryGap: 5 };
-/** 指示牌的文字與樣式（由南到北輪流）：出口綠底、樓層藍底、提醒黃底；自己會發光一點，暗處也讀得到。 */
+/** 指示牌的文字與樣式（沿著車道由座標小的一頭排起）：出口綠底、樓層藍底、提醒黃底；自己會發光一點，暗處也讀得到。 */
 const AISLE_SIGNS = [
   { text: 'EXIT', style: 'garageExit' },
   { text: 'LEVEL P1', style: 'garageInfo' },
@@ -557,49 +559,65 @@ export function createGarageShell(
     );
   }
 
-  // 指示牌：最寬的開間（車道）中線上，每兩道橫樑之間一塊；背板與吊桿是金屬件，兩面各貼一片字。
-  const aisle = bays.reduce((widest, bay) => (bay.toFt - bay.fromFt > widest.toFt - widest.fromFt ? bay : widest));
-  const aisleX = (aisle.fromFt + aisle.toFt) / 2;
-  const gantryZs = source.obstaclesFt
+  // 指示牌：掛在車子出發的那條車道的中線上，牌面朝車道的兩頭；背板與吊桿是金屬件，兩面各貼一片字。
+  // 南北向的車道（沿 Z）：中線是起點所在那個開間的中央，每兩道橫樑之間一塊，在兩盞燈的正中間。
+  // 東西向的車道（沿 X）：中線是起點所在那兩道橫樑的中央，每個開間一塊；開間的正中央是橫著的燈，牌子掛在四分之三的地方。
+  const startAhead = forward(degToRad(source.startFt.headingDeg));
+  const alongX = Math.abs(startAhead.x) > Math.abs(startAhead.z);
+  const spans = spanEdges.slice(1).map((to, index) => ({ fromFt: spanEdges[index] ?? to, toFt: to }));
+  const [laneSpans, signSpans] = alongX ? [spans, bays] : [bays, spans];
+  const startAcrossFt = alongX ? source.startFt.zFt : source.startFt.xFt;
+  // 起點不在任何一格裡（壓在樑的正下方）就用最寬的那一格。
+  const lane =
+    laneSpans.find((span) => startAcrossFt >= span.fromFt && startAcrossFt <= span.toFt) ??
+    laneSpans.reduce((widest, span) => (span.toFt - span.fromFt > widest.toFt - widest.fromFt ? span : widest));
+  const laneCenterFt = (lane.fromFt + lane.toFt) / 2;
+  /** 車道上的一點（英尺）：沿車道 along，離中線 across。 */
+  const onLane = (along: number, across = 0): { x: number; z: number } =>
+    alongX ? { x: along, z: laneCenterFt + across } : { x: laneCenterFt + across, z: along };
+  const laneRad = alongX ? Math.PI / 2 : 0;
+  const [plateXFt, plateZFt] = alongX ? [SIGN_FT.thickness, SIGN_FT.width] : [SIGN_FT.width, SIGN_FT.thickness];
+  const gantries = source.obstaclesFt
     .filter((obstacle) => obstacle.type === 'clearance_post')
-    .map((obstacle) => obstacle.centerZFt);
+    .map((obstacle) => (alongX ? obstacle.centerXFt : obstacle.centerZFt));
   const signTopFt = SIGN_FT.bottom + SIGN_FT.height;
-  spanEdges
-    .slice(1)
-    .map((to, index) => ({ from: spanEdges[index] ?? to, to }))
-    .filter(({ from, to }) => to - from >= SIGN_FT.minSpan)
-    .map(({ from, to }) => (from + to) / 2)
-    .filter((z) => {
+  signSpans
+    .filter((span) => span.toFt - span.fromFt >= SIGN_FT.minSpan)
+    .map((span) => span.fromFt + (span.toFt - span.fromFt) * (alongX ? 0.75 : 0.5))
+    .filter((along) => {
+      const { x, z } = onLane(along);
       const footprint = obbFromFt({
-        centerXFt: aisleX,
+        centerXFt: x,
         centerZFt: z,
-        widthFt: SIGN_FT.width + 2,
-        lengthFt: 2,
+        widthFt: plateXFt + 2,
+        lengthFt: plateZFt + 2,
         headingDeg: 0,
       });
       return (
-        !gantryZs.some((gantryZ) => Math.abs(gantryZ - z) < SIGN_FT.gantryGap) &&
+        !gantries.some((gantry) => Math.abs(gantry - along) < SIGN_FT.gantryGap) &&
         !walls.some((wall) => obbsOverlap(footprint, wall))
       );
     })
     .slice(0, AISLE_SIGNS.length)
-    .forEach((z, index) => {
+    .forEach((along, index) => {
       const sign = AISLE_SIGNS[index] ?? AISLE_SIGNS[0];
+      const center = onLane(along);
       metalParts.push(
-        box(SIGN_FT.width, SIGN_FT.height, SIGN_FT.thickness, aisleX, SIGN_FT.bottom, z, FIXTURE_SOCKET),
-        ...[-1, 1].map((side) =>
-          box(0.05, ceilingFt - signTopFt, 0.05, aisleX + side * (SIGN_FT.width / 2 - 0.4), signTopFt, z, GALVANIZED),
-        ),
+        box(plateXFt, SIGN_FT.height, plateZFt, center.x, SIGN_FT.bottom, center.z, FIXTURE_SOCKET),
+        ...[-1, 1].map((side) => {
+          const rod = onLane(along, side * (SIGN_FT.width / 2 - 0.4));
+          return box(0.05, ceilingFt - signTopFt, 0.05, rod.x, signTopFt, rod.z, GALVANIZED);
+        }),
       );
-      for (const facingRad of [0, Math.PI]) {
+      for (const facingRad of [laneRad, laneRad + Math.PI]) {
         const ahead = forward(facingRad);
         const outFt = SIGN_FT.thickness / 2 + 0.012;
         const face = createSignMesh({
           text: signText('parking_garage', sign.text),
           style: sign.style,
-          x: ftToM(aisleX + ahead.x * outFt),
+          x: ftToM(center.x + ahead.x * outFt),
           y: ftToM(SIGN_FT.bottom + SIGN_FT.height / 2),
-          z: ftToM(z + ahead.z * outFt),
+          z: ftToM(center.z + ahead.z * outFt),
           facingRad,
           widthM: ftToM(SIGN_FT.width - 0.2),
           heightM: ftToM(SIGN_FT.height - 0.2),
