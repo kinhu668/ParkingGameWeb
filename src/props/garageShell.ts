@@ -4,7 +4,8 @@
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
 // 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
-// 可以開車的地坪才跳得出來。轉角的凸面鏡也貼在牆上（root）。
+// 可以開車的地坪才跳得出來。轉角的凸面鏡也貼在牆上（root）。車庫的牆不會淡掉（obstacleMeshes.ts），這些才不會留在半空中；
+// 柱子會淡，所以柱頂的剖面做在柱子自己的模型裡（garageColumn.ts）。
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -33,6 +34,7 @@ import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
+import { GARAGE_CUT } from './garageColumn';
 import { tinted } from './lotProps';
 import { BOUNDS_STYLES, boundsVisualBoxesFt } from './obstacleMeshes';
 import { assemble, box, cylinder, roller } from './partShapes';
@@ -57,8 +59,8 @@ const CONCRETE_BEAM = 0x9b9992;
 const FIXTURE_ENAMEL = 0xd9dcd8;
 const FIXTURE_SOCKET = 0x3a3d41;
 
-/** 牆頂（與柱頂）的剖面蓋板：比天花板高一點點，從底下看被天花板擋住。 */
-const CUT_CAP = { color: 0x1b1d20, liftFt: 0.005, thicknessFt: 0.06 };
+/** 牆頂的剖面蓋板比天花板高這麼一點點（英尺），從底下看被天花板擋住。 */
+const CUT_CAP_LIFT_FT = 0.005;
 /** 牆面的漆與防撞條（英尺）：每一道是貼著牆面的一圈薄板，out = 凸出牆面多少。 */
 const WALL_BANDS = [
   // 腰線以下的色帶、色帶頂的黃線、被輪胎與鞋子蹭髒的踢腳、橡膠防撞條。
@@ -414,12 +416,8 @@ export function createGarageShell(
       { ...across, centerZFt: maxZFt - outFt / 2 },
     ];
   };
-  const capTopFt = ceilingFt + CUT_CAP.liftFt + CUT_CAP.thicknessFt;
-  const capped = [
-    ...boundsVisualBoxesFt(source.boundsFt, wallFt),
-    ...solidWalls,
-    ...source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column'),
-  ];
+  const capFromFt = ceilingFt + CUT_CAP_LIFT_FT;
+  const capped = [...boundsVisualBoxesFt(source.boundsFt, wallFt), ...solidWalls];
   const trim = addMesh(
     root,
     'garageWallTrim',
@@ -428,8 +426,8 @@ export function createGarageShell(
         ...insideFaces(band.outFt).map((face) => slab(face, 0, band.fromFt, band.toFt, band.color)),
         ...solidWalls.map((wall) => slab(wall, band.outFt, band.fromFt, band.toFt, band.color)),
       ]),
-      // 牆頂與柱頂的剖面蓋板。
-      ...capped.map((top) => slab(top, 0, ceilingFt + CUT_CAP.liftFt, capTopFt, CUT_CAP.color)),
+      // 牆頂的剖面蓋板。
+      ...capped.map((top) => slab(top, 0, capFromFt, capFromFt + GARAGE_CUT.thicknessFt, GARAGE_CUT.color)),
     ],
     createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } }),
   );

@@ -95,7 +95,7 @@ describe('室內車庫的外殼', () => {
     expect(outside).toContain('garageWallTrim');
   });
 
-  test('牆面的漆與防撞條貼著牆（離牆面不超過 0.5 ft）；牆頂的蓋板只比天花板高一點點，而且蓋滿四周的牆', () => {
+  test('牆面的漆與防撞條貼著牆（離牆面不超過 0.5 ft）；牆頂的蓋板只比天花板高一點點，蓋滿四周的牆，柱子上沒有（柱頂在柱子自己的模型裡）', () => {
     const { minXFt, maxXFt, minZFt, maxZFt } = SOURCE.boundsFt;
     const wallFt = BOUNDS_STYLES.parking_garage.depthFt;
     const walls = SOURCE.obstaclesFt.filter((candidate) => candidate.type !== 'garage_column');
@@ -109,7 +109,6 @@ describe('室內車庫的外殼', () => {
       ) as [number, number, number];
       if (yFt > GARAGE_CONFIG.ceilingFt) {
         expect(yFt).toBeLessThan(GARAGE_CONFIG.ceilingFt + 0.1);
-        continue;
       }
       const onBoundsWall =
         xFt <= minXFt + 0.5 || xFt >= maxXFt - 0.5 || zFt <= minZFt + 0.5 || zFt >= maxZFt - 0.5;

@@ -1,6 +1,6 @@
 // 障礙物模型：每個碰撞盒都有一個模型，模型外框的底面就是碰撞盒（看到的就是會撞到的）；
 // 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
-import { Box3, Group, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, type Obb } from '../src/level/collision';
@@ -18,6 +18,8 @@ import {
   type ModelObstacleType,
 } from '../src/props/obstacleMeshes';
 import { CLEARANCE_POST_TOP_FT } from '../src/props/clearanceBar';
+import { GARAGE_CUT } from '../src/props/garageColumn';
+import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { GARAGE_CONFIG } from '../src/render/renderConfig';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
 import { CAR_MODEL_DIMS_FT } from '../src/vehicle/carModels';
@@ -468,6 +470,46 @@ describe('室內車庫的柱子與限高桿', () => {
     expect(GARAGE_CONFIG.beamClearFt).toBe(6.8);
     expect(heightFt('garage_column')).toBeCloseTo(GARAGE_CONFIG.ceilingFt, 4);
     expect(heightFt('pillar')).toBeGreaterThan(GARAGE_CONFIG.ceilingFt);
+  });
+
+  test('柱頂最上面一片是剖面的深色（做在柱子的模型裡，柱子淡掉時跟著淡）', () => {
+    const geometry = createObstacleGeometry('garage_column');
+    const position = geometry.getAttribute('position');
+    const color = geometry.getAttribute('color');
+    const cut = new Color(GARAGE_CUT.color);
+    const topM = ftToM(GARAGE_CONFIG.ceilingFt);
+    let atTop = 0;
+    for (let index = 0; index < position.count; index += 1) {
+      if (position.getY(index) > topM - 1e-6) {
+        atTop += 1;
+        expect([color.getX(index), color.getY(index), color.getZ(index)]).toEqual([cut.r, cut.g, cut.b].map(Math.fround));
+      }
+    }
+    // 一個盒子的頂面 4 個頂點，加上四個側面的上緣各 2 個。
+    expect(atTop).toBe(12);
+  });
+
+  test('車庫裡的牆只擋鏡頭、不會淡（牆面的漆與牆頂的蓋板在外殼裡，不會跟著淡）；柱子與別的環境的牆照樣會淡', () => {
+    const wall = { type: 'wall' as const, centerXFt: 0, centerZFt: 0, widthFt: 17, lengthFt: 44, headingDeg: 0 };
+    const column = {
+      type: 'garage_column' as const,
+      centerXFt: 20,
+      centerZFt: 0,
+      ...OBSTACLE_DEFAULT_SIZE_FT.garage_column,
+      headingDeg: 0,
+    };
+    const fading = (group: Group): (string | undefined)[] =>
+      occludersOf(group).map((occluder) => occluder.parts[0]?.mesh.name);
+    const garage = createObstacleMeshes({ obstaclesFt: [wall, column], environment: 'parking_garage' }, 'low');
+    expect(fading(garage)).toEqual(['obstacle:garage_column']);
+    // 擋塊就是整面牆：17 × 44 ft，從地坪到天花板。
+    const blockers = cameraBlockerBoxesOf(garage);
+    expect(blockers).toHaveLength(1);
+    const size = new Vector3().setFromMatrixScale(blockers[0] ?? new Matrix4());
+    expect(size.toArray().map(mToFt)).toEqual([17, GARAGE_CONFIG.ceilingFt, 44].map((value) => expect.closeTo(value, 5)));
+    const alley = createObstacleMeshes({ obstaclesFt: [wall], environment: 'narrow_alley' }, 'low');
+    expect(fading(alley)).toEqual(['obstacle:wall']);
+    expect(cameraBlockerBoxesOf(alley)).toHaveLength(0);
   });
 
   test('限高桿的立柱比樑底高、比天花板矮', () => {

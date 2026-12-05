@@ -1,7 +1,7 @@
 // 室內車庫的結構柱：方形水泥柱，從地坪頂到天花板（GARAGE_CONFIG.ceilingFt）。
 // 戶外柱列的柱子（pillar.ts）連柱頭約 11 ft，比車庫的天花板還高，不能用在室內。
 // 底座、柱身（模板接縫）、黃黑斜紋的警示漆（上緣一道白線，車身高度有蹭痕）、柱身上一圈分區的色帶（沒有字）、
-// 四個轉角的橡膠護角（兩道黃色反光帶）、頂端接天花板的托座與收邊。
+// 四個轉角的橡膠護角（兩道黃色反光帶）、頂端接天花板的托座與收邊；最頂上一片深色的剖面（鏡頭高過天花板時看到的柱頂）。
 // 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（2 × 2 ft）。
 import { Shape, ShapeGeometry, Vector2, type BufferGeometry } from 'three';
 import { GARAGE_CONFIG } from '../render/renderConfig';
@@ -18,6 +18,8 @@ const ZONE_BLUE = 0x3d6c8c;
 /** 蹭痕：輪胎與保險桿留下的黑膠、漆被刮掉露出來的水泥。 */
 const SCUFF_RUBBER = 0x2b2b2d;
 const SCUFF_BARE = 0xa39f96;
+/** 剖面的顏色與厚度（英尺）：柱頂最上面這一片，以及外殼蓋在牆頂上的蓋板（garageShell.ts），天花板藏起來時看到的就是它。 */
+export const GARAGE_CUT = { color: 0x1b1d20, thicknessFt: 0.06 };
 
 type Point2 = readonly [number, number];
 
@@ -52,7 +54,9 @@ export function createGarageColumnGeometry(): BufferGeometry {
     // 底座（最寬的一塊，剛好 2 × 2 ft）、柱身、頂端的托座。
     box(2, baseFt, 2, 0, 0, 0, CONCRETE_DARK),
     box(1.76, topFt - baseFt - capFt, 1.76, 0, baseFt, 0, CONCRETE),
-    box(2, capFt, 2, 0, topFt - capFt, 0, CONCRETE_DARK),
+    box(2, capFt - GARAGE_CUT.thicknessFt, 2, 0, topFt - capFt, 0, CONCRETE_DARK),
+    // 柱頂的剖面：是柱子模型的一部分，柱子擋到鏡頭淡掉時跟著淡。
+    box(2, GARAGE_CUT.thicknessFt, 2, 0, topFt - GARAGE_CUT.thicknessFt, 0, GARAGE_CUT.color),
     // 模板接縫。
     box(1.78, 0.05, 1.78, 0, 5.9, 0, CONCRETE_DARK),
     // 托座底下的一圈收邊。

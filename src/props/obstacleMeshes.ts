@@ -19,7 +19,7 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt, ObbFt } from '../level/collision';
 import type { CarModelId } from '../vehicle/carModels';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
-import type { LevelEnvironment } from '../level/levelSchema';
+import { INDOOR_ENVIRONMENT, type LevelEnvironment } from '../level/levelSchema';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
   OBSTACLE_TYPES,
@@ -758,6 +758,9 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     // 夠高、擋得住跟車鏡頭的才登記（牆、子母車、疊高的棧板、回收架…）；交通錐、推車這些矮的不淡。
     const heightM = (geometry.boundingBox?.max.y ?? 0) * (type === 'wall' ? ftToM(wall.heightFt) : 1);
     const occluders: Occluder[] = [];
+    // 車庫裡的牆和四周的牆一樣只擋鏡頭、不淡：牆面的漆、防撞條、轉角的鏡子與牆頂的蓋板都在外殼裡（garageShell.ts），
+    // 牆淡掉時它們會留在半空中。
+    const blockers: Matrix4[] = [];
     indices.forEach((index, instance) => {
       const obstacle = obstacleAt(index);
       mesh.setMatrixAt(
@@ -774,17 +777,20 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
         group.add(...labels);
       }
       if (heightM >= FADE.minHeightM) {
-        occluders.push({
-          boxes: [
-            occluderBox(
-              { x: ftToM(obstacle.centerXFt), y: heightM / 2, z: ftToM(obstacle.centerZFt) },
-              { x: ftToM(obstacle.widthFt), y: heightM, z: ftToM(obstacle.lengthFt) },
-              headingToRotationY(degToRad(obstacle.headingDeg)),
-            ),
-          ],
-          parts: [{ mesh, index: instance }],
-          ...(labels.length > 0 ? { meshes: labels } : {}),
-        });
+        const space = occluderBox(
+          { x: ftToM(obstacle.centerXFt), y: heightM / 2, z: ftToM(obstacle.centerZFt) },
+          { x: ftToM(obstacle.widthFt), y: heightM, z: ftToM(obstacle.lengthFt) },
+          headingToRotationY(degToRad(obstacle.headingDeg)),
+        );
+        if (type === 'wall' && environment === INDOOR_ENVIRONMENT) {
+          blockers.push(space);
+        } else {
+          occluders.push({
+            boxes: [space],
+            parts: [{ mesh, index: instance }],
+            ...(labels.length > 0 ? { meshes: labels } : {}),
+          });
+        }
       }
       if (type === 'wall') {
         mesh.setColorAt(instance, new Color(wall.color));
@@ -798,6 +804,7 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     mesh.receiveShadow = true;
     group.add(mesh);
     registerOccluders(group, occluders);
+    registerCameraBlockers(group, blockers);
     // 柱列頂上的橫樑：相鄰的柱子連成一道拱廊，不是一根根孤立的柱子。
     const beams =
       type === 'pillar'
