@@ -1,4 +1,4 @@
-import { Box3, Mesh, type Object3D } from 'three';
+import { Box3, Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { mToFt } from '../src/core/units';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
@@ -56,6 +56,7 @@ describe('室內車庫的外殼', () => {
       'garageCeilingGlow',
       'garageFixtures',
       'garageTubes',
+      ...Array.from({ length: 6 }, () => 'sign'),
     ]);
     const outside = shell.root.children.filter((child) => child !== shell.roof).map((child) => child.name);
     expect(outside).toContain('garageFloor');
@@ -158,10 +159,33 @@ describe('室內車庫的外殼', () => {
     expect(inTunnel).toBeGreaterThan(0);
   });
 
-  test('畫的次數少（整個外殼不超過 8 個網格），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
+  test('車道上方三塊吊牌（EXIT、LEVEL P1、SLOW），兩面都有字，字朝外；掛在車道中線上', () => {
+    const signs = meshesUnder(build().roof).filter((mesh) => mesh.name === 'sign');
+    expect(signs.map((sign) => sign.userData.signText as string).sort()).toEqual([
+      'EXIT',
+      'EXIT',
+      'LEVEL P1',
+      'LEVEL P1',
+      'SLOW',
+      'SLOW',
+    ]);
+    for (const text of ['EXIT', 'LEVEL P1', 'SLOW']) {
+      const [first, second] = signs.filter((sign) => sign.userData.signText === text);
+      if (first === undefined || second === undefined) {
+        throw new Error(`少了 ${text}`);
+      }
+      expect(mToFt(first.position.x)).toBeCloseTo(0, 5);
+      // 同一塊牌子的兩面：各自朝離開背板的方向。
+      const facing = (sign: Mesh): number => new Vector3(0, 0, 1).applyQuaternion(sign.quaternion).z;
+      expect(Math.sign(first.position.z - second.position.z)).toBe(Math.sign(Math.round(facing(first))));
+      expect(Math.round(facing(first))).toBe(-Math.round(facing(second)));
+    }
+  });
+
+  test('畫的次數少（外殼 7 個網格，加上吊牌的 6 片字），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
     const vertexCounts = (shell: ReturnType<typeof build>) =>
       meshesUnder(shell.root).map((mesh) => mesh.geometry.getAttribute('position').count);
-    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(8);
+    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(13);
     expect(vertexCounts(build())).toEqual(vertexCounts(build()));
     const tubeVertices = (level: 'low' | 'high') =>
       meshesUnder(build(level).roof).find((mesh) => mesh.name === 'garageTubes')?.geometry.getAttribute('position')

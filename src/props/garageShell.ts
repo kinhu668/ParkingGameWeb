@@ -1,6 +1,6 @@
 // 室內車庫的外殼（純視覺，沒有碰撞）：環氧地坪與地上的燈光，以及天花板和吊在上面的東西（樑、日光燈）。
 // 四周的牆、場內的牆、柱子、限高桿是關卡的障礙物與邊界（obstacleMeshes.ts），不在這裡。
-// 樑與樑之間還有消防灑水的紅色幹管（灑水頭、吊架）與串起燈具的電管。
+// 樑與樑之間還有消防灑水的紅色幹管（灑水頭、吊架）與串起燈具的電管；車道上方吊著兩面有字的指示牌。
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
 // 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
@@ -20,9 +20,10 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
-import { headingToRotationY } from '../core/heading';
+import { forward, headingToRotationY } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import { obbFromFt, obbsOverlap, type BoundsFt, type ObbFt } from '../level/collision';
+import { signText } from '../level/environmentSigns';
 import type { ObstacleType } from '../level/obstacleTypes';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
@@ -32,6 +33,7 @@ import { GARAGE_CONFIG } from '../render/renderConfig';
 import { tinted } from './lotProps';
 import { BOUNDS_STYLES, boundsVisualBoxesFt } from './obstacleMeshes';
 import { assemble, box, cylinder, roller } from './partShapes';
+import { createSignMesh } from './signs';
 
 /** 蓋外殼要用到的關卡資料。LevelDefinition（有 bounds 的）本身就符合這個形狀。 */
 export interface GarageShellSource {
@@ -94,6 +96,15 @@ const PIPE_FT = {
 const SPRINKLER_RED = 0xb8443a;
 const GALVANIZED = 0xb4b9bd;
 const BRASS = 0xb08d4a;
+
+/**
+ * 車道上方吊著的指示牌（英尺）：掛在兩道橫樑的正中間（兩盞燈之間），整塊在樑底以上。
+ * 橫樑之間短過 minSpan 的不掛；離限高桿不到 gantryGap 的也不掛（兩塊牌子會疊在一起）。
+ */
+const SIGN_FT = { width: 3.8, height: 0.95, bottom: 6.9, thickness: 0.08, minSpan: 20, gantryGap: 5 };
+/** 指示牌的文字（由南到北輪流）；自己會發光一點，暗處也讀得到。 */
+const AISLE_SIGNS = ['EXIT', 'LEVEL P1', 'SLOW'] as const;
+const AISLE_SIGN_GLOW = 0.25;
 
 /** 燈管的顏色（冷白）與亮度；走後製鏈的級別要亮過泛光的門檻。 */
 const TUBE_COLOR = 0xeaf3ff;
@@ -213,7 +224,8 @@ export function createGarageShell(
 
   const floor = new Mesh(
     new PlaneGeometry(ftToM(widthFt), ftToM(lengthFt)).rotateX(-Math.PI / 2),
-    createScenerySurface('epoxy'),
+    // 車庫的地坪比庫材質預設的髒：油漬、舊輪胎痕、大片的髒斑都加重。
+    createScenerySurface('epoxy', { overlays: { dirt: 0.4, oil: 0.65, tireMarks: 0.85 } }),
   );
   floor.name = 'garageFloor';
   floor.position.set(ftToM(centerXFt), 0, ftToM(centerZFt));
@@ -361,6 +373,58 @@ export function createGarageShell(
       ),
     );
   }
+
+  // 指示牌：最寬的開間（車道）中線上，每兩道橫樑之間一塊；背板與吊桿是金屬件，兩面各貼一片字。
+  const aisle = bays.reduce((widest, bay) => (bay.toFt - bay.fromFt > widest.toFt - widest.fromFt ? bay : widest));
+  const aisleX = (aisle.fromFt + aisle.toFt) / 2;
+  const gantryZs = source.obstaclesFt
+    .filter((obstacle) => obstacle.type === 'clearance_post')
+    .map((obstacle) => obstacle.centerZFt);
+  const signTopFt = SIGN_FT.bottom + SIGN_FT.height;
+  spanEdges
+    .slice(1)
+    .map((to, index) => ({ from: spanEdges[index] ?? to, to }))
+    .filter(({ from, to }) => to - from >= SIGN_FT.minSpan)
+    .map(({ from, to }) => (from + to) / 2)
+    .filter((z) => {
+      const footprint = obbFromFt({
+        centerXFt: aisleX,
+        centerZFt: z,
+        widthFt: SIGN_FT.width + 2,
+        lengthFt: 2,
+        headingDeg: 0,
+      });
+      return (
+        !gantryZs.some((gantryZ) => Math.abs(gantryZ - z) < SIGN_FT.gantryGap) &&
+        !walls.some((wall) => obbsOverlap(footprint, wall))
+      );
+    })
+    .slice(0, AISLE_SIGNS.length)
+    .forEach((z, index) => {
+      metalParts.push(
+        box(SIGN_FT.width, SIGN_FT.height, SIGN_FT.thickness, aisleX, SIGN_FT.bottom, z, FIXTURE_SOCKET),
+        ...[-1, 1].map((side) =>
+          box(0.05, ceilingFt - signTopFt, 0.05, aisleX + side * (SIGN_FT.width / 2 - 0.4), signTopFt, z, GALVANIZED),
+        ),
+      );
+      for (const facingRad of [0, Math.PI]) {
+        const ahead = forward(facingRad);
+        const outFt = SIGN_FT.thickness / 2 + 0.012;
+        const face = createSignMesh({
+          text: signText('parking_garage', AISLE_SIGNS[index] ?? AISLE_SIGNS[0]),
+          style: 'alley',
+          x: ftToM(aisleX + ahead.x * outFt),
+          y: ftToM(SIGN_FT.bottom + SIGN_FT.height / 2),
+          z: ftToM(z + ahead.z * outFt),
+          facingRad,
+          widthM: ftToM(SIGN_FT.width - 0.2),
+          heightM: ftToM(SIGN_FT.height - 0.2),
+          glow: AISLE_SIGN_GLOW,
+        });
+        face.castShadow = false;
+        roof.add(face);
+      }
+    });
 
   if (fixtures.length > 0) {
     const housingBottomFt = ceilingFt - TUBE_FT.housingHeight;
