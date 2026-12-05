@@ -60,6 +60,7 @@ describe('室內車庫的外殼', () => {
     ]);
     const outside = shell.root.children.filter((child) => child !== shell.roof).map((child) => child.name);
     expect(outside).toContain('garageFloor');
+    expect(outside).toContain('garageFloorStains');
     expect(outside).toContain('garageLightPools');
     expect(outside).toContain('garageWallTrim');
   });
@@ -182,10 +183,10 @@ describe('室內車庫的外殼', () => {
     }
   });
 
-  test('畫的次數少（外殼 7 個網格，加上吊牌的 6 片字），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
+  test('畫的次數少（外殼 8 個網格，加上吊牌的 6 片字），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
     const vertexCounts = (shell: ReturnType<typeof build>) =>
       meshesUnder(shell.root).map((mesh) => mesh.geometry.getAttribute('position').count);
-    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(13);
+    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(14);
     expect(vertexCounts(build())).toEqual(vertexCounts(build()));
     const tubeVertices = (level: 'low' | 'high') =>
       meshesUnder(build(level).roof).find((mesh) => mesh.name === 'garageTubes')?.geometry.getAttribute('position')

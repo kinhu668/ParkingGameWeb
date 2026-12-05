@@ -21,6 +21,7 @@ import {
   type Material,
 } from 'three';
 import { forward, headingToRotationY } from '../core/heading';
+import { createRng, type Rng } from '../core/rng';
 import { degToRad, ftToM } from '../core/units';
 import { obbFromFt, obbsOverlap, type BoundsFt, type ObbFt } from '../level/collision';
 import { signText } from '../level/environmentSigns';
@@ -115,6 +116,22 @@ const POOL_BRIGHTNESS = { hdr: 0.2, direct: 0.06 };
 const CEILING_GLOW_FT = { radiusX: 7, radiusZ: 4.5 };
 const CEILING_GLOW_BRIGHTNESS = { hdr: 0.09, direct: 0.1 };
 
+/**
+ * 地坪上不規則的髒斑（英尺）：庫材質的髒污貼圖每 20 ft 重複一次，從上面看得出規律；
+ * 疊上這一層位置、大小、形狀都不一樣的深色薄片，把規律打散。
+ */
+const STAIN = {
+  /** 大約每這麼多平方英尺一片（最高的擺設密度）。 */
+  areaPerStain: 110,
+  minRadius: 1.2,
+  maxRadius: 6,
+  /** 最深的一片在中心壓暗多少。 */
+  maxAlpha: 0.16,
+  color: [0.05, 0.045, 0.04],
+  lift: 0.02,
+  seed: 0x6a2a,
+} as const;
+
 /** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子就每隔 gridSpacing 一道。 */
 function beamLines(columns: readonly number[], min: number, max: number): number[] {
   const lines = [...new Set(columns.map((value) => Math.round(value * 100) / 100))].sort((a, b) => a - b);
@@ -177,6 +194,31 @@ function glowDisc(x: number, y: number, z: number, radiusX: number, radiusZ: num
   return disc.rotateX((-facing * Math.PI) / 2).scale(radiusX, 1, radiusZ).translate(x, y, z);
 }
 
+/** 一片髒斑（英尺）：邊緣凹凸、往外淡掉的深色薄片，貼在地坪上把底下的顏色壓暗。 */
+function stainBlob(rng: Rng, x: number, z: number): BufferGeometry {
+  const blob = new RingGeometry(0, 1, 16, 3);
+  const position = blob.getAttribute('position');
+  const [phase2, phase3, phase5] = [rng(), rng(), rng()].map((value) => value * 2 * Math.PI) as [number, number, number];
+  const alpha = STAIN.maxAlpha * (0.35 + 0.65 * rng());
+  const shade = new Float32Array(position.count * 4);
+  for (let index = 0; index < position.count; index += 1) {
+    const px = position.getX(index);
+    const py = position.getY(index);
+    const angle = Math.atan2(py, px);
+    const wobble =
+      1 + 0.26 * Math.sin(2 * angle + phase2) + 0.17 * Math.sin(3 * angle + phase3) + 0.1 * Math.sin(5 * angle + phase5);
+    position.setXY(index, px * wobble, py * wobble);
+    shade.set([...STAIN.color, alpha * Math.max(0, 1 - Math.hypot(px, py)) ** 1.5], index * 4);
+  }
+  blob.setAttribute('color', new BufferAttribute(shade, 4));
+  const radius = STAIN.minRadius + (STAIN.maxRadius - STAIN.minRadius) * rng() ** 2;
+  return blob
+    .rotateX(-Math.PI / 2)
+    .scale(radius * (1 + 1.2 * rng()), 1, radius)
+    .rotateY(rng() * Math.PI)
+    .translate(x, STAIN.lift, z);
+}
+
 /** 加色的光暈材質。不做色調映射：否則「沒有光」的邊緣也會被抬成一圈看得見的冷色。 */
 function glowMaterial(brightness: number): MeshBasicMaterial {
   return new MeshBasicMaterial({
@@ -224,13 +266,32 @@ export function createGarageShell(
 
   const floor = new Mesh(
     new PlaneGeometry(ftToM(widthFt), ftToM(lengthFt)).rotateX(-Math.PI / 2),
-    // 車庫的地坪比庫材質預設的髒：油漬、舊輪胎痕、大片的髒斑都加重。
-    createScenerySurface('epoxy', { overlays: { dirt: 0.4, oil: 0.65, tireMarks: 0.85 } }),
+    // 車庫的地坪比庫材質預設的髒一點（舊輪胎痕加重）；大片的髒斑另外疊一層不規則的（garageFloorStains）。
+    createScenerySurface('epoxy', { overlays: { dirt: 0.2, oil: 0.35, tireMarks: 0.75 } }),
   );
   floor.name = 'garageFloor';
   floor.position.set(ftToM(centerXFt), 0, ftToM(centerZFt));
   floor.receiveShadow = true;
   root.add(floor);
+
+  const stainRng = createRng(STAIN.seed);
+  const stainCount = Math.round(
+    (((maxXFt - minXFt) * (maxZFt - minZFt)) / STAIN.areaPerStain) * Math.max(0.5, props.detailFraction),
+  );
+  const stains = addMesh(
+    root,
+    'garageFloorStains',
+    Array.from({ length: stainCount }, () =>
+      stainBlob(
+        stainRng,
+        minXFt + stainRng() * (maxXFt - minXFt),
+        minZFt + stainRng() * (maxZFt - minZFt),
+      ),
+    ),
+    new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+  );
+  stains.userData[SKIP_AMBIENT_OCCLUSION] = true;
+  stains.userData[SKIP_GROUND_REFLECTION] = true;
 
   // 牆面的漆與防撞條：四周的牆只有朝內的那一面（貼著範圍的邊緣往內長），場內的牆四面都有。
   const solidWalls = source.obstaclesFt.filter((obstacle) => obstacle.type === 'wall');
