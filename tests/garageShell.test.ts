@@ -60,6 +60,39 @@ describe('室內車庫的外殼', () => {
     const outside = shell.root.children.filter((child) => child !== shell.roof).map((child) => child.name);
     expect(outside).toContain('garageFloor');
     expect(outside).toContain('garageLightPools');
+    expect(outside).toContain('garageWallTrim');
+  });
+
+  test('牆面的漆與防撞條貼著牆（離牆面不超過 0.5 ft）；牆頂的蓋板只比天花板高一點點，而且蓋滿四周的牆', () => {
+    const { minXFt, maxXFt, minZFt, maxZFt } = SOURCE.boundsFt;
+    const wallFt = BOUNDS_STYLES.parking_garage.depthFt;
+    const walls = SOURCE.obstaclesFt.filter((candidate) => candidate.type !== 'garage_column');
+    const trim = meshesUnder(build().root).find((mesh) => mesh.name === 'garageWallTrim');
+    expect(trim?.castShadow).toBe(false);
+    const position = trim?.geometry.getAttribute('position');
+    expect(position?.count).toBeGreaterThan(0);
+    for (let index = 0; index < (position?.count ?? 0); index += 1) {
+      const [xFt, yFt, zFt] = [position?.getX(index), position?.getY(index), position?.getZ(index)].map((value) =>
+        mToFt(value ?? 0),
+      ) as [number, number, number];
+      if (yFt > GARAGE_CONFIG.ceilingFt) {
+        expect(yFt).toBeLessThan(GARAGE_CONFIG.ceilingFt + 0.1);
+        continue;
+      }
+      const onBoundsWall =
+        xFt <= minXFt + 0.5 || xFt >= maxXFt - 0.5 || zFt <= minZFt + 0.5 || zFt >= maxZFt - 0.5;
+      const onWall = walls.some(
+        (wall) =>
+          Math.abs(xFt - wall.centerXFt) <= wall.widthFt / 2 + 0.5 &&
+          Math.abs(zFt - wall.centerZFt) <= wall.lengthFt / 2 + 0.5,
+      );
+      expect(onBoundsWall || onWall, `${xFt}, ${yFt}, ${zFt}`).toBe(true);
+    }
+    const box = trim === undefined ? undefined : boxFt(trim);
+    expect(box?.min[0]).toBeCloseTo(minXFt - wallFt, 5);
+    expect(box?.max[0]).toBeCloseTo(maxXFt + wallFt, 5);
+    expect(box?.min[2]).toBeCloseTo(minZFt - wallFt, 5);
+    expect(box?.max[2]).toBeCloseTo(maxZFt + wallFt, 5);
   });
 
   test('roof 的網格都不投影，整個外殼不登記成會淡掉的擺設或鏡頭的擋塊', () => {

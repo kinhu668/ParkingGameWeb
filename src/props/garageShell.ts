@@ -2,8 +2,11 @@
 // 四周的牆、場內的牆、柱子、限高桿是關卡的障礙物與邊界（obstacleMeshes.ts），不在這裡。
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
 // 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
+// 牆面的漆（腰線以下的色帶、黃線、踢腳、橡膠防撞條）與牆頂的深色剖面蓋板也在 root：剖面裡牆頂是一圈深色，
+// 可以開車的地坪才跳得出來。
 import {
   AdditiveBlending,
+  BoxGeometry,
   BufferAttribute,
   Color,
   Group,
@@ -15,7 +18,8 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
-import { ftToM } from '../core/units';
+import { headingToRotationY } from '../core/heading';
+import { degToRad, ftToM } from '../core/units';
 import { obbFromFt, obbsOverlap, type BoundsFt, type ObbFt } from '../level/collision';
 import type { ObstacleType } from '../level/obstacleTypes';
 import { createScenerySurface } from '../materials/surfaceMaterial';
@@ -24,7 +28,7 @@ import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
 import { tinted } from './lotProps';
-import { BOUNDS_STYLES } from './obstacleMeshes';
+import { BOUNDS_STYLES, boundsVisualBoxesFt } from './obstacleMeshes';
 import { assemble, box, roller } from './partShapes';
 
 /** 蓋外殼要用到的關卡資料。LevelDefinition（有 bounds 的）本身就符合這個形狀。 */
@@ -45,6 +49,17 @@ const CONCRETE = 0xa7a59e;
 const CONCRETE_BEAM = 0x9b9992;
 const FIXTURE_ENAMEL = 0xd9dcd8;
 const FIXTURE_SOCKET = 0x3a3d41;
+
+/** 牆頂（與柱頂）的剖面蓋板：比天花板高一點點，從底下看被天花板擋住。 */
+const CUT_CAP = { color: 0x1b1d20, liftFt: 0.005, thicknessFt: 0.06 };
+/** 牆面的漆與防撞條（英尺）：每一道是貼著牆面的一圈薄板，out = 凸出牆面多少。 */
+const WALL_BANDS = [
+  // 腰線以下的色帶、色帶頂的黃線、被輪胎與鞋子蹭髒的踢腳、橡膠防撞條。
+  { fromFt: 0, toFt: 3.3, outFt: 0.04, color: 0x56666f },
+  { fromFt: 3.3, toFt: 3.62, outFt: 0.045, color: 0xcfae2c },
+  { fromFt: 0, toFt: 0.45, outFt: 0.06, color: 0x33383c },
+  { fromFt: 1.45, toFt: 2.0, outFt: 0.2, color: 0x1a1b1d },
+] as const;
 
 /** 樑（英尺）：柱線上的主樑與橫樑的寬度；沒有柱子的車庫每隔這麼遠一道。 */
 const BEAM_FT = { girderWidth: 2, crossWidth: 1.5, gridSpacing: 27 };
@@ -68,7 +83,7 @@ const TUBE_COLOR = 0xeaf3ff;
 const TUBE_INTENSITY = { hdr: 5.5, direct: 1.6 };
 /** 每一盞燈在地上（與天花板上）的光暈：半徑（英尺）與中心的亮度。 */
 const POOL_FT = { radiusX: 12, radiusZ: 10, lift: 0.08 };
-const POOL_BRIGHTNESS = { hdr: 0.11, direct: 0.045 };
+const POOL_BRIGHTNESS = { hdr: 0.11, direct: 0.028 };
 const CEILING_GLOW_FT = { radiusX: 7, radiusZ: 4.5 };
 const CEILING_GLOW_BRIGHTNESS = { hdr: 0.34, direct: 0.1 };
 
@@ -90,6 +105,16 @@ function beamLines(columns: readonly number[], min: number, max: number): number
     lines.push(line);
   }
   return lines;
+}
+
+/** 照一塊矩形（牆、柱）的平面形狀立起來的板：四周各往外長 growFt，從 fromFt 到 toFt 高。 */
+function slab(footprint: ObbFt, growFt: number, fromFt: number, toFt: number, color: number): BufferGeometry {
+  return tinted(
+    new BoxGeometry(footprint.widthFt + 2 * growFt, toFt - fromFt, footprint.lengthFt + 2 * growFt)
+      .rotateY(headingToRotationY(degToRad(footprint.headingDeg)))
+      .translate(footprint.centerXFt, (fromFt + toFt) / 2, footprint.centerZFt),
+    color,
+  );
 }
 
 /** 一片貼著水平面的橢圓光暈（英尺）：中心亮、邊緣淡到 0。facing = 1 朝上（地坪），−1 朝下（天花板）。 */
@@ -160,6 +185,39 @@ export function createGarageShell(
   floor.receiveShadow = true;
   root.add(floor);
 
+  // 牆面的漆與防撞條：四周的牆只有朝內的那一面（貼著範圍的邊緣往內長），場內的牆四面都有。
+  const solidWalls = source.obstaclesFt.filter((obstacle) => obstacle.type === 'wall');
+  const insideFaces = (outFt: number): ObbFt[] => {
+    const along = { centerZFt, widthFt: outFt, lengthFt: maxZFt - minZFt, headingDeg: 0 };
+    const across = { centerXFt, widthFt: maxXFt - minXFt, lengthFt: outFt, headingDeg: 0 };
+    return [
+      { ...along, centerXFt: minXFt + outFt / 2 },
+      { ...along, centerXFt: maxXFt - outFt / 2 },
+      { ...across, centerZFt: minZFt + outFt / 2 },
+      { ...across, centerZFt: maxZFt - outFt / 2 },
+    ];
+  };
+  const capTopFt = ceilingFt + CUT_CAP.liftFt + CUT_CAP.thicknessFt;
+  const capped = [
+    ...boundsVisualBoxesFt(source.boundsFt, wallFt),
+    ...solidWalls,
+    ...source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column'),
+  ];
+  const trim = addMesh(
+    root,
+    'garageWallTrim',
+    [
+      ...WALL_BANDS.flatMap((band) => [
+        ...insideFaces(band.outFt).map((face) => slab(face, 0, band.fromFt, band.toFt, band.color)),
+        ...solidWalls.map((wall) => slab(wall, band.outFt, band.fromFt, band.toFt, band.color)),
+      ]),
+      // 牆頂與柱頂的剖面蓋板。
+      ...capped.map((top) => slab(top, 0, ceilingFt + CUT_CAP.liftFt, capTopFt, CUT_CAP.color)),
+    ],
+    createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } }),
+  );
+  trim.receiveShadow = true;
+
   // 天花板（只有朝下的那一面）與樑：柱線上沿 Z 的主樑，柱與柱之間沿 X 的橫樑（一段一段接在主樑的側面，不重疊）。
   const columns = source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column');
   const girderXs = beamLines(columns.map((column) => column.centerXFt), minXFt, maxXFt);
@@ -196,7 +254,7 @@ export function createGarageShell(
   );
 
   // 日光燈：每個開間一排，沿 Z 在橫樑之間等距排開；落在牆裡的（入口車道兩側的實牆）不裝。
-  const walls = source.obstaclesFt.filter((obstacle) => obstacle.type === 'wall').map(obbFromFt);
+  const walls = solidWalls.map(obbFromFt);
   const spacingFt = TUBE_FT.spacing / Math.max(0.5, props.detailFraction);
   const spanEdges = [minZFt, ...crossZs, maxZFt];
   const fixtures: { x: number; z: number }[] = [];
