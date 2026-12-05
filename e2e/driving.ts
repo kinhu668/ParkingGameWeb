@@ -278,6 +278,17 @@ export const W1_L03_BACK_OUT_AND_IN: readonly RouteLeg[] = [
 ];
 
 /**
+ * w3_l01（src/levels/w3_l01.json，室內車庫）：起點 (−5.75, 56) ft 朝北，車位中心 (19, −6.5) ft 在東側那一排、車位口朝西，走道只有 20 ft。
+ * 車頭入庫：往北開到車身中心 z = 2.75，右打到底轉 90°，直線開進去。比「剛好對正」早 0.9 ft 起轉（停進去偏北 0.9 ft，那一側的鄰格是空的）：
+ * 對正才轉的話，外側車頭角會掃到南邊鄰格的車。
+ */
+export const W3_L01_HEAD_IN: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: 2.75 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
+  { kind: 'straight', axis: 'x', stopAtFt: 19 },
+];
+
+/**
  * w4_l06（src/levels/w4_l06.json，開出去的關）：起點車頭朝南停在 8 ft 寬的小車位裡 (0, 20) ft，兩側各一台大車、
  * 對面一台車頭凸進走道；出口在走道西端。直退到車身中心 z = 4，左打到底倒到車頭方向 194°，往前直走到 z = 3 讓出車尾的空間，
  * 再左打到底倒到 206°，右打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
