@@ -760,13 +760,14 @@ export function createGameScene(
   }
   let reversingLit = false;
 
-  // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉。
-  const raining = preset.rain > 0;
+  // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
+  // 室內車庫的環氧地坪上也沒有灰塵與落葉。
+  const dusty = preset.rain === 0 && garage === undefined;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
     rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain : 0,
     sparseRain: quality.level === 'low',
-    leaves: ambientFx && !raining,
-    dust: !raining,
+    leaves: ambientFx && dusty,
+    dust: dusty,
   });
   // 輪胎痕貼地，雨絲、灰塵、落葉很細：縮小畫進倒影只是雜訊，整組都不畫。
   effects.root.userData[SKIP_GROUND_REFLECTION] = true;
