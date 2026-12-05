@@ -62,6 +62,8 @@ describe('哪種天氣有哪種環境聲', () => {
       ['storm', 'storm'],
       ['night', null],
     ]);
+    // 室內車庫（日光燈）：沒有天氣，沒有環境聲。
+    expect(ambienceFor('garage')).toBeNull();
   });
 });
 

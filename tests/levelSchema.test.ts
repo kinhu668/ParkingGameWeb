@@ -4,8 +4,11 @@ import { PARKING_RULES } from '../src/core/gameConfig';
 import { degToRad, ftToM } from '../src/core/units';
 import {
   DEFAULT_LEVEL_WEATHER,
+  INDOOR_ENVIRONMENT,
+  INDOOR_WEATHER,
   LEVEL_ENVIRONMENTS,
   LEVEL_WEATHERS,
+  OUTDOOR_WEATHERS,
   LevelFormatError,
   parseLevel,
 } from '../src/level/levelSchema';
@@ -211,22 +214,45 @@ describe('parseLevel：合法關卡', () => {
   });
 
   test.each(LEVEL_ENVIRONMENTS)('environment %s 認得', (environment) => {
-    expect(parseLevel(sampleWith({ environment }), SOURCE).environment).toBe(environment);
+    // 室內車庫只能配日光燈（見下面的成對測試）。
+    const weather = environment === INDOOR_ENVIRONMENT ? INDOOR_WEATHER : 'rain';
+    expect(parseLevel(sampleWith({ environment, weather }), SOURCE).environment).toBe(environment);
   });
 
   test.each(LEVEL_WEATHERS)('weather %s 認得', (weather) => {
-    expect(parseLevel(sampleWith({ weather }), SOURCE).weather).toBe(weather);
+    const environment = weather === INDOOR_WEATHER ? INDOOR_ENVIRONMENT : 'warehouse_club';
+    expect(parseLevel(sampleWith({ environment, weather }), SOURCE).weather).toBe(weather);
   });
 
-  test('環境與天氣的清單就是計畫第 2 節那幾個', () => {
+  test('環境與天氣的清單就是計畫第 2 節那幾個，加上室內車庫與它的日光燈', () => {
     expect(LEVEL_ENVIRONMENTS).toEqual([
       'open_lot',
       'warehouse_club',
       'post_office',
       'city_street',
       'narrow_alley',
+      'parking_garage',
     ]);
-    expect(LEVEL_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night']);
+    expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night']);
+    expect(LEVEL_WEATHERS).toEqual([...OUTDOOR_WEATHERS, 'garage']);
+    expect(INDOOR_ENVIRONMENT).toBe('parking_garage');
+    expect(INDOOR_WEATHER).toBe('garage');
+  });
+
+  test('室內車庫與日光燈一定成對：車庫不能配戶外的天氣（不填也不行），戶外的環境不能配 garage', () => {
+    for (const weather of OUTDOOR_WEATHERS) {
+      expect(errorOf(sampleWith({ environment: 'parking_garage', weather }))).toBe(
+        `${SOURCE}: weather 在 parking_garage 必須是 garage，拿到 "${weather}"`,
+      );
+    }
+    expect(errorOf(sampleWith({ environment: 'parking_garage', weather: undefined }))).toBe(
+      `${SOURCE}: weather 在 parking_garage 必須是 garage，沒有這個欄位`,
+    );
+    for (const environment of LEVEL_ENVIRONMENTS.filter((id) => id !== INDOOR_ENVIRONMENT)) {
+      expect(errorOf(sampleWith({ environment, weather: 'garage' }))).toBe(
+        `${SOURCE}: weather garage 只能用在 parking_garage，environment 是 ${environment}`,
+      );
+    }
   });
 
   test('不會改到傳進來的資料，兩次解析結果相同', () => {

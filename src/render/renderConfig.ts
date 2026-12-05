@@ -261,6 +261,17 @@ export const OCCLUSION_FADE_CONFIG = {
 } as const;
 
 /**
+ * 室內車庫（`parking_garage`）的尺寸（英尺）。淨高只是佈景：碰撞是 2D 的，車不會撞到樑或限高桿的橫桿
+ * （玩家的轎車 4.6 ft、最高的休旅車 6.2 ft 都過得去）。
+ */
+export const GARAGE_CONFIG = {
+  /** 地坪到天花板。四周的牆、場內的牆與柱子都頂到這裡。 */
+  ceilingFt: 8.2,
+  /** 地坪到樑底；限高牌寫的就是這個高度（6 FT 8 IN）。 */
+  beamClearFt: 6.8,
+} as const;
+
+/**
  * 一般遊戲的鏡頭（按 V 循環）。每個模式有自己的視角（fovDeg）與近平面（nearM）；
  * 貼在車上的兩個模式近平面要很近，否則會把眼前的引擎蓋、儀表板切掉。
  */

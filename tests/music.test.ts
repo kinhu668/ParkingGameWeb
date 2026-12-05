@@ -13,6 +13,8 @@ describe('哪一首', () => {
       ['storm', 'night'],
       ['night', 'night'],
     ]);
+    // 室內車庫（日光燈）：沒有白天黑夜，播白天的。
+    expect(musicTrackFor('garage')).toBe('day');
     expect(MENU_TRACK).toBe('day');
   });
 

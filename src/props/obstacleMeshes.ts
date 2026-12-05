@@ -28,7 +28,7 @@ import {
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SURFACE_SPECS, type SurfaceId } from '../materials/surfaces';
 import type { VehicleDetail } from '../render/quality';
-import { OCCLUSION_FADE_CONFIG as FADE } from '../render/renderConfig';
+import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
 import { createBinGeometry, createTrafficConeGeometry, tinted } from './lotProps';
 import {
   occluderBox,
@@ -74,7 +74,7 @@ const CURB_BOUNDS: BoundsStyle = { heightFt: 0.6, depthFt: 4, color: 0xb9b4a8 };
 
 /**
  * 各環境的邊界。街道是人行道的路緣；巷子的邊界就是兩旁的建築（很厚的一整塊，
- * 鏡頭跑到牆後面時在方塊裡面，背面不畫，所以看得穿）。
+ * 鏡頭跑到牆後面時在方塊裡面，背面不畫，所以看得穿）；室內車庫的邊界是頂到天花板的水泥牆。
  */
 export const BOUNDS_STYLES: Readonly<Record<LevelEnvironment, BoundsStyle>> = {
   open_lot: CURB_BOUNDS,
@@ -82,6 +82,7 @@ export const BOUNDS_STYLES: Readonly<Record<LevelEnvironment, BoundsStyle>> = {
   post_office: CURB_BOUNDS,
   city_street: { heightFt: 0.5, depthFt: 4, color: 0xb3afa4 },
   narrow_alley: { heightFt: 22, depthFt: 45, color: 0x70503f },
+  parking_garage: { heightFt: GARAGE_CONFIG.ceilingFt, depthFt: 3, color: 0xa9a8a2 },
 };
 
 /** 牆（JSON 的 wall）的高度與顏色。 */
@@ -91,6 +92,7 @@ export const WALL_STYLES: Readonly<Record<LevelEnvironment, { heightFt: number; 
   post_office: { heightFt: 7, color: 0x8e5a48 },
   city_street: { heightFt: 7, color: 0x9a8b7d },
   narrow_alley: { heightFt: 22, color: 0x82584a },
+  parking_garage: { heightFt: GARAGE_CONFIG.ceilingFt, color: 0xa9a8a2 },
 };
 
 // ── 各種障礙物的零件（本地 X = 橫向、−Z = 前方，與車的模型相同）─────────────
@@ -416,6 +418,7 @@ export const WALL_SURFACES: Readonly<Record<LevelEnvironment, SurfaceId>> = {
   post_office: 'brick',
   city_street: 'concrete',
   narrow_alley: 'brick',
+  parking_garage: 'concrete',
 };
 
 /** 障礙物在世界座標的矩陣：模型的外框（本地 X、Z）縮放成碰撞盒的寬與長，立在地面上。 */
@@ -752,14 +755,13 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     // 矮路緣是水泥；巷子的邊界是兩旁建築的牆，與 JSON 的牆同一種表面。
     const tall = style.heightFt > 10;
     const mesh = new InstancedMesh(geometry, materialFor(tall ? wallSurface : 'concrete'), boxes.length);
+    // 只有巷子的建築四面高矮、明暗不同；路緣與車庫的牆四面一樣高（車庫的牆上面要接天花板）。
+    const variations = boxes.map((_, instance) => (tall ? BOUNDS_SIDE_VARIATION[instance] : undefined));
     boxes.forEach((wallBox, instance) => {
-      const variation = BOUNDS_SIDE_VARIATION[instance];
-      const heightFt = style.heightFt * (tall ? (variation?.height ?? 1) : 1);
+      const variation = variations[instance];
+      const heightFt = style.heightFt * (variation?.height ?? 1);
       mesh.setMatrixAt(instance, obstacleMatrix(wallBox, geometry, ftToM(heightFt)));
-      mesh.setColorAt(
-        instance,
-        new Color(style.color).multiplyScalar(tall ? (variation?.shade ?? 1) : 1),
-      );
+      mesh.setColorAt(instance, new Color(style.color).multiplyScalar(variation?.shade ?? 1));
     });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.name = 'bounds';
@@ -767,13 +769,13 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
-    // 巷子兩旁的建築：跟車鏡頭不能跑進去或跑到屋頂上（從屋頂往下看只看得到屋頂）。不登記成會淡的東西：
+    // 巷子兩旁的建築、車庫四周的牆：跟車鏡頭不能跑進去或跑到屋頂上（從屋頂往下看只看得到屋頂）。不登記成會淡的東西：
     // 車貼著牆開時整棟樓忽明忽暗比被擋住更糟。矮路緣擋不到鏡頭，不登記。
     if (ftToM(style.heightFt) >= FADE.minHeightM) {
       registerCameraBlockers(
         group,
         boxes.map((wallBox, instance) => {
-          const heightM = ftToM(style.heightFt * (BOUNDS_SIDE_VARIATION[instance]?.height ?? 1));
+          const heightM = ftToM(style.heightFt * (variations[instance]?.height ?? 1));
           return occluderBox(
             { x: ftToM(wallBox.centerXFt), y: heightM / 2, z: ftToM(wallBox.centerZFt) },
             { x: ftToM(wallBox.widthFt), y: heightM, z: ftToM(wallBox.lengthFt) },

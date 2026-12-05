@@ -27,12 +27,22 @@ export const LEVEL_ENVIRONMENTS = [
   'post_office',
   'city_street',
   'narrow_alley',
+  'parking_garage',
 ] as const;
 
 export type LevelEnvironment = (typeof LEVEL_ENVIRONMENTS)[number];
 
+/** 室內的環境：有天花板，沒有天空。 */
+export const INDOOR_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
+
+/** 戶外的六種天氣。 */
+export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night'] as const;
+
+/** 室內車庫的「天氣」：日光燈。`parking_garage` 只能配它，它也只能配 `parking_garage`。 */
+export const INDOOR_WEATHER = 'garage';
+
 /** `weather` 可用的值。 */
-export const LEVEL_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night'] as const;
+export const LEVEL_WEATHERS = [...OUTDOOR_WEATHERS, INDOOR_WEATHER] as const;
 
 export type LevelWeather = (typeof LEVEL_WEATHERS)[number];
 
@@ -786,15 +796,27 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const stallsFt: readonly LevelStallFt[] = rowStalls.map(({ backedIn: _backedIn, ...stall }) => stall);
   const startStallFt = startParked ? startStallOf(startFt, stallsFt, start.at) : undefined;
 
+  const environmentId = readOneOf(environment.value, environment.at, LEVEL_ENVIRONMENTS);
+  const weatherId =
+    weather === undefined
+      ? DEFAULT_LEVEL_WEATHER
+      : readOneOf(weather.value, weather.at, LEVEL_WEATHERS);
+  // 室內車庫只有日光燈，日光燈也只在室內：兩個欄位一定成對。
+  if ((environmentId === INDOOR_ENVIRONMENT) !== (weatherId === INDOOR_WEATHER)) {
+    fail(
+      weather?.at ?? { source, path: 'weather' },
+      environmentId === INDOOR_ENVIRONMENT
+        ? `在 ${INDOOR_ENVIRONMENT} 必須是 ${INDOOR_WEATHER}，${got(weather?.value)}`
+        : `${INDOOR_WEATHER} 只能用在 ${INDOOR_ENVIRONMENT}，environment 是 ${environmentId}`,
+    );
+  }
+
   return {
     id: levelId,
     nameKey: readString(nameKey.value, nameKey.at),
     world: readInteger(world.value, world.at, PROTOTYPE_WORLD, MAX_WORLD),
-    environment: readOneOf(environment.value, environment.at, LEVEL_ENVIRONMENTS),
-    weather:
-      weather === undefined
-        ? DEFAULT_LEVEL_WEATHER
-        : readOneOf(weather.value, weather.at, LEVEL_WEATHERS),
+    environment: environmentId,
+    weather: weatherId,
     vehicle: readOneOf(vehicle.value, vehicle.at, LEVEL_VEHICLES),
     timeLimitS,
     targetTimeS,

@@ -8,7 +8,7 @@ import type { WeatherId } from '../core/weather';
 /** 環境聲的種類：雨、雷雨、雨後的滴水。 */
 export type AmbienceKind = 'rain' | 'storm' | 'drips';
 
-/** 這種天氣的環境聲；晴天、黃昏、夜晚沒有。 */
+/** 這種天氣的環境聲；晴天、黃昏、夜晚（以及室內車庫）沒有。 */
 export function ambienceFor(weather: WeatherId): AmbienceKind | null {
   return weather === 'rain' ? 'rain' : weather === 'storm' ? 'storm' : weather === 'wet' ? 'drips' : null;
 }

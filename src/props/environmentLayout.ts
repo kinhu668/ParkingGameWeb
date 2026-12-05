@@ -1415,6 +1415,9 @@ export function createEnvironmentLayout(
     case 'narrow_alley':
       addNarrowAlley(builder, source, bounds, rng);
       break;
+    case 'parking_garage':
+      // 室內車庫：牆外沒有東西可看。天花板、樑、燈管與牆上的佈景是 garageShell.ts 畫的。
+      break;
   }
   addRowStallLines(builder, source);
   // 場內的安全島（關卡 JSON 的 lamp_island，會撞到）：每一座中間立一盞路燈，大場地的中央才有光。

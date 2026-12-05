@@ -1,5 +1,5 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
-// 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。
+// 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。室內車庫的日光燈（garage）也是其中一筆。
 // `dusk` 是基準畫面：直接引用既有的 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG／GROUND_CONFIG，
 // 一個數字都不改（tests/weather.test.ts 釘住）。其他天氣只是換數值；只有「有沒有貼地霧氣」會換霧的著色器片段
 // （render/heightFog.ts：雨、雷雨、夜晚才換，晴天、黃昏、雨後用 three 原本的）。
@@ -398,6 +398,37 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
       highlightTint: { r: 0.985, g: 0.99, b: 1.0 },
       saturation: 1.25,
       contrast: 1.14,
+      contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
+    },
+  },
+  // 室內車庫：沒有天空。穹頂與環境貼圖整片是深灰（overcast 1 = 整片都是霧色），車漆不會映出藍天；
+  // 主光代替天花板上的一排排日光燈：幾乎從正上方往下、偏冷的白、比白天的太陽弱很多（天花板不投影）；
+  // 補光是天花板與地坪的反光；短霧做出深度。不下雨、沒有閃電；燈一直亮著（招牌自發光）。
+  garage: {
+    sky: {
+      ...SKY_CONFIG,
+      sunDiscIntensity: 0,
+      intensity: 0.2,
+      environmentIntensity: 0.45,
+      overcast: 1,
+    },
+    sun: { color: 0xe6f0ff, intensity: 1.5, azimuthDeg: 30, elevationDeg: 78 },
+    fog: { color: 0x1b1d20, nearM: ftToM(50), farM: ftToM(300), groundColor: 0x2c2d2e },
+    hemisphere: { skyColor: 0xdfe6ea, groundColor: 0x55585a, intensity: 0.6 },
+    ground: DRY_GROUND,
+    rain: 0,
+    lightning: false,
+    lampsOn: true,
+    surfaceWetness: 0,
+    air: CLEAR_AIR,
+    assistView: { darkGain: 1.6, kneeLuma: 0.3 },
+    post: { ...LAMP_LIT_POST, lampFlare: 0 },
+    // 日光燈下偏冷、略帶綠：暗部往青灰抬一點，亮部不染暖色。
+    look: {
+      shadowLift: { r: 0.002, g: 0.005, b: 0.006 },
+      highlightTint: { r: 0.98, g: 1.0, b: 0.99 },
+      saturation: 1.12,
+      contrast: 1.08,
       contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
     },
   },

@@ -8,6 +8,7 @@ import { WEATHER_IDS, parseWeatherParam, resolveWeather } from '../src/core/weat
 import { createLightning, flashCurve, lightningSchedule } from '../src/effects/lightning';
 import { DEFAULT_RAIN_STYLE, LOW_RAIN_STYLE, createRain } from '../src/effects/rain';
 import { LEVELS } from '../src/level/levelCatalog';
+import { LEVEL_WEATHERS } from '../src/level/levelSchema';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import {
@@ -40,6 +41,13 @@ describe('?weather= 的解析', () => {
     }
   });
 
+  test('室內車庫的日光燈（garage）不是網址選得到的天氣', () => {
+    expect(WEATHER_IDS).not.toContain('garage');
+    expect(parseWeatherParam('?weather=garage')).toBeUndefined();
+    expect(resolveWeather('?weather=garage', 'dusk')).toBe('dusk');
+    expect(resolveWeather('?weather=garage')).toBe('clear');
+  });
+
   test('不分大小寫、去掉前後空白、可以和其他參數並用', () => {
     expect(parseWeatherParam('?weather=RAIN')).toBe('rain');
     expect(parseWeatherParam('?weather=%20Night%20')).toBe('night');
@@ -65,6 +73,14 @@ describe('resolveWeather：網址蓋過關卡 JSON', () => {
     expect(resolveWeather('?quality=low')).toBe('clear');
   });
 
+  test('室內車庫（關卡的 weather 是 garage）不受網址影響：沒有天氣可換', () => {
+    expect(resolveWeather('', 'garage')).toBe('garage');
+    for (const weather of WEATHER_IDS) {
+      expect(resolveWeather(`?weather=${weather}`, 'garage'), weather).toBe('garage');
+    }
+    expect(resolveWeather('?level=w3_l01&weather=RAIN&quality=low', 'garage')).toBe('garage');
+  });
+
   test('原型關的天氣是 dusk；每一關的天氣都有預設值', () => {
     expect(resolveWeather('', PROTOTYPE_LEVEL.weather)).toBe('dusk');
     for (const level of LEVELS) {
@@ -84,8 +100,24 @@ describe('?fx=off', () => {
 });
 
 describe('天氣預設值', () => {
-  test('六種都有', () => {
-    expect(Object.keys(WEATHER_PRESETS).sort()).toEqual([...WEATHER_IDS].sort());
+  test('六種戶外的天氣與室內車庫的日光燈都有', () => {
+    expect(Object.keys(WEATHER_PRESETS).sort()).toEqual([...LEVEL_WEATHERS].sort());
+  });
+
+  test('室內車庫：不下雨、沒有閃電、地是乾的、燈亮著；沒有天空（整片是霧色）、主光幾乎從正上方來、霧比戶外的白天近', () => {
+    const garage = weatherPreset('garage');
+    expect(garage.rain).toBe(0);
+    expect(garage.lightning).toBe(false);
+    expect(garage.surfaceWetness).toBe(0);
+    expect(garage.ground.reflection).toBe(0);
+    expect(garage.lampsOn).toBe(true);
+    expect(garage.sky.overcast).toBe(1);
+    expect(garage.sky.sunDiscIntensity).toBe(0);
+    expect(garage.post.sunFlare).toBe(0);
+    expect(garage.sun.elevationDeg).toBeGreaterThan(70);
+    expect(garage.sun.elevationDeg).toBeLessThan(90);
+    expect(garage.sun.intensity).toBeLessThan(weatherPreset('clear').sun.intensity);
+    expect(garage.fog.farM).toBeLessThan(weatherPreset('clear').fog.farM);
   });
 
   test('dusk 就是既有的設定，一個數字都不改', () => {
