@@ -23,7 +23,7 @@ import { FIXED_STEP_SECONDS, PHYSICS_HZ } from './core/gameConfig';
 import { detectLocale, getLocale, onLocaleChange, setLocale, t } from './core/i18n';
 import { attachKeyboardInput } from './core/input';
 import { mergePedalInputs } from './core/touchInput';
-import { msToS } from './core/units';
+import { ftToM, msToS } from './core/units';
 import { resolveWeather } from './core/weather';
 import { loadSave, savedAudio, updateSave, withAudio, withLocale } from './core/save';
 import {
@@ -98,6 +98,7 @@ import {
 } from './render/gameCamera';
 import { motionSubjectAt } from './render/motionBlur';
 import { resolveQuality } from './render/quality';
+import { GARAGE_CONFIG } from './render/renderConfig';
 import {
   createRenderContext,
   detectQualityHints,
@@ -150,6 +151,9 @@ declare global {
     };
   }
 }
+
+/** 室內車庫天花板的高度（公尺）。 */
+const GARAGE_CEILING_M = ftToM(GARAGE_CONFIG.ceilingFt);
 
 /** 沒有車在晃、這一幀也沒有車被撞（絕大多數的幀）：共用的空清單，不必每幀配置。 */
 const NO_KICKS: readonly SwayKick[] = [];
@@ -541,6 +545,8 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
     gameScene.setHoodView(gameCamera.view() === 'hood');
     gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     gameCamera.update(pose, session.vehicle.speedMps, frameSeconds);
+    // 室內車庫：鏡頭在天花板底下（近距離跟車、引擎蓋、駕駛座）就畫天花板；高過天花板（遠距離跟車、俯視）看的是剖面。
+    gameScene.setRoofVisible(gameCamera.camera.position.y < GARAGE_CEILING_M);
     // 跟車鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
     gameScene.fadeOccluders(
       gameCamera.camera.position,
