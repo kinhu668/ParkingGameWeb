@@ -1,0 +1,147 @@
+import { Box3, Mesh, type Object3D } from 'three';
+import { describe, expect, test } from 'vitest';
+import { mToFt } from '../src/core/units';
+import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
+import { createGarageShell, type GarageShellSource } from '../src/props/garageShell';
+import { BOUNDS_STYLES } from '../src/props/obstacleMeshes';
+import { qualitySettings } from '../src/render/quality';
+import { GARAGE_CONFIG } from '../src/render/renderConfig';
+
+const obstacle = (type: 'garage_column' | 'wall', centerXFt: number, centerZFt: number, widthFt = 2, lengthFt = 2) => ({
+  type,
+  centerXFt,
+  centerZFt,
+  widthFt,
+  lengthFt,
+  headingDeg: 0,
+});
+
+/** 60 × 126 ft 的車庫：南邊一條兩側是實牆的入口車道，北邊的大廳有兩排柱子。 */
+const SOURCE: GarageShellSource = {
+  boundsFt: { minXFt: -29, maxXFt: 29, minZFt: -60, maxZFt: 66 },
+  obstaclesFt: [
+    obstacle('wall', -20.5, 36.5, 17, 59),
+    obstacle('wall', 20.5, 36.5, 17, 59),
+    ...[-11, 11].flatMap((x) => [-2, -29, -56].map((z) => obstacle('garage_column', x, z))),
+  ],
+};
+const EPSILON_FT = 0.01;
+
+function meshesUnder(root: Object3D): Mesh[] {
+  const meshes: Mesh[] = [];
+  root.traverse((object) => {
+    if (object instanceof Mesh) {
+      meshes.push(object);
+    }
+  });
+  return meshes;
+}
+
+/** 網格在世界座標的外框（英尺）。 */
+function boxFt(mesh: Mesh): { min: number[]; max: number[] } {
+  mesh.updateWorldMatrix(true, false);
+  const box = new Box3().setFromObject(mesh);
+  return { min: box.min.toArray().map(mToFt), max: box.max.toArray().map(mToFt) };
+}
+
+describe('室內車庫的外殼', () => {
+  const build = (level: 'low' | 'high' = 'high', source = SOURCE) =>
+    createGarageShell(source, qualitySettings(level).props, level === 'high');
+
+  test('roof 是 root 的子物件；樑、燈座、燈管、天花板上的光都在 roof 裡，地上的光暈不在', () => {
+    const shell = build();
+    expect(shell.roof.parent).toBe(shell.root);
+    expect(meshesUnder(shell.roof).map((mesh) => mesh.name).sort()).toEqual([
+      'garageCeiling',
+      'garageCeilingGlow',
+      'garageFixtures',
+      'garageTubes',
+    ]);
+    const outside = shell.root.children.filter((child) => child !== shell.roof).map((child) => child.name);
+    expect(outside).toContain('garageFloor');
+    expect(outside).toContain('garageLightPools');
+  });
+
+  test('roof 的網格都不投影，整個外殼不登記成會淡掉的擺設或鏡頭的擋塊', () => {
+    const shell = build();
+    for (const mesh of meshesUnder(shell.roof)) {
+      expect(mesh.castShadow, mesh.name).toBe(false);
+    }
+    shell.root.traverse((object) => {
+      expect(occludersOf(object), object.name).toHaveLength(0);
+      expect(cameraBlockerBoxesOf(object), object.name).toHaveLength(0);
+    });
+  });
+
+  test('roof 的每個網格都在樑底（6.8 ft）以上、天花板以下，而且不超出牆的外緣', () => {
+    const { minXFt, maxXFt, minZFt, maxZFt } = SOURCE.boundsFt;
+    const wallFt = BOUNDS_STYLES.parking_garage.depthFt;
+    for (const level of ['low', 'high'] as const) {
+      for (const mesh of meshesUnder(build(level).roof)) {
+        const { min, max } = boxFt(mesh);
+        expect(min[1], mesh.name).toBeGreaterThanOrEqual(GARAGE_CONFIG.beamClearFt - EPSILON_FT);
+        expect(max[1], mesh.name).toBeLessThanOrEqual(GARAGE_CONFIG.ceilingFt + EPSILON_FT);
+        expect(min[0], mesh.name).toBeGreaterThanOrEqual(minXFt - wallFt - EPSILON_FT);
+        expect(max[0], mesh.name).toBeLessThanOrEqual(maxXFt + wallFt + EPSILON_FT);
+        expect(min[2], mesh.name).toBeGreaterThanOrEqual(minZFt - wallFt - EPSILON_FT);
+        expect(max[2], mesh.name).toBeLessThanOrEqual(maxZFt + wallFt + EPSILON_FT);
+      }
+    }
+  });
+
+  test('樑剛好下到 6.8 ft；地坪蓋滿可行駛範圍；地上的光暈貼地、不超出牆的外緣', () => {
+    const shell = build();
+    const named = (name: string): Mesh => {
+      const mesh = meshesUnder(shell.root).find((candidate) => candidate.name === name);
+      if (mesh === undefined) {
+        throw new Error(`找不到 ${name}`);
+      }
+      return mesh;
+    };
+    expect(boxFt(named('garageCeiling')).min[1]).toBeCloseTo(GARAGE_CONFIG.beamClearFt, 5);
+    expect(boxFt(named('garageCeiling')).max[1]).toBeCloseTo(GARAGE_CONFIG.ceilingFt, 5);
+    const floor = boxFt(named('garageFloor'));
+    expect(floor.min[0]).toBeLessThanOrEqual(SOURCE.boundsFt.minXFt);
+    expect(floor.max[0]).toBeGreaterThanOrEqual(SOURCE.boundsFt.maxXFt);
+    expect(floor.min[2]).toBeLessThanOrEqual(SOURCE.boundsFt.minZFt);
+    expect(floor.max[2]).toBeGreaterThanOrEqual(SOURCE.boundsFt.maxZFt);
+    const pools = boxFt(named('garageLightPools'));
+    expect(pools.max[1]).toBeLessThan(0.2);
+    expect(pools.min[1]).toBeGreaterThan(0);
+  });
+
+  test('燈管不裝在實牆裡：入口車道兩側的牆裡沒有燈，車道中央有', () => {
+    const tubes = meshesUnder(build().roof).find((mesh) => mesh.name === 'garageTubes');
+    const position = tubes?.geometry.getAttribute('position');
+    let inTunnel = 0;
+    for (let index = 0; index < (position?.count ?? 0); index += 1) {
+      const xFt = mToFt(position?.getX(index) ?? 0);
+      const zFt = mToFt(position?.getZ(index) ?? 0);
+      if (zFt > 8) {
+        expect(Math.abs(xFt)).toBeLessThan(12);
+        inTunnel += 1;
+      }
+    }
+    expect(inTunnel).toBeGreaterThan(0);
+  });
+
+  test('畫的次數少（整個外殼不超過 8 個網格），low 的燈比 high 少，而且每次蓋出來都一樣', () => {
+    const vertexCounts = (shell: ReturnType<typeof build>) =>
+      meshesUnder(shell.root).map((mesh) => mesh.geometry.getAttribute('position').count);
+    expect(meshesUnder(build().root).length).toBeLessThanOrEqual(8);
+    expect(vertexCounts(build())).toEqual(vertexCounts(build()));
+    const tubeVertices = (level: 'low' | 'high') =>
+      meshesUnder(build(level).roof).find((mesh) => mesh.name === 'garageTubes')?.geometry.getAttribute('position')
+        .count ?? 0;
+    expect(tubeVertices('low')).toBeGreaterThan(0);
+    expect(tubeVertices('low')).toBeLessThanOrEqual(tubeVertices('high'));
+  });
+
+  test('沒有柱子的車庫也有樑（大約每 27 ft 一道）與燈', () => {
+    const shell = build('high', { boundsFt: SOURCE.boundsFt, obstaclesFt: [] });
+    expect(meshesUnder(shell.roof).map((mesh) => mesh.name)).toContain('garageTubes');
+    const ceiling = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageCeiling');
+    // 一片天花板（4 個頂點）之外還有樑。
+    expect(ceiling?.geometry.getAttribute('position').count).toBeGreaterThan(4 + 24);
+  });
+});

@@ -1,15 +1,31 @@
-// 室內車庫的外殼（純視覺，沒有碰撞）：環氧地坪，以及天花板和吊在上面的東西。
+// 室內車庫的外殼（純視覺，沒有碰撞）：環氧地坪與地上的燈光，以及天花板和吊在上面的東西（樑、日光燈）。
 // 四周的牆、場內的牆、柱子、限高桿是關卡的障礙物與邊界（obstacleMeshes.ts），不在這裡。
 // 天花板那一組（roof）在鏡頭高過天花板時整組藏起來，看到的是剖面；它不投影（主光代替的就是天花板上的燈），
-// 也不登記成鏡頭的擋塊或會淡掉的擺設。
-import { Group, Mesh, PlaneGeometry } from 'three';
+// 也不登記成鏡頭的擋塊或會淡掉的擺設。地上的光暈留在 root：剖面裡地坪仍然看得出是燈管照亮的。
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  Color,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  RingGeometry,
+  type BufferGeometry,
+  type Material,
+} from 'three';
 import { ftToM } from '../core/units';
-import type { BoundsFt, ObbFt } from '../level/collision';
+import { obbFromFt, obbsOverlap, type BoundsFt, type ObbFt } from '../level/collision';
 import type { ObstacleType } from '../level/obstacleTypes';
 import { createScenerySurface } from '../materials/surfaceMaterial';
+import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
+import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
+import { tinted } from './lotProps';
 import { BOUNDS_STYLES } from './obstacleMeshes';
+import { assemble, box, roller } from './partShapes';
 
 /** 蓋外殼要用到的關卡資料。LevelDefinition（有 bounds 的）本身就符合這個形狀。 */
 export interface GarageShellSource {
@@ -25,6 +41,84 @@ export interface GarageShell {
   readonly roof: Group;
 }
 
+const CONCRETE = 0xa7a59e;
+const CONCRETE_BEAM = 0x9b9992;
+const FIXTURE_ENAMEL = 0xd9dcd8;
+const FIXTURE_SOCKET = 0x3a3d41;
+
+/** 樑（英尺）：柱線上的主樑與橫樑的寬度；沒有柱子的車庫每隔這麼遠一道。 */
+const BEAM_FT = { girderWidth: 2, crossWidth: 1.5, gridSpacing: 27 };
+
+/** 日光燈（英尺）：燈座貼在天花板上、兩根燈管在燈座底下，燈管橫跨車道（沿 X）。 */
+const TUBE_FT = {
+  housingLength: 8.2,
+  housingWidth: 0.8,
+  housingHeight: 0.3,
+  tubeLength: 7.8,
+  tubeRadius: 0.07,
+  tubeGap: 0.36,
+  /** 沿車道方向大約每隔這麼遠一盞（最高的擺設密度；密度低的級別拉遠）。 */
+  spacing: 13.5,
+  /** 兩道樑之間窄過這個寬度就不裝燈。 */
+  minBay: 10,
+};
+
+/** 燈管的顏色（冷白）與亮度；走後製鏈的級別要亮過泛光的門檻。 */
+const TUBE_COLOR = 0xeaf3ff;
+const TUBE_INTENSITY = { hdr: 5.5, direct: 1.6 };
+/** 每一盞燈在地上（與天花板上）的光暈：半徑（英尺）與中心的亮度。 */
+const POOL_FT = { radiusX: 12, radiusZ: 10, lift: 0.08 };
+const POOL_BRIGHTNESS = { hdr: 0.11, direct: 0.045 };
+const CEILING_GLOW_FT = { radiusX: 7, radiusZ: 4.5 };
+const CEILING_GLOW_BRIGHTNESS = { hdr: 0.34, direct: 0.1 };
+
+/** 柱線：有柱子就照柱子的位置（再照柱距往兩端補滿），沒有柱子就每隔 gridSpacing 一道。 */
+function beamLines(columns: readonly number[], min: number, max: number): number[] {
+  const lines = [...new Set(columns.map((value) => Math.round(value * 100) / 100))].sort((a, b) => a - b);
+  const first = lines[0];
+  if (first === undefined) {
+    const count = Math.max(1, Math.round((max - min) / BEAM_FT.gridSpacing));
+    return Array.from({ length: count - 1 }, (_, index) => min + ((index + 1) * (max - min)) / count);
+  }
+  const second = lines[1];
+  const spacing = second === undefined ? BEAM_FT.gridSpacing : second - first;
+  const margin = spacing / 2;
+  for (let line = first - spacing; line > min + margin; line -= spacing) {
+    lines.unshift(line);
+  }
+  for (let line = (lines[lines.length - 1] ?? first) + spacing; line < max - margin; line += spacing) {
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** 一片貼著水平面的橢圓光暈（英尺）：中心亮、邊緣淡到 0。facing = 1 朝上（地坪），−1 朝下（天花板）。 */
+function glowDisc(x: number, y: number, z: number, radiusX: number, radiusZ: number, facing: 1 | -1): BufferGeometry {
+  // 幾圈同心的環：亮度照半徑的平方淡出（不直接進後製鏈的級別是在 sRGB 的畫面上相加，線性淡出會留下一圈看得見的邊）。
+  const disc = new RingGeometry(0, 1, 24, 5);
+  const position = disc.getAttribute('position');
+  const fade = new Float32Array(position.count * 3);
+  for (let index = 0; index < position.count; index += 1) {
+    const brightness = Math.max(0, 1 - Math.hypot(position.getX(index), position.getY(index))) ** 2;
+    fade.set([brightness, brightness, brightness], index * 3);
+  }
+  disc.setAttribute('color', new BufferAttribute(fade, 3));
+  return disc.rotateX((-facing * Math.PI) / 2).scale(radiusX, 1, radiusZ).translate(x, y, z);
+}
+
+/** 加色的光暈材質。不做色調映射：否則「沒有光」的邊緣也會被抬成一圈看得見的冷色。 */
+function glowMaterial(brightness: number): MeshBasicMaterial {
+  return new MeshBasicMaterial({
+    color: new Color(TUBE_COLOR).multiplyScalar(brightness),
+    vertexColors: true,
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+}
+
 /**
  * 建立車庫的外殼（世界座標）。
  * @param props 這個畫質級別的擺設密度
@@ -32,40 +126,166 @@ export interface GarageShell {
  */
 export function createGarageShell(
   source: GarageShellSource,
-  _props: PropsQualitySettings,
-  _hdr: boolean,
+  props: PropsQualitySettings,
+  hdr: boolean,
 ): GarageShell {
   const { minXFt, maxXFt, minZFt, maxZFt } = source.boundsFt;
   // 地坪與天花板都蓋到牆的外緣。
   const wallFt = BOUNDS_STYLES.parking_garage.depthFt;
-  const widthM = ftToM(maxXFt - minXFt + 2 * wallFt);
-  const lengthM = ftToM(maxZFt - minZFt + 2 * wallFt);
-  const centerX = ftToM((minXFt + maxXFt) / 2);
-  const centerZ = ftToM((minZFt + maxZFt) / 2);
+  const widthFt = maxXFt - minXFt + 2 * wallFt;
+  const lengthFt = maxZFt - minZFt + 2 * wallFt;
+  const centerXFt = (minXFt + maxXFt) / 2;
+  const centerZFt = (minZFt + maxZFt) / 2;
+  const { ceilingFt, beamClearFt } = GARAGE_CONFIG;
 
   const root = new Group();
   root.name = 'garageShell';
+  const roof = new Group();
+  roof.name = 'garageRoof';
+
+  const addMesh = (parent: Group, name: string, parts: readonly BufferGeometry[], material: Material): Mesh => {
+    const mesh = new Mesh(assemble(parts), material);
+    mesh.name = name;
+    mesh.castShadow = false;
+    parent.add(mesh);
+    return mesh;
+  };
 
   const floor = new Mesh(
-    new PlaneGeometry(widthM, lengthM).rotateX(-Math.PI / 2),
+    new PlaneGeometry(ftToM(widthFt), ftToM(lengthFt)).rotateX(-Math.PI / 2),
     createScenerySurface('epoxy'),
   );
   floor.name = 'garageFloor';
-  floor.position.set(centerX, 0, centerZ);
+  floor.position.set(ftToM(centerXFt), 0, ftToM(centerZFt));
   floor.receiveShadow = true;
   root.add(floor);
 
-  const roof = new Group();
-  roof.name = 'garageRoof';
-  // 天花板只有朝下的那一面。
-  const ceiling = new Mesh(
-    new PlaneGeometry(widthM, lengthM).rotateX(Math.PI / 2),
-    createScenerySurface('concrete'),
+  // 天花板（只有朝下的那一面）與樑：柱線上沿 Z 的主樑，柱與柱之間沿 X 的橫樑（一段一段接在主樑的側面，不重疊）。
+  const columns = source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column');
+  const girderXs = beamLines(columns.map((column) => column.centerXFt), minXFt, maxXFt);
+  const crossZs = beamLines(columns.map((column) => column.centerZFt), minZFt, maxZFt);
+  const beamHeightFt = ceilingFt - beamClearFt;
+  const halfGirderFt = BEAM_FT.girderWidth / 2;
+  const concreteParts: BufferGeometry[] = [
+    tinted(
+      new PlaneGeometry(widthFt, lengthFt).rotateX(Math.PI / 2).translate(centerXFt, ceilingFt, centerZFt),
+      CONCRETE,
+    ),
+    ...girderXs.map((x) =>
+      box(BEAM_FT.girderWidth, beamHeightFt, maxZFt - minZFt, x, beamClearFt, centerZFt, CONCRETE_BEAM),
+    ),
+  ];
+  // 主樑之間的開間（沿 X）：橫樑的每一段與每一排燈各佔一個開間。
+  const bayEdges = [minXFt - halfGirderFt, ...girderXs, maxXFt + halfGirderFt];
+  const bays = bayEdges.slice(1).map((right, index) => ({
+    fromFt: (bayEdges[index] ?? right) + halfGirderFt,
+    toFt: right - halfGirderFt,
+  }));
+  for (const z of crossZs) {
+    for (const bay of bays) {
+      concreteParts.push(
+        box(bay.toFt - bay.fromFt, beamHeightFt, BEAM_FT.crossWidth, (bay.fromFt + bay.toFt) / 2, beamClearFt, z, CONCRETE_BEAM),
+      );
+    }
+  }
+  addMesh(
+    roof,
+    'garageCeiling',
+    concreteParts,
+    createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } }),
   );
-  ceiling.name = 'garageCeiling';
-  ceiling.position.set(centerX, ftToM(GARAGE_CONFIG.ceilingFt), centerZ);
-  roof.add(ceiling);
-  root.add(roof);
 
+  // 日光燈：每個開間一排，沿 Z 在橫樑之間等距排開；落在牆裡的（入口車道兩側的實牆）不裝。
+  const walls = source.obstaclesFt.filter((obstacle) => obstacle.type === 'wall').map(obbFromFt);
+  const spacingFt = TUBE_FT.spacing / Math.max(0.5, props.detailFraction);
+  const spanEdges = [minZFt, ...crossZs, maxZFt];
+  const fixtures: { x: number; z: number }[] = [];
+  for (const bay of bays) {
+    if (bay.toFt - bay.fromFt < TUBE_FT.minBay) {
+      continue;
+    }
+    const x = (bay.fromFt + bay.toFt) / 2;
+    spanEdges.slice(1).forEach((to, index) => {
+      const from = spanEdges[index] ?? to;
+      if (to - from < TUBE_FT.minBay) {
+        return;
+      }
+      const count = Math.max(1, Math.round((to - from) / spacingFt));
+      for (let step = 0; step < count; step += 1) {
+        const z = from + ((step + 0.5) * (to - from)) / count;
+        const footprint = obbFromFt({
+          centerXFt: x,
+          centerZFt: z,
+          widthFt: TUBE_FT.housingLength + 2,
+          lengthFt: TUBE_FT.housingWidth + 2,
+          headingDeg: 0,
+        });
+        if (!walls.some((wall) => obbsOverlap(footprint, wall))) {
+          fixtures.push({ x, z });
+        }
+      }
+    });
+  }
+  if (fixtures.length > 0) {
+    const housingBottomFt = ceilingFt - TUBE_FT.housingHeight;
+    const tubeYFt = housingBottomFt - TUBE_FT.tubeRadius - 0.03;
+    const socketFt = 0.22;
+    addMesh(
+      roof,
+      'garageFixtures',
+      fixtures.flatMap(({ x, z }) => [
+        box(TUBE_FT.housingLength, TUBE_FT.housingHeight, TUBE_FT.housingWidth, x, housingBottomFt, z, FIXTURE_ENAMEL),
+        ...[-1, 1].map((end) =>
+          box(
+            0.14,
+            socketFt,
+            TUBE_FT.tubeGap + 0.3,
+            x + (end * (TUBE_FT.tubeLength + 0.14)) / 2,
+            housingBottomFt - socketFt,
+            z,
+            FIXTURE_SOCKET,
+          ),
+        ),
+      ]),
+      createScenerySurface('paintedMetal', { color: 0xffffff, parameters: { vertexColors: true } }),
+    );
+    addMesh(
+      roof,
+      'garageTubes',
+      fixtures.flatMap(({ x, z }) =>
+        [-1, 1].map((side) =>
+          roller(TUBE_FT.tubeRadius, TUBE_FT.tubeLength, x, tubeYFt, z + (side * TUBE_FT.tubeGap) / 2, 0xffffff),
+        ),
+      ),
+      new MeshStandardMaterial({
+        color: TUBE_COLOR,
+        emissive: TUBE_COLOR,
+        emissiveIntensity: hdr ? TUBE_INTENSITY.hdr : TUBE_INTENSITY.direct,
+        roughness: 0.4,
+      }),
+    );
+    // 燈管照在天花板上的一圈光（跟著天花板一起藏）。
+    const ceilingGlow = addMesh(
+      roof,
+      'garageCeilingGlow',
+      fixtures.map(({ x, z }) =>
+        glowDisc(x, ceilingFt - 0.02, z, CEILING_GLOW_FT.radiusX, CEILING_GLOW_FT.radiusZ, -1),
+      ),
+      glowMaterial(hdr ? CEILING_GLOW_BRIGHTNESS.hdr : CEILING_GLOW_BRIGHTNESS.direct),
+    );
+    ceilingGlow.userData[SKIP_AMBIENT_OCCLUSION] = true;
+    // 地上的光暈：場景裡沒有逐盞的真光源，每盞燈底下一片加色的橢圓假裝照亮地坪。
+    const pools = addMesh(
+      root,
+      'garageLightPools',
+      fixtures.map(({ x, z }) => glowDisc(x, POOL_FT.lift, z, POOL_FT.radiusX, POOL_FT.radiusZ, 1)),
+      glowMaterial(hdr ? POOL_BRIGHTNESS.hdr : POOL_BRIGHTNESS.direct),
+    );
+    pools.userData[SKIP_AMBIENT_OCCLUSION] = true;
+    // 貼地的光暈：鏡像之後還在原地，不必畫進倒影。
+    pools.userData[SKIP_GROUND_REFLECTION] = true;
+  }
+
+  root.add(roof);
   return { root, roof };
 }
