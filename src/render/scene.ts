@@ -87,6 +87,7 @@ import {
 import { usesHdrChain, type QualitySettings } from './quality';
 import {
   CURB_CONFIG,
+  GARAGE_CONFIG,
   HEADLIGHT_CONFIG,
   HEMISPHERE_LIGHT_CONFIG,
   LOT_PROPS_CONFIG,
@@ -144,11 +145,6 @@ export interface GameScene {
   setHoodView(enabled: boolean): void;
   /** 燈號：煞車燈、倒車燈。 */
   setLights(lights: CarLights): void;
-  /**
-   * 室內車庫的天花板與吊在上面的東西（樑、燈管、管線）畫不畫：鏡頭在天花板上方時藏起來，看到的是剖面。
-   * 柱子與牆永遠畫。沒有天花板的關卡什麼都不做。
-   */
-  setRoofVisible(visible: boolean): void;
   /**
    * 遮擋半透明：把擋在鏡頭與車之間的擺設（路燈、樹、背景車、建築塊…）淡成半透明，不擋了再淡回來。
    * 每個畫面幀、鏡頭就位之後呼叫。`?fx=off` 時什麼都不做。
@@ -516,6 +512,21 @@ export function addLights(
   };
 }
 
+const drawingCamera = new Vector3();
+
+/**
+ * 室內車庫的天花板（roof：天花板與吊在上面的樑、燈管、管線）跟著「正在畫的那個鏡頭」：鏡頭在天花板底下才畫
+ * （近距離跟車、引擎蓋、駕駛座、後視鏡與倒後鏡頭的小畫面），高過天花板的看到的是剖面（遠距離跟車、俯視、
+ * 倒車輔助的鳥瞰小畫面、定格的俯視鏡頭；跟車鏡頭被避障抬過牆頭時也是）。柱子與牆永遠畫。
+ * 每一次 render 之前由場景自己決定，所以同一幀裡的主畫面與小畫面各看各的。
+ */
+export function cutRoofAboveCeiling(scene: Scene, roof: Object3D): void {
+  const ceilingM = ftToM(GARAGE_CONFIG.ceilingFt);
+  scene.onBeforeRender = (_renderer, _scene, camera) => {
+    roof.visible = drawingCamera.setFromMatrixPosition(camera.matrixWorld).y < ceilingM;
+  };
+}
+
 /**
  * @param renderer 用來烘天空貼圖，並查這張顯示卡支援的各向異性過濾等級
  * @param quality 畫質設定
@@ -626,6 +637,7 @@ export function createGameScene(
       : undefined;
   if (garage !== undefined) {
     scene.add(garage.root);
+    cutRoofAboveCeiling(scene, garage.roof);
   }
   const ground = garage !== undefined ? undefined : createGround(
     DEFAULT_SEED,
@@ -917,11 +929,6 @@ export function createGameScene(
     },
     setHoodView(enabled) {
       setCarHoodView(car, enabled);
-    },
-    setRoofVisible(visible) {
-      if (garage !== undefined) {
-        garage.roof.visible = visible;
-      }
     },
     setLights(lights) {
       setCarLights(car, lights);
