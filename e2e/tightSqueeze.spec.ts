@@ -2,17 +2,8 @@
 // HUD 沒有角度那一格，改成「目標：開出去」與指向出口的箭頭；用鍵盤把車從小車位開過出口線（e2e/driving.ts 的 W4_L06_EXIT），
 // 結算是「成功脫困！」：沒有角度，有「N 把／目標 4 把」那一行與三項挑戰（N 秒內、零碰撞、4 把內完成）；紀錄寫進存檔。
 // 開車時遊戲的時間走固定的節拍，而且由測試一幀一幀推進（見 FRAME_MS），機器多慢都走同一條路：零碰撞、3 顆星寫死在斷言裡。
-import type { Page } from '@playwright/test';
-import type { SessionSnapshot } from '../src/level/session';
-import { driveRoute, nextSnapshot, W4_L06_EXIT } from './driving';
+import { driveRoute, installSteppedFrames, nextSnapshot, stepFrame, W4_L06_EXIT } from './driving';
 import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
-
-declare global {
-  interface Window {
-    /** 測試推進畫面幀用的（下面的 addInitScript 裝上；型別與 e2e/feedback.spec.ts 的同名宣告相同）。 */
-    __frames?: { frozen: boolean; step: (frames: number, frameMs: number) => void };
-  }
-}
 
 /** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
 const SAVE_KEY = 'parkinggame.save.v1';
@@ -31,53 +22,11 @@ const DRIVE_VIEWPORT = { width: 480, height: 270 };
 const FULL_VIEWPORT = { width: 1280, height: 720 };
 const FRAME_MS = 1000 / 15;
 
-/** 定住的畫面往前走一幀再讀狀態：測試剛送出的按鍵一定趕在這一幀之前。 */
-async function stepFrame(page: Page): Promise<SessionSnapshot> {
-  return page.evaluate((frameMs) => {
-    const game = window.__parkingGame;
-    if (window.__frames === undefined || game === undefined) {
-      throw new Error('window.__frames 或 window.__parkingGame 不存在');
-    }
-    window.__frames.step(1, frameMs);
-    return game.snapshot();
-  }, FRAME_MS);
-}
-
 test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就過關，結算有把數、沒有角度，存檔記下拿到的挑戰', async ({
   page,
 }) => {
   test.slow();
-  // 遊戲的每一幀都從這裡發動：沒定住時瀏覽器每畫一幀就跑一幀（遊戲時間固定走 FRAME_MS），定住之後只有測試叫 step 才跑。
-  await page.addInitScript((frameMs) => {
-    const real = window.requestAnimationFrame.bind(window);
-    let waiting: FrameRequestCallback[] = [];
-    let nowMs = 0;
-    const frames = {
-      frozen: false,
-      step(count: number, stepMs: number): void {
-        for (let frame = 0; frame < count; frame += 1) {
-          nowMs += stepMs;
-          const callbacks = waiting;
-          waiting = [];
-          for (const callback of callbacks) {
-            callback(nowMs);
-          }
-        }
-      },
-    };
-    window.__frames = frames;
-    window.requestAnimationFrame = (callback) => {
-      waiting.push(callback);
-      return 0;
-    };
-    const tick = (): void => {
-      if (!frames.frozen) {
-        frames.step(1, frameMs);
-      }
-      real(tick);
-    };
-    real(tick);
-  }, FRAME_MS);
+  await installSteppedFrames(page, FRAME_MS);
   await page.goto(URL);
   await page.evaluate(() => {
     window.localStorage.clear();
@@ -99,7 +48,7 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
       window.__frames.frozen = true;
     }
   });
-  const cleared = await driveRoute(page, W4_L06_EXIT, stepFrame);
+  const cleared = await driveRoute(page, W4_L06_EXIT, (target) => stepFrame(target, FRAME_MS));
   await page.evaluate(() => {
     if (window.__frames !== undefined) {
       window.__frames.frozen = false;

@@ -243,6 +243,62 @@ export function createRoutePlanner(
   };
 }
 
+declare global {
+  interface Window {
+    /** 測試推進畫面幀用的（installSteppedFrames 裝上；型別與 e2e/feedback.spec.ts 的同名宣告相同）。 */
+    __frames?: { frozen: boolean; step: (frames: number, frameMs: number) => void };
+  }
+}
+
+/**
+ * 遊戲的每一幀都從這裡發動（要在 page.goto 之前呼叫）：沒定住時瀏覽器每畫一幀就跑一幀（遊戲時間固定走 frameMs），
+ * 定住（window.__frames.frozen = true）之後只有測試叫 step 才跑。機器多慢、多忙，照路線開的車都走同一條路。
+ */
+export async function installSteppedFrames(page: Page, frameMs: number): Promise<void> {
+  await page.addInitScript((frameMs) => {
+    const real = window.requestAnimationFrame.bind(window);
+    let waiting: FrameRequestCallback[] = [];
+    let nowMs = 0;
+    const frames = {
+      frozen: false,
+      step(count: number, stepMs: number): void {
+        for (let frame = 0; frame < count; frame += 1) {
+          nowMs += stepMs;
+          const callbacks = waiting;
+          waiting = [];
+          for (const callback of callbacks) {
+            callback(nowMs);
+          }
+        }
+      },
+    };
+    window.__frames = frames;
+    window.requestAnimationFrame = (callback) => {
+      waiting.push(callback);
+      return 0;
+    };
+    const tick = (): void => {
+      if (!frames.frozen) {
+        frames.step(1, frameMs);
+      }
+      real(tick);
+    };
+    real(tick);
+  }, frameMs);
+}
+
+/** 定住的畫面往前走一幀再讀狀態：測試剛送出的按鍵一定趕在這一幀之前。 */
+export async function stepFrame(page: Page, frameMs: number): Promise<SessionSnapshot> {
+  return page.evaluate((frameMs) => {
+    const game = window.__parkingGame;
+    if (window.__frames === undefined || game === undefined) {
+      throw new Error('window.__frames 或 window.__parkingGame 不存在');
+    }
+    window.__frames.step(1, frameMs);
+    return game.snapshot();
+  }, frameMs);
+}
+
 /**
  * w1_l01（src/levels/w1_l01.json）：起點 (−4, 55) ft 朝北，車位中心 (21, −8) ft 在東側那一排、車位口朝西。
  * 車頭入庫：往北開到車身中心 z = 0.35（後軸在 z = 4.85 = −8 + R），右打到底轉 90° 後車身中心在 (13.35, −8) 朝東，直線開進去。
