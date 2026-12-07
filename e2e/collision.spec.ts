@@ -30,7 +30,7 @@ async function openFrozen(page: Page, url: string): Promise<void> {
   });
 }
 
-/** 一幀一幀推進直到條件成立；途中每一幀車都不能穿過對面那台車。 */
+/** 一幀一幀推進直到條件成立；每一幀（條件成立的那一幀也算）車都不能穿過對面那台車。 */
 async function stepUntil(
   page: Page,
   done: (snapshot: SessionSnapshot) => boolean,
@@ -40,6 +40,7 @@ async function stepUntil(
     expect(snapshot.zFt).toBeGreaterThanOrEqual(NORTHMOST_CENTER_Z_FT - POSITION_TOLERANCE_FT);
     snapshot = await stepFrame(page, STEPPED_FRAME_MS);
   }
+  expect(snapshot.zFt).toBeGreaterThanOrEqual(NORTHMOST_CENTER_Z_FT - POSITION_TOLERANCE_FT);
   if (!done(snapshot)) {
     throw new Error(`${MAX_FRAMES} 幀內條件沒有成立，最後狀態：${JSON.stringify(snapshot)}`);
   }
