@@ -1,6 +1,7 @@
 // 碰撞的 e2e：在 w1_l03 用真實鍵盤事件從起始車位直線倒車，去撞走道對面停著的車，確認車被擋住、HUD 碰撞數 +1；
 // 一直頂著不放只算那一次；開走、隔 1 秒再回來撞才再算，超過上限 → 失敗面板；按重來鍵（T）全部歸零。
-// 第二個測試由測試推進畫面幀：計入的那一幀畫面中央出現「撞到 +1」（英文 HIT +1），頂著 10 秒不再出現。
+// 計入的那一幀畫面中央出現「撞到 +1」（英文 HIT +1），頂著 10 秒不再出現。
+// 三個測試都由測試推進畫面幀（每幀 1/15 秒遊戲時間），機器多慢、多忙都走同一段過程。
 // 車的狀態只透過 window.__parkingGame.snapshot() 讀取（唯讀）。
 import type { Page } from '@playwright/test';
 import type { SessionSnapshot } from '../src/level/session';
@@ -13,46 +14,41 @@ import { expect, OUTPUT_DIR, test } from './fixtures';
 const START_Z_FT = 21;
 const NORTHMOST_CENTER_Z_FT = -8;
 const MAX_COLLISIONS = 4;
-/** 整段的真實時間上限；軟體算圖幀率低也綽綽有餘。 */
-const DEADLINE_MS = 60_000;
+/** 每一段最多推進的幀數（40 秒遊戲時間）；直線倒過整條走道只要 6 秒上下。 */
+const MAX_FRAMES = 600;
 const POSITION_TOLERANCE_FT = 0.01;
 
-/** 等遊戲畫完下一幀，再讀唯讀狀態。 */
-async function nextSnapshot(page: Page): Promise<SessionSnapshot> {
-  return page.evaluate(
-    () =>
-      new Promise<SessionSnapshot>((resolve, reject) => {
-        requestAnimationFrame(() => {
-          const game = window.__parkingGame;
-          if (game === undefined) {
-            reject(new Error('window.__parkingGame 不存在'));
-          } else {
-            resolve(game.snapshot());
-          }
-        });
-      }),
-  );
+/** 載入關卡（畫面幀由測試推進），等 HUD 出來之後把畫面定住。 */
+async function openFrozen(page: Page, url: string): Promise<void> {
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
+  await page.goto(url);
+  await expect(page.locator('#hud-collisions')).toHaveText(`0 / ${MAX_COLLISIONS}`);
+  await page.evaluate(() => {
+    if (window.__frames !== undefined) {
+      window.__frames.frozen = true;
+    }
+  });
 }
 
-/** 每幀讀狀態直到條件成立；途中每一幀車都不能穿過對面那台車。 */
-async function watchUntil(
+/** 一幀一幀推進直到條件成立；途中每一幀車都不能穿過對面那台車。 */
+async function stepUntil(
   page: Page,
   done: (snapshot: SessionSnapshot) => boolean,
 ): Promise<SessionSnapshot> {
-  const deadlineMs = performance.now() + DEADLINE_MS;
-  let snapshot = await nextSnapshot(page);
-  while (!done(snapshot)) {
-    if (performance.now() > deadlineMs) {
-      throw new Error(`時間內條件沒有成立，最後狀態：${JSON.stringify(snapshot)}`);
-    }
+  let snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+  for (let frame = 1; frame < MAX_FRAMES && !done(snapshot); frame += 1) {
     expect(snapshot.zFt).toBeGreaterThanOrEqual(NORTHMOST_CENTER_Z_FT - POSITION_TOLERANCE_FT);
-    snapshot = await nextSnapshot(page);
+    snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  if (!done(snapshot)) {
+    throw new Error(`${MAX_FRAMES} 幀內條件沒有成立，最後狀態：${JSON.stringify(snapshot)}`);
   }
   return snapshot;
 }
 
 test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失敗，按 T 重來歸零', async ({ page }) => {
-  await page.goto('/?level=w1_l03&lang=zh-TW&view=top');
+  test.slow();
+  await openFrozen(page, '/?level=w1_l03&lang=zh-TW&view=top&touch=off&quality=low');
 
   const status = page.locator('#hud-status');
   const collisions = page.locator('#hud-collisions');
@@ -60,30 +56,29 @@ test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失�
 
   // 進場：倒數是整個時間上限、還沒有碰撞、前進檔、沒有狀態面板。
   await expect(page.locator('#hud-time')).toHaveText('1:40.0');
-  await expect(collisions).toHaveText(`0 / ${MAX_COLLISIONS}`);
   await expect(gear).toHaveAttribute('data-gear', 'forward');
   await expect(status).toBeHidden();
-  const atStart = await nextSnapshot(page);
-  expect(atStart.status).toBe('ready');
-  expect(atStart.elapsedS).toBe(0);
+  const atStart = await page.evaluate(() => window.__parkingGame?.snapshot());
+  expect(atStart?.status).toBe('ready');
+  expect(atStart?.elapsedS).toBe(0);
   await page.screenshot({ path: `${OUTPUT_DIR}/collision-start.png` });
 
   // 切到 R 檔再按住油門倒車：倒出車位、穿過走道，車尾撞到對面那台車。
   await page.keyboard.press('KeyR');
-  await expect(gear).toHaveAttribute('data-gear', 'reverse');
   await page.keyboard.down('KeyW');
-  const firstHit = await watchUntil(page, (snapshot) => snapshot.collisions >= 1);
+  const firstHit = await stepUntil(page, (snapshot) => snapshot.collisions >= 1);
+  expect(firstHit.collisions).toBe(1);
   expect(firstHit.status).toBe('driving');
   expect(firstHit.elapsedS).toBeGreaterThan(0);
   // 真的往北倒了（倒過整條走道），而且停在那台車之前。
   expect(firstHit.zFt).toBeLessThan(START_Z_FT - 20);
   expect(firstHit.zFt).toBeGreaterThanOrEqual(NORTHMOST_CENTER_Z_FT - POSITION_TOLERANCE_FT);
-  await expect(collisions).toHaveText(new RegExp(`^[1-${MAX_COLLISIONS}] / ${MAX_COLLISIONS}$`));
+  await expect(collisions).toHaveText(`1 / ${MAX_COLLISIONS}`);
   await expect(gear).toHaveAttribute('data-gear', 'reverse');
   await page.screenshot({ path: `${OUTPUT_DIR}/collision-first-hit.png` });
 
   // 繼續頂著 3 秒（遊戲時間）：同一台車只算那一次。
-  const held = await watchUntil(page, (snapshot) => snapshot.elapsedS > firstHit.elapsedS + 3);
+  const held = await stepUntil(page, (snapshot) => snapshot.elapsedS > firstHit.elapsedS + 3);
   expect(held.collisions).toBe(1);
   expect(held.status).toBe('driving');
   await page.keyboard.up('KeyW');
@@ -91,19 +86,17 @@ test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失�
   // 往前開走 5 ft 以上、隔 1 秒多再倒回去撞：每一趟再算一次，超過上限就失敗。
   for (let count = 2; count <= MAX_COLLISIONS + 1; count += 1) {
     await page.keyboard.press('KeyR');
-    await expect(gear).toHaveAttribute('data-gear', 'forward');
     await page.keyboard.down('KeyW');
-    await watchUntil(page, (snapshot) => snapshot.zFt > firstHit.zFt + 5);
+    const away = await stepUntil(page, (snapshot) => snapshot.zFt > firstHit.zFt + 5);
+    expect(away.collisions).toBe(count - 1);
     await page.keyboard.up('KeyW');
-    const away = await nextSnapshot(page);
-    await watchUntil(page, (snapshot) => snapshot.elapsedS > away.elapsedS + 1.3);
+    await stepUntil(page, (snapshot) => snapshot.elapsedS > away.elapsedS + 1.3);
     await page.keyboard.press('KeyR');
-    await expect(gear).toHaveAttribute('data-gear', 'reverse');
     await page.keyboard.down('KeyW');
-    const again = await watchUntil(page, (snapshot) => snapshot.collisions >= count);
+    const again = await stepUntil(page, (snapshot) => snapshot.collisions >= count);
     expect(again.collisions).toBe(count);
   }
-  const failed = await watchUntil(page, (snapshot) => snapshot.status === 'failed');
+  const failed = await stepUntil(page, (snapshot) => snapshot.status === 'failed');
   await page.keyboard.up('KeyW');
   expect(failed.collisions).toBe(MAX_COLLISIONS + 1);
   expect(failed.failReason).toBe('collisions');
@@ -122,20 +115,20 @@ test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失�
 
   // 失敗後踩油門不會動。
   await page.keyboard.down('KeyW');
-  await nextSnapshot(page);
-  await nextSnapshot(page);
-  const stillFailed = await nextSnapshot(page);
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await stepFrame(page, STEPPED_FRAME_MS);
+  const stillFailed = await stepFrame(page, STEPPED_FRAME_MS);
   await page.keyboard.up('KeyW');
   expect(stillFailed.zFt).toBe(failed.zFt);
   expect(stillFailed.status).toBe('failed');
 
   // 按 T（重來的備用鍵；R 是切換 D／R 檔）：面板消失，車回起點，計時與碰撞歸零，檔位回到 D。
   await page.keyboard.press('KeyT');
+  const afterRestart = await stepFrame(page, STEPPED_FRAME_MS);
   await expect(status).toBeHidden();
   await expect(collisions).toHaveText(`0 / ${MAX_COLLISIONS}`);
   await expect(page.locator('#hud-time')).toHaveText('1:40.0');
   await expect(gear).toHaveAttribute('data-gear', 'forward');
-  const afterRestart = await nextSnapshot(page);
   expect(afterRestart.status).toBe('ready');
   expect(afterRestart.collisions).toBe(0);
   expect(afterRestart.elapsedS).toBe(0);
@@ -164,16 +157,9 @@ async function warningState(page: Page): Promise<WarningState> {
   });
 }
 
-/** 由測試推進畫面幀（每幀 1/15 秒遊戲時間）：定住畫面，R 檔踩住油門倒車，回傳計入第一次碰撞的那一幀。 */
+/** 定住畫面，R 檔踩住油門倒車，回傳計入第一次碰撞的那一幀；之前的每一幀警告都不能出現。 */
 async function reverseUntilHit(page: Page, url: string): Promise<SessionSnapshot> {
-  await installSteppedFrames(page, STEPPED_FRAME_MS);
-  await page.goto(url);
-  await expect(page.locator('#hud-collisions')).toHaveText(`0 / ${MAX_COLLISIONS}`);
-  await page.evaluate(() => {
-    if (window.__frames !== undefined) {
-      window.__frames.frozen = true;
-    }
-  });
+  await openFrozen(page, url);
   expect((await warningState(page)).hidden).toBe(true);
   await page.keyboard.press('KeyR');
   await page.keyboard.down('KeyW');
