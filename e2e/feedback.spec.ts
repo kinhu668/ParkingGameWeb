@@ -369,15 +369,30 @@ test('被撞的車會晃：只有那一台、約 1 秒多停住；判定照常�
   expect(settled.snapshot.xFt).toBe(rest.snapshot.xFt);
   expect(settled.snapshot.zFt).toBe(rest.snapshot.zFt);
 
-  // 那台車照樣擋路：再踩油門，同一台車在差不多的地方又擋住它、又晃一次。
-  // （晃動只讀碰撞盒、不改它，這是程式結構保證的；這裡的一英尺容許量比晃動推開的 0.4 ft 大，量不出那麼細。）
+  // 同一台車頂著不放只算一次（要離開它 1 ft 以上滿 1 秒）：先掛 R 檔直直退開 3 ft 以上、停 1 秒多，再掛回 D 檔。
+  await page.keyboard.press('KeyR');
+  await page.keyboard.down('KeyW');
+  await watchUntil(
+    page,
+    '退開 3 ft',
+    (state) =>
+      Math.hypot(state.snapshot.xFt - rest.snapshot.xFt, state.snapshot.zFt - rest.snapshot.zFt) > 3,
+  );
+  await page.keyboard.up('KeyW');
+  const away = await watchUntil(page, '退開後停下來', (state) => state.snapshot.speedMph === 0);
+  expect(away.snapshot.collisions).toBe(rest.snapshot.collisions);
+  await watchUntil(page, '離開滿 1 秒', (state) => state.snapshot.elapsedS > away.snapshot.elapsedS + 1.2);
+  await page.keyboard.press('KeyR');
+
+  // 那台車照樣擋路：再踩油門往右打，同一台車的側面又擋住它、又晃一次。
+  // （晃動只讀碰撞盒、不改它，這是程式結構保證的；這裡的三英尺容許量比晃動推開的 0.4 ft 大，量不出那麼細。）
   const again = await hitNeighbour(page);
   expect(again.hit.snapshot.collisions).toBe(rest.snapshot.collisions + 1);
   expect(again.hit.alarms.map((alarm) => alarm.index)).toEqual([hit.sways[0]?.index]);
   expect(again.hit.sways.every((sway) => sway.index === hit.sways[0]?.index)).toBe(true);
-  // 撞到會彈開一點再停，所以比的是「撞上的那個位置」，容許一英尺（第一次讀到碰撞時車可能已經彈開幾幀）。
-  expect(Math.abs(again.hit.snapshot.xFt - hit.snapshot.xFt)).toBeLessThan(1);
-  expect(Math.abs(again.hit.snapshot.zFt - hit.snapshot.zFt)).toBeLessThan(1);
+  // 撞到會彈開一點再停，所以比的是「撞上的那個位置」，只比橫向（x）、容許三英尺：
+  // 那台車的側面沿著 z 方向有 15 ft 長，放開油門後倒車還會滑好幾英尺，第二次撞在側面的哪裡看退了多遠（量到 z 差 1 到 11 ft）。
+  expect(Math.abs(again.hit.snapshot.xFt - hit.snapshot.xFt)).toBeLessThan(3);
 
   // 警報響完，音樂回來。
   const quiet = await watchUntil(page, '警報響完', (state) => state.alarms.length === 0);
