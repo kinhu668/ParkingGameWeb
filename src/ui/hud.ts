@@ -247,16 +247,6 @@ export function createHud(
   spotHint.hidden = true;
   let spotHintShown = false;
 
-  // 「撞到 +1」：畫面正中央的紅色大字，計入碰撞時短暫出現。
-  const hitWarning = element('div', 'hud-hit-warning', root);
-  hitWarning.id = 'hud-hit-warning';
-  hitWarning.setAttribute('role', 'status');
-  hitWarning.hidden = true;
-  let hitWarningCount = 0;
-  function renderHitWarning(): void {
-    hitWarning.textContent = t('hud.hitWarning').replace('{count}', String(hitWarningCount));
-  }
-
   // 車位方向指標：提示的下面。箭頭指向車位、旁邊是距離；車位離得遠（隔著幾排車）或不在畫面裡才顯示。
   const pointer = element('div', 'hud-panel hud-target-pointer', root);
   pointer.id = 'hud-target-pointer';
@@ -275,6 +265,17 @@ export function createHud(
   pointerDistance.append(' ');
   translatedElement('span', 'hud-target-distance-unit', pointerDistance, 'hud.distanceUnit');
   let pointerShown: TargetPointer | null = null;
+
+  // 「撞到 +1」：畫面正中央的紅色大字，計入碰撞時短暫出現。放在車位方向指標之後：
+  // 指標要緊接在「車位在後方」提示的後面，樣式才會讓它往下讓一行。
+  const hitWarning = element('div', 'hud-hit-warning', root);
+  hitWarning.id = 'hud-hit-warning';
+  hitWarning.setAttribute('role', 'status');
+  hitWarning.hidden = true;
+  let hitWarningCount = 0;
+  function renderHitWarning(): void {
+    hitWarning.textContent = t('hud.hitWarning').replace('{count}', String(hitWarningCount));
+  }
 
   // 右上角：語言按鈕（顯示「會切到的語言」的名稱），下面是回關卡選擇的按鈕與快速靜音鈕
   // （手機在公共場合突然響起警報時要能一下關掉）。
