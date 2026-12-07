@@ -14,6 +14,7 @@ import {
   type TargetView,
 } from '../core/targetPointer';
 import { mpsToMph, radToDeg } from '../core/units';
+import type { HitWarning, HitWarningLook } from '../level/hitWarning';
 import { angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session, SessionGoal } from '../level/session';
@@ -167,6 +168,11 @@ export interface Hud {
    * 淡出只是看不見，`#hud-camera` 的文字與 `data-view` 一直留著。
    */
   showCameraView(view: GameCameraView): void;
+  /**
+   * 畫面中央的「撞到 +N」（計入碰撞時 main.ts 算好要不要顯示、多大多亮）；null = 不顯示。
+   * 只是疊在畫面上的字，不擋任何操作。
+   */
+  showHitWarning(warning: HitWarning | null, look: HitWarningLook | null): void;
   /** 顯示或收起暫停面板；解除暫停時按鍵設定也一併收起。 */
   setPaused(paused: boolean): void;
   /** 按鍵設定面板是不是開著；開著的時候遊戲鍵不作用。 */
@@ -240,6 +246,16 @@ export function createHud(
   spotHint.setAttribute('role', 'status');
   spotHint.hidden = true;
   let spotHintShown = false;
+
+  // 「撞到 +1」：畫面正中央的紅色大字，計入碰撞時短暫出現。
+  const hitWarning = element('div', 'hud-hit-warning', root);
+  hitWarning.id = 'hud-hit-warning';
+  hitWarning.setAttribute('role', 'status');
+  hitWarning.hidden = true;
+  let hitWarningCount = 0;
+  function renderHitWarning(): void {
+    hitWarning.textContent = t('hud.hitWarning').replace('{count}', String(hitWarningCount));
+  }
 
   // 車位方向指標：提示的下面。箭頭指向車位、旁邊是距離；車位離得遠（隔著幾排車）或不在畫面裡才顯示。
   const pointer = element('div', 'hud-panel hud-target-pointer', root);
@@ -366,6 +382,9 @@ export function createHud(
     renderKeys();
     renderAudio();
     settingsPanel.refresh();
+    if (hitWarningCount > 0) {
+      renderHitWarning();
+    }
     if (shownView !== undefined) {
       cameraLabel.textContent = t(cameraViewLabelKey(shownView));
     }
@@ -436,6 +455,21 @@ export function createHud(
         next.failReason !== previous.failReason
       ) {
         results.show(resultReadout(session, challenges));
+      }
+    },
+    showHitWarning(warning: HitWarning | null, look: HitWarningLook | null): void {
+      const count = warning?.count ?? 0;
+      if (count !== hitWarningCount) {
+        hitWarningCount = count;
+        hitWarning.hidden = count === 0;
+        hitWarning.dataset.count = String(count);
+        if (count > 0) {
+          renderHitWarning();
+        }
+      }
+      if (look !== null) {
+        hitWarning.style.opacity = look.opacity.toFixed(2);
+        hitWarning.style.transform = `translate(-50%, -50%) scale(${look.scale.toFixed(3)})`;
       }
     },
     setPaused(next: boolean): void {

@@ -52,6 +52,7 @@ import {
 } from './level/alarm';
 import { challengeTimeS, sessionChallenges } from './level/challenges';
 import { countedHits, type CountedHit } from './level/hitEvents';
+import { hitWarningLook, stepHitWarning, type HitWarning } from './level/hitWarning';
 import {
   NO_SWAYS,
   stepSways,
@@ -384,6 +385,8 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
   /** 被撞的車晃多大（純畫面）：`?fx=off` 不晃，減少動態效果時只輕輕一點。 */
   const swayScale = swayScaleFor(fxOff, reducedMotion);
   let sways = NO_SWAYS;
+  /** 畫面中央的「撞到 +N」；減少動態效果時照樣顯示，只是不放大、不淡出。 */
+  let hitWarning: HitWarning | null = null;
   let director = DIRECTOR_START;
 
   window.__parkingGame = Object.freeze({
@@ -486,6 +489,11 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
     // 晃動與車走同一個時鐘：撞到的那一幀之後畫面卡一下（第一次撞要編譯警報燈的著色器），晃動也不會被跳過。
     // 重來就全部回到原位。
     sways = stepSways(restarted ? NO_SWAYS : sways, steppedSeconds, kicks ?? NO_KICKS);
+    hitWarning = stepHitWarning(restarted ? null : hitWarning, steppedSeconds, hits.length);
+    hud.showHitWarning(
+      hitWarning,
+      hitWarning === null ? null : hitWarningLook(hitWarning, !reducedMotion),
+    );
     const stillRunning = session.status === 'ready' || session.status === 'driving';
     alarms = stepAlarms(
       restarted ? NO_ALARMS : alarms,

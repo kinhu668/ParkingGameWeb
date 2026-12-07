@@ -171,6 +171,10 @@ describe('hudReadout：由一局的現況算出顯示內容', () => {
     }
     expect(hudReadout(session)).toMatchObject({ collisions: '1 / 1', outcome: null });
 
+    // 同一面牆頂著不放只計一次：倒車離開、停滿 1 秒再撞才是第二次。
+    session = repeat(session, { throttle: -1, steer: 0 }, 60);
+    session = repeat(session, { throttle: 0, steer: 0, brake: true }, 90);
+    expect(hudReadout(session)).toMatchObject({ collisions: '1 / 1', outcome: null });
     while (session.status === 'driving') {
       session = stepSession(session, THROTTLE);
     }

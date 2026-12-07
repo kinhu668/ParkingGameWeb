@@ -60,6 +60,22 @@ export const COLLISION_RULES = {
 } as const;
 
 /**
+ * 計入一次碰撞時畫面中央的大字警告（「撞到 +1」；docs/web-c21-plan.md §4）。純表現層。
+ * 閃光安全（WCAG 2.3.1，每秒不超過 3 次）：一次警告只有「出現 → 淡出」一個明暗變化；
+ * 顯示中又計入一次只把數字加上去、重新停留，不會再彈一次，所以兩次淡出至少隔 showSeconds − fadeSeconds 秒。
+ */
+export const HIT_WARNING = {
+  /** 從出現到消失（秒）。 */
+  showSeconds: 0.8,
+  /** 一出現先放大再縮回原大小的時間（秒）。 */
+  popSeconds: 0.12,
+  /** 剛出現時的放大倍率。 */
+  popScale: 1.5,
+  /** 最後這段時間淡出（秒）。 */
+  fadeSeconds: 0.25,
+} as const;
+
+/**
  * 撞車警報與救護車燈條（docs/web-b1-plan.md §2.1、§2.2）。純表現層：不加碰撞次數，不影響星數與挑戰。
  * 閃光安全：每顆燈每秒明暗不超過 3 次（WCAG 2.3.1），所以三個週期都不能小於 1/3 秒。
  */

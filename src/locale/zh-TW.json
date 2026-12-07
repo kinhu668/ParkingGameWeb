@@ -21,6 +21,7 @@
   "hud.gearReverse": "倒車",
   "hud.angle": "角度誤差",
   "hud.spotBehind": "▼ 車位在後方",
+  "hud.hitWarning": "撞到 +{count}",
   "hud.targetPointer": "車位",
   "hud.goal": "目標",
   "hud.driveOut": "開出去",

@@ -21,6 +21,7 @@
   "hud.gearReverse": "Reverse",
   "hud.angle": "Angle off",
   "hud.spotBehind": "▼ Spot is behind you",
+  "hud.hitWarning": "HIT +{count}",
   "hud.targetPointer": "Spot",
   "hud.goal": "Goal",
   "hud.driveOut": "Drive out",
