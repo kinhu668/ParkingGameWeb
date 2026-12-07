@@ -160,4 +160,20 @@ describe('countedHits：這一步計入的碰撞', () => {
     expect(events[0]?.index).toBe(0);
     expect(events[0]?.index).toBeLessThan(level.obstaclesFt.length);
   });
+
+  test('真實關卡（w1_l01）：油門踩到底頂著場邊的路緣 10 秒以上，只計 1 次', () => {
+    const level = levelById('w1_l01');
+    if (level === undefined) {
+      throw new Error('找不到 w1_l01');
+    }
+    // 起點車頭朝北、正前方沒有車：一路開到北邊的路緣（邊界牆），之後油門不放，總共 30 秒。
+    const steps = 1800;
+    const { session, events } = drive(startSession(level.layout), FULL_THROTTLE, steps);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.index).toBeGreaterThanOrEqual(level.obstaclesFt.length);
+    // 撞上路緣之後還頂了 10 秒以上（600 步）。
+    expect(steps - (events[0]?.step ?? steps)).toBeGreaterThanOrEqual(600);
+    expect(session.collisions).toBe(1);
+    expect(session.status).toBe('driving');
+  });
 });

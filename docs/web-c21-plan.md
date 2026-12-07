@@ -37,7 +37,7 @@ Rule (one rule for every obstacle and the four bounds walls): a counted hit on a
 - Implementation: `Session.contactUntil[i]` (step count). Counted when `stepCount >= contactUntil[i]`; set to `stepCount + 60` on a counted hit and on every step the episode is alive and the car is within 1 ft of the obstacle. The old 0.5 s cooldown (`cooldownSeconds`, `hitCooldownUntil`) is removed, not kept alongside.
 - Known consequence (review 1, accepted): the unit is the whole obstacle and an episode never ends while the car stays within 1 ft, so along a long obstacle (curb, bounds wall, garage wall) one hit covers every further bump anywhere along it until the car has been 1 ft clear for 1 s. That is the forgiveness the batch asks for; levels with a hit limit are that much easier.
 - `countedHits` (alarm, sway, sound, the HIT warning) reports exactly the counted hits.
-- Tests: holding full throttle against a wall for 10 s = 1 hit (from 1 ft, from 60 ft at top speed, and starting at 18 mph); resting within 1 ft forever then nudging = no new hit; backing off and returning within 1 s = no new hit; backing off, waiting 1 s, returning = second hit; two different obstacles count separately.
+- Tests: holding full throttle against a wall for 10 s = 1 hit (from 1 ft, from 60 ft at top speed, and starting at 18 mph); resting within 1 ft forever then nudging = no new hit; backing off and returning within 1 s = no new hit; backing off, waiting 1 s, returning = second hit; two different obstacles count separately. On a real level (w1_l01) the car drives at full throttle into the lot-edge curb (a bounds wall, which the session treats as one more obstacle box) and keeps the pedal down for over 10 s = 1 hit (`tests/hitEvents.test.ts`).
 
 ## 4. Hit warning (step 3, done)
 
