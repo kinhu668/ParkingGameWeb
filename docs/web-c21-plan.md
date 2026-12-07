@@ -37,9 +37,15 @@ Rule (one rule for every obstacle and the four bounds walls): a counted hit on a
 - `countedHits` (alarm, sway, sound, the HIT warning) reports exactly the counted hits.
 - Tests: holding full throttle against a wall for 10 s = 1 hit (from 1 ft, from 60 ft at top speed, and starting at 18 mph); resting within 1 ft forever then nudging = no new hit; backing off and returning within 1 s = no new hit; backing off, waiting 1 s, returning = second hit; two different obstacles count separately.
 
-## 4. Hit warning (step 3)
+## 4. Hit warning (step 3, done)
 
-Centered "撞到 +1" / "HIT +1", red, ~0.8 s, one scale-in and one fade-out (a single pulse, so at most 1.25 flashes/s even when hits come back to back; WCAG 2.3.1 allows 3). `pointer-events: none`. With `prefers-reduced-motion` the text appears and disappears without the scale animation.
+Centred "撞到 +1" / "HIT +1" (`hud.hitWarning` = "撞到 +{count}" / "HIT +{count}"), red, 0.8 s (`HIT_WARNING` in gameConfig): it appears fully opaque at 1.5× and settles to 1× in 0.12 s, then fades over the last 0.25 s.
+
+- State lives in `src/level/hitWarning.ts` (pure, unit-tested) and runs on simulation time like the alarm and sway, so it freezes while paused and is not skipped when the first hit's frame stalls. `hud.showHitWarning` only writes the text, `hidden`, opacity and scale.
+- Two obstacles counted in the same step show "+2". A hit counted while the warning is still showing adds to the number and restarts the hold without popping again.
+- Flash safety (WCAG 2.3.1, ≤ 3 flashes/s): one warning is one appear → fade; back-to-back hits can only bring a fading warning back to full once per (0.8 − 0.25) s, i.e. under 2 per second. `tests/hitWarning.test.ts` counts dark→bright changes for hits arriving every 1–60 frames.
+- `pointer-events: none`; it never takes input (e2e shifts gear and restarts while it is showing).
+- `prefers-reduced-motion: reduce` (the game's existing reduced-motion switch, also used by the alarm lamps and sway): the warning still shows for 0.8 s but at constant size and opacity, then disappears.
 
 ## 5. Acceptance criteria
 
@@ -60,3 +66,6 @@ Centered "撞到 +1" / "HIT +1", red, ~0.8 s, one scale-in and one fade-out (a s
 
 ## 8. Implementation notes
 
+- Step 4 (reruns): the first full vitest run after the hitbox + contact changes passed every level test unchanged (official routes at 60/30/20 Hz in `tests/levelRoutes.test.ts` / `tests/e2eRoutes.test.ts`, target times / N, and the one-move sweep proofs in `tests/world3Levels.test.ts`, `tests/world4Levels.test.ts` and `tests/levelCatalog.test.ts` for w1_l08). The only failure was `tests/hud.test.ts`, which pushed one wall twice to reach the collision limit. No level was retuned.
+- Tests that relied on "hold the pedal to collect hits" now hit different obstacles, or back off for 1 s and return (`tests/session.test.ts`, `tests/hitEvents.test.ts`, `tests/hud.test.ts`, `e2e/collision.spec.ts`).
+- `boundingCirclesTouch` was only used by `vehicleHits`; the rounded test has its own reach check, so it was removed with its test.

@@ -1,8 +1,10 @@
 // 碰撞的 e2e：在 w1_l03 用真實鍵盤事件從起始車位直線倒車，去撞走道對面停著的車，確認車被擋住、HUD 碰撞數 +1；
-// 一直頂到超過上限 → 失敗面板；按重來鍵（T）全部歸零。
+// 一直頂著不放只算那一次；開走、隔 1 秒再回來撞才再算，超過上限 → 失敗面板；按重來鍵（T）全部歸零。
+// 第二個測試由測試推進畫面幀：計入的那一幀畫面中央出現「撞到 +1」（英文 HIT +1），頂著 10 秒不再出現。
 // 車的狀態只透過 window.__parkingGame.snapshot() 讀取（唯讀）。
 import type { Page } from '@playwright/test';
 import type { SessionSnapshot } from '../src/level/session';
+import { installSteppedFrames, stepFrame, STEPPED_FRAME_MS } from './driving';
 import { expect, OUTPUT_DIR, test } from './fixtures';
 
 // w1_l03（src/levels/w1_l03.json）：起點 (−18, 21) ft、車頭朝南（heading 180）停在南排的車位裡，兩側的車各隔 3 ft。
@@ -80,7 +82,27 @@ test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失�
   await expect(gear).toHaveAttribute('data-gear', 'reverse');
   await page.screenshot({ path: `${OUTPUT_DIR}/collision-first-hit.png` });
 
-  // 繼續頂著：每 0.5 秒再計一次，超過上限就失敗。
+  // 繼續頂著 3 秒（遊戲時間）：同一台車只算那一次。
+  const held = await watchUntil(page, (snapshot) => snapshot.elapsedS > firstHit.elapsedS + 3);
+  expect(held.collisions).toBe(1);
+  expect(held.status).toBe('driving');
+  await page.keyboard.up('KeyW');
+
+  // 往前開走 5 ft 以上、隔 1 秒多再倒回去撞：每一趟再算一次，超過上限就失敗。
+  for (let count = 2; count <= MAX_COLLISIONS + 1; count += 1) {
+    await page.keyboard.press('KeyR');
+    await expect(gear).toHaveAttribute('data-gear', 'forward');
+    await page.keyboard.down('KeyW');
+    await watchUntil(page, (snapshot) => snapshot.zFt > firstHit.zFt + 5);
+    await page.keyboard.up('KeyW');
+    const away = await nextSnapshot(page);
+    await watchUntil(page, (snapshot) => snapshot.elapsedS > away.elapsedS + 1.3);
+    await page.keyboard.press('KeyR');
+    await expect(gear).toHaveAttribute('data-gear', 'reverse');
+    await page.keyboard.down('KeyW');
+    const again = await watchUntil(page, (snapshot) => snapshot.collisions >= count);
+    expect(again.collisions).toBe(count);
+  }
   const failed = await watchUntil(page, (snapshot) => snapshot.status === 'failed');
   await page.keyboard.up('KeyW');
   expect(failed.collisions).toBe(MAX_COLLISIONS + 1);
@@ -118,4 +140,143 @@ test('w1_l03：倒車撞到對面的車會被擋住並計數，超過上限失�
   expect(afterRestart.collisions).toBe(0);
   expect(afterRestart.elapsedS).toBe(0);
   expect(Math.abs(afterRestart.zFt - START_Z_FT)).toBeLessThan(POSITION_TOLERANCE_FT);
+});
+
+/** 「撞到 +N」現在的樣子（讀 DOM；不透明度與放大倍率是 hud.ts 每幀寫進 style 的）。 */
+interface WarningState {
+  readonly hidden: boolean;
+  readonly text: string;
+  readonly opacity: string;
+  readonly transform: string;
+  readonly pointerEvents: string;
+}
+
+async function warningState(page: Page): Promise<WarningState> {
+  return page.locator('#hud-hit-warning').evaluate((element) => {
+    const warning = element as HTMLElement;
+    return {
+      hidden: warning.hidden === true,
+      text: warning.textContent ?? '',
+      opacity: warning.style.opacity,
+      transform: warning.style.transform,
+      pointerEvents: getComputedStyle(warning).pointerEvents,
+    };
+  });
+}
+
+/** 由測試推進畫面幀（每幀 1/15 秒遊戲時間）：定住畫面，R 檔踩住油門倒車，回傳計入第一次碰撞的那一幀。 */
+async function reverseUntilHit(page: Page, url: string): Promise<SessionSnapshot> {
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
+  await page.goto(url);
+  await expect(page.locator('#hud-collisions')).toHaveText(`0 / ${MAX_COLLISIONS}`);
+  await page.evaluate(() => {
+    if (window.__frames !== undefined) {
+      window.__frames.frozen = true;
+    }
+  });
+  expect((await warningState(page)).hidden).toBe(true);
+  await page.keyboard.press('KeyR');
+  await page.keyboard.down('KeyW');
+  for (let frame = 0; frame < 400; frame += 1) {
+    const snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+    if (snapshot.collisions > 0) {
+      return snapshot;
+    }
+    // 還沒計入碰撞：警告不能出現。
+    expect((await warningState(page)).hidden).toBe(true);
+  }
+  throw new Error('400 幀內沒有撞到');
+}
+
+test('計入碰撞的那一幀畫面中央出現「撞到 +1」，約 0.8 秒後消失；頂著同一台車 10 秒不再計、也不再出現', async ({ page }) => {
+  test.slow();
+  const hit = await reverseUntilHit(page, '/?level=w1_l03&lang=zh-TW&view=top&touch=off&quality=low');
+  expect(hit.collisions).toBe(1);
+  const shown = await warningState(page);
+  expect(shown).toEqual({
+    hidden: false,
+    text: '撞到 +1',
+    opacity: '1',
+    // 剛出現：放大 1.5 倍（之後 0.12 秒縮回原大小）。
+    transform: 'translate(-50%, -50%) scale(1.5)',
+    pointerEvents: 'none',
+  });
+  await expect(page.locator('#hud-collisions')).toHaveText(`1 / ${MAX_COLLISIONS}`);
+  await page.screenshot({ path: `${OUTPUT_DIR}/c21-hit-warning-zh.png` });
+  // 警告在畫面正中央那一直行、上半部。
+  const box = await page.locator('#hud-hit-warning').boundingBox();
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 640)).toBeLessThan(2);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(400);
+  expect(box?.height ?? 0).toBeGreaterThan(60);
+
+  // 油門不放，再頂 150 幀（10 秒遊戲時間）：碰撞數一直是 1；警告只在最前面 0.8 秒（12 幀上下）看得到，之後不再出現。
+  let visibleFrames = 1;
+  let goneAtFrame = -1;
+  for (let frame = 1; frame <= 150; frame += 1) {
+    const snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+    expect(snapshot.collisions).toBe(1);
+    expect(snapshot.status).toBe('driving');
+    const warning = await warningState(page);
+    if (!warning.hidden) {
+      expect(goneAtFrame).toBe(-1);
+      expect(warning.text).toBe('撞到 +1');
+      visibleFrames += 1;
+    } else if (goneAtFrame < 0) {
+      goneAtFrame = frame;
+    }
+  }
+  await page.keyboard.up('KeyW');
+  // 0.8 秒是 12 幀；計時是一步一步加的浮點數，剛好落在邊界上，多留一幀也算對。
+  expect([12, 13]).toContain(visibleFrames);
+  expect(goneAtFrame).toBe(visibleFrames);
+  await expect(page.locator('#hud-collisions')).toHaveText(`1 / ${MAX_COLLISIONS}`);
+
+  // 警告不擋操作：顯示中照樣可以換檔。再撞一次（開走、等 1 秒多、倒回來）它又出現。
+  await page.keyboard.press('KeyR');
+  await page.keyboard.down('KeyW');
+  for (let frame = 0; frame < 12; frame += 1) {
+    await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  await page.keyboard.up('KeyW');
+  for (let frame = 0; frame < 30; frame += 1) {
+    await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  await page.keyboard.press('KeyR');
+  await page.keyboard.down('KeyW');
+  let second = await stepFrame(page, STEPPED_FRAME_MS);
+  for (let frame = 0; frame < 200 && second.collisions < 2; frame += 1) {
+    expect((await warningState(page)).hidden).toBe(true);
+    second = await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  expect(second.collisions).toBe(2);
+  expect(await warningState(page)).toMatchObject({ hidden: false, text: '撞到 +1' });
+  // 顯示中按 T 重來：警告跟著收掉。
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('KeyT');
+  const restarted = await stepFrame(page, STEPPED_FRAME_MS);
+  expect(restarted.collisions).toBe(0);
+  expect((await warningState(page)).hidden).toBe(true);
+});
+
+test('英文是 HIT +1；系統要求減少動態效果時照樣顯示，但不放大、不淡出', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const hit = await reverseUntilHit(page, '/?level=w1_l03&lang=en&view=top&touch=off&quality=low');
+  expect(hit.collisions).toBe(1);
+  await page.screenshot({ path: `${OUTPUT_DIR}/c21-hit-warning-en.png` });
+  // 0.8 秒 = 12 幀：每一幀都是原大小、完全不透明，然後直接消失。
+  for (let frame = 0; frame < 12; frame += 1) {
+    expect(await warningState(page)).toEqual({
+      hidden: false,
+      text: 'HIT +1',
+      opacity: '1',
+      transform: 'translate(-50%, -50%) scale(1)',
+      pointerEvents: 'none',
+    });
+    await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  // 第 13 幀可能還在（0.8 秒落在浮點數的邊界上），第 14 幀一定不在了。
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await page.keyboard.up('KeyW');
+  expect((await warningState(page)).hidden).toBe(true);
 });

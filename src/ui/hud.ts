@@ -468,8 +468,8 @@ export function createHud(
         }
       }
       if (look !== null) {
-        hitWarning.style.opacity = look.opacity.toFixed(2);
-        hitWarning.style.transform = `translate(-50%, -50%) scale(${look.scale.toFixed(3)})`;
+        hitWarning.style.opacity = String(Number(look.opacity.toFixed(2)));
+        hitWarning.style.transform = `translate(-50%, -50%) scale(${Number(look.scale.toFixed(3))})`;
       }
     },
     setPaused(next: boolean): void {
