@@ -461,7 +461,7 @@ export function createHud(
       const count = warning?.count ?? 0;
       if (count !== hitWarningCount) {
         hitWarningCount = count;
-        hitWarning.hidden = count === 0;
+        hitWarning.hidden = count === 0 || paused;
         hitWarning.dataset.count = String(count);
         if (count > 0) {
           renderHitWarning();
@@ -474,6 +474,8 @@ export function createHud(
     },
     setPaused(next: boolean): void {
       paused = next;
+      // 暫停時模擬時間不走，「撞到 +N」會停在畫面上：暫停期間先收起來，繼續之後把剩下的時間播完。
+      hitWarning.hidden = hitWarningCount === 0 || next;
       if (!next) {
         settingsPanel.close();
       }

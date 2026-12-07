@@ -250,8 +250,17 @@ test('計入碰撞的那一幀畫面中央出現「撞到 +1」，約 0.8 秒後
   }
   expect(second.collisions).toBe(2);
   expect(await warningState(page)).toMatchObject({ hidden: false, text: '撞到 +1' });
-  // 顯示中按 T 重來：警告跟著收掉。
+  // 顯示中暫停：模擬時間停住，警告先收起來（不會整段暫停都掛在畫面上）；繼續之後把剩下的時間播完。
   await page.keyboard.up('KeyW');
+  await page.keyboard.press('Escape');
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#hud-pause')).toBeVisible();
+  expect((await warningState(page)).hidden).toBe(true);
+  await page.keyboard.press('Escape');
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#hud-pause')).toBeHidden();
+  expect(await warningState(page)).toMatchObject({ hidden: false, text: '撞到 +1' });
+  // 顯示中按 T 重來：警告跟著收掉。
   await page.keyboard.press('KeyT');
   const restarted = await stepFrame(page, STEPPED_FRAME_MS);
   expect(restarted.collisions).toBe(0);

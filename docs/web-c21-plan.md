@@ -7,7 +7,7 @@ BASE = 979243a. Follow-up to C2 (World 3). Spec files are read-only; deviations 
 - `src/core/gameConfig.ts` — `PLAYER_HITBOX_FT`, `COLLISION_RULES` (contact rule replaces `cooldownSeconds`), hit warning timing.
 - `src/level/collision.ts` — rounded-rectangle test for the player car (`vehicleWithin`, `obbDistanceM`).
 - `src/level/session.ts`, `src/level/hitEvents.ts` — contact episodes (`contactUntil` replaces `hitCooldownUntil`).
-- `src/ui/hud.ts`, `src/main.ts`, `src/styles`, `src/i18n` — the "HIT +1 / 撞到 +1" warning.
+- `src/ui/hud.ts`, `src/main.ts`, `src/ui/style.css`, `src/locale/*.json` — the "HIT +1 / 撞到 +1" warning.
 - Tests: `tests/collision.test.ts`, `tests/playerHitbox.test.ts`, `tests/session.test.ts`, `tests/hitEvents.test.ts`, HUD tests, e2e `collision.spec.ts` / `feedback.spec.ts`.
 - Level JSON only if a route or a "cannot do it in one move" proof breaks (§6).
 
@@ -26,6 +26,7 @@ Measured from the player sedan mesh (`createCarMesh`, both `low` and `high` deta
 - Width 5.53 = body width 5.524 rounded up to 0.01 (the hitbox still contains every body vertex).
 - Corner radius: the largest radius for which the rounded rectangle still contains every body vertex is 0.630 ft at the rear corners and 0.701 ft at the front; one radius for all four corners, the smaller one rounded down to 0.05 → 0.6 ft. At a corner the old box reached 0.6·(√2−1) ≈ 0.25 ft further diagonally (plus the 0.235 ft of mirror width).
 - How the corners are rounded: the hitbox is a rounded rectangle = an inner rectangle (width and length each reduced by 2 × radius) grown by the radius. The car hits an obstacle box when the distance between the inner rectangle and the obstacle is less than the radius (`vehicleWithin(vehicle, obstacle, 0)`); the distance between two non-overlapping rectangles is the smallest of the eight corner-to-rectangle distances.
+- Follows the collision shape (intended): `vehicleObb` is the outer box of the collision shape, so its other users moved with it — the "still in the start stall" test in `stepSession` (the exit ends when the 5.53 ft body no longer overlaps the stall, up to 0.235 ft per side earlier than with the mirrors) and the level-data tests that the start pose overlaps no obstacle. Both ask "can the body touch something here", which is the collision shape's question.
 - Not changed: the parking judge (`vehicleCorners`, 6 × 15 ft incl. mirrors — "inside the lines" still includes the mirrors), obstacle boxes in level data (parked cars keep their 6 ft-wide boxes), the reverse guides and the rear sensor.
 
 ## 3. Same object counts once (step 2, done)
@@ -34,6 +35,7 @@ Rule (one rule for every obstacle and the four bounds walls): a counted hit on a
 
 - Why a clear distance as well as a clear time: a full-speed hit bounces the car back at up to 3 mph and the round trip back to the wall takes about 1 s, so a pure 1 s timer could count the second bump of one continuous push. With the 1 ft band the time spent "clear" during a bounce is well under 1 s.
 - Implementation: `Session.contactUntil[i]` (step count). Counted when `stepCount >= contactUntil[i]`; set to `stepCount + 60` on a counted hit and on every step the episode is alive and the car is within 1 ft of the obstacle. The old 0.5 s cooldown (`cooldownSeconds`, `hitCooldownUntil`) is removed, not kept alongside.
+- Known consequence (review 1, accepted): the unit is the whole obstacle and an episode never ends while the car stays within 1 ft, so along a long obstacle (curb, bounds wall, garage wall) one hit covers every further bump anywhere along it until the car has been 1 ft clear for 1 s. That is the forgiveness the batch asks for; levels with a hit limit are that much easier.
 - `countedHits` (alarm, sway, sound, the HIT warning) reports exactly the counted hits.
 - Tests: holding full throttle against a wall for 10 s = 1 hit (from 1 ft, from 60 ft at top speed, and starting at 18 mph); resting within 1 ft forever then nudging = no new hit; backing off and returning within 1 s = no new hit; backing off, waiting 1 s, returning = second hit; two different obstacles count separately.
 
@@ -44,6 +46,7 @@ Centred "撞到 +1" / "HIT +1" (`hud.hitWarning` = "撞到 +{count}" / "HIT +{co
 - State lives in `src/level/hitWarning.ts` (pure, unit-tested) and runs on simulation time like the alarm and sway, so it freezes while paused and is not skipped when the first hit's frame stalls. `hud.showHitWarning` only writes the text, `hidden`, opacity and scale.
 - Two obstacles counted in the same step show "+2". A hit counted while the warning is still showing adds to the number and restarts the hold without popping again.
 - Flash safety (WCAG 2.3.1, ≤ 3 flashes/s): one warning is one appear → fade; back-to-back hits can only bring a fading warning back to full once per (0.8 − 0.25) s, i.e. under 2 per second. `tests/hitWarning.test.ts` counts dark→bright changes for hits arriving every 1–60 frames.
+- While paused the warning is hidden (simulation time stands still, so it would otherwise sit on screen for the whole pause); after resuming it plays out the rest of its 0.8 s.
 - `pointer-events: none`; it never takes input (e2e shifts gear and restarts while it is showing).
 - `prefers-reduced-motion: reduce` (the game's existing reduced-motion switch, also used by the alarm lamps and sway): the warning still shows for 0.8 s but at constant size and opacity, then disappears.
 
