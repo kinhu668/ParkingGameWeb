@@ -1,4 +1,4 @@
-// 這一步計入的碰撞（警報與音效用）：索引、撞擊車速；冷卻中再撞沒有事件；一步撞兩個出兩筆。
+// 這一步計入的碰撞（警報與音效用）：索引、撞擊車速；同一次接觸裡再撞沒有事件；一步撞兩個出兩筆。
 import { describe, expect, test } from 'vitest';
 import { mphToMps } from '../src/core/units';
 import { obbFromFt, type Obb } from '../src/level/collision';
@@ -6,7 +6,7 @@ import { countedHits, type CountedHit } from '../src/level/hitEvents';
 import { levelById } from '../src/level/levelCatalog';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
 import {
-  COLLISION_COOLDOWN_STEPS,
+  CONTACT_CLEAR_STEPS,
   restartSession,
   startSession,
   stepSession,
@@ -81,16 +81,22 @@ describe('countedHits：這一步計入的碰撞', () => {
     expect(hits[0]?.impactSpeedMps).toBeCloseTo(mphToMps(4), 9);
   });
 
-  test('一直頂著同一面牆：冷卻中沒有事件，每 30 步才再出一筆，筆數等於碰撞次數', () => {
+  test('一直頂著同一面牆：只有第一下出一筆，之後再撞多少下都沒有事件', () => {
     const layout = layoutWith([blockFt(0, -(HALF_CAR_FT + 0.2) - 1, 20, 2)]);
-    const { session, events } = drive(startSession(layout), FULL_THROTTLE, 200);
-    expect(session.collisions).toBeGreaterThanOrEqual(3);
-    expect(events).toHaveLength(session.collisions);
-    for (let index = 1; index < events.length; index += 1) {
-      const gap = (events[index]?.step ?? 0) - (events[index - 1]?.step ?? 0);
-      expect(gap).toBeGreaterThanOrEqual(COLLISION_COOLDOWN_STEPS);
-    }
-    expect(events.every((event) => event.index === 0)).toBe(true);
+    const { session, events } = drive(startSession(layout), FULL_THROTTLE, 600);
+    expect(session.collisions).toBe(1);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.index).toBe(0);
+  });
+
+  test('倒車離開、停滿 1 秒再撞回去：再出一筆', () => {
+    const layout = layoutWith([blockFt(0, -(HALF_CAR_FT + 0.2) - 1, 20, 2)]);
+    const first = drive(startSession(layout), FULL_THROTTLE, 40);
+    const away = drive(first.session, FULL_REVERSE, 60);
+    const waited = drive(away.session, { ...IDLE, brake: true }, CONTACT_CLEAR_STEPS);
+    const second = drive(waited.session, FULL_THROTTLE, 300);
+    expect([first, away, waited, second].map((leg) => leg.events.length)).toEqual([1, 0, 0, 1]);
+    expect(second.session.collisions).toBe(2);
   });
 
   test('同一步壓到兩個物件：兩筆，車速相同', () => {
@@ -106,7 +112,7 @@ describe('countedHits：這一步計入的碰撞', () => {
     expect(events).toHaveLength(session.collisions);
   });
 
-  test('不同物件各出各的：前面的牆在冷卻中，倒車撞到後面的牆仍有事件', () => {
+  test('不同物件各出各的：與前面的牆的接觸還沒結束，倒車撞到後面的牆仍有事件', () => {
     const layout = layoutWith([
       blockFt(0, -(HALF_CAR_FT + 0.2) - 1, 20, 2),
       blockFt(0, HALF_CAR_FT + 0.2 + 1, 20, 2),
@@ -115,20 +121,23 @@ describe('countedHits：這一步計入的碰撞', () => {
     expect(front.events.map((event) => event.index)).toEqual([0]);
     const rear = drive(front.session, FULL_REVERSE, 25);
     expect(rear.events.map((event) => event.index)).toEqual([1]);
-    expect((rear.events[0]?.step ?? 0) - (front.events[0]?.step ?? 0)).toBeLessThan(
-      COLLISION_COOLDOWN_STEPS + 40,
-    );
+    expect(rear.events[0]?.step ?? 0).toBeLessThan(rear.session.contactUntil[0] ?? 0);
   });
 
   test('這一局結束之後（失敗）不再有事件', () => {
+    // 前後各一面牆，上限 1 次：撞了前面再倒車撞後面就失敗。
     const layout: SessionLayout = {
-      ...layoutWith([blockFt(0, -(HALF_CAR_FT + 0.2) - 1, 20, 2)]),
+      ...layoutWith([
+        blockFt(0, -(HALF_CAR_FT + 0.2) - 1, 20, 2),
+        blockFt(0, HALF_CAR_FT + 0.2 + 1, 20, 2),
+      ]),
       rules: { timeLimitSteps: 100000, targetSteps: 1000, maxCollisions: 1 },
     };
-    const { session, events } = drive(startSession(layout), FULL_THROTTLE, 400);
+    const front = drive(startSession(layout), FULL_THROTTLE, 40);
+    const { session, events } = drive(front.session, FULL_REVERSE, 200);
     expect(session.status).toBe('failed');
-    expect(events).toHaveLength(2);
-    expect(countedHits(session, stepSession(session, FULL_THROTTLE))).toEqual([]);
+    expect([...front.events, ...events]).toHaveLength(2);
+    expect(countedHits(session, stepSession(session, FULL_REVERSE))).toEqual([]);
   });
 
   test('同一個 Session 比自己、重來後的新局：沒有事件', () => {

@@ -31,10 +31,28 @@ export const MOVE_RULES = {
   minTravelFt: 1,
 } as const;
 
-/** 碰撞規則（計畫 5.2、7.2）。 */
+/**
+ * 玩家車的碰撞外形（docs/web-c21-plan.md §2）：量轎車模型「不含後視鏡」的車身得到的圓角矩形。
+ * 模型（含後視鏡）是 6.00 × 15.00 ft；車身本身最寬 5.524 ft，四個角是圓的。
+ * 後視鏡離地 2.75 ft 以上、各突出 0.238 ft，不算碰撞面。
+ */
+export const PLAYER_HITBOX_FT = {
+  /** 車身最寬處 5.524 ft，進位到 0.01。 */
+  widthFt: 5.53,
+  lengthFt: 15,
+  /** 四個角的圓角半徑：還包得住整個車身的最大半徑是車尾 0.630 ft（車頭 0.701 ft），取小的再捨到 0.05。 */
+  cornerRadiusFt: 0.6,
+} as const;
+
+/** 碰撞規則（計畫 5.2、7.2；同一個物件只計一次的規則見 docs/web-c21-plan.md §3）。 */
 export const COLLISION_RULES = {
-  /** 同一個物件撞到之後多久內不重複計次。 */
-  cooldownSeconds: 0.5,
+  /**
+   * 撞到一個物件並計次之後，車要離開它（距離超過 contactClearFt）連續這麼久，再撞才會再計一次。
+   * 一直頂著、或彈開又馬上碰回去，都算同一次。
+   */
+  contactClearSeconds: 1,
+  /** 車身離物件不到這個距離就還算「貼著」，離開的時間不開始算。 */
+  contactClearFt: 1,
   /** 反彈係數：撞到後車速 = −撞上去的車速 × 這個值。 */
   restitution: 0.3,
   /** 反彈車速（絕對值）的上限。 */

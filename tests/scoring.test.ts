@@ -25,9 +25,8 @@ const PERFECT: ScoreInput = {
 };
 
 describe('規則常數', () => {
-  test('3 星角度 3°、冷卻 0.5 秒、反彈係數在 0 與 1 之間', () => {
+  test('3 星角度 3°、反彈係數在 0 與 1 之間', () => {
     expect(SCORING_RULES.threeStarMaxAngleDeg).toBe(3);
-    expect(COLLISION_RULES.cooldownSeconds).toBe(0.5);
     expect(COLLISION_RULES.restitution).toBeGreaterThan(0);
     expect(COLLISION_RULES.restitution).toBeLessThan(1);
     expect(COLLISION_RULES.maxBounceSpeedMph).toBeGreaterThan(0);

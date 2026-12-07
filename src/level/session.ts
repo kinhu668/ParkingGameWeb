@@ -4,7 +4,7 @@ import { COLLISION_RULES, FIXED_STEP_SECONDS, MOVE_RULES, PHYSICS_HZ } from '../
 import { forward } from '../core/heading';
 import { ftToM, mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
 import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicycleModel';
-import { obbsOverlap, vehicleHits, vehicleObb, type Obb } from './collision';
+import { obbsOverlap, vehicleHits, vehicleObb, vehicleWithin, type Obb } from './collision';
 import {
   angleErrorRad,
   exitCrossed,
@@ -71,14 +71,18 @@ export interface Session {
   /** 已停妥。一旦成立就維持到重來為止。與 status === 'parked' 同義。 */
   readonly parked: boolean;
   readonly status: SessionStatus;
-  /** 這一局已經跑了幾個物理步（不論有沒有開始計時）；碰撞冷卻用它當時鐘。 */
+  /** 這一局已經跑了幾個物理步（不論有沒有開始計時）；「同一次接觸」用它當時鐘。 */
   readonly stepCount: number;
   /** 計時：第一次非空的駕駛輸入那一步算第 1 步，之後每步加 1；停妥或失敗後不再增加。 */
   readonly elapsedSteps: number;
   /** 已計入的碰撞次數。 */
   readonly collisions: number;
-  /** 每個障礙物（與 layout.obstacles 同索引）的冷卻期限：stepCount 到這個值才會再計一次。 */
-  readonly hitCooldownUntil: readonly number[];
+  /**
+   * 每個障礙物（與 layout.obstacles 同索引）「同一次接觸」的期限：stepCount 到這個值之前再撞到它不計次。
+   * 計次的那一步設成 stepCount + CONTACT_CLEAR_STEPS；之後車只要還貼著它（撞到、或離它不到
+   * COLLISION_RULES.contactClearFt），期限就一直往後延。沒撞過是 0。
+   */
+  readonly contactUntil: readonly number[];
   /**
    * 車身還壓在起始車位上（「安全出車」還沒結束）。車身完全離開那一格之後變成 false，不會再變回來；
    * 起點不在車位裡的關卡一直是 false。
@@ -98,8 +102,11 @@ export interface Session {
   readonly result: SessionResult | null;
 }
 
-/** 同一個物件的碰撞冷卻（0.5 秒 @ 60 Hz = 30 步）。用整數步數計。 */
-export const COLLISION_COOLDOWN_STEPS = Math.round(COLLISION_RULES.cooldownSeconds * PHYSICS_HZ);
+/** 車要離開撞過的物件連續這麼多步，再撞才會再計一次（1 秒 @ 60 Hz = 60 步）。 */
+export const CONTACT_CLEAR_STEPS = Math.round(COLLISION_RULES.contactClearSeconds * PHYSICS_HZ);
+
+/** 離物件不到這個距離（公尺）就還算貼著。 */
+const CONTACT_CLEAR_M = ftToM(COLLISION_RULES.contactClearFt);
 
 /** 反彈車速（絕對值）的上限。 */
 const MAX_BOUNCE_SPEED_MPS = mphToMps(COLLISION_RULES.maxBounceSpeedMph);
@@ -125,7 +132,7 @@ export function startSession(layout: SessionLayout): Session {
     stepCount: 0,
     elapsedSteps: 0,
     collisions: 0,
-    hitCooldownUntil: (layout.obstacles ?? NO_OBSTACLES).map(() => 0),
+    contactUntil: (layout.obstacles ?? NO_OBSTACLES).map(() => 0),
     inStartStall: layout.startStall !== undefined,
     exitCollisions: 0,
     moves: 0,
@@ -194,25 +201,26 @@ export function stepSession(session: Session, input: DriveInput): Session {
 
   // 更新車，再看新的位置有沒有壓到障礙物或邊界。
   const moved = stepVehicle(session.vehicle, input, FIXED_STEP_SECONDS);
-  const hits = vehicleHits(moved, layout.obstacles ?? NO_OBSTACLES);
-  let vehicle = moved;
-  let collisions = session.collisions;
-  let hitCooldownUntil = session.hitCooldownUntil;
-  let exitCollisions = session.exitCollisions;
-  if (hits.length > 0) {
-    vehicle = bounceBack(session.vehicle, moved);
-    // 同時壓到的每個物件各計各的；還在冷卻中的不重複計，也不延長它的冷卻。
-    const counted = hits.filter((index) => stepCount >= (hitCooldownUntil[index] ?? 0));
-    if (counted.length > 0) {
-      collisions += counted.length;
-      // 車身還壓在起始車位上時撞到的，另外記一筆（「安全出車」）。
-      if (session.inStartStall) {
-        exitCollisions += counted.length;
-      }
-      hitCooldownUntil = hitCooldownUntil.map((until, index) =>
-        counted.includes(index) ? stepCount + COLLISION_COOLDOWN_STEPS : until,
-      );
-    }
+  const obstacles = layout.obstacles ?? NO_OBSTACLES;
+  const hits = vehicleHits(moved, obstacles);
+  const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : moved;
+  // 同時壓到的每個物件各計各的；還在同一次接觸裡的（一直頂著、彈開又碰回去）不重複計。
+  const counted = hits.filter((index) => stepCount >= (session.contactUntil[index] ?? 0));
+  const collisions = session.collisions + counted.length;
+  // 車身還壓在起始車位上時撞到的，另外記一筆（「安全出車」）。
+  const exitCollisions = session.exitCollisions + (session.inStartStall ? counted.length : 0);
+  // 剛計次的開始一次接觸；接觸還沒結束的，車只要還貼著它就把期限往後延。都沒有就沿用原來的陣列。
+  let contactUntil = session.contactUntil;
+  if (counted.length > 0 || contactUntil.some((until) => stepCount < until)) {
+    contactUntil = contactUntil.map((until, index) => {
+      const obstacle = obstacles[index];
+      const touching =
+        counted.includes(index) ||
+        (stepCount < until &&
+          obstacle !== undefined &&
+          vehicleWithin(vehicle, obstacle, CONTACT_CLEAR_M));
+      return touching ? stepCount + CONTACT_CLEAR_STEPS : until;
+    });
   }
 
   // 車身完全離開起始車位（與那一格不再重疊）之後，出車就結束了。
@@ -239,7 +247,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       stepCount,
       elapsedSteps,
       collisions,
-      hitCooldownUntil,
+      contactUntil,
       inStartStall,
       exitCollisions,
       ...moveCount,
@@ -263,7 +271,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       stepCount,
       elapsedSteps,
       collisions,
-      hitCooldownUntil,
+      contactUntil,
       inStartStall,
       exitCollisions,
       ...moveCount,
@@ -290,7 +298,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
     stepCount,
     elapsedSteps,
     collisions,
-    hitCooldownUntil,
+    contactUntil,
     inStartStall,
     exitCollisions,
     ...moveCount,

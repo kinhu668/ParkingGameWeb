@@ -1,10 +1,10 @@
 // 2D 碰撞：有方向的矩形（OBB）與分離軸測試。不 import three、不碰 DOM。
 // 內部一律公尺、弧度；heading 約定與 core/heading.ts 相同（0 朝 −Z、從上方看順時針為正）。
 // 碰撞的資料來源只有關卡 JSON 的 `obstacles` 與 `bounds`；場景裡的擺設不在這裡。
+import { PLAYER_HITBOX_FT } from '../core/gameConfig';
 import { forward, right, type GroundVector } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 
 /** 地面上有方向的矩形。 */
 export interface Obb {
@@ -49,8 +49,10 @@ const OVERLAP_EPSILON_M = 1e-9;
  */
 export const BOUNDS_WALL_THICKNESS_FT = 4;
 
-const VEHICLE_HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
-const VEHICLE_HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
+// 玩家車的碰撞外形是圓角矩形：一個往內縮了圓角半徑的矩形（core），加上那個半徑。
+const VEHICLE_HALF_WIDTH_M = ftToM(PLAYER_HITBOX_FT.widthFt) / 2;
+const VEHICLE_HALF_LENGTH_M = ftToM(PLAYER_HITBOX_FT.lengthFt) / 2;
+const VEHICLE_CORNER_RADIUS_M = ftToM(PLAYER_HITBOX_FT.cornerRadiusFt);
 
 /** 英尺／度的矩形 → 公尺／弧度。 */
 export function obbFromFt(box: ObbFt): Obb {
@@ -63,7 +65,10 @@ export function obbFromFt(box: ObbFt): Obb {
   };
 }
 
-/** 車身的矩形：與 vehicleCorners() 是同一個外框。 */
+/**
+ * 玩家車碰撞外形的外框（PLAYER_HITBOX_FT 的寬與長，角還沒修圓）。
+ * 比 vehicleCorners() 的外框窄：那個含後視鏡，停車判定用它。
+ */
 export function vehicleObb(vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>): Obb {
   return {
     x: vehicle.x,
@@ -93,17 +98,6 @@ export function obbCorners(box: Obb): readonly [GroundVector, GroundVector, Grou
 /** 外接圓半徑（中心到角的距離）。 */
 export function obbRadius(box: Obb): number {
   return Math.hypot(box.halfWidthM, box.halfLengthM);
-}
-
-/**
- * 粗篩：兩個外接圓有沒有碰到。回傳 false 代表一定沒有重疊；回傳 true 還要做分離軸測試。
- * 判斷比分離軸寬鬆（相切也算可能），所以不會漏判。
- */
-export function boundingCirclesTouch(a: Obb, b: Obb): boolean {
-  const reach = obbRadius(a) + obbRadius(b);
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  return dx * dx + dz * dz <= reach * reach;
 }
 
 /** 矩形投影到單位向量 axis 上的半徑。 */
@@ -163,24 +157,71 @@ export function boundsWallsFt(bounds: BoundsFt): readonly ObbFt[] {
   ];
 }
 
+/** 點到矩形的距離（m）；點在矩形裡面是 0。 */
+function pointToObbM(point: GroundVector, box: Obb): number {
+  const across = right(box.headingRad);
+  const along = forward(box.headingRad);
+  const dx = point.x - box.x;
+  const dz = point.z - box.z;
+  const lateralM = Math.abs(dx * across.x + dz * across.z) - box.halfWidthM;
+  const longitudinalM = Math.abs(dx * along.x + dz * along.z) - box.halfLengthM;
+  return Math.hypot(Math.max(lateralM, 0), Math.max(longitudinalM, 0));
+}
+
+/**
+ * 兩個矩形之間的距離（m）；重疊是 0。
+ * 兩個不重疊的凸多邊形，最近的那一對點一定有一個是頂點，所以量八個角到對方的距離取最小。
+ */
+export function obbDistanceM(a: Obb, b: Obb): number {
+  if (obbsOverlap(a, b)) {
+    return 0;
+  }
+  return Math.min(
+    ...obbCorners(a).map((corner) => pointToObbM(corner, b)),
+    ...obbCorners(b).map((corner) => pointToObbM(corner, a)),
+  );
+}
+
+/**
+ * 玩家車的碰撞外形（圓角矩形）離 obstacle 是否不到 marginM；marginM = 0 就是「有沒有重疊」。
+ * 圓角矩形 = core 矩形往外長一個圓角半徑，所以看 core 到 obstacle 的距離。剛好等於不算。
+ */
+export function vehicleWithin(
+  vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
+  obstacle: Obb,
+  marginM: number,
+): boolean {
+  // 粗篩：外接圓之間的空隙已經超過 marginM 就不用算了。
+  const reachM =
+    Math.hypot(VEHICLE_HALF_WIDTH_M, VEHICLE_HALF_LENGTH_M) + obbRadius(obstacle) + marginM;
+  const dx = obstacle.x - vehicle.x;
+  const dz = obstacle.z - vehicle.z;
+  if (dx * dx + dz * dz > reachM * reachM) {
+    return false;
+  }
+  const core: Obb = {
+    x: vehicle.x,
+    z: vehicle.z,
+    halfWidthM: VEHICLE_HALF_WIDTH_M - VEHICLE_CORNER_RADIUS_M,
+    halfLengthM: VEHICLE_HALF_LENGTH_M - VEHICLE_CORNER_RADIUS_M,
+    headingRad: vehicle.headingRad,
+  };
+  return obbDistanceM(core, obstacle) < VEHICLE_CORNER_RADIUS_M + marginM - OVERLAP_EPSILON_M;
+}
+
 /** 沒有撞到任何東西時共用的空結果，免得每一步都配置新陣列。 */
 const NO_HITS: readonly number[] = [];
 
 /**
- * 車身與哪些障礙物重疊：回傳它們在 obstacles 裡的索引（由小到大）。沒有重疊回傳空陣列。
- * 先用外接圓粗篩，再做分離軸測試。
+ * 車身（圓角矩形）與哪些障礙物重疊：回傳它們在 obstacles 裡的索引（由小到大）。沒有重疊回傳空陣列。
  */
 export function vehicleHits(
   vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
   obstacles: readonly Obb[],
 ): readonly number[] {
-  if (obstacles.length === 0) {
-    return NO_HITS;
-  }
-  const body = vehicleObb(vehicle);
   let hits: number[] | undefined;
   obstacles.forEach((obstacle, index) => {
-    if (boundingCirclesTouch(body, obstacle) && obbsOverlap(body, obstacle)) {
+    if (vehicleWithin(vehicle, obstacle, 0)) {
       hits ??= [];
       hits.push(index);
     }

@@ -1,5 +1,5 @@
 // 一局遊戲：起始配置、開進車位後停妥、停妥後不再接受輸入、重來；
-// 碰撞（退回上一步、反彈、冷卻、不穿模）、計時起算、兩種失敗、星數。
+// 碰撞（退回上一步、反彈、同一次接觸只計一次、不穿模）、計時起算、兩種失敗、星數。
 import { describe, expect, test } from 'vitest';
 import { COLLISION_RULES, FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, headingDelta, right } from '../src/core/heading';
@@ -16,7 +16,7 @@ import {
 import { PROTOTYPE_LAYOUT, PROTOTYPE_LAYOUT_FT, PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
 import { UNLIMITED_RULES, rulesFromLevel, type SessionRules } from '../src/level/scoring';
 import {
-  COLLISION_COOLDOWN_STEPS,
+  CONTACT_CLEAR_STEPS,
   hasDriveInput,
   restartSession,
   sessionSnapshot,
@@ -374,7 +374,8 @@ describe('碰撞：退回上一步並反彈', () => {
       expect(vehicleHits(session.vehicle, layout.obstacles ?? [])).toEqual([]);
       expect(mToFt(session.vehicle.z)).toBeGreaterThanOrEqual(-3);
     }
-    expect(session.collisions).toBeGreaterThan(1);
+    // 頂了 10 秒，同一面牆只計一次。
+    expect(session.collisions).toBe(1);
   });
 
   test('最高速衝向最小的障礙物（0.8 ft 護柱）：一步 0.44 ft，穿不過去', () => {
@@ -428,12 +429,12 @@ describe('碰撞：退回上一步並反彈', () => {
     }
     // 真的有撞到東西（否則這個測試什麼都沒驗到），而且不只撞到一種。
     expect(session.collisions).toBeGreaterThan(5);
-    expect(session.hitCooldownUntil.filter((until) => until > 0).length).toBeGreaterThan(1);
+    expect(session.contactUntil.filter((until) => until > 0).length).toBeGreaterThan(1);
     expect(session.status).toBe('driving');
   });
 });
 
-describe('碰撞冷卻：同一個物件 0.5 秒（30 步）內不重複計', () => {
+describe('同一次接觸只計一次：離開物件 1 ft 以上連續 1 秒（60 步）才會再計', () => {
   /** 車頭離牆 0.05 ft、以 5 mph 往前：下一步一定撞上。 */
   const closingLayout: SessionLayout = {
     spot: PROTOTYPE_LAYOUT.spot,
@@ -441,56 +442,80 @@ describe('碰撞冷卻：同一個物件 0.5 秒（30 步）內不重複計', ()
     obstacles: [wallFt(0, -(HALF_CAR_FT + 0.05) - 1, 20, 2)],
   };
 
-  test('冷卻是 30 步', () => {
-    expect(COLLISION_COOLDOWN_STEPS).toBe(30);
+  test('規則的數值：離開 1 秒 = 60 步、1 ft', () => {
+    expect(COLLISION_RULES.contactClearSeconds).toBe(1);
+    expect(COLLISION_RULES.contactClearFt).toBe(1);
+    expect(CONTACT_CLEAR_STEPS).toBe(60);
   });
 
-  test('第 1 步撞到：計一次，冷卻到第 31 步', () => {
+  test('第 1 步撞到：計一次，接觸的期限是第 61 步', () => {
     const hit = stepSession(startSession(closingLayout), IDLE);
     expect(hit.stepCount).toBe(1);
     expect(hit.collisions).toBe(1);
-    expect(hit.hitCooldownUntil).toEqual([31]);
+    expect(hit.contactUntil).toEqual([61]);
   });
 
-  test('第 2–30 步再撞到同一個：照樣擋住、反彈，但不計；第 31 步（剛好 0.5 秒後）再計一次', () => {
+  test('接觸期限內再撞到同一個：照樣擋住、反彈，但不計，期限往後延', () => {
     const fresh = startSession(closingLayout);
-    for (const stepCount of [1, 15, 29]) {
-      // 這個狀態下一步是第 stepCount + 1 步，仍在冷卻內。
-      const cooling: Session = { ...fresh, stepCount, collisions: 1, hitCooldownUntil: [31] };
-      const again = stepSession(cooling, IDLE);
+    for (const stepCount of [1, 30, 59]) {
+      // 這個狀態下一步是第 stepCount + 1 步，仍在期限內。
+      const touching: Session = { ...fresh, stepCount, collisions: 1, contactUntil: [61] };
+      const again = stepSession(touching, IDLE);
       expect(again.collisions).toBe(1);
-      expect(again.hitCooldownUntil).toEqual([31]);
+      expect(again.contactUntil).toEqual([stepCount + 1 + CONTACT_CLEAR_STEPS]);
       expect(again.vehicle.z).toBe(fresh.vehicle.z);
       expect(again.vehicle.speedMps).toBeLessThan(0);
     }
-    const expired = stepSession({ ...fresh, stepCount: 30, collisions: 1, hitCooldownUntil: [31] }, IDLE);
+    // 期限到了（代表車已經離開滿 1 秒）再撞：計第二次。
+    const expired = stepSession({ ...fresh, stepCount: 60, collisions: 1, contactUntil: [61] }, IDLE);
     expect(expired.collisions).toBe(2);
-    expect(expired.hitCooldownUntil).toEqual([61]);
+    expect(expired.contactUntil).toEqual([121]);
   });
 
-  test('一直頂著牆：計數只在「離上次計數滿 30 步」的撞擊增加', () => {
-    let session = startSession(layoutWithWallAhead(1));
-    let lastCountedStep = -Infinity;
-    let expected = 0;
-    let uncountedHits = 0;
-    for (let step = 1; step <= 600; step += 1) {
-      const hit = wouldHit(session, FULL_THROTTLE);
-      session = stepSession(session, FULL_THROTTLE);
-      if (hit && step - lastCountedStep >= COLLISION_COOLDOWN_STEPS) {
-        expected += 1;
-        lastCountedStep = step;
-      } else if (hit) {
-        uncountedHits += 1;
+  test.each([
+    ['從 1 ft 外起步', 1, 0],
+    ['從 60 ft 外衝到極速再撞', 60, 0],
+    ['18 mph 直接撞上', 0.2, 18],
+  ])('油門踩到底頂著牆 10 秒（%s）：只計 1 次，中間撞了很多下', (_label, gapFt, startMph) => {
+    const layout = layoutWithWallAhead(gapFt);
+    let session = startSession({
+      ...layout,
+      startState: { ...layout.startState, speedMps: mphToMps(startMph) },
+    });
+    session = runUntil(session, FULL_THROTTLE, (s) => s.collisions === 1);
+    let blockedHits = 0;
+    for (let step = 0; step < 600; step += 1) {
+      if (wouldHit(session, FULL_THROTTLE)) {
+        blockedHits += 1;
       }
-      expect(session.collisions).toBe(expected);
+      session = stepSession(session, FULL_THROTTLE);
+      expect(session.collisions).toBe(1);
     }
-    // 10 秒內被計了好幾次，中間也有被冷卻擋掉的撞擊；但每 0.5 秒最多一次。
-    expect(expected).toBeGreaterThan(3);
-    expect(expected).toBeLessThanOrEqual(600 / COLLISION_COOLDOWN_STEPS);
-    expect(uncountedHits).toBeGreaterThan(0);
+    expect(blockedHits).toBeGreaterThan(5);
   });
 
-  test('不同物件各計各的：撞了前面的牆，冷卻內倒車撞到後面的牆也算', () => {
+  test('貼著牆不動（離它不到 1 ft）等再久，再碰一下也不計', () => {
+    const hit = runUntil(startSession(layoutWithWallAhead(0.5)), FULL_THROTTLE, (s) => s.collisions === 1);
+    const waited = repeat(hit, { ...IDLE, brake: true }, 600);
+    expect(mToFt(Math.abs(waited.vehicle.z - hit.vehicle.z))).toBeLessThan(0.9);
+    const again = runUntil(waited, FULL_THROTTLE, (s) => wouldHit(s, FULL_THROTTLE));
+    expect(stepSession(again, FULL_THROTTLE).collisions).toBe(1);
+  });
+
+  test('倒車離開超過 1 ft 並停滿 1 秒，再撞同一面牆：計第 2 次；離開不到 1 秒就撞回去：不計', () => {
+    const hit = runUntil(startSession(layoutWithWallAhead(0.5)), FULL_THROTTLE, (s) => s.collisions === 1);
+    const backedOff = runUntil(hit, FULL_REVERSE, (s) => mToFt(s.vehicle.z - hit.vehicle.z) > 1.2);
+    // 馬上往回撞：離開 1 ft 以上的時間不到 1 秒。
+    const soon = runUntil(backedOff, FULL_THROTTLE, (s) => wouldHit(s, FULL_THROTTLE));
+    expect(soon.stepCount - hit.stepCount).toBeLessThan(2 * CONTACT_CLEAR_STEPS);
+    expect(stepSession(soon, FULL_THROTTLE).collisions).toBe(1);
+    // 在外面停滿 1 秒再撞。
+    const parkedAway = repeat(backedOff, { ...IDLE, brake: true }, CONTACT_CLEAR_STEPS);
+    const later = runUntil(parkedAway, FULL_THROTTLE, (s) => s.collisions > 1);
+    expect(later.collisions).toBe(2);
+  });
+
+  test('不同物件各計各的：撞了前面的牆，馬上倒車撞到後面的牆也算', () => {
     const layout: SessionLayout = {
       spot: PROTOTYPE_LAYOUT.spot,
       startState: PROTOTYPE_LAYOUT.startState,
@@ -500,14 +525,16 @@ describe('碰撞冷卻：同一個物件 0.5 秒（30 步）內不重複計', ()
       ],
     };
     const front = runUntil(startSession(layout), FULL_THROTTLE, (s) => s.collisions === 1);
-    expect(front.hitCooldownUntil[0]).toBe(front.stepCount + COLLISION_COOLDOWN_STEPS);
-    expect(front.hitCooldownUntil[1]).toBe(0);
+    expect(front.contactUntil[0]).toBe(front.stepCount + CONTACT_CLEAR_STEPS);
+    expect(front.contactUntil[1]).toBe(0);
 
     const rear = runUntil(front, FULL_REVERSE, (s) => s.collisions === 2);
-    // 第二次是在第一個物件的冷卻內發生的。
-    expect(rear.stepCount - front.stepCount).toBeLessThan(COLLISION_COOLDOWN_STEPS);
-    expect(rear.hitCooldownUntil[0]).toBe(front.hitCooldownUntil[0]);
-    expect(rear.hitCooldownUntil[1]).toBe(rear.stepCount + COLLISION_COOLDOWN_STEPS);
+    // 第二次發生時，與第一個物件的接觸還沒結束。
+    expect(rear.stepCount).toBeLessThan(rear.contactUntil[0] ?? 0);
+    expect(rear.contactUntil[1]).toBe(rear.stepCount + CONTACT_CLEAR_STEPS);
+    // 兩面牆之間只有 0.4 ft：再怎麼前後撞都不會再計。
+    const rattled = repeat(repeat(rear, FULL_THROTTLE, 120), FULL_REVERSE, 120);
+    expect(rattled.collisions).toBe(2);
   });
 
   test('同一步壓到兩個物件：一次計兩個', () => {
@@ -521,7 +548,7 @@ describe('碰撞冷卻：同一個物件 0.5 秒（30 步）內不重複計', ()
     };
     const hit = runUntil(startSession(layout), FULL_THROTTLE, (s) => s.collisions > 0);
     expect(hit.collisions).toBe(2);
-    expect(hit.hitCooldownUntil).toEqual([hit.stepCount + 30, hit.stepCount + 30]);
+    expect(hit.contactUntil).toEqual([hit.stepCount + 60, hit.stepCount + 60]);
   });
 });
 
@@ -665,17 +692,26 @@ describe('失敗', () => {
 
   test('碰撞上限 2：第 2 次還沒失敗，第 3 次失敗', () => {
     const rules: SessionRules = { timeLimitSteps: 36000, targetSteps: 600, maxCollisions: 2 };
-    const start = startSession(layoutWithWallAhead(1, rules));
-    const second = runUntil(start, FULL_THROTTLE, (s) => s.collisions === 2);
+    // 前面一面牆、左右各一根柱子，三個不同的東西各撞一次（同一個東西頂著不放只計一次）。
+    const layout: SessionLayout = {
+      ...layoutWithWallAhead(1, rules),
+      obstacles: [
+        wallFt(0, -(HALF_CAR_FT + 1) - 1, 20, 2),
+        wallFt(-5, 0, 1, 1),
+        wallFt(5, 0, 1, 1),
+      ],
+    };
+    const first = runUntil(startSession(layout), FULL_THROTTLE, (s) => s.collisions === 1);
+    const second = runUntil(first, { throttle: -1, steer: 1 }, (s) => s.collisions === 2);
     expect(second.status).toBe('driving');
     expect(second.failReason).toBeNull();
 
-    const third = runUntil(second, FULL_THROTTLE, (s) => s.collisions === 3);
+    const third = runUntil(second, { throttle: 1, steer: 1 }, (s) => s.collisions === 3);
     expect(third.status).toBe('failed');
     expect(third.failReason).toBe('collisions');
   });
 
-  test('失敗後重來：計時、碰撞、冷卻、狀態全部歸零', () => {
+  test('失敗後重來：計時、碰撞、接觸期限、狀態全部歸零', () => {
     const rules: SessionRules = { timeLimitSteps: 3600, targetSteps: 600, maxCollisions: 0 };
     const layout = layoutWithWallAhead(3, rules);
     const failed = runUntil(startSession(layout), FULL_THROTTLE, (s) => s.status === 'failed');
@@ -686,7 +722,7 @@ describe('失敗', () => {
       stepCount: 0,
       elapsedSteps: 0,
       collisions: 0,
-      hitCooldownUntil: [0],
+      contactUntil: [0],
       failReason: null,
       result: null,
     });

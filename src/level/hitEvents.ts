@@ -1,6 +1,6 @@
 // 這一步計入了哪些碰撞：比較相鄰兩步的 Session，不改 Session 的形狀。不 import three、不碰 DOM。
 // 警報與音效（純表現層）靠它知道「剛剛撞到的是哪一個」。
-import type { Session } from './session';
+import { CONTACT_CLEAR_STEPS, type Session } from './session';
 
 /** 一筆計入的碰撞。 */
 export interface CountedHit {
@@ -17,16 +17,20 @@ const NO_HITS: readonly CountedHit[] = [];
 
 /**
  * 從 previous 走一步到 next，這一步計入的碰撞。
- * `stepSession` 只在有計次的那一步換掉 `hitCooldownUntil`，而且只改被計次的那幾格，
- * 所以冷卻期限變大的那幾格就是剛被計次的物件；冷卻中再撞不計次、陣列不變，所以沒有事件。
+ * 計次的那一步，`stepSession` 把那個物件的 `contactUntil` 設成 stepCount + CONTACT_CLEAR_STEPS，
+ * 而且只有「上一次接觸已經結束」（previous 的期限不超過這一步）才會計次；
+ * 同一次接觸裡再撞、或只是貼著把期限往後延，previous 的期限都還沒到，所以沒有事件。
  * previous 與 next 必須是同一局相鄰的兩步（重來前後不要拿來比）。
  */
 export function countedHits(previous: Session, next: Session): readonly CountedHit[] {
-  if (next.hitCooldownUntil === previous.hitCooldownUntil) {
+  if (next.collisions === previous.collisions) {
     return NO_HITS;
   }
   const impactSpeedMps = Math.abs(previous.vehicle.speedMps);
-  return next.hitCooldownUntil.flatMap((until, index) =>
-    until > (previous.hitCooldownUntil[index] ?? 0) ? [{ index, impactSpeedMps }] : [],
+  return next.contactUntil.flatMap((until, index) =>
+    until === next.stepCount + CONTACT_CLEAR_STEPS &&
+    next.stepCount >= (previous.contactUntil[index] ?? 0)
+      ? [{ index, impactSpeedMps }]
+      : [],
   );
 }

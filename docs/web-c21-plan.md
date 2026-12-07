@@ -1,0 +1,62 @@
+# C2.1 — collision forgiveness + hit warning
+
+BASE = 979243a. Follow-up to C2 (World 3). Spec files are read-only; deviations are in §7.
+
+## 1. Files to touch
+
+- `src/core/gameConfig.ts` — `PLAYER_HITBOX_FT`, `COLLISION_RULES` (contact rule replaces `cooldownSeconds`), hit warning timing.
+- `src/level/collision.ts` — rounded-rectangle test for the player car (`vehicleWithin`, `obbDistanceM`).
+- `src/level/session.ts`, `src/level/hitEvents.ts` — contact episodes (`contactUntil` replaces `hitCooldownUntil`).
+- `src/ui/hud.ts`, `src/main.ts`, `src/styles`, `src/i18n` — the "HIT +1 / 撞到 +1" warning.
+- Tests: `tests/collision.test.ts`, `tests/playerHitbox.test.ts`, `tests/session.test.ts`, `tests/hitEvents.test.ts`, HUD tests, e2e `collision.spec.ts` / `feedback.spec.ts`.
+- Level JSON only if a route or a "cannot do it in one move" proof breaks (§6).
+
+## 2. Hitbox: measured numbers (step 1, done)
+
+Measured from the player sedan mesh (`createCarMesh`, both `low` and `high` detail give the same numbers; `tests/playerHitbox.test.ts` re-measures on every run). Units: feet, car at the origin, nose toward −Z.
+
+| | width | length | corners |
+|---|---|---|---|
+| mesh incl. door mirrors | 6.000 | 15.000 | — |
+| old hitbox (`vehicleObb` = `VEHICLE_CONFIG_US`) | 6.00 | 15.00 | sharp |
+| mesh body without mirrors | 5.524 (widest: door trim at z ≈ +1 ft; paint 5.500) | 15.000 | rounded: half-width is 2.65 ft at 0.5 ft from either end, 2.51 at 0.2 ft, 2.34–2.43 at 0.1 ft |
+| **new hitbox `PLAYER_HITBOX_FT`** | **5.53** | **15** | **radius 0.6** |
+
+- Mirrors: each sticks out 0.238 ft (2.9 in) beyond the body, is 0.27 ft long and sits 2.75–3.14 ft above the ground — above curbs (0.5 ft), wheel stops, cones and bollards. They are excluded: they were the whole reason the box was 6 ft wide, and a mirror passing over a curb or beside a cone reads as a miss.
+- Width 5.53 = body width 5.524 rounded up to 0.01 (the hitbox still contains every body vertex).
+- Corner radius: the largest radius for which the rounded rectangle still contains every body vertex is 0.630 ft at the rear corners and 0.701 ft at the front; one radius for all four corners, the smaller one rounded down to 0.05 → 0.6 ft. At a corner the old box reached 0.6·(√2−1) ≈ 0.25 ft further diagonally (plus the 0.235 ft of mirror width).
+- How the corners are rounded: the hitbox is a rounded rectangle = an inner rectangle (width and length each reduced by 2 × radius) grown by the radius. The car hits an obstacle box when the distance between the inner rectangle and the obstacle is less than the radius (`vehicleWithin(vehicle, obstacle, 0)`); the distance between two non-overlapping rectangles is the smallest of the eight corner-to-rectangle distances.
+- Not changed: the parking judge (`vehicleCorners`, 6 × 15 ft incl. mirrors — "inside the lines" still includes the mirrors), obstacle boxes in level data (parked cars keep their 6 ft-wide boxes), the reverse guides and the rear sensor.
+
+## 3. Same object counts once (step 2, done)
+
+Rule (one rule for every obstacle and the four bounds walls): a counted hit on an obstacle starts a contact episode. The episode lasts until the car body has been **more than 1 ft away from that obstacle for 1 s continuously** (`COLLISION_RULES.contactClearSeconds = 1`, `contactClearFt = 1`). Overlaps with the same obstacle during the episode still block and bounce the car but do not count, do not fire the alarm / sway / sound, and keep the episode alive.
+
+- Why a clear distance as well as a clear time: a full-speed hit bounces the car back at up to 3 mph and the round trip back to the wall takes about 1 s, so a pure 1 s timer could count the second bump of one continuous push. With the 1 ft band the time spent "clear" during a bounce is well under 1 s.
+- Implementation: `Session.contactUntil[i]` (step count). Counted when `stepCount >= contactUntil[i]`; set to `stepCount + 60` on a counted hit and on every step the episode is alive and the car is within 1 ft of the obstacle. The old 0.5 s cooldown (`cooldownSeconds`, `hitCooldownUntil`) is removed, not kept alongside.
+- `countedHits` (alarm, sway, sound, the HIT warning) reports exactly the counted hits.
+- Tests: holding full throttle against a wall for 10 s = 1 hit (from 1 ft, from 60 ft at top speed, and starting at 18 mph); resting within 1 ft forever then nudging = no new hit; backing off and returning within 1 s = no new hit; backing off, waiting 1 s, returning = second hit; two different obstacles count separately.
+
+## 4. Hit warning (step 3)
+
+Centered "撞到 +1" / "HIT +1", red, ~0.8 s, one scale-in and one fade-out (a single pulse, so at most 1.25 flashes/s even when hits come back to back; WCAG 2.3.1 allows 3). `pointer-events: none`. With `prefers-reduced-motion` the text appears and disappears without the scale animation.
+
+## 5. Acceptance criteria
+
+- `PLAYER_HITBOX_FT` pinned by tests against the mesh; rounded corners tested.
+- Holding gas against a curb for 10 s = 1 hit.
+- Warning shows on a counted hit and not on a same-episode overlap (unit + e2e), zh-TW and en strings with parity.
+- Every official route passes at 60/30/20 Hz; target times / N and every one-move sweep proof rerun; retunes recorded in §6.
+- typecheck, full vitest, build, e2e one spec at a time; package.json dependencies unchanged; SAVE_VERSION unchanged.
+
+## 6. Level retunes
+
+(none yet)
+
+## 7. Spec proposals / deviations
+
+- The spec's collision rule is "same object not re-counted for 0.5 s"; C2.1 replaces it with the contact-episode rule in §3 (user-approved batch brief).
+- The spec's vehicle is 6 × 15 ft; the collision shape is now 5.53 × 15 ft with 0.6 ft corner radius (the visible body). The 6 × 15 ft figure still describes the model including mirrors and is still what the parking judge uses.
+
+## 8. Implementation notes
+

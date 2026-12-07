@@ -1,21 +1,22 @@
-// 2D OBB 碰撞：分離軸測試（平行、旋轉、角對邊、剛好相切）、車身外框、邊界盒、粗篩不漏判。
+// 2D OBB 碰撞：分離軸測試（平行、旋轉、角對邊、剛好相切）、車身外框、邊界盒、圓角、距離。
 import { describe, expect, test } from 'vitest';
+import { PLAYER_HITBOX_FT } from '../src/core/gameConfig';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import {
   BOUNDS_WALL_THICKNESS_FT,
-  boundingCirclesTouch,
   boundsWallsFt,
   firstHit,
+  obbDistanceM,
   obbCorners,
   obbFromFt,
   obbRadius,
   obbsOverlap,
   vehicleHits,
   vehicleObb,
+  vehicleWithin,
   type Obb,
   type ObbFt,
 } from '../src/level/collision';
-import { createRng } from '../src/core/rng';
 import { vehicleCorners, type VehicleState } from '../src/vehicle/bicycleModel';
 
 /** 英尺／度寫的矩形，測試讀起來直接。 */
@@ -59,13 +60,16 @@ describe('obbFromFt 與外框', () => {
     }
   });
 
-  test('車身的矩形與 vehicleCorners() 是同一個外框', () => {
+  test('車身碰撞外形的外框：5.53 × 15 ft，與車同中心同方向（比含後視鏡的 vehicleCorners() 每邊窄 0.235 ft）', () => {
     const vehicle = vehicleAt(12, -7, 37);
-    const fromObb = obbCorners(vehicleObb(vehicle));
+    const body = vehicleObb(vehicle);
+    expect(mToFt(body.halfWidthM) * 2).toBeCloseTo(PLAYER_HITBOX_FT.widthFt, 9);
+    expect(mToFt(body.halfLengthM) * 2).toBeCloseTo(PLAYER_HITBOX_FT.lengthFt, 9);
+    expect(body).toMatchObject({ x: vehicle.x, z: vehicle.z, headingRad: vehicle.headingRad });
     const fromVehicle = vehicleCorners(vehicle);
-    fromObb.forEach((corner, index) => {
-      expect(corner.x).toBeCloseTo(fromVehicle[index]?.x ?? NaN, 12);
-      expect(corner.z).toBeCloseTo(fromVehicle[index]?.z ?? NaN, 12);
+    obbCorners(body).forEach((corner, index) => {
+      const other = fromVehicle[index];
+      expect(mToFt(Math.hypot(corner.x - (other?.x ?? NaN), corner.z - (other?.z ?? NaN)))).toBeCloseTo(0.235, 9);
     });
   });
 });
@@ -132,30 +136,6 @@ describe('粗篩（外接圓）', () => {
     expect(mToFt(obbRadius(box(0, 0, 6, 8)))).toBeCloseTo(5, 9);
   });
 
-  test('不漏判：固定種子的隨機矩形，只要分離軸說重疊，粗篩一定也說可能', () => {
-    const rng = createRng(20261111);
-    const between = (min: number, max: number): number => min + rng() * (max - min);
-    const randomBox = (): Obb =>
-      box(between(-20, 20), between(-20, 20), between(0.5, 20), between(0.5, 20), between(0, 360));
-    let overlapping = 0;
-    let rejected = 0;
-    for (let trial = 0; trial < 4000; trial += 1) {
-      const a = randomBox();
-      const b = randomBox();
-      const overlap = obbsOverlap(a, b);
-      const maybe = boundingCirclesTouch(a, b);
-      if (overlap) {
-        overlapping += 1;
-        expect(maybe).toBe(true);
-      }
-      if (!maybe) {
-        rejected += 1;
-      }
-    }
-    // 兩種情況都真的有測到。
-    expect(overlapping).toBeGreaterThan(200);
-    expect(rejected).toBeGreaterThan(200);
-  });
 });
 
 describe('boundsWallsFt：四面邊界', () => {
@@ -183,18 +163,18 @@ describe('boundsWallsFt：四面邊界', () => {
   });
 
   test('範圍內的車（貼著邊也算）不會撞到；任何一邊超出一點就撞到那一面', () => {
-    // 車 6×15 ft、車頭朝北：左緣 x−3、前緣 z−7.5。
+    // 車身 5.53×15 ft、車頭朝北：左緣 x−2.765、前緣 z−7.5。
     expect(vehicleHits(vehicleAt(0, 0), walls)).toEqual([]);
-    expect(vehicleHits(vehicleAt(-18.9, 0), walls)).toEqual([]);
-    expect(vehicleHits(vehicleAt(-19.1, 0), walls)).toEqual([0]);
-    expect(vehicleHits(vehicleAt(31.1, 0), walls)).toEqual([1]);
+    expect(vehicleHits(vehicleAt(-19.2, 0), walls)).toEqual([]);
+    expect(vehicleHits(vehicleAt(-19.3, 0), walls)).toEqual([0]);
+    expect(vehicleHits(vehicleAt(31.3, 0), walls)).toEqual([1]);
     expect(vehicleHits(vehicleAt(0, -40.6), walls)).toEqual([2]);
     expect(vehicleHits(vehicleAt(0, 36.6), walls)).toEqual([3]);
   });
 
   test('角落：同時壓到兩面牆，沒有縫可以鑽出去', () => {
-    expect(vehicleHits(vehicleAt(-19.1, -40.6), walls)).toEqual([0, 2]);
-    expect(vehicleHits(vehicleAt(31.1, 36.6), walls)).toEqual([1, 3]);
+    expect(vehicleHits(vehicleAt(-19.5, -41), walls)).toEqual([0, 2]);
+    expect(vehicleHits(vehicleAt(31.5, 37), walls)).toEqual([1, 3]);
     // 斜著頂在角落外面一點的地方也一定碰到至少一面。
     expect(vehicleHits(vehicleAt(-23, -49, 45), walls).length).toBeGreaterThan(0);
   });
@@ -224,9 +204,73 @@ describe('vehicleHits／firstHit', () => {
   });
 
   test('車轉了方向：橫著過得去的地方，斜著會掃到', () => {
-    // 錐在車的右前方：車朝北時右緣 x = 3，錐的左緣 x = 3.4。
+    // 錐在車的右前方：車朝北時右緣 x = 2.765，錐的左緣 x = 3.4。
     const sideCone = box(4, -5, 1.2, 1.2);
     expect(vehicleHits(vehicleAt(0, 0, 0), [sideCone])).toEqual([]);
     expect(vehicleHits(vehicleAt(0, 0, 30), [sideCone])).toEqual([0]);
+  });
+});
+
+describe('obbDistanceM：兩個矩形之間的距離', () => {
+  test('重疊是 0；邊對邊是間隙；角對角是斜的距離；兩個方向相同', () => {
+    const a = box(0, 0, 4, 4);
+    expect(obbDistanceM(a, box(1, 1, 4, 4))).toBe(0);
+    expect(mToFt(obbDistanceM(a, box(7, 0, 4, 10)))).toBeCloseTo(3, 9);
+    expect(mToFt(obbDistanceM(a, box(7, 8, 4, 4)))).toBeCloseTo(Math.hypot(3, 4), 9);
+    // 轉 45° 的方塊（對角線半長 2√2）尖端朝著 a。
+    const diamond = box(8, 0, 4, 4, 45);
+    expect(mToFt(obbDistanceM(a, diamond))).toBeCloseTo(6 - 2 * Math.SQRT2, 9);
+    expect(obbDistanceM(diamond, a)).toBeCloseTo(obbDistanceM(a, diamond), 12);
+  });
+});
+
+describe('玩家車的碰撞外形：5.53 × 15 ft 的圓角矩形（圓角 0.6 ft）', () => {
+  test('數值（量模型得來的，見 docs/web-c21-plan.md §2）', () => {
+    expect(PLAYER_HITBOX_FT).toEqual({ widthFt: 5.53, lengthFt: 15, cornerRadiusFt: 0.6 });
+  });
+
+  test('側面：後視鏡那 0.235 ft 不算，車身 2.765 ft 才算', () => {
+    // 柱子的近緣離車中心 2.9 ft（舊的 3 ft 外框會撞到）、2.77 ft（剛好在車身外）、2.76 ft（壓到車身）。
+    const post = (edgeFt: number): Obb => box(edgeFt + 0.5, 0, 1, 1);
+    expect(vehicleHits(vehicleAt(0, 0), [post(2.9)])).toEqual([]);
+    expect(vehicleHits(vehicleAt(0, 0), [post(2.77)])).toEqual([]);
+    expect(vehicleHits(vehicleAt(0, 0), [post(2.76)])).toEqual([0]);
+  });
+
+  test('車頭車尾：長度沒變，7.5 ft', () => {
+    for (const sign of [-1, 1]) {
+      expect(vehicleHits(vehicleAt(0, 0), [box(0, sign * 8.01, 1, 1)])).toEqual([]);
+      expect(vehicleHits(vehicleAt(0, 0), [box(0, sign * 7.99, 1, 1)])).toEqual([0]);
+    }
+  });
+
+  test('四個角是圓的：伸進外框尖角的東西，要碰到圓弧才算', () => {
+    // 外框的角在 (±2.765, ±7.5)，圓弧的圓心在往內 0.6 ft 的 (±2.165, ±6.9)。
+    // 一個方塊的角指向車的角：它離圓心 0.6 ft 之內才算撞到。圓弧離尖角 0.6 × (√2 − 1) ≈ 0.249 ft。
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const blockWithCornerAt = (insetFt: number): Obb =>
+          box(sx * (2.765 - insetFt + 1), sz * (7.5 - insetFt + 1), 2, 2);
+        expect(obbsOverlap(vehicleObb(vehicleAt(0, 0)), blockWithCornerAt(0.17))).toBe(true);
+        expect(vehicleHits(vehicleAt(0, 0), [blockWithCornerAt(0.17)])).toEqual([]);
+        expect(vehicleHits(vehicleAt(0, 0), [blockWithCornerAt(0.18)])).toEqual([0]);
+      }
+    }
+  });
+
+  test('外形跟著車轉', () => {
+    // 車朝東：車頭在 +X 7.5 ft，側面在 ±Z 2.765 ft。
+    expect(vehicleHits(vehicleAt(0, 0, 90), [box(8.01, 0, 1, 1)])).toEqual([]);
+    expect(vehicleHits(vehicleAt(0, 0, 90), [box(7.99, 0, 1, 1)])).toEqual([0]);
+    expect(vehicleHits(vehicleAt(0, 0, 90), [box(0, 3.27, 1, 1)])).toEqual([]);
+    expect(vehicleHits(vehicleAt(0, 0, 90), [box(0, 3.26, 1, 1)])).toEqual([0]);
+  });
+
+  test('vehicleWithin：離車身不到 margin 才算；margin 0 就是 vehicleHits', () => {
+    const wall = box(0, -7.5 - 0.8 - 1, 20, 2);
+    expect(vehicleWithin(vehicleAt(0, 0), wall, 0)).toBe(false);
+    expect(vehicleWithin(vehicleAt(0, 0), wall, ftToM(0.79))).toBe(false);
+    expect(vehicleWithin(vehicleAt(0, 0), wall, ftToM(0.81))).toBe(true);
+    expect(vehicleWithin(vehicleAt(0, 300), wall, ftToM(1))).toBe(false);
   });
 });

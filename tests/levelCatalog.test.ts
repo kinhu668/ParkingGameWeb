@@ -306,7 +306,7 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     while (session.collisions === 0 && session.stepCount < 8 * 60) {
       session = stepSession(session, { throttle: 1, steer: 0 });
     }
-    const index = session.hitCooldownUntil.findIndex((until) => until > 0);
+    const index = session.contactUntil.findIndex((until) => until > 0);
     return {
       freeFt: mToFt(Math.hypot(session.vehicle.x - start.x, session.vehicle.z - start.z)),
       what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? 'bounds'),
