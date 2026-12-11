@@ -21,6 +21,11 @@ const OVERSPEED_MPH = 1;
 const DRIVE_DEADLINE_MS = 90_000;
 /** 照路線開（driveRoute）的真實時間上限：路線比直線長，幀率低時遊戲時間走得比真實時間慢。 */
 const ROUTE_DEADLINE_MS = 150_000;
+/**
+ * 由測試推進畫面幀時（driveRoute 的 next 不是 nextSnapshot）不看真實時間，看幀數：機器再慢也是同樣那幾幀，
+ * 不該因為每一幀畫得久就「逾時」。每幀 1/15 秒（STEPPED_FRAME_MS），2250 幀 = 150 秒遊戲時間；最長的路線不到 700 幀。
+ */
+const ROUTE_MAX_STEPPED_FRAMES = 2250;
 
 /** 油門（往目前檔位的方向推）與剎車：預設綁定的主要鍵 `/` 與 `.`。 */
 const THROTTLE_KEY = 'Slash';
@@ -372,7 +377,8 @@ export const W4_L06_EXIT: readonly RouteLeg[] = [
 /**
  * 照路線把車開到停妥（開出去的關是開過出口線）：每幀讀狀態 → 規劃 → 只對有變化的鍵送 keydown／keyup；換檔都在停住的時候。
  * 進場時必須是 D 檔（新的一局）。回傳時已停妥，所有鍵都已放開；這一局失敗、路線走完或超過時間還沒停妥就丟例外。
- * @param next 等下一幀並讀狀態的方法；由測試自己推進畫面幀的規格檔（e2e/tightSqueeze.spec.ts）換成「跑一幀再讀」
+ * 「超過時間」：照真實時間跑的（預設的 nextSnapshot）是 ROUTE_DEADLINE_MS；由測試推進畫面幀的是 ROUTE_MAX_STEPPED_FRAMES 幀。
+ * @param next 等下一幀並讀狀態的方法；由測試自己推進畫面幀的規格檔（e2e/tightSqueeze.spec.ts、e2e/garage.spec.ts、e2e/levelFlow.spec.ts）換成「跑一幀再讀」
  */
 export async function driveRoute(
   page: Page,
@@ -393,12 +399,15 @@ export async function driveRoute(
     }
   }
 
+  const stepped = next !== nextSnapshot;
   const deadlineMs = performance.now() + ROUTE_DEADLINE_MS;
+  let frames = 0;
   let reverse = false;
   let snapshot = await next(page);
   while (!snapshot.parked) {
     const step = plan(snapshot);
-    if (step === null || snapshot.status === 'failed' || performance.now() > deadlineMs) {
+    const outOfTime = stepped ? frames >= ROUTE_MAX_STEPPED_FRAMES : performance.now() > deadlineMs;
+    if (step === null || snapshot.status === 'failed' || outOfTime) {
       await hold([]);
       throw new Error(`沒有停妥，最後狀態：${JSON.stringify(snapshot)}`);
     }
@@ -408,6 +417,7 @@ export async function driveRoute(
     }
     await hold(step.keys);
     snapshot = await next(page);
+    frames += 1;
   }
   await hold([]);
   return snapshot;
