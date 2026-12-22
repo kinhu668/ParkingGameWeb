@@ -985,3 +985,32 @@ describe('parseLevel：地面標示（markings）', () => {
     expect(errorOf(sampleWith({ markings }))).toMatch(pattern);
   });
 });
+
+describe('parseLevel：grade（整關一個坡面）', () => {
+  const terrainOf = (grade: unknown) => parseLevel(sampleWith({ grade }), SOURCE).layout.terrain;
+
+  test('不寫或 0% = 平地：layout 沒有 terrain 這個鍵，與沒有這個欄位的關卡完全相同', () => {
+    const flat = parseLevel(sample(), SOURCE);
+    expect('terrain' in flat.layout).toBe(false);
+    expect(parseLevel(sampleWith({ grade: { downhill: 90, percent: 0 } }), SOURCE)).toEqual(flat);
+  });
+
+  test('downhill 與 heading 同一個約定；上限 25% 可以用', () => {
+    expect(terrainOf({ downhill: 180, percent: 25 })?.heightAt(0, 4)).toBeCloseTo(-1, 9);
+    expect(terrainOf({ downhill: 90, percent: 12.5 })?.heightAt(8, 0)).toBeCloseTo(-1, 9);
+  });
+
+  test.each([
+    [{ downhill: 90, percent: 25.1 }, 'grade.percent'],
+    [{ downhill: 90, percent: -1 }, 'grade.percent'],
+    [{ downhill: 90, percent: '12' }, 'grade.percent'],
+    [{ downhill: 90 }, 'grade.percent'],
+    [{ downhill: 360, percent: 12 }, 'grade.downhill'],
+    [{ downhill: -90, percent: 12 }, 'grade.downhill'],
+    [{ percent: 12 }, 'grade.downhill'],
+    [{ downhill: 90, percent: 12, side: 'left' }, 'side'],
+    [12, 'grade'],
+  ])('不合格的 grade 會報錯：%o', (grade, where) => {
+    expect(errorOf(sampleWith({ grade }))).toContain(where);
+  });
+});

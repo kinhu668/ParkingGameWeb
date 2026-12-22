@@ -21,6 +21,7 @@ import {
   type SessionRules,
   type Stars,
 } from './scoring';
+import { slopeAccelMps2, type Terrain } from './terrain';
 
 /** 過關條件：park = 停進目標車位（對齊、停 1 秒）；exit = 車身四個角全部開過出口線。 */
 export type SessionGoal = 'park' | 'exit';
@@ -43,6 +44,8 @@ export interface SessionLayout {
   readonly startStall?: Obb;
   /** 「幾把內完成」（few_moves 挑戰）的門檻：過關時的把數不超過它就拿到。不填 = 這一關沒有這項挑戰。 */
   readonly maxMoves?: number;
+  /** 地形；不填 = 平地。只影響車速（重力沿車頭方向的分量），碰撞與判定都在平面圖上算。 */
+  readonly terrain?: Terrain;
 }
 
 /**
@@ -200,7 +203,10 @@ export function stepSession(session: Session, input: DriveInput): Session {
   const stepCount = session.stepCount + 1;
 
   // 更新車，再看新的位置有沒有壓到障礙物或邊界。
-  const moved = stepVehicle(session.vehicle, input, FIXED_STEP_SECONDS);
+  const { x, z, headingRad } = session.vehicle;
+  const slopeAccel =
+    layout.terrain === undefined ? 0 : slopeAccelMps2(layout.terrain, x, z, headingRad);
+  const moved = stepVehicle(session.vehicle, input, FIXED_STEP_SECONDS, slopeAccel);
   const obstacles = layout.obstacles ?? NO_OBSTACLES;
   const hits = vehicleHits(moved, obstacles);
   const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : moved;

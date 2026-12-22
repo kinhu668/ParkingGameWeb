@@ -1,5 +1,6 @@
 // 單車模型（bicycle model）：車的狀態、單步更新、車身四角。
 // 內部一律公尺、秒、弧度；數值全部來自 VEHICLE_CONFIG_SI。不 import three、不碰 DOM。
+import { SLOPE_RULES } from '../core/gameConfig';
 import {
   forward,
   headingDelta,
@@ -7,6 +8,7 @@ import {
   right,
   type GroundVector,
 } from '../core/heading';
+import { mphPerSToMps2 } from '../core/units';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /** 車輛狀態。 */
@@ -48,6 +50,9 @@ export type VehicleCorners = readonly [
 const HALF_WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM / 2;
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
+
+/** 坡上靜止的車放開踏板時撐得住的力。 */
+const HOLDING_MPS2 = mphPerSToMps2(SLOPE_RULES.holdingMphPerS);
 
 /**
  * 從 current 朝 target 移動，最多走 maxDelta；夠近就停在剛好 target，不會越過。
@@ -94,16 +99,48 @@ function nextSpeed(speedMps: number, input: DriveInput, dtSeconds: number): numb
 }
 
 /**
+ * 坡上的車速：重力是真正的外力，剎車與阻力只抵抗運動。先加上推力（引擎＋重力），再往 0 扣掉阻力——
+ * 靜止時推力不超過阻力就留在 0，行進中阻力也不會讓車反向。
+ * 設定裡的加速度是平地上扣掉滑行阻力之後的淨值，所以引擎的推力要把那一份加回來。
+ */
+function nextSpeedOnSlope(
+  speedMps: number,
+  input: DriveInput,
+  slopeAccelMps2: number,
+  dtSeconds: number,
+): number {
+  const { accelerationMps2, brakeMps2, coastDecelMps2, maxSpeedMps, maxReverseSpeedMps } =
+    VEHICLE_CONFIG_SI;
+  const braking = input.brake === true || speedMps * input.throttle < 0;
+  let pushMps2 = slopeAccelMps2;
+  let resistMps2: number = coastDecelMps2;
+  if (braking) {
+    resistMps2 = brakeMps2;
+  } else if (input.throttle !== 0) {
+    pushMps2 += input.throttle * (accelerationMps2 + coastDecelMps2);
+  } else if (speedMps === 0) {
+    resistMps2 = HOLDING_MPS2;
+  }
+  const next = moveToward(speedMps + pushMps2 * dtSeconds, 0, resistMps2 * dtSeconds);
+  return Math.min(Math.max(next, -maxReverseSpeedMps), maxSpeedMps);
+}
+
+/**
  * 跑一步物理，回傳新狀態（不改動傳入的狀態）。順序固定（計畫 4.3）：
  * 方向盤 → 車速 → heading → 位置 → heading 正規化。
+ * @param slopeAccelMps2 重力沿車頭方向的加速度（level/terrain.ts；車頭朝下坡為正）。0 = 平地，走原本的車速規則
  */
 export function stepVehicle(
   state: VehicleState,
   input: DriveInput,
   dtSeconds: number,
+  slopeAccelMps2 = 0,
 ): VehicleState {
   const steerRad = nextSteer(state.steerRad, input.steer, dtSeconds);
-  const speedMps = nextSpeed(state.speedMps, input, dtSeconds);
+  const speedMps =
+    slopeAccelMps2 === 0
+      ? nextSpeed(state.speedMps, input, dtSeconds)
+      : nextSpeedOnSlope(state.speedMps, input, slopeAccelMps2, dtSeconds);
 
   // 步驟 3：Δθ = (speed / 軸距) × tan(steer) × dt。倒車時 speed 為負，同樣向右打 heading 會減少。
   const headingChangeRad =

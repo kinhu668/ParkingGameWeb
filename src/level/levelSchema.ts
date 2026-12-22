@@ -1,7 +1,7 @@
 // 關卡 JSON 的 schema：手寫驗證（不加套件）＋ 英尺／度 → 判定與物理用的公尺／弧度。
 // 不 import three、不碰 DOM。JSON 的欄位名是規格的 snake_case；解析後一律 camelCase、單位寫在名字上。
 // 座標約定（規格第 6 節）：pos 是 [x, y, z]（英尺），heading 0 朝 −Z、從上方看順時針為正（度）。
-import { PARKING_RULES } from '../core/gameConfig';
+import { PARKING_RULES, SLOPE_RULES } from '../core/gameConfig';
 import { degToRad, ftToM } from '../core/units';
 import {
   CAR_MODEL_DIMS_FT,
@@ -19,6 +19,7 @@ import {
 import { parkingSpotFromFt, type ParkingSpotFt } from './parkingJudge';
 import { rulesFromLevel, type SessionRules } from './scoring';
 import type { SessionGoal, SessionLayout } from './session';
+import { slopedPlane, type Terrain } from './terrain';
 
 /** `environment` 可用的值：做好擺設的場景環境。 */
 export const LEVEL_ENVIRONMENTS = [
@@ -336,7 +337,7 @@ function readNumberTuple(value: unknown, at: Cursor, length: number): readonly n
   return items.map((item, index) => readNumber(item, child(at, index)));
 }
 
-/** `pos`：[x, y, z]（英尺）。本階段地面是平的，y 必須是 0。 */
+/** `pos`：[x, y, z]（英尺）。y 必須是 0：高度由地形（`grade`）決定，不寫在位置裡。 */
 function readGroundPos(value: unknown, at: Cursor): { readonly xFt: number; readonly zFt: number } {
   const [xFt = 0, yFt = 0, zFt = 0] = readNumberTuple(value, at, 3);
   if (yFt !== 0) {
@@ -558,6 +559,23 @@ function readBounds(value: unknown, at: Cursor): LevelBoundsFt {
   };
 }
 
+/**
+ * `grade`：整關是一片傾斜的平面。`downhill` 是下坡的方向（度，與 heading 同一個約定），`percent` 是坡度（0–25）。
+ * 0% 就是平地：回傳 undefined，與沒寫這個欄位完全相同。
+ */
+function readGrade(value: unknown, at: Cursor): Terrain | undefined {
+  const fields = fieldsOf(value, at);
+  const downhill = fields.required('downhill');
+  const percent = fields.required('percent');
+  fields.done();
+  const downhillRad = degToRad(readHeadingDeg(downhill.value, downhill.at));
+  const gradePercent = readNumber(percent.value, percent.at);
+  if (gradePercent < 0 || gradePercent > SLOPE_RULES.maxGradePercent) {
+    fail(percent.at, `必須在 0 到 ${SLOPE_RULES.maxGradePercent} 之間，${got(gradePercent)}`);
+  }
+  return gradePercent === 0 ? undefined : slopedPlane(downhillRad, gradePercent);
+}
+
 function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   const fields = fieldsOf(value, at);
   const typeField = fields.required('type');
@@ -677,6 +695,7 @@ function layoutOf(
   startStallFt: LevelStallFt | undefined,
   goal: LevelGoal,
   maxMoves: number | undefined,
+  terrain: Terrain | undefined,
 ): SessionLayout {
   const wallsFt = boundsFt === undefined ? [] : boundsWallsFt(boundsFt);
   return {
@@ -693,6 +712,7 @@ function layoutOf(
     rules,
     ...(startStallFt === undefined ? {} : { startStall: obbFromFt(startStallFt) }),
     ...(maxMoves === undefined ? {} : { maxMoves }),
+    ...(terrain === undefined ? {} : { terrain }),
   };
 }
 
@@ -719,6 +739,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const goalField = fields.optional('goal');
   const parkingField = fields.optional('parking');
   const headInHeading = fields.optional('head_in_heading');
+  const grade = fields.optional('grade');
   const bounds = fields.optional('bounds');
   const start = fields.required('start');
   const target = fields.required('target');
@@ -844,6 +865,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
       startStallFt,
       goal,
       maxMoves,
+      grade === undefined ? undefined : readGrade(grade.value, grade.at),
     ),
   };
 }

@@ -59,6 +59,18 @@ export const COLLISION_RULES = {
   maxBounceSpeedMph: 3,
 } as const;
 
+/** 斜坡（docs/web-c3-plan.md）。 */
+export const SLOPE_RULES = {
+  gravityFtPerS2: 32.17,
+  /** 關卡格式允許的最大坡度（%）；約 28% 以上全油門就爬不上去了。 */
+  maxGradePercent: 25,
+  /**
+   * 靜止的車放開所有踏板時撐得住的力（mph/s）。與滑行阻力（coastDecelMphPerS）相同時約撐得住 13.8% 的坡；
+   * 調高 = 更陡才會開始溜。不要低於滑行阻力（溜起來之後又會被滑行阻力停住）。
+   */
+  holdingMphPerS: 3,
+} as const;
+
 /**
  * 計入一次碰撞時畫面中央的大字警告（「撞到 +1」；docs/web-c21-plan.md §4）。純表現層。
  * 閃光安全（WCAG 2.3.1，每秒不超過 3 次）：一次警告只有「出現 → 淡出」一個明暗變化；
