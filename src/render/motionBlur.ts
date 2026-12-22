@@ -48,8 +48,8 @@ export interface MotionSubject {
 }
 
 /** 玩家車在地面上的位置（公尺）→ 動態模糊的主體：球心在車身的高度，半徑蓋住整台車。 */
-export function motionSubjectAt(x: number, z: number): MotionSubject {
-  return { x, y: MOTION.subjectHeightM, z, radiusM: MOTION.subjectRadiusM };
+export function motionSubjectAt(x: number, z: number, groundYM = 0): MotionSubject {
+  return { x, y: groundYM + MOTION.subjectHeightM, z, radiusM: MOTION.subjectRadiusM };
 }
 
 /**

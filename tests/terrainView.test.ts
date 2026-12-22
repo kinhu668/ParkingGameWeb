@@ -1,0 +1,113 @@
+// 斜坡關的畫面：剪切與就座的矩陣、五個遊戲鏡頭與倒車輔助的鏡頭、障礙物的模型都貼著同一個坡面。
+import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { describe, expect, test } from 'vitest';
+import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
+import { degToRad, ftToM } from '../src/core/units';
+import { slopeTestLevel } from '../src/level/slopeTestLevel';
+import { slopedPlane } from '../src/level/terrain';
+import { createObstacleMeshes } from '../src/props/obstacleMeshes';
+import { cameraSnapshot, createGameCamera, targetView } from '../src/render/gameCamera';
+import { createAssistCameras, placeAssistCameras } from '../src/render/reverseAssistViews';
+import { seatOn, shearCamera, shearMatrix } from '../src/render/terrainView';
+
+const TERRAIN = slopedPlane(degToRad(60), 20);
+const POSE = { x: 7, z: -4, headingRad: degToRad(25), steerRad: 0 };
+
+/** 點到坡面的垂直高度差（公尺）。 */
+const above = (point: Vector3): number => point.y - TERRAIN.heightAt(point.x, point.z);
+
+describe('矩陣', () => {
+  test('剪切：x、z 不變，y 加上那裡的地面高度', () => {
+    const point = new Vector3(12, 3, -8).applyMatrix4(shearMatrix(TERRAIN));
+    expect(point.x).toBeCloseTo(12, 12);
+    expect(point.z).toBeCloseTo(-8, 12);
+    expect(above(point)).toBeCloseTo(3, 9);
+  });
+
+  test('就座：腳下的點落在地面上，四周的地面點也都在坡面上，形狀不變', () => {
+    const seat = seatOn(TERRAIN)(7, -4);
+    const foot = new Vector3(7, 0, -4).applyMatrix4(seat);
+    expect([foot.x, foot.z]).toEqual([expect.closeTo(7, 9), expect.closeTo(-4, 9)]);
+    for (const [x, z] of [[7, -4], [9, -4], [7, 1], [4, -9]] as const) {
+      expect(above(new Vector3(x, 0, z).applyMatrix4(seat))).toBeCloseTo(0, 9);
+    }
+    expect(seat.determinant()).toBeCloseTo(1, 9);
+  });
+
+  test('剪切鏡頭：離地高度不變，原本看著的地面點還在畫面正中央', () => {
+    const camera = new PerspectiveCamera(50, 1.6, 0.1, 500);
+    camera.position.set(3, 6, 10);
+    camera.lookAt(1, 0, -5);
+    shearCamera(camera, TERRAIN);
+    camera.updateMatrixWorld(true);
+    expect(above(camera.position)).toBeCloseTo(6, 9);
+    const seen = new Vector3(1, TERRAIN.heightAt(1, -5), -5).project(camera);
+    expect(seen.x).toBeCloseTo(0, 6);
+    expect(seen.y).toBeCloseTo(0, 6);
+  });
+});
+
+describe('鏡頭', () => {
+  test.each(GAME_CAMERA_VIEWS)('%s：離坡面的高度與平地上相同，車與車位在畫面上的位置也差不多', (view) => {
+    const flat = createGameCamera(view, POSE);
+    const sloped = createGameCamera(view, POSE, [], TERRAIN);
+    const expected = cameraSnapshot(flat, POSE);
+    const actual = cameraSnapshot(sloped, POSE);
+    // 固定在車上的鏡頭是垂直於坡面量高度，鉛直量會多一點點（20% 坡是 2%）。
+    expect(actual.yFt / expected.yFt).toBeGreaterThan(0.999);
+    expect(actual.yFt / expected.yFt).toBeLessThan(1.021);
+    if (expected.carScreen !== null && Math.abs(expected.carScreen.x) < 1) {
+      expect(actual.carScreen?.x).toBeCloseTo(expected.carScreen.x, 0);
+      expect(actual.carScreen?.y).toBeCloseTo(expected.carScreen.y, 0);
+    }
+    const spot = { x: 12, z: -18 };
+    expect(targetView(sloped, spot).yawRad).toBeCloseTo(targetView(flat, spot).yawRad, 0);
+  });
+
+  test('倒車輔助：車身座標的地面點投影到與平地相同的位置（引導線不必改）', () => {
+    const flat = createAssistCameras();
+    const sloped = createAssistCameras();
+    placeAssistCameras(flat, POSE);
+    placeAssistCameras(sloped, POSE, TERRAIN);
+    const ground = new Vector3(5, 0, 3);
+    const seated = ground.clone().applyMatrix4(seatOn(TERRAIN)(POSE.x, POSE.z));
+    for (const id of ['bird', 'rear', 'mirrorLeft', 'mirrorRight'] as const) {
+      const expected = ground.clone().project(flat[id]);
+      const actual = seated.clone().project(sloped[id]);
+      expect(actual.x).toBeCloseTo(expected.x, 6);
+      expect(actual.y).toBeCloseTo(expected.y, 6);
+    }
+  });
+});
+
+test('試作關的障礙物：每一個都坐在坡面上，垂直於坡面', () => {
+  const level = slopeTestLevel(20);
+  const { terrain } = level.layout;
+  if (terrain === undefined) {
+    throw new Error('試作關沒有坡度');
+  }
+  const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
+  const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
+  const group = createObstacleMeshes(level, 'low', seatOn(terrain));
+  const matrix = new Matrix4();
+  let seen = 0;
+  group.traverse((object) => {
+    const indices = object.userData.obstacleIndices as readonly number[] | undefined;
+    if (!(object instanceof InstancedMesh) || indices === undefined) {
+      return;
+    }
+    indices.forEach((index, instance) => {
+      object.getMatrixAt(instance, matrix);
+      const obstacle = level.obstaclesFt[index];
+      const x = ftToM(obstacle?.centerXFt ?? NaN);
+      const z = ftToM(obstacle?.centerZFt ?? NaN);
+      expect(new Vector3().setFromMatrixColumn(matrix, 1).angleTo(normal)).toBeCloseTo(0, 5);
+      // 模型的原點在佔地中心附近的地面上。
+      const origin = new Vector3().setFromMatrixPosition(matrix);
+      expect(origin.y).toBeCloseTo(terrain.heightAt(origin.x, origin.z), 6);
+      expect(Math.hypot(origin.x - x, origin.z - z)).toBeLessThan(0.5);
+      seen += 1;
+    });
+  });
+  expect(seen).toBeGreaterThanOrEqual(level.obstaclesFt.length);
+});

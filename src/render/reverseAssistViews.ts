@@ -29,11 +29,13 @@ import {
   type Rect,
 } from '../core/assistLayout';
 import { forward, right } from '../core/heading';
+import type { Terrain } from '../level/terrain';
 import type { VehiclePose } from '../vehicle/bicycleModel';
 import type { GroundPoint } from '../vehicle/reverseGuides';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { effectivePixelRatio, type QualitySettings } from './quality';
 import { REVERSE_ASSIST_CONFIG as CONFIG } from './renderConfig';
+import { seatCamera, seatOn } from './terrainView';
 import type { AssistViewPreset } from './weatherPresets';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
@@ -104,8 +106,12 @@ function aim(
   camera.lookAt(x + dirX * levelM, y - Math.sin(pitchDownRad), z + dirZ * levelM);
 }
 
-/** 把四台鏡頭擺到車上（pose 是算圖用的姿態），並更新它們的矩陣。 */
-export function placeAssistCameras(cameras: AssistCameras, pose: VehiclePose): void {
+/** 把四台鏡頭擺到車上（pose 是算圖用的姿態；terrain 不給 = 平地），並更新它們的矩陣。 */
+export function placeAssistCameras(
+  cameras: AssistCameras,
+  pose: VehiclePose,
+  terrain?: Terrain,
+): void {
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
 
@@ -146,7 +152,11 @@ export function placeAssistCameras(cameras: AssistCameras, pose: VehiclePose): v
     );
   }
 
+  const seat = terrain === undefined ? undefined : seatOn(terrain)(pose.x, pose.z);
   for (const id of ASSIST_VIEW_IDS) {
+    if (seat !== undefined) {
+      seatCamera(cameras[id], seat);
+    }
     cameras[id].updateMatrixWorld();
   }
 }
@@ -239,6 +249,7 @@ export const NO_ASSIST_LIFT: AssistViewPreset = { darkGain: 1, kneeLuma: 0.3 };
  * 建立四個視口的鏡頭與緩衝區。renderer 要用同一個 quality 建立。
  * @param drawScene 畫小畫面時包在外面的那一層（GameScene.drawAssistViews：不套用遮擋半透明、不畫灰塵）；不給就直接畫
  * @param view 這種天氣的暗部增益（WeatherPreset.assistView）；不給 = 不抬亮
+ * @param terrain 地形；不給 = 平地
  */
 export function createReverseAssistViews(
   renderer: WebGLRenderer,
@@ -247,6 +258,7 @@ export function createReverseAssistViews(
     draw();
   },
   view: AssistViewPreset = NO_ASSIST_LIFT,
+  terrain?: Terrain,
 ): ReverseAssistViews {
   const cost = CONFIG.quality[quality.level];
   const cameras = createAssistCameras();
@@ -319,7 +331,7 @@ export function createReverseAssistViews(
         shownLastFrame = false;
         return;
       }
-      placeAssistCameras(cameras, pose);
+      placeAssistCameras(cameras, pose, terrain);
 
       // 這一幀要重畫哪幾張：大小變了或剛出現的一定畫，其餘照每幀的額度輪流。
       const redraw = new Set<AssistViewId>();

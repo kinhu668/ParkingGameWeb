@@ -28,7 +28,7 @@ const MIN_SIDE_LENGTH = 1e-6;
 /**
  * 蓋住一塊地面的陰影範圍。
  * @param directionToSun 從被照的點指向太陽的方向
- * @param corners 要蓋住的地面範圍的角（世界座標）
+ * @param corners 要蓋住的地面範圍的角（世界座標）；y 是那個角比目標點高多少（斜坡關），不給 = 0
  * @param maxHeightM 地面上會投影的東西最高多高
  * @param lightDistanceM 光源離目標點多遠
  * @param depthMarginM 近、遠平面各多留多少
@@ -36,7 +36,7 @@ const MIN_SIDE_LENGTH = 1e-6;
  */
 export function fitShadowBox(
   directionToSun: ShadowDirection,
-  corners: readonly GroundVector[],
+  corners: readonly (GroundVector & { readonly y?: number })[],
   maxHeightM: number,
   lightDistanceM: number,
   depthMarginM: number,
@@ -71,7 +71,8 @@ export function fitShadowBox(
   let nearest = -Infinity;
   let farthest = Infinity;
   for (const corner of corners) {
-    for (const y of [0, maxHeightM]) {
+    const groundY = corner.y ?? 0;
+    for (const y of [groundY, groundY + maxHeightM]) {
       const dx = corner.x - targetX;
       const dz = corner.z - targetZ;
       const across = dx * side.x + y * side.y + dz * side.z;
@@ -87,7 +88,7 @@ export function fitShadowBox(
     // 比 maxHeightM 高的投影物（樓頂、高牆的上緣）：不在要蓋住的範圍裡，但也不能被近平面切掉。
     nearest = Math.max(
       nearest,
-      (corner.x - targetX) * back.x + casterHeightM * back.y + (corner.z - targetZ) * back.z,
+      (corner.x - targetX) * back.x + (groundY + casterHeightM) * back.y + (corner.z - targetZ) * back.z,
     );
   }
   return {

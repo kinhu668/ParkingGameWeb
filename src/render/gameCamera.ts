@@ -8,6 +8,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { GameCameraView } from '../core/cameraView';
 import { forward, headingDelta, headingFromDirection, normalizeHeading, right } from '../core/heading';
 import type { TargetView } from '../core/targetPointer';
+import type { Terrain } from '../level/terrain';
 import { degToRad, mToFt } from '../core/units';
 import type { VehiclePose } from '../vehicle/bicycleModel';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
@@ -15,6 +16,7 @@ import { blockerTopM, clearFraction, firstBlocker } from './cameraBlockers';
 import { smoothingFactor } from './followCamera';
 import type { Point3, SightBox } from './occlusionFade';
 import { GAME_CAMERA_CONFIG as CONFIG } from './renderConfig';
+import { seatCamera, seatOn, shearCamera } from './terrainView';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 
@@ -216,6 +218,8 @@ export interface GameCamera {
   update(pose: VehiclePose, speedMps: number, dtSeconds: number): void;
   /** 車被搬到別處（重來）：鏡頭直接就位，平滑朝向重設成車頭方向。 */
   snapTo(pose: VehiclePose): void;
+  /** (x, z) 的地面高度（公尺）；平地是 0。 */
+  groundYM(x: number, z: number): number;
 }
 
 /** 鏡頭目前的狀態（唯讀；e2e 與除錯用）。 */
@@ -240,14 +244,18 @@ const snapshotPoint = new Vector3();
 export function cameraSnapshot(gameCamera: GameCamera, pose: VehiclePose): CameraSnapshot {
   const { camera } = gameCamera;
   camera.updateMatrixWorld(true);
-  snapshotPoint.set(pose.x, VEHICLE_CONFIG_SI.heightM / 2, pose.z);
+  snapshotPoint.set(
+    pose.x,
+    gameCamera.groundYM(pose.x, pose.z) + VEHICLE_CONFIG_SI.heightM / 2,
+    pose.z,
+  );
   const inFront =
     snapshotPoint.clone().applyMatrix4(camera.matrixWorldInverse).z < -camera.near;
   const screen = snapshotPoint.project(camera);
   return {
     view: gameCamera.view(),
     xFt: mToFt(camera.position.x),
-    yFt: mToFt(camera.position.y),
+    yFt: mToFt(camera.position.y - gameCamera.groundYM(camera.position.x, camera.position.z)),
     zFt: mToFt(camera.position.z),
     fovDeg: camera.fov,
     carScreen: inFront ? { x: screen.x, y: screen.y } : null,
@@ -269,7 +277,7 @@ export function targetView(
   camera.updateMatrixWorld(true);
   const direction = camera.getWorldDirection(targetPoint);
   const yawRad = gameCamera.view() === 'top' ? 0 : headingFromDirection(direction.x, direction.z);
-  targetPoint.set(spot.x, 0, spot.z);
+  targetPoint.set(spot.x, gameCamera.groundYM(spot.x, spot.z), spot.z);
   const inFront = targetInView.copy(targetPoint).applyMatrix4(camera.matrixWorldInverse).z < -camera.near;
   const screen = targetPoint.project(camera);
   return { yawRad, spotScreen: inFront ? { x: screen.x, y: screen.y } : null };
@@ -278,11 +286,13 @@ export function targetView(
 /**
  * 建立鏡頭，一開始就在 initialView 對準 initialPose 的位置（已經避開擋塊，不是從別處滑過來）。
  * @param blockers 跟車鏡頭要避開的擋塊（cameraBlockers.ts 的 collectCameraBlockers）；不給 = 空地，鏡頭照固定的擺位走
+ * @param terrain 地形；不給 = 平地。擺位與避讓一律照平地算（擋塊也是平地上的），最後才把鏡頭搬到坡面上
  */
 export function createGameCamera(
   initialView: GameCameraView,
   initialPose: VehiclePose,
   blockers: readonly SightBox[] = [],
+  terrain?: Terrain,
 ): GameCamera {
   // 視角與近平面由 applyLens 依模式設定；長寬比由 fitRendererToCanvas 依畫布大小設定。
   const camera = new PerspectiveCamera();
@@ -408,6 +418,14 @@ export function createGameCamera(
         camera.lookAt(pose.x, 0, pose.z);
         break;
     }
+    if (terrain === undefined) {
+      return;
+    }
+    if (view === 'hood' || view === 'cockpit') {
+      seatCamera(camera, seatOn(terrain)(pose.x, pose.z));
+    } else {
+      shearCamera(camera, terrain);
+    }
   }
 
   function applyLens(): void {
@@ -448,5 +466,6 @@ export function createGameCamera(
       chaseHeadingRad = nextPose.headingRad;
       place();
     },
+    groundYM: (x, z) => terrain?.heightAt(x, z) ?? 0,
   };
 }

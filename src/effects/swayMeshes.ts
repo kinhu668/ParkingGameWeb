@@ -7,6 +7,7 @@ import { InstancedMesh, Matrix4, Mesh, Vector3, type Group } from 'three';
 import { forward, right, type GroundVector } from '../core/heading';
 import { degToRad, ftToM, radToDeg } from '../core/units';
 import { swayPose, swaysWhenHit, type Sway } from '../level/hitSway';
+import type { Terrain } from '../level/terrain';
 import type { ObstacleSource } from '../props/obstacleMeshes';
 import type { OccluderPart } from '../props/occluders';
 import { moveParkedCarPlate } from '../props/parkedCars';
@@ -46,12 +47,14 @@ interface SwayTarget {
  * @param fade 遮擋半透明：實例的矩陣經過它的 place 改（正淡著的實例動的是替身；moving = 正在晃，晃的時候不淡），
  *   placed 讀回現在畫在哪裡
  * @param moveLamps 那台車亮著的警報燈跟著走（VehicleBeacons.move）
+ * @param terrain 地形；不給 = 平地
  */
 export function createSwayMeshes(
   obstacles: Group,
   source: ObstacleSource,
   fade: Pick<OcclusionFade, 'place' | 'placed'>,
   moveLamps: (index: number, matrix: Matrix4 | undefined) => void,
+  terrain?: Terrain,
 ): SwayMeshes {
   const cars = obstacles.getObjectByName('parkedCars') as Group | undefined;
   const carIndices = (cars?.userData.obstacleIndices ?? []) as readonly number[];
@@ -63,9 +66,11 @@ export function createSwayMeshes(
       return known;
     }
     const headingRad = degToRad(obstacle.headingDeg);
+    const x = ftToM(obstacle.centerXFt);
+    const z = ftToM(obstacle.centerZFt);
     const target: SwayTarget = {
       index,
-      pivot: new Vector3(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt)),
+      pivot: new Vector3(x, terrain?.heightAt(x, z) ?? 0, z),
       across: right(headingRad),
       along: forward(headingRad),
       parts: [],

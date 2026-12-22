@@ -28,6 +28,7 @@ import {
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SURFACE_SPECS, type SurfaceId } from '../materials/surfaces';
 import type { VehicleDetail } from '../render/quality';
+import type { Seat } from '../render/terrainView';
 import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
 import { createBinGeometry, createTrafficConeGeometry, tinted } from './lotProps';
 import {
@@ -677,8 +678,13 @@ function clearanceSigns(spans: readonly PostSpan[]): Mesh[] {
  * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）、
  * 柱列頂上的橫樑（`pillarBeams`）。
  * @param detail 停放車輛輪圈的細分（跟著畫質級別）
+ * @param seat 斜坡關：每個障礙物坐到坡面上（邊界與柱列的橫樑不動；擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
-export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDetail = 'high'): Group {
+export function createObstacleMeshes(
+  source: ObstacleSource,
+  detail: VehicleDetail = 'high',
+  seat?: Seat,
+): Group {
   const group = new Group();
   group.name = 'obstacles';
   const environment = source.environment ?? 'open_lot';
@@ -735,7 +741,7 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
           model: car.model ?? 'sedan',
         };
       });
-      const cars = createParkedCars(placements, detail);
+      const cars = createParkedCars(placements, detail, seat);
       cars.userData.obstacleIndices = indices;
       // 每一款的網格也記下各實例是哪個障礙物（obstacleInstances 用）。
       for (const child of cars.children) {
@@ -763,16 +769,18 @@ export function createObstacleMeshes(source: ObstacleSource, detail: VehicleDeta
     const blockers: Matrix4[] = [];
     indices.forEach((index, instance) => {
       const obstacle = obstacleAt(index);
-      mesh.setMatrixAt(
-        instance,
-        obstacleMatrix(obstacle, geometry, type === 'wall' ? ftToM(wall.heightFt) : 1),
-      );
+      const seated = seat?.(ftToM(obstacle.centerXFt), ftToM(obstacle.centerZFt));
+      const matrix = obstacleMatrix(obstacle, geometry, type === 'wall' ? ftToM(wall.heightFt) : 1);
+      mesh.setMatrixAt(instance, seated === undefined ? matrix : matrix.premultiply(seated));
       // 貼在模型上的字（投遞箱的 MAIL、回收架的 CART RETURN）：跟著這一個模型一起淡。
       const labels = obstacleLabels(type, obstacle);
       if (labels.length > 0) {
         // 這幾片字屬於哪個障礙物（被撞的車晃動時跟著走：effects/swayMeshes.ts）。
         for (const label of labels) {
           label.userData.obstacleIndex = index;
+          if (seated !== undefined) {
+            label.applyMatrix4(seated);
+          }
         }
         group.add(...labels);
       }

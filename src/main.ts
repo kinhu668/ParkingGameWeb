@@ -107,6 +107,7 @@ import {
 } from './render/renderContext';
 import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
+import { shearCamera } from './render/terrainView';
 import { weatherPreset } from './render/weatherPresets';
 import { createHud } from './ui/hud';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
@@ -206,6 +207,7 @@ function createLevelScene(
     level,
     resolveWeather(search, level.weather),
     !parseFxOffParam(search),
+    level.layout.terrain,
   );
   // 這一關烘了材質庫的哪些表面（只烘用到的）：寫在 <html data-surfaces>，方便除錯與 e2e 確認。
   document.documentElement.dataset.surfaces = bakedSurfaces(renderer).join(' ');
@@ -318,6 +320,7 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
     resolveInitialView(window.location.search, storage),
     layout.startState,
     gameScene.cameraBlockers,
+    layout.terrain,
   );
   // 避讓的擺位看畫面的長寬比（直式的手機要離得更遠）：先把長寬比設好再就位，第一幀就是對的。
   pipeline.fit(gameCamera.camera);
@@ -363,6 +366,7 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
         gameScene.drawAssistViews,
         // 夜晚、雷雨的小畫面把暗處抬亮（主畫面的曝光不變）。
         weatherPreset(resolveWeather(window.location.search, level.weather)).assistView,
+        layout.terrain,
       );
 
   // 內插需要相鄰兩步的車輛狀態：previousVehicle = 上一步、session.vehicle = 最新一步。
@@ -565,14 +569,15 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
     gameScene.updateBeacons(alarms, lampMotion);
     // 景深對焦在玩家車上（俯視不做），鏡頭移動時有很輕的動態模糊；沒開這兩項的畫質級別不算這些。
     const eye = gameCamera.camera.position;
+    const groundYM = gameCamera.groundYM(pose.x, pose.z);
     pipeline.render(
       gameScene.scene,
       gameCamera.camera,
       quality.depthOfField === null && quality.motionBlur === null
         ? undefined
         : {
-            focus: focusForGameView(gameCamera.view(), Math.hypot(eye.x - pose.x, eye.y, eye.z - pose.z)),
-            motion: motionSubjectAt(pose.x, pose.z),
+            focus: focusForGameView(gameCamera.view(), Math.hypot(eye.x - pose.x, eye.y - groundYM, eye.z - pose.z)),
+            motion: motionSubjectAt(pose.x, pose.z, groundYM),
           },
     );
     hud.update(session, gear, targetView(gameCamera, session.layout.spot));
@@ -617,7 +622,7 @@ function runCameraShot(
   preset: CameraPreset,
   timeSeconds: number,
 ): void {
-  const { spot, startState } = level.layout;
+  const { spot, startState, terrain } = level.layout;
   // 示範路線結束後車已停住，再跑也不會變；超過的時間夾在路線長度，免得很大的 t 把分頁卡死。
   const demoSteps =
     level.id === PROTOTYPE_LEVEL.id
@@ -633,13 +638,20 @@ function runCameraShot(
   // 這一張定格裡畫的是第幾道閃電的電弧（沒有在閃是 none）：寫在 <html data-lightning>，方便除錯與 e2e 確認。
   document.documentElement.dataset.lightning = String(gameScene.lightningStrike() ?? 'none');
   const camera = createPresetCamera(preset, vehicle.x, vehicle.z, spot);
+  if (terrain !== undefined) {
+    shearCamera(camera, terrain);
+  }
   // 雨絲平常跟著車；定格的鏡頭可能離車很遠（車位旁、車位正上方），改成以鏡頭為中心才看得到雨。
   gameScene.centerRainOn(camera.position.x, camera.position.z);
 
   const lens = {
     focus: focusForPreset(
       preset,
-      Math.hypot(camera.position.x - vehicle.x, camera.position.y, camera.position.z - vehicle.z),
+      Math.hypot(
+        camera.position.x - vehicle.x,
+        camera.position.y - (terrain?.heightAt(vehicle.x, vehicle.z) ?? 0),
+        camera.position.z - vehicle.z,
+      ),
     ),
   };
   const draw = (): void => {

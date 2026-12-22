@@ -15,6 +15,7 @@ import {
   nextAssistVisibility,
   type AssistDriveState,
 } from '../core/reverseAssist';
+import type { Terrain } from '../level/terrain';
 import type { QualitySettings } from '../render/quality';
 import {
   createGuideProjector,
@@ -78,6 +79,7 @@ function polylinePoints(
  * @param renderer 主畫布的 renderer（四個畫面貼在同一張畫布上）
  * @param drawScene 畫四個小畫面時包在外面的那一層（GameScene.drawAssistViews）：小畫面不套用跟車鏡頭的遮擋半透明、不畫車輪揚起的灰塵
  * @param view 這種天氣的小畫面暗部增益（夜晚、雷雨把暗處抬亮）；不給 = 不抬亮
+ * @param terrain 地形；不給 = 平地
  */
 export function createReverseAssist(
   renderer: WebGLRenderer,
@@ -86,8 +88,9 @@ export function createReverseAssist(
   scene: Scene,
   drawScene?: AssistSceneGuard,
   view?: AssistViewPreset,
+  terrain?: Terrain,
 ): ReverseAssist {
-  const views = createReverseAssistViews(renderer, quality, drawScene, view);
+  const views = createReverseAssistViews(renderer, quality, drawScene, view, terrain);
   views.warmUp(scene);
   const project = createGuideProjector();
   const ui = createUiBuilder();

@@ -22,6 +22,7 @@ import { headingToRotationY } from '../core/heading';
 import { createRng } from '../core/rng';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
+import type { Seat } from '../render/terrainView';
 import {
   CAR_VISUAL_CONFIG as VISUAL,
   LOT_PROPS_CONFIG as LOT,
@@ -210,10 +211,12 @@ function createRestMaterial(): MeshStandardMaterial {
  * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；
  * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；只有烤漆投影。
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 20 段。
+ * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createParkedCars(
   cars: readonly Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model'>[],
   detail: VehicleDetail = 'high',
+  seat?: Seat,
 ): Group {
   const group = new Group();
   group.name = 'parkedCars';
@@ -237,7 +240,10 @@ export function createParkedCars(
     roughness: VISUAL.trimRoughness,
   });
 
-  const carMatrices = cars.map(carMatrix);
+  const carMatrices = cars.map((car) => {
+    const matrix = carMatrix(car);
+    return seat === undefined ? matrix : matrix.premultiply(seat(car.x, car.z));
+  });
   const plates = parkedCarPlates(cars.length);
   /** 每台車車牌上的字（已擺到各自的位置）；依 cars 的順序。 */
   const plateGeometries: BufferGeometry[] = [];

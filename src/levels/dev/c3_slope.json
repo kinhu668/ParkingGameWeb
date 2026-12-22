@@ -12,7 +12,7 @@
   "parking": "parallel",
   "grade": { "downhill": 90, "percent": 12 },
   "bounds": { "min": [-90, -14.5], "max": [90, 13.5] },
-  "start": { "pos": [-32, 0, 2], "heading": 90 },
+  "start": { "pos": [-46, 0, 2], "heading": 90 },
   "target": { "pos": [0, 0, 9.5], "heading": 90, "size": [8, 23] },
   "obstacles": [
     { "type": "parked_car", "pos": [-58, 0, 10], "heading": 90 },

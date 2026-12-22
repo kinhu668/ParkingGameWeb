@@ -3,6 +3,7 @@ import {
   Color,
   DirectionalLight,
   Fog,
+  Group,
   HemisphereLight,
   Scene,
   Vector3,
@@ -23,6 +24,7 @@ import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
 import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
+import type { Terrain } from '../level/terrain';
 import {
   configureSurfaceLibrary,
   prepareSurfaceLibrary,
@@ -116,6 +118,7 @@ import {
   setSkyDomeIntensity,
   type Direction3,
 } from './sky';
+import { seatOn, shearMatrix } from './terrainView';
 import {
   LIGHTNING_CONFIG,
   RAIN_CONFIG,
@@ -214,8 +217,8 @@ export interface GameScene {
 
 /** 場景的燈光：半球補光 + 會投影的太陽。 */
 export interface SceneLights {
-  /** 讓太陽照向 (x, z)：光線方向不變，陰影貼圖的範圍跟著移到這一點附近。 */
-  aimAt(x: number, z: number): void;
+  /** 讓太陽照向 (x, z)（groundYM 是那裡的地面高度，不給 = 0）：光線方向不變，陰影貼圖的範圍跟著移到這一點附近。 */
+  aimAt(x: number, z: number, groundYM?: number): void;
   /** 半球補光的強度乘上 scale（閃電的閃光用；1 = 原本的強度）。 */
   scaleFill(scale: number): void;
 }
@@ -303,14 +306,24 @@ function boundsCorners(bounds: BoundsFt, marginM: number): GroundVector[] {
   ];
 }
 
-/** 有邊界的關卡的陰影範圍：蓋住整個可行駛範圍，加上邊界外的路燈、樹與背景車。 */
+/** 有邊界的關卡的陰影範圍：蓋住整個可行駛範圍，加上邊界外的路燈、樹與背景車。terrain 不給 = 平地。 */
 export function boundsShadowBox(
   bounds: BoundsFt,
   sunDirection: Direction3 = SUN_DIRECTION,
+  terrain?: Terrain,
 ): ShadowBox {
+  const corners = boundsCorners(bounds, SUN_CONFIG.lotShadowMarginM);
+  // 目標點是場地的正中央；斜坡關的四個角比它高或低。
+  const middleY =
+    terrain?.heightAt(
+      ftToM((bounds.minXFt + bounds.maxXFt) / 2),
+      ftToM((bounds.minZFt + bounds.maxZFt) / 2),
+    ) ?? 0;
   return fitShadowBox(
     sunDirection,
-    boundsCorners(bounds, SUN_CONFIG.lotShadowMarginM),
+    terrain === undefined
+      ? corners
+      : corners.map(({ x, z }) => ({ x, z, y: terrain.heightAt(x, z) - middleY })),
     SUN_CONFIG.lotShadowMaxHeightM,
     SUN_CONFIG.distanceM,
     SUN_CONFIG.lotShadowDepthMarginM,
@@ -500,8 +513,8 @@ export function addLights(
   );
   scene.add(sun, sun.target);
 
-  const aimAt = (x: number, z: number): void => {
-    sun.target.position.set(x, 0, z);
+  const aimAt = (x: number, z: number, groundYM = 0): void => {
+    sun.target.position.set(x, groundYM, z);
     sun.position.copy(sun.target.position).add(sunOffset);
   };
   aimAt(shadowBox.targetX, shadowBox.targetZ);
@@ -536,6 +549,7 @@ export function cutRoofAboveCeiling(scene: Scene, roof: Object3D): void {
  * @param level 關卡的障礙物、邊界與環境；不給就只有原型關的停車場
  * @param weather 天氣（core/weather.ts 的 resolveWeather）；不給 = 黃昏（基準畫面）
  * @param ambientFx 會自己動的環境效果（落葉、雨絲、閃電）與跟車鏡頭的遮擋半透明要不要有；`?fx=off` 傳 false
+ * @param terrain 斜坡關的地形（整關一個坡面）；不給 = 平地
  */
 export function createGameScene(
   renderer: WebGLRenderer,
@@ -550,6 +564,7 @@ export function createGameScene(
     },
   weather: WeatherId = 'dusk',
   ambientFx = true,
+  terrain?: Terrain,
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
   const preset = weatherPreset(weather);
@@ -596,6 +611,11 @@ export function createGameScene(
   const fog = new Fog(preset.fog.color, preset.fog.nearM, preset.fog.farM);
   scene.fog = fog;
 
+  // 斜坡關：貼著地面的東西（地面、標線、街景、特效）全部掛在這一組底下，照平地擺好之後整組剪切成坡面（最後面）；
+  // 車與障礙物不剪切，各自坐到坡面上。平地關直接加進場景。
+  const onGround = terrain === undefined ? scene : new Group();
+  const seat = terrain === undefined ? undefined : seatOn(terrain);
+
   // 有邊界的關卡：四周是環境模組畫的（大賣場、郵局、街道、窄巷…），陰影範圍與地面影子跟著 bounds 走。
   // 沒有邊界的（原型關）：原本那座停車場，一樣東西都不變。
   const bounds = level?.boundsFt;
@@ -606,7 +626,7 @@ export function createGameScene(
 
   // 陰影範圍固定蓋住整塊場地。
   const shadowBox =
-    bounds === undefined ? lotShadowBox(spot, sunDirection) : boundsShadowBox(bounds, sunDirection);
+    bounds === undefined ? lotShadowBox(spot, sunDirection) : boundsShadowBox(bounds, sunDirection, terrain);
   const lights = addLights(
     scene,
     sunDirection,
@@ -624,7 +644,9 @@ export function createGameScene(
       ? createLotLayout(spot, start, DEFAULT_SEED, quality.props)
       : undefined;
   // 濕地／積水的倒影：有積水的天氣、而且這個級別有開，才多畫一遍鏡像的場景（平面反射）；否則積水只映天空。
-  const groundMirror = groundMirrorMode(quality.ground, preset.ground.reflection);
+  // 平面反射只對水平的地面成立，斜坡關的積水只映天空。
+  const mirrorMode = groundMirrorMode(quality.ground, preset.ground.reflection);
+  const groundMirror = terrain !== undefined && mirrorMode === 'planar' ? 'sky' : mirrorMode;
   const reflection =
     groundMirror === 'planar' && quality.ground.reflection !== null
       ? createGroundReflection(renderer, quality.ground.reflection)
@@ -666,7 +688,7 @@ export function createGameScene(
     },
   );
   if (ground !== undefined) {
-    scene.add(ground);
+    onGround.add(ground);
   }
 
   // 亮著的路燈登記給鏡頭光暈（有太陽的天氣只有太陽起光暈）。佈局裡燈的座標是 props 這個物件的本地座標。
@@ -678,7 +700,9 @@ export function createGameScene(
     setSceneLamps(scene, {
       heads: lamps.map((lamp) => {
         const head = lampHeadPosition(lamp);
-        return new Vector3(head.x, head.y, head.z).applyMatrix4(props.matrixWorld);
+        const position = new Vector3(head.x, head.y, head.z).applyMatrix4(props.matrixWorld);
+        position.y += terrain?.heightAt(position.x, position.z) ?? 0;
+        return position;
       }),
       color: LOT_PROPS_CONFIG.lampGlowColor,
     });
@@ -687,18 +711,18 @@ export function createGameScene(
   // 標線貼在地面上：鏡像之後還在原地，不畫進倒影。
   // exit 關的 spot 是出口帶：不畫車位的外框，畫出口線、EXIT 字、箭頭與一面牌子（漆面自己標了不進倒影）。
   if (level?.goal === 'exit') {
-    scene.add(createExitMarking(spot, preset.lampsOn));
+    onGround.add(createExitMarking(spot, preset.lampsOn));
   } else {
     const spotMarkings = createSpotMarkings(spot);
     spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
-    scene.add(spotMarkings);
+    onGround.add(spotMarkings);
   }
   if (level?.markingsFt !== undefined && level.markingsFt.length > 0) {
-    scene.add(createLevelMarkings(level.markingsFt, preset.lampsOn));
+    onGround.add(createLevelMarkings(level.markingsFt, preset.lampsOn));
   }
   if (lotLayout !== undefined) {
     // 路緣石與車擋只是擺設：沒有碰撞，也不進停車判定。
-    scene.add(createCurbs(spot), createWheelStop(spot));
+    onGround.add(createCurbs(spot), createWheelStop(spot));
     // 場地擺設（路燈、柱子、建築、圍欄、樹、背景車、小細節）同樣只是擺設：固定種子、全部用 InstancedMesh。
     const lotProps = createLotProps(
       spot,
@@ -711,7 +735,7 @@ export function createGameScene(
       shaftAir(preset.air.lampShaft),
       preset.post.lampLightScale,
     );
-    scene.add(lotProps);
+    onGround.add(lotProps);
     registerFlareLamps(lotProps, lotLayout.lamps);
   } else if (environmentLayout !== undefined) {
     // bounds 外面的建築、招牌、背景車、路燈…；bounds 裡面沒有穿得過去的東西。
@@ -725,14 +749,14 @@ export function createGameScene(
       shaftAir(preset.air.lampShaft),
       preset.post.lampLightScale,
     );
-    scene.add(environment);
+    onGround.add(environment);
     registerFlareLamps(environment, environmentLayout.lot.lamps);
   }
 
   // 關卡的障礙物與邊界：這些才有碰撞。模型的佔地就是碰撞盒。
   // 警報燈與救護車的燈條疊在這些模型上（純視覺）；一開始是相位 0（定格截圖每次都一樣）。
   const obstacles =
-    level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail);
+    level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail, seat);
   const beacons =
     obstacles === undefined
       ? undefined
@@ -745,16 +769,28 @@ export function createGameScene(
   if (obstacles !== undefined && beacons !== undefined) {
     beacons.update(NO_ALARMS, 'frozen');
     scene.add(obstacles, beacons.root);
+    // 邊界的路緣是整條街長的方塊，跟街景一起剪切才會貼著坡面。
+    const boundsMesh = obstacles.getObjectByName('bounds');
+    if (terrain !== undefined && boundsMesh !== undefined) {
+      onGround.add(boundsMesh);
+    }
   }
 
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx);
-  scene.add(glow.root, glow.veil);
+  onGround.add(glow.root, glow.veil);
 
   const car = createCarMesh(quality.vehicleDetail);
   setCarIndoorGlass(car, garage !== undefined);
-  scene.add(car.root);
+  // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
+  const carSeat = terrain === undefined ? undefined : new Group();
+  if (carSeat === undefined) {
+    scene.add(car.root);
+  } else {
+    carSeat.matrixAutoUpdate = false;
+    scene.add(carSeat.add(car.root));
+  }
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
   const headlightPoolScale = garage === undefined ? 1 : GARAGE_CONFIG.headlightPoolScale;
   const headlights = createCarHeadlights(
@@ -766,12 +802,16 @@ export function createGameScene(
   car.root.add(headlights.root);
 
   // 光斑打在路緣上：路緣石、車擋、人行道比貼地的光斑高，在它們的頂面與立面補上同樣的光（世界座標，不掛在車上）。
-  const raisedPool = createRaisedPoolLight(
-    raisedBoxesOf(spot, lotLayout, environmentLayout, level),
-    quality.headlights,
-    usesHdrChain(quality),
-    headlightPoolScale,
-  );
+  // 斜坡關不做：貼片的位置是照平地的光斑算的。
+  const raisedPool =
+    terrain === undefined
+      ? createRaisedPoolLight(
+          raisedBoxesOf(spot, lotLayout, environmentLayout, level),
+          quality.headlights,
+          usesHdrChain(quality),
+          headlightPoolScale,
+        )
+      : undefined;
   if (raisedPool !== undefined) {
     scene.add(raisedPool.mesh);
   }
@@ -788,7 +828,7 @@ export function createGameScene(
   });
   // 輪胎痕貼地，雨絲、灰塵、落葉很細：縮小畫進倒影只是雜訊，整組都不畫。
   effects.root.userData[SKIP_GROUND_REFLECTION] = true;
-  scene.add(effects.root);
+  onGround.add(effects.root);
 
   // 閃電：依固定的時間表，短暫提高補光、環境光與天空，霧色往閃光色靠；同時在場地外面的天空畫出電弧。
   // 定格截圖的時間由 showWeatherAt 指定（`?cam=…&t=2` 正好是第一道）；沒指定就是時間 0，「沒有在閃」。
@@ -831,6 +871,10 @@ export function createGameScene(
   };
 
   // 遮擋半透明：擺設都就位了才收集（佔地方塊要換成世界座標）。玩家車沒有登記，不會被淡掉。
+  // 斜坡關這時還沒剪切：方塊留在平地的座標，之後拿搬回平地的鏡頭位置去比。
+  if (onGround !== scene) {
+    scene.add(onGround);
+  }
   const occlusion = ambientFx ? createOcclusionFade(scene) : undefined;
   // 被撞的車晃動：實例的矩陣經過遮擋半透明改（正淡著的車動的是替身）。`?fx=off` 不晃，也就不建立。
   const swayMeshes =
@@ -838,7 +882,7 @@ export function createGameScene(
       ? undefined
       : createSwayMeshes(obstacles, level, occlusion, (index, matrix) => {
           beacons?.move(index, matrix);
-        });
+        }, terrain);
 
   // 場景裡的東西都建好了：只烘這一關實際用到的表面（每一關大約用到庫的一半到三分之二）。
   // 要在第一次畫之前；沒烘的表面維持中性貼圖，之後才出現的庫材質頂多是沒有紋路的底色。
@@ -854,11 +898,23 @@ export function createGameScene(
   // 跟車鏡頭的擋塊：與遮擋半透明讀同一份登記，但 `?fx=off` 也要有（鏡頭不該因為關了特效就跑進牆裡）。
   const cameraBlockers = collectCameraBlockers(scene);
 
+  if (terrain !== undefined) {
+    onGround.matrixAutoUpdate = false;
+    onGround.matrix.copy(shearMatrix(terrain));
+    onGround.matrixWorldNeedsUpdate = true;
+  }
+
   return {
     scene,
     cameraBlockers,
     fadeOccluders(cameraPosition, pose, enabled, frameSeconds) {
-      occlusion?.update(cameraPosition, pose, enabled, frameSeconds);
+      const { x, y, z } = cameraPosition;
+      occlusion?.update(
+        terrain === undefined ? cameraPosition : { x, y: y - terrain.heightAt(x, z), z },
+        pose,
+        enabled,
+        frameSeconds,
+      );
     },
     drawAssistViews(draw) {
       // 小畫面用的是別的鏡頭：地面不取主鏡頭的倒影貼圖（退回只映天空）。
@@ -905,6 +961,10 @@ export function createGameScene(
     groundMirror,
     update(pose, frameSeconds = 0) {
       updateCarMesh(car, pose);
+      if (carSeat !== undefined && seat !== undefined) {
+        carSeat.matrix.copy(seat(pose.x, pose.z));
+        carSeat.matrixWorldNeedsUpdate = true;
+      }
       raisedPool?.update(pose, reversingLit);
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。
@@ -917,10 +977,9 @@ export function createGameScene(
       showLightning();
 
       // 車在場地裡時陰影範圍不動；開出去多遠，範圍就跟著平移多遠。
-      lights.aimAt(
-        shadowBox.targetX + pose.x - Math.min(Math.max(pose.x, lotMinX), lotMaxX),
-        shadowBox.targetZ + pose.z - Math.min(Math.max(pose.z, lotMinZ), lotMaxZ),
-      );
+      const sunX = shadowBox.targetX + pose.x - Math.min(Math.max(pose.x, lotMinX), lotMaxX);
+      const sunZ = shadowBox.targetZ + pose.z - Math.min(Math.max(pose.z, lotMinZ), lotMaxZ);
+      lights.aimAt(sunX, sunZ, terrain?.heightAt(sunX, sunZ));
 
       // 地面跟著車走，車怎麼開都開不到邊緣。柏油的紋路是著色器用世界座標算的，
       // 網格平移時紋路留在原地，不會跟著滑動或跳格。
