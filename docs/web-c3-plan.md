@@ -78,3 +78,7 @@ BASE = b3d11c9. Background: `docs/web-b1-plan.md` §3.5. This round only builds 
 - Parking on a slope: require the car to be really held (speed exactly 0, which the brake gives) for the 1 s on levels with a grade?
 - Rest-contact rule: C2.1's contact episodes already keep a car resting on an obstacle from being counted again; check whether the extra rule in the plan is still needed.
 - Next, if the look and the roll are approved: `hill_street`, camera pitch, `curb` + `curb_wheels`, HUD grade, the scripted driver on slopes, w2_l01–l04.
+
+## 8. Verification (code at c54f5ee)
+
+typecheck and build pass; vitest 6001 / 6001 in 109 files; e2e `collision` 3/3, `levels` 12/12, `levelFlow` 7/7. The other e2e specs were not run. Independent review: no blocker, no flat-level regression; its open findings are §6 items 6–8. Not pushed, not deployed.
