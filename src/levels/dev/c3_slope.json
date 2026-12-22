@@ -1,0 +1,31 @@
+{
+  "id": "c3_slope",
+  "name_key": "level.c3_slope.name",
+  "world": 0,
+  "environment": "city_street",
+  "weather": "clear",
+  "vehicle": "sedan",
+  "time_limit": 600,
+  "target_time": 60,
+  "max_collisions": 99,
+  "angle_tolerance": 7,
+  "parking": "parallel",
+  "grade": { "downhill": 90, "percent": 12 },
+  "bounds": { "min": [-90, -14.5], "max": [90, 13.5] },
+  "start": { "pos": [-32, 0, 2], "heading": 90 },
+  "target": { "pos": [0, 0, 9.5], "heading": 90, "size": [8, 23] },
+  "obstacles": [
+    { "type": "parked_car", "pos": [-58, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [-39, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [-20, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [20, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [39, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [58, 0, 10], "heading": 90 },
+    { "type": "parked_car", "pos": [-48, 0, -11.4], "heading": 270 },
+    { "type": "parked_car", "pos": [-10, 0, -11.4], "heading": 270 },
+    { "type": "parked_car", "pos": [28, 0, -11.4], "heading": 270 },
+    { "type": "cone", "pos": [8, 0, -12.5] },
+    { "type": "fire_hydrant", "pos": [30, 0, 12.7] },
+    { "type": "trash_bin", "pos": [-28, 0, -13] }
+  ]
+}

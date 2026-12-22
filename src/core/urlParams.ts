@@ -4,6 +4,7 @@
 // `?view=`（一般遊戲的初始鏡頭）也不在這裡：它不是啟動模式，由 cameraView.ts 解析。
 // `?level=`（要進哪一關）同樣不是啟動模式：一般遊戲、`?cam`、`?bench` 都可以帶，由 parseLevelParam 解析。
 // 一般遊戲沒帶 `?level=` 就是關卡選擇畫面；`?unlock=all` 讓那個畫面的每一關都可以點，`?world=N` 讓它開在第 N 個世界的分頁。
+import { SLOPE_RULES } from './gameConfig';
 import { LANG_PARAM, type Locale } from './i18n';
 
 /** `?cam=` 可用的固定鏡頭預設。 */
@@ -28,6 +29,7 @@ const CAM_PARAM = 'cam';
 const CAM_TIME_PARAM = 't';
 const BENCH_PARAM = 'bench';
 const LEVEL_PARAM = 'level';
+const GRADE_PARAM = 'grade';
 const UNLOCK_PARAM = 'unlock';
 const WORLD_PARAM = 'world';
 const FX_PARAM = 'fx';
@@ -80,6 +82,15 @@ export function parseUrlMode(urlSearch: string): UrlMode {
 export function parseLevelParam(urlSearch: string): string | undefined {
   const id = new URLSearchParams(urlSearch).get(LEVEL_PARAM)?.trim();
   return id === undefined || id === '' ? undefined : id;
+}
+
+/**
+ * `?grade=<坡度>`：斜坡試作關（`?level=c3_slope`）的坡度（%）。沒給、不是數字或超出 0–25 回傳 undefined（用關卡自己的）。
+ */
+export function parseGradeParam(urlSearch: string): number | undefined {
+  const text = new URLSearchParams(urlSearch).get(GRADE_PARAM)?.trim() ?? '';
+  const percent = Number(text === '' ? Number.NaN : text);
+  return percent >= 0 && percent <= SLOPE_RULES.maxGradePercent ? percent : undefined;
 }
 
 /**

@@ -4,6 +4,7 @@ import { detectLocale } from '../src/core/i18n';
 import {
   CAMERA_PRESETS,
   navigationSearch,
+  parseGradeParam,
   parseLevelParam,
   parseShowAngles,
   parseUnlockAllParam,
@@ -151,6 +152,19 @@ describe('parseUnlockAllParam', () => {
 
   test('不是啟動模式：不影響 parseUrlMode', () => {
     expect(parseUrlMode('?unlock=all')).toEqual({ kind: 'game' });
+  });
+});
+
+describe('parseGradeParam：?grade=<坡度>', () => {
+  test('0 到 25 的數字（可以有小數）', () => {
+    expect(parseGradeParam('?level=c3_slope&grade=20')).toBe(20);
+    expect(parseGradeParam('?grade=0')).toBe(0);
+    expect(parseGradeParam('?grade=12.5')).toBe(12.5);
+    expect(parseGradeParam('?grade=25')).toBe(25);
+  });
+
+  test.each(['', '?grade=', '?grade=abc', '?grade=-1', '?grade=26'])('%j → 用關卡自己的坡度', (search) => {
+    expect(parseGradeParam(search)).toBeUndefined();
   });
 });
 

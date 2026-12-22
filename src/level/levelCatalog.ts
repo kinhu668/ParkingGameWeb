@@ -2,6 +2,7 @@
 // 任何一份 JSON 不合格，或 id 與檔名不同，模組載入時就丟錯（測試與建置都會擋下來）。
 import { parseLevel, PROTOTYPE_WORLD, type LevelDefinition } from './levelSchema';
 import { PROTOTYPE_LEVEL } from './prototypeLayout';
+import { SLOPE_TEST_LEVEL_ID, slopeTestLevel } from './slopeTestLevel';
 
 /** 建置時由 Vite 收集：檔案路徑 → JSON 內容。只收這一層，不含子資料夾。 */
 const LEVEL_FILES: Readonly<Record<string, unknown>> = import.meta.glob('../levels/*.json', {
@@ -127,11 +128,16 @@ export type LevelRequest =
 /**
  * 決定要進哪一關。
  * @param requestedId `parseLevelParam` 的結果；undefined = 網址沒有指定，進原型關
+ * @param gradePercent `parseGradeParam` 的結果；只有斜坡試作關（不在目錄裡）用得到
  */
-export function resolveLevelRequest(requestedId: string | undefined): LevelRequest {
+export function resolveLevelRequest(
+  requestedId: string | undefined,
+  gradePercent?: number,
+): LevelRequest {
   if (requestedId === undefined) {
     return { kind: 'level', level: PROTOTYPE_LEVEL };
   }
-  const level = levelById(requestedId);
+  const level =
+    requestedId === SLOPE_TEST_LEVEL_ID ? slopeTestLevel(gradePercent) : levelById(requestedId);
   return level === undefined ? { kind: 'unknown', id: requestedId } : { kind: 'level', level };
 }

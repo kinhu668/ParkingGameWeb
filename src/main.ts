@@ -30,6 +30,7 @@ import {
   navigationSearch,
   parseAssistOffParam,
   parseFxOffParam,
+  parseGradeParam,
   parseLevelParam,
   parseShowAngles,
   parseTouchParam,
@@ -745,7 +746,8 @@ const renderContext = createRenderContext(canvas, resolvedQuality.settings);
  * 決議結果寫在 <html data-level>，方便除錯與 e2e 確認。
  */
 function startWithLevel(run: (level: LevelDefinition) => void): void {
-  const request = resolveLevelRequest(parseLevelParam(window.location.search));
+  const { search } = window.location;
+  const request = resolveLevelRequest(parseLevelParam(search), parseGradeParam(search));
   if (request.kind === 'unknown') {
     showChoicesNotice('level-notice', t('level.unknown'), LEVEL_IDS);
     return;
