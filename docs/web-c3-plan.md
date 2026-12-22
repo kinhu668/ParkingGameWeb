@@ -110,3 +110,40 @@ BASE = cb3e3c8. The user looked at the 12% / 20% shots and asked for San Francis
 - Houses level and upright (world matrix has no tilt or shear), bases stepped, no gap to the sidewalk, same seed = same street.
 - The slope is readable in the chase shot, not only from the side.
 - 10 World 1 routes and the roll table unchanged; the 8 flat shots byte-identical to b3d11c9; typecheck, vitest, build, e2e pass; no console errors on `c3_slope` at 12% and 20%.
+
+### 9.4 Results
+
+**Look** (`/workspace/parking-web-c3-sf-{12,20}.jpg`; facades: `/workspace/parking-web-c3-sf-20-facades.jpg`, taken from a camera position that does not exist in the game).
+
+- The houses are level and upright and step down the hill, 3 ft per lot at 12% and 5 ft at 20%. The wedge of wall between the level terrace and the sloping sidewalk is the clearest cue.
+- From the chase camera the slope is now readable: cornices, porches and terraces are level lines that the street cuts across, and the level cross street and the bay lie below. Clear at 20%, milder at 12%.
+- They read as Painted Ladies: angled two-storey bays, steep gables with a sunburst, brackets, pediments over porch columns, stoops, pastel bodies with light trim. Simpler than the real ones: no carved ornament, no fish-scale shingles, no arched windows; roofs and lawns are plain; the shrubs are balls.
+- The fixed `?cam=follow` camera looks down steeply, so it shows only the stoops and the first floor. The gables are visible in the chase shot and the facade shot.
+
+**Status of §6**: item 1 (chase view), 2 (sheared shop fronts), 3 (grey band; level ground, water and hills are there now) and 4 (hydrant and bin) are fixed on the test street. Trees, lamps and the notice sign no longer lean either. Items 5–8 are unchanged.
+
+**Cost**: 13 draw calls, 113k triangles on low and medium, 139k on high, 33k of them in the shadow pass. Frame time was not measured on a real device.
+
+**Known issues**
+
+- `?grade=0` takes the flat path and still shows the old shop street, but with this level's sun direction.
+- At `?weather=dusk` the shadows of the houses are not capped like those of other buildings (the cap uses world height), so most of the street is in shadow.
+- The two rows throw no shadow from window surrounds, clapboards, brackets and shrubs (left out for cost).
+- Looking uphill there is no level cross street at the top; the asphalt just runs on to the horizon.
+- Houses have no collision. The level bounds stop the car at the curb, as before.
+
+**Proposals** (specs not edited)
+
+- Use this street as the look of `hill_street`, with the same `victorianLots` placement, and add the level cross street at the top as well.
+- Before it becomes a real environment: measure a phone, and drop balusters and brackets on low if needed.
+- Spec section on environments: `hill_street` = San Francisco Victorian rows on level lots, stoops, a view of the bay downhill.
+
+### 9.5 Verification
+
+Code at f47e286 (later commits are docs only).
+
+- typecheck and build pass; vitest 6023 / 6023 in 110 files, with the 10-route baseline and the roll table untouched.
+- e2e: `levels` 12/12, `levelFlow` 7/7, `quality` 6/6, `camera` 5/5, `weather` 5/5, `modes` 3/3. The other specs were not run.
+- The 8 flat shots (medium and high, `?cam` and in-game) are byte-identical to b3d11c9. No console errors on the built `c3_slope` at 12% and 20%.
+- Independent review of cb3e3c8..60df8cd: no blocker, 3 medium and 6 low findings. Fixed in f47e286: far chase camera could end inside a bay, wrong normals on trees and lamps, shadow cost, porch z-fighting, lots measured from bare ground instead of the sidewalk top, weak tests, a duplicate helper. The `?grade=0` sun and the uncapped dusk shadows stay as known issues. The fix commit itself was not reviewed a second time.
+- Not pushed, not deployed.
