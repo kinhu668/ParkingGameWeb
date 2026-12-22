@@ -57,11 +57,11 @@ describe('鏡頭', () => {
     expect(actual.yFt / expected.yFt).toBeGreaterThan(0.999);
     expect(actual.yFt / expected.yFt).toBeLessThan(1.021);
     if (expected.carScreen !== null && Math.abs(expected.carScreen.x) < 1) {
-      expect(actual.carScreen?.x).toBeCloseTo(expected.carScreen.x, 0);
-      expect(actual.carScreen?.y).toBeCloseTo(expected.carScreen.y, 0);
+      expect(actual.carScreen?.x).toBeCloseTo(expected.carScreen.x, 1);
+      expect(actual.carScreen?.y).toBeCloseTo(expected.carScreen.y, 1);
     }
     const spot = { x: 12, z: -18 };
-    expect(targetView(sloped, spot).yawRad).toBeCloseTo(targetView(flat, spot).yawRad, 0);
+    expect(targetView(sloped, spot).yawRad).toBeCloseTo(targetView(flat, spot).yawRad, 1);
   });
 
   test('倒車輔助：車身座標的地面點投影到與平地相同的位置（引導線不必改）', () => {
