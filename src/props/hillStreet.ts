@@ -24,16 +24,17 @@ import { unshearMatrix } from '../render/terrainView';
 import { SIDEWALK_FT } from './environmentLayout';
 import { tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
-import { HOUSE_SETBACK_FT, victorianLotParts, type LotParts } from './victorianHouse';
+import { HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
 import { CROSS_STREET_FT, hillFoot, LOT_DEPTH_FT, victorianLots, type HillFoot, type VictorianLot } from './victorianRow';
 
 const SEED_OFFSET = 0x5f1;
 const HOUSE_HEIGHT_FT = 40;
+const HOUSE_FRONT_FT = HOUSE_SETBACK_FT - PORCH_FT;
 
 /** 坡底的遠景（英尺）：往外延伸多遠，以及平地上的草地、往前的路、海灣與遠山（距離都從坡底算起）。 */
 const VISTA = {
   reachFt: 1300,
-  groundColor: 0x74767a,
+  groundColor: 0x64666b,
   /** 橫街那一排房子後面到水邊是草地，中間一條路，兩邊是人行道。 */
   parkFromFt: 100,
   parkColor: 0x5d7f42,
@@ -122,14 +123,16 @@ export function createHillStreet(
   const lots = victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET);
   const vertexColors = { vertexColors: true };
   // 髒污的牆腳是照世界高度算的，坡上不適用：只留雨痕。
+  const paint = createScenerySurface('plaster', {
+    color: 0xffffff,
+    roughness: 0.72,
+    normalScale: 0.35,
+    overlays: { dirt: 0, streaks: 0.15 },
+    parameters: vertexColors,
+  });
   const materials: Record<keyof LotParts, Material> = {
-    painted: createScenerySurface('plaster', {
-      color: 0xffffff,
-      roughness: 0.72,
-      normalScale: 0.35,
-      overlays: { dirt: 0, streaks: 0.15 },
-      parameters: vertexColors,
-    }),
+    painted: paint,
+    fine: paint,
     stone: createScenerySurface('concrete', {
       color: 0xffffff,
       overlays: { dirt: 0, streaks: 0.4 },
@@ -142,11 +145,11 @@ export function createHillStreet(
     const parts = lots
       .filter((lot) => lot.facingDeg === facingDeg)
       .map((lot) => ({ matrix: lotMatrix(lot), parts: victorianLotParts(lot, detail) }));
-    for (const kind of ['painted', 'stone', 'glass'] as const) {
+    for (const kind of ['painted', 'fine', 'stone', 'glass'] as const) {
       const pieces = parts.flatMap((lot) => lot.parts[kind].map((piece) => piece.applyMatrix4(lot.matrix)));
       const mesh = new Mesh(mergeGeometries(pieces), materials[kind]);
       mesh.name = `victorian:${kind}`;
-      mesh.castShadow = kind !== 'glass';
+      mesh.castShadow = kind === 'painted' || kind === 'stone';
       mesh.receiveShadow = true;
       level.add(mesh);
     }
@@ -160,16 +163,16 @@ export function createHillStreet(
   vista.receiveShadow = true;
   level.add(vista);
 
-  // 跟車鏡頭不能跑進房子裡。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
+  // 跟車鏡頭不能跑進房子裡（從門廊與凸窗的前緣算起）。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
   registerCameraBlockers(
     group,
     lots
       .filter((lot) => lot.kind === 'house')
       .map((lot) => {
-        const middle = new Vector3(0, 0, (HOUSE_SETBACK_FT + LOT_DEPTH_FT) / 2).applyMatrix4(lotMatrix(lot));
+        const middle = new Vector3(0, 0, (HOUSE_FRONT_FT + LOT_DEPTH_FT) / 2).applyMatrix4(lotMatrix(lot));
         return occluderBox(
           { x: middle.x, y: ftToM(HOUSE_HEIGHT_FT / 2), z: middle.z },
-          { x: ftToM(lot.widthFt), y: ftToM(HOUSE_HEIGHT_FT), z: ftToM(LOT_DEPTH_FT - HOUSE_SETBACK_FT) },
+          { x: ftToM(lot.widthFt), y: ftToM(HOUSE_HEIGHT_FT), z: ftToM(LOT_DEPTH_FT - HOUSE_FRONT_FT) },
           headingToRotationY(degToRad(lot.facingDeg)),
         );
       }),

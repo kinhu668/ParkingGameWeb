@@ -4,10 +4,11 @@ import { describe, expect, test } from 'vitest';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { slopeTestLevel } from '../src/level/slopeTestLevel';
 import { slopedPlane } from '../src/level/terrain';
-import { createEnvironmentLayout, SIDEWALK_FT } from '../src/props/environmentLayout';
+import { createEnvironmentLayout, SIDEWALK_FT, SIDEWALK_HEIGHT_FT } from '../src/props/environmentLayout';
 import { createHillStreet, lotMatrix } from '../src/props/hillStreet';
-import { HOUSE_SETBACK_FT, victorianLotParts } from '../src/props/victorianHouse';
+import { victorianLotParts } from '../src/props/victorianHouse';
 import { hillFoot, LOT_DEPTH_FT, victorianLots, type VictorianLot } from '../src/props/victorianRow';
+import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { qualitySettings } from '../src/render/quality';
 
 const GRADES = [12, 20, 25] as const;
@@ -58,7 +59,7 @@ describe.each(GRADES)('%i%% 的坡', (grade) => {
         for (const back of [0, LOT_DEPTH_FT]) {
           expect(lot.footFt).toBeLessThan(groundFt(x, lot.zFt + away * back));
         }
-        expect(lot.baseFt).toBeGreaterThan(groundFt(x, lot.zFt));
+        expect(lot.baseFt - SIDEWALK_HEIGHT_FT - groundFt(x, lot.zFt)).toBeGreaterThan(0.49);
       }
       const outside = lot.facingDeg === 180 ? bounds.minZFt - lot.zFt : lot.zFt - bounds.maxZFt;
       expect(outside).toBeCloseTo(SIDEWALK_FT, 9);
@@ -91,10 +92,12 @@ describe.each(GRADES)('%i%% 的坡', (grade) => {
     expect(steps.length).toBeGreaterThanOrEqual(6);
     const lowest = Math.min(...steps.map((box) => box?.max.y ?? NaN));
     const first = steps[0];
-    const stairX = ((first?.min.x ?? NaN) + (first?.max.x ?? NaN)) / 2;
-    const ground = lot.groundFt + lot.groundSlope * stairX - lot.baseFt;
-    expect(lowest - ground).toBeGreaterThan(0);
-    expect(lowest - ground).toBeLessThan(0.7);
+    // 本地 +X 在北側是世界的 −X；踏面兩端底下的人行道頂面，最高的那一端也要在踏面下面。
+    const walk = [first?.min.x ?? NaN, first?.max.x ?? NaN].map(
+      (x) => groundFt(lot.xFt - x, lot.zFt) + SIDEWALK_HEIGHT_FT - lot.baseFt,
+    );
+    expect(lowest - Math.max(...walk)).toBeGreaterThan(0);
+    expect(lowest - Math.max(...walk)).toBeLessThan(0.7);
     for (const step of steps) {
       expect(step?.min.y).toBeCloseTo(lot.footFt - lot.baseFt, 5);
     }
@@ -135,34 +138,51 @@ test('房子本身的幾何是水平垂直的：轉到世界座標之後樓層�
     const matrix = lotMatrix(lot);
     const up = new Vector3().setFromMatrixColumn(matrix, 1).normalize();
     expect(up.y).toBeCloseTo(1, 12);
-    const { painted, stone, glass } = victorianLotParts(lot, 'low');
-    for (const geometry of [...painted, ...stone, ...glass]) {
+    const { painted, fine, stone, glass } = victorianLotParts(lot, 'low');
+    for (const geometry of [...painted, ...fine, ...stone, ...glass]) {
       geometry.computeBoundingBox();
       const box = geometry.boundingBox;
       expect(box?.min.z).toBeGreaterThanOrEqual(-0.2);
       expect(box?.max.z).toBeLessThanOrEqual(LOT_DEPTH_FT + 0.1);
       expect(Math.max(-(box?.min.x ?? NaN), box?.max.x ?? NaN)).toBeLessThan(lot.widthFt / 2 + 1.5);
     }
-    expect(HOUSE_SETBACK_FT).toBeLessThan(LOT_DEPTH_FT);
   }
 });
 
-test('整組最多 10 個 draw call；低面數 13 萬、高面數 16 萬個三角形以內', () => {
+test('整組最多 13 個 draw call；低面數 13 萬、高面數 16 萬個三角形以內，其中 4 萬個以內畫進陰影貼圖', () => {
   const { terrain, bounds, level } = streetAt(20);
   for (const [detail, limit] of [['low', 130_000], ['high', 160_000]] as const) {
     let meshes = 0;
     let triangles = 0;
+    let shadowTriangles = 0;
     createHillStreet(bounds, level.startFt.xFt, terrain, detail).traverse((object) => {
       if (object instanceof Mesh) {
         meshes += 1;
-        triangles += (object.geometry.getIndex()?.count ?? NaN) / 3;
+        const count = (object.geometry.getIndex()?.count ?? NaN) / 3;
+        triangles += count;
+        shadowTriangles += object.castShadow ? count : 0;
         for (const value of object.geometry.getAttribute('position').array) {
           expect(Number.isFinite(value)).toBe(true);
         }
       }
     });
-    expect(meshes).toBeLessThanOrEqual(10);
+    expect(meshes).toBeLessThanOrEqual(13);
     expect(triangles).toBeLessThan(limit);
+    expect(shadowTriangles).toBeLessThan(40_000);
+  }
+});
+
+test('跟車鏡頭的擋塊包住門廊與凸窗：鏡頭往房子退，停在它們的前緣之前', () => {
+  const { terrain, bounds, north, level } = streetAt(20);
+  const blockers = collectCameraBlockers(createHillStreet(bounds, level.startFt.xFt, terrain, 'low'));
+  const at = (lot: VictorianLot, back: number) => ({
+    x: ftToM(lot.xFt),
+    y: ftToM(15),
+    z: ftToM(lot.zFt - back),
+  });
+  for (const lot of north) {
+    const reached = 30 * clearFraction(at(lot, -5), at(lot, 25), blockers, 0) - 5;
+    expect(reached).toBeCloseTo(8, 3);
   }
 });
 

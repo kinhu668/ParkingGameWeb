@@ -2,21 +2,23 @@
 // 單位是英尺。本地座標：原點在正面（人行道內緣）的中點、y = 0 是平台；+X 是面向街道時的右手邊、−Z 朝街道、+Z 往後院。
 // 房子完全水平、垂直；只有伸到地底下的地基與石階的級數跟著坡度變。
 import { ConeGeometry, BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VehicleDetail } from '../render/quality';
 import { tinted } from './lotProps';
 import { bar, blob, box, cylinder } from './partShapes';
 import { LOT_DEPTH_FT, type VictorianLot, type VictorianPalette } from './victorianRow';
 
-/** 一塊地的零件，依材質分三類：上漆的木頭與植物、石頭、玻璃。 */
+/** 一塊地的零件：上漆的木頭、石頭、玻璃；fine 是上漆的小東西（窗套、雨淋板、托架、灌木），與 painted 同一個材質但不投影。 */
 export interface LotParts {
   readonly painted: BufferGeometry[];
+  readonly fine: BufferGeometry[];
   readonly stone: BufferGeometry[];
   readonly glass: BufferGeometry[];
 }
 
 /** 正面牆離人行道多遠；門廊與石階在這一段裡。 */
 export const HOUSE_SETBACK_FT = 12;
-const PORCH_FT = 4;
+export const PORCH_FT = 4;
 /** 主樓層、二樓的地板與屋簷的高度。 */
 const FIRST_FLOOR_FT = 4;
 const SECOND_FLOOR_FT = 15;
@@ -135,26 +137,7 @@ function clapboards(
     }
   }
   const inside = new Vector3(0, y1 + 500, 1000);
-  return mergePair(polygons(boards, color, inside), polygons(lips, under, inside));
-}
-
-/** 兩個同格式的幾何接在一起。 */
-function mergePair(first: BufferGeometry, second: BufferGeometry): BufferGeometry {
-  const merged = new BufferGeometry();
-  const offset = first.getAttribute('position').count;
-  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]] as const) {
-    const a = first.getAttribute(name).array;
-    const b = second.getAttribute(name).array;
-    const joined = new Float32Array(a.length + b.length);
-    joined.set(a);
-    joined.set(b, a.length);
-    merged.setAttribute(name, new BufferAttribute(joined, size));
-  }
-  merged.setIndex([
-    ...Array.from(first.getIndex()?.array ?? []),
-    ...Array.from(second.getIndex()?.array ?? [], (index) => index + offset),
-  ]);
-  return merged;
+  return mergeGeometries([polygons(boards, color, inside), polygons(lips, under, inside)]);
 }
 
 /** 把一組零件從牆面座標（原點在牆面上、−Z 朝外）擺到房子上：中心 (x, z)、朝外的方向繞 Y 轉 turnRad。 */
@@ -202,7 +185,7 @@ function addWindow(out: LotParts, palette: VictorianPalette, spec: WindowSpec): 
   }
   mount([glass, ...trim], spec.x, spec.z, spec.turnRad ?? 0);
   out.glass.push(glass);
-  out.painted.push(...trim);
+  out.fine.push(...trim);
 }
 
 /** 挑檐下的一排托架。 */
@@ -210,7 +193,7 @@ function addBrackets(out: LotParts, from: number, to: number, z: number, top: nu
   const count = Math.max(2, Math.round((to - from) / spacing));
   for (let index = 0; index <= count; index += 1) {
     const x = from + ((to - from) * index) / count;
-    out.painted.push(box(0.34, 1.3, 0.5, x, top - 1.3, z - 0.25, color), box(0.34, 0.6, 1.1, x, top - 0.6, z - 0.55, color));
+    out.fine.push(box(0.34, 1.3, 0.5, x, top - 1.3, z - 0.25, color), box(0.34, 0.6, 1.1, x, top - 0.6, z - 0.55, color));
   }
 }
 
@@ -238,7 +221,7 @@ function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: numb
       const draw = (lot.variant * 97 + index * 0.618 + from) % 1;
       const radius = 0.8 + 0.35 * Math.abs(draw);
       const color = LEAF_COLORS[(index + Math.floor(lot.variant * 40)) % LEAF_COLORS.length] ?? LEAF_COLORS[0];
-      out.painted.push(blob(radius, from + ((index + 0.5) * width) / plants, 0.55, 2.2 + 0.5 * (index % 2), color));
+      out.fine.push(blob(radius, from + ((index + 0.5) * width) / plants, 0.55, 2.2 + 0.5 * (index % 2), color));
     }
   }
 }
@@ -247,14 +230,14 @@ function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: numb
 function addStoop(out: LotParts, lot: VictorianLot, foot: number, stairX: number): void {
   const stone = STONE[Math.floor(lot.variant * STONE.length)] ?? STONE[0];
   const run = HOUSE_SETBACK_FT - PORCH_FT;
-  // 石階腳下最低的那一點地面：第一階從那裡算起，不會懸空。
-  const ground = lot.groundFt - lot.baseFt + lot.groundSlope * stairX;
+  // 石階腳下最高的那一點人行道（上坡那一側）：第一階從那裡算起，整個踏面都在人行道上面。
+  const ground = lot.groundFt - lot.baseFt + lot.groundSlope * stairX + (Math.abs(lot.groundSlope) * STAIR_WIDTH_FT) / 2;
   const rise = FIRST_FLOOR_FT - ground;
   const steps = Math.ceil(rise / RISER_FT);
   for (let step = 0; step < steps; step += 1) {
     const z0 = (step * run) / steps;
     const top = ground + ((step + 1) * rise) / steps;
-    out.stone.push(box(STAIR_WIDTH_FT, top - foot, run - z0 + 0.3, stairX, foot, (run + z0) / 2, STEP_COLOR));
+    out.stone.push(box(STAIR_WIDTH_FT, top - foot, run - z0, stairX, foot, (run + z0) / 2, STEP_COLOR));
   }
   for (const side of [-1, 1]) {
     const x = stairX + side * (STAIR_WIDTH_FT / 2 + 0.35);
@@ -282,7 +265,7 @@ function addPorch(out: LotParts, palette: VictorianPalette, x: number, width: nu
   const beam = FIRST_FLOOR_FT + 8.2;
   const { trim, accent } = palette;
   out.painted.push(
-    box(width - 0.3, FIRST_FLOOR_FT, PORCH_FT - 0.3, x, 0, middle, shade(palette.body, 0.72)),
+    box(width - 0.3, FIRST_FLOOR_FT - 0.4, PORCH_FT - 0.3, x, 0, middle, shade(palette.body, 0.72)),
     box(width, 0.4, PORCH_FT, x, FIRST_FLOOR_FT - 0.4, middle, trim),
   );
   for (const side of [-1, 1]) {
@@ -334,6 +317,8 @@ function addGable(out: LotParts, lot: VictorianLot, half: number, roof: number, 
   const apex = EAVE_FT + height;
   out.painted.push(
     slab([[-half, EAVE_FT], [half, EAVE_FT], [0, apex]], wall, LOT_DEPTH_FT - 1, palette.shingle),
+  );
+  out.fine.push(
     clapboards(
       [[-half, wall], [half, wall]],
       EAVE_FT + 0.8,
@@ -461,8 +446,8 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
     prism(bay, 0, FIRST_FLOOR_FT, base),
     box(2 * half, EAVE_FT - FIRST_FLOOR_FT, depth, 0, FIRST_FLOOR_FT, wall + depth / 2, palette.body),
     prism(bay, FIRST_FLOOR_FT, EAVE_FT, palette.body),
-    clapboards(outline, FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body),
   );
+  out.fine.push(clapboards(outline, FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body));
   // 轉角板與每一層樓的橫帶：水平線一路繞過凸窗。
   for (const side of [-1, 1]) {
     out.painted.push(box(0.7, EAVE_FT - FIRST_FLOOR_FT, 0.5, side * (half - 0.35), FIRST_FLOOR_FT, wall - 0.12, palette.trim));
@@ -504,7 +489,7 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
       [[-depth / 2, 0], [depth / 2, 0]], FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body,
     );
     mount([boards], side * half, wall + depth / 2, (-side * Math.PI) / 2);
-    out.painted.push(boards);
+    out.fine.push(boards);
     for (const y of [FIRST_FLOOR_FT + 2.4, SECOND_FLOOR_FT + 2.2]) {
       for (const back of [6, 16, 27]) {
         addWindow(out, palette, {
@@ -548,7 +533,7 @@ function addGarden(out: LotParts, lot: VictorianLot, foot: number, detail: Vehic
 
 /** 一塊地的全部零件（英尺，本地座標；y = 0 是平台）。 */
 export function victorianLotParts(lot: VictorianLot, detail: VehicleDetail): LotParts {
-  const out: LotParts = { painted: [], stone: [], glass: [] };
+  const out: LotParts = { painted: [], fine: [], stone: [], glass: [] };
   const foot = lot.footFt - lot.baseFt;
   if (lot.kind === 'garden') {
     addGarden(out, lot, foot, detail);

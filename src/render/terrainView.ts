@@ -48,29 +48,31 @@ export function standOn(terrain: Terrain, x: number, z: number, halfWidthM: numb
 
 /**
  * root（掛在剪切那一組底下、照平地擺好的）裡叫這些名字的網格：每一個都改成直立的，原點仍然在同一個地面點上。
+ * 剪切的反矩陣掛在網格上，不放進實例矩陣（three 的實例法線不支援剪切，光影會歪）。
  * 要在 root 底下的東西都沒有自己的位移時用（環境的佈局就是世界座標）。
  */
 export function standUpright(root: Object3D, names: ReadonlySet<string>, terrain: Terrain): void {
   const unshear = unshearMatrix(terrain);
-  const upright = (matrix: Matrix4): Matrix4 => {
+  const lifted = (matrix: Matrix4): Matrix4 => {
     const foot = new Vector3().setFromMatrixPosition(matrix);
-    return matrix.premultiply(standOn(terrain, foot.x, foot.z, 0)).premultiply(unshear);
+    return matrix.premultiply(standOn(terrain, foot.x, foot.z, 0));
   };
   const matrix = new Matrix4();
   root.traverse((object) => {
-    if (!names.has(object.name)) {
+    if (!names.has(object.name) || !(object instanceof Mesh)) {
       return;
     }
+    object.matrixAutoUpdate = false;
     if (object instanceof InstancedMesh) {
       for (let index = 0; index < object.count; index += 1) {
         object.getMatrixAt(index, matrix);
-        object.setMatrixAt(index, upright(matrix));
+        object.setMatrixAt(index, lifted(matrix));
       }
       object.instanceMatrix.needsUpdate = true;
-    } else if (object instanceof Mesh) {
+      object.matrix.copy(unshear);
+    } else {
       object.updateMatrix();
-      object.matrixAutoUpdate = false;
-      upright(object.matrix);
+      lifted(object.matrix).premultiply(unshear);
     }
   });
 }

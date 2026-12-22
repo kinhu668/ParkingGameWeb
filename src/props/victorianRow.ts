@@ -6,7 +6,7 @@ import { createRng } from '../core/rng';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import type { BoundsFt } from '../level/collision';
 import type { Terrain } from '../level/terrain';
-import { SIDEWALK_FT, STREET_OVERRUN_FT } from './environmentLayout';
+import { SIDEWALK_FT, SIDEWALK_HEIGHT_FT, STREET_OVERRUN_FT } from './environmentLayout';
 
 /** 屋頂的樣子：陡山牆、轉角的塔樓、平屋頂配厚重的簷口。 */
 export type VictorianRoof = 'gable' | 'turret' | 'cornice';
@@ -44,7 +44,7 @@ export interface VictorianLot {
   readonly baseFt: number;
   /** 地基底部的高度：比這塊地底下最低的地面還低。 */
   readonly footFt: number;
-  /** 正面中點的地面高度，以及沿著正面往右（面向 facingDeg 的右手邊）每走 1 ft 地面高多少。 */
+  /** 正面中點的地面（兩側是人行道的頂面）高度，以及沿著正面往右（面向 facingDeg 的右手邊）每走 1 ft 地面高多少。 */
   readonly groundFt: number;
   readonly groundSlope: number;
   readonly palette: VictorianPalette;
@@ -58,7 +58,7 @@ export interface VictorianLot {
 export const LOT_DEPTH_FT = 50;
 /** 平台比正面最高的地面高多少；地基比最低的地面深多少。 */
 const TERRACE_LIFT_FT = 0.5;
-const FOOTING_DEPTH_FT = 1;
+const FOOTING_DEPTH_FT = 1.5;
 /** 南側正對起點、中心離起點這麼近的地是花園：`?cam=follow` 的固定鏡頭在那裡的上空，蓋了房子會擋住它。 */
 const GARDEN_HALF_WIDTH_FT = 34;
 /** 坡底的平地從街道盡頭再過去這麼遠開始；橫街的另一邊是面向上坡的一排房子，中間留給往前的路。 */
@@ -158,7 +158,8 @@ export function victorianLots(
     }
   };
 
-  const onSlope = (xFt: number, zFt: number): number => mToFt(terrain.heightAt(ftToM(xFt), ftToM(zFt)));
+  const onSlope = (xFt: number, zFt: number): number =>
+    mToFt(terrain.heightAt(ftToM(xFt), ftToM(zFt))) + SIDEWALK_HEIGHT_FT;
   const fromX = bounds.minXFt - STREET_OVERRUN_FT;
   const toX = bounds.maxXFt + STREET_OVERRUN_FT;
   const northZ = bounds.minZFt - SIDEWALK_FT;

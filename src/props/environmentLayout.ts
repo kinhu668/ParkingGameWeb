@@ -941,6 +941,7 @@ const STREET = {
 } as const;
 const SHOP_SIGN_STYLES: readonly SignStyleId[] = ['shopA', 'shopB', 'shopC', 'shopD', 'shopE'];
 export const SIDEWALK_FT = 14;
+export const SIDEWALK_HEIGHT_FT = 0.48;
 /** 街道往 bounds 兩端之外延伸多遠。 */
 export const STREET_OVERRUN_FT = 70;
 
@@ -958,7 +959,7 @@ function addCityStreet(builder: Builder, source: EnvironmentSource, bounds: Boun
   for (const side of ['n', 's'] as const) {
     const frame = sideFrame(bounds, side);
     // 人行道：bounds 的路緣外面那一段，再加上 bounds 兩端之外的路緣。
-    builder.sideSlab('solid', frame, fromX, toX, CURB_FT, SIDEWALK_FT, 0, 0.48, STREET.sidewalk);
+    builder.sideSlab('solid', frame, fromX, toX, CURB_FT, SIDEWALK_FT, 0, SIDEWALK_HEIGHT_FT, STREET.sidewalk);
     builder.sideSlab('solid', frame, fromX, bounds.minXFt - CURB_FT, 0, CURB_FT, 0, 0.5, STREET.sidewalk);
     builder.sideSlab('solid', frame, bounds.maxXFt + CURB_FT, toX, 0, CURB_FT, 0, 0.5, STREET.sidewalk);
     addLamps(builder, { ...frame, from: fromX + (side === 'n' ? 0 : 30), to: toX }, 62, 6);

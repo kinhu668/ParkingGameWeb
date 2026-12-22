@@ -134,7 +134,7 @@ import {
 const LIGHTNING_SEED_OFFSET = 0x1f3;
 
 /** 斜坡關的街景裡維持直立的網格（其餘的貼著坡面剪切）。 */
-const UPRIGHT_PROPS: ReadonlySet<string> = new Set([
+export const UPRIGHT_PROPS: ReadonlySet<string> = new Set([
   'lampPosts',
   'lampLenses',
   'cameras',
