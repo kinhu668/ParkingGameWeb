@@ -20,6 +20,7 @@ import type { BoundsFt, ObbFt } from '../level/collision';
 import type { CarModelId } from '../vehicle/carModels';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
 import { INDOOR_ENVIRONMENT, type LevelEnvironment } from '../level/levelSchema';
+import type { Terrain } from '../level/terrain';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
   OBSTACLE_TYPES,
@@ -28,7 +29,7 @@ import {
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SURFACE_SPECS, type SurfaceId } from '../materials/surfaces';
 import type { VehicleDetail } from '../render/quality';
-import type { Seat } from '../render/terrainView';
+import { seatOn, standOn } from '../render/terrainView';
 import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
 import { createBinGeometry, createTrafficConeGeometry, tinted } from './lotProps';
 import {
@@ -393,6 +394,9 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
 const MODEL_ROUGHNESS = 0.78;
 const OBSTACLE_METALNESS_MAX = 0.45;
 
+/** 斜坡上仍然直立的障礙物：固定在地上的消防栓、放平的垃圾桶。其餘的（車、交通錐…）貼著坡面。 */
+const UPRIGHT_OBSTACLES: ReadonlySet<ObstacleType> = new Set(['fire_hydrant', 'trash_bin']);
+
 /** 每種障礙物是什麼表面（牆另外依環境決定，見 WALL_SURFACES）。 */
 export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_car' | 'wall'>, SurfaceId>> = {
   cone: 'plastic',
@@ -678,15 +682,17 @@ function clearanceSigns(spans: readonly PostSpan[]): Mesh[] {
  * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）、
  * 柱列頂上的橫樑（`pillarBeams`）。
  * @param detail 停放車輛輪圈的細分（跟著畫質級別）
- * @param seat 斜坡關：每個障礙物坐到坡面上（邊界與柱列的橫樑不動；擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
+ * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界與柱列的橫樑不動；
+ *   擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createObstacleMeshes(
   source: ObstacleSource,
   detail: VehicleDetail = 'high',
-  seat?: Seat,
+  terrain?: Terrain,
 ): Group {
   const group = new Group();
   group.name = 'obstacles';
+  const seat = terrain === undefined ? undefined : seatOn(terrain);
   const environment = source.environment ?? 'open_lot';
   // 每種障礙物一種表面（各部分的顏色仍在頂點顏色裡）；同一種表面共用一個材質。
   const materials = new Map<SurfaceId, MeshStandardMaterial>();
@@ -769,7 +775,12 @@ export function createObstacleMeshes(
     const blockers: Matrix4[] = [];
     indices.forEach((index, instance) => {
       const obstacle = obstacleAt(index);
-      const seated = seat?.(ftToM(obstacle.centerXFt), ftToM(obstacle.centerZFt));
+      const x = ftToM(obstacle.centerXFt);
+      const z = ftToM(obstacle.centerZFt);
+      const seated =
+        terrain !== undefined && UPRIGHT_OBSTACLES.has(type)
+          ? standOn(terrain, x, z, ftToM(obstacle.widthFt / 2))
+          : seat?.(x, z);
       const matrix = obstacleMatrix(obstacle, geometry, type === 'wall' ? ftToM(wall.heightFt) : 1);
       mesh.setMatrixAt(instance, seated === undefined ? matrix : matrix.premultiply(seated));
       // 貼在模型上的字（投遞箱的 MAIL、回收架的 CART RETURN）：跟著這一個模型一起淡。

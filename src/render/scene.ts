@@ -68,6 +68,7 @@ import {
   createObstacleMeshes,
   type ObstacleSource,
 } from '../props/obstacleMeshes';
+import { createHillStreet } from '../props/hillStreet';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
 import type { VehiclePose } from '../vehicle/bicycleModel';
@@ -118,7 +119,7 @@ import {
   setSkyDomeIntensity,
   type Direction3,
 } from './sky';
-import { seatOn, shearMatrix } from './terrainView';
+import { seatOn, shearMatrix, standUpright } from './terrainView';
 import {
   LIGHTNING_CONFIG,
   RAIN_CONFIG,
@@ -131,6 +132,16 @@ import {
 
 /** 閃電用自己的亂數序列（種子加上這個位移）。 */
 const LIGHTNING_SEED_OFFSET = 0x1f3;
+
+/** 斜坡關的街景裡維持直立的網格（其餘的貼著坡面剪切）。 */
+const UPRIGHT_PROPS: ReadonlySet<string> = new Set([
+  'lampPosts',
+  'lampLenses',
+  'cameras',
+  'treeTrunks',
+  'foliage',
+  'sign',
+]);
 
 export interface GameScene {
   readonly scene: Scene;
@@ -750,13 +761,19 @@ export function createGameScene(
       preset.post.lampLightScale,
     );
     onGround.add(environment);
+    if (terrain !== undefined) {
+      standUpright(environment, UPRIGHT_PROPS, terrain);
+      if (level?.environment === 'city_street' && bounds !== undefined) {
+        onGround.add(createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail));
+      }
+    }
     registerFlareLamps(environment, environmentLayout.lot.lamps);
   }
 
   // 關卡的障礙物與邊界：這些才有碰撞。模型的佔地就是碰撞盒。
   // 警報燈與救護車的燈條疊在這些模型上（純視覺）；一開始是相位 0（定格截圖每次都一樣）。
   const obstacles =
-    level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail, seat);
+    level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail, terrain);
   const beacons =
     obstacles === undefined
       ? undefined

@@ -40,8 +40,8 @@ function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): 
 }
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
-  test('只有 w1_l03 與 w1_l05 有覆寫；其餘關卡與原型關都是這種天氣的預設', () => {
-    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(['w1_l03', 'w1_l05']);
+  test('只有 w1_l03、w1_l05 與斜坡試作關有覆寫；其餘關卡與原型關都是這種天氣的預設', () => {
+    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(['c3_slope', 'w1_l03', 'w1_l05']);
     for (const weather of WEATHER_IDS) {
       const preset = WEATHER_PRESETS[weather].sun.azimuthDeg;
       expect(sunAzimuthDeg(weather)).toBe(preset);

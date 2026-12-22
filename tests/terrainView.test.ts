@@ -5,10 +5,14 @@ import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
 import { degToRad, ftToM } from '../src/core/units';
 import { slopeTestLevel } from '../src/level/slopeTestLevel';
 import { slopedPlane } from '../src/level/terrain';
+import { createEnvironment } from '../src/props/environments';
+import { createEnvironmentLayout } from '../src/props/environmentLayout';
+import { createHillStreet } from '../src/props/hillStreet';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { cameraSnapshot, createGameCamera, targetView } from '../src/render/gameCamera';
 import { createAssistCameras, placeAssistCameras } from '../src/render/reverseAssistViews';
-import { seatOn, shearCamera, shearMatrix } from '../src/render/terrainView';
+import { qualitySettings } from '../src/render/quality';
+import { seatOn, shearCamera, shearMatrix, standUpright } from '../src/render/terrainView';
 
 const TERRAIN = slopedPlane(degToRad(60), 20);
 const POSE = { x: 7, z: -4, headingRad: degToRad(25), steerRad: 0 };
@@ -80,7 +84,7 @@ describe('鏡頭', () => {
   });
 });
 
-test('試作關的障礙物：每一個都坐在坡面上，垂直於坡面', () => {
+test('試作關的障礙物：車與交通錐垂直於坡面，消防栓與垃圾桶直立，底部都不懸空', () => {
   const level = slopeTestLevel(20);
   const { terrain } = level.layout;
   if (terrain === undefined) {
@@ -88,8 +92,9 @@ test('試作關的障礙物：每一個都坐在坡面上，垂直於坡面', ()
   }
   const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
   const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
-  const group = createObstacleMeshes(level, 'low', seatOn(terrain));
+  const group = createObstacleMeshes(level, 'low', terrain);
   const matrix = new Matrix4();
+  const upright: string[] = [];
   let seen = 0;
   group.traverse((object) => {
     const indices = object.userData.obstacleIndices as readonly number[] | undefined;
@@ -101,13 +106,66 @@ test('試作關的障礙物：每一個都坐在坡面上，垂直於坡面', ()
       const obstacle = level.obstaclesFt[index];
       const x = ftToM(obstacle?.centerXFt ?? NaN);
       const z = ftToM(obstacle?.centerZFt ?? NaN);
-      expect(new Vector3().setFromMatrixColumn(matrix, 1).angleTo(normal)).toBeCloseTo(0, 5);
+      const up = new Vector3().setFromMatrixColumn(matrix, 1);
       // 模型的原點在佔地中心附近的地面上。
       const origin = new Vector3().setFromMatrixPosition(matrix);
-      expect(origin.y).toBeCloseTo(terrain.heightAt(origin.x, origin.z), 6);
+      const gap = origin.y - terrain.heightAt(origin.x, origin.z);
+      if (obstacle?.type === 'fire_hydrant' || obstacle?.type === 'trash_bin') {
+        expect(up.angleTo(new Vector3(0, 1, 0))).toBeCloseTo(0, 6);
+        // 下坡那一側剛好碰到地面：中心沉下去半個寬度 × 坡度。
+        expect(gap).toBeCloseTo((-ftToM(obstacle.widthFt) / 2) * 0.2, 6);
+        upright.push(obstacle.type);
+      } else {
+        expect(up.angleTo(normal)).toBeCloseTo(0, 5);
+        expect(gap).toBeCloseTo(0, 6);
+      }
       expect(Math.hypot(origin.x - x, origin.z - z)).toBeLessThan(0.5);
       seen += 1;
     });
   });
   expect(seen).toBeGreaterThanOrEqual(level.obstaclesFt.length);
+  expect(upright.sort()).toEqual(['fire_hydrant', 'trash_bin']);
+});
+
+test('街景剪切之後：樹、路燈與房子的世界矩陣只有平移、轉向與縮放，樹幹的根在地面上', () => {
+  const level = slopeTestLevel(20);
+  const { terrain, spot } = level.layout;
+  const props = qualitySettings('medium').props;
+  const layout = createEnvironmentLayout(level, props);
+  if (terrain === undefined || layout === undefined || level.boundsFt === undefined) {
+    throw new Error('試作關沒有坡度或邊界');
+  }
+  const environment = createEnvironment(spot, layout, props, false);
+  standUpright(environment, new Set(['treeTrunks', 'lampPosts']), terrain);
+  const street = createHillStreet(level.boundsFt, level.startFt.xFt, terrain, 'low');
+  const sheared = new Matrix4().copy(shearMatrix(terrain));
+  const checked: string[] = [];
+  for (const root of [environment, street]) {
+    root.updateMatrixWorld(true);
+    root.traverse((object) => {
+      const local = new Matrix4();
+      const matrices: Matrix4[] = [];
+      if (object instanceof InstancedMesh && ['treeTrunks', 'lampPosts'].includes(object.name)) {
+        for (let index = 0; index < object.count; index += 1) {
+          object.getMatrixAt(index, local);
+          matrices.push(new Matrix4().multiplyMatrices(object.matrixWorld, local));
+        }
+      } else if (object.name.startsWith('victorian:')) {
+        matrices.push(object.matrixWorld.clone());
+      }
+      for (const matrix of matrices) {
+        const world = new Matrix4().multiplyMatrices(sheared, matrix);
+        const [x, y, z] = [0, 1, 2].map((column) => new Vector3().setFromMatrixColumn(world, column).normalize());
+        expect(y?.y).toBeCloseTo(1, 7);
+        expect(x?.y).toBeCloseTo(0, 7);
+        expect(z?.y).toBeCloseTo(0, 7);
+        const foot = new Vector3().setFromMatrixPosition(world);
+        expect(foot.y - terrain.heightAt(foot.x, foot.z)).toBeCloseTo(0, 6);
+        checked.push(object.name);
+      }
+    });
+  }
+  expect(new Set(checked)).toEqual(
+    new Set(['treeTrunks', 'lampPosts', 'victorian:painted', 'victorian:stone', 'victorian:glass']),
+  );
 });
