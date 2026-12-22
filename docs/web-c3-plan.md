@@ -37,3 +37,44 @@ BASE = b3d11c9. Background: `docs/web-b1-plan.md` §3.5. This round only builds 
 ## 5. Out of scope (next steps after the user has looked)
 
 `hill_street` environment, World 2 levels, `curb` + `curb_wheels`, HUD grade display, the rest-contact collision rule, the scripted driver holding speed on a slope, handbrake.
+
+## 6. Results
+
+**Roll from rest**, pedals released, nose downhill (`tests/slopeDriving.test.ts` pins these; the car runs the real `stepSession`). Nose uphill the car rolls backwards by the same numbers, except 25% at 5 s: 40.50 ft at 9.00 mph, because it reaches the reverse speed limit.
+
+| Grade | 2 s | 5 s | speed at 5 s | rate | plan |
+| --- | --- | --- | --- | --- | --- |
+| 0%, 8%, 12%, 13% | 0 ft | 0 ft | 0 mph | 0 | no roll |
+| 14% | 0.12 ft | 0.76 ft | 0.21 mph | 0.04 mph/s | no roll (≤ ~14%) |
+| 15% | 0.75 ft | 4.67 ft | 1.27 mph | 0.25 mph/s | — |
+| 18% | 2.62 ft | 16.29 ft | 4.43 mph | 0.89 mph/s | — |
+| 20% | 3.85 ft | 23.94 ft | 6.51 mph | 1.30 mph/s | about 1.3 mph/s |
+| 25% | 6.86 ft | 42.67 ft | 11.60 mph | 2.32 mph/s | about 2.3 mph/s |
+
+- Brake held for 5 s: 0 ft on every grade, nose up or down.
+- Full throttle uphill from rest: 20% → 1.70 mph/s (8.5 mph and 31 ft after 5 s; plan 1.7); 25% → 0.68 mph/s (3.4 mph, 12.5 ft).
+- The exact threshold with a holding resistance of 3 mph/s is 13.8%, so 14% creeps (under an inch and a half in 2 s).
+- The plan says the throttle fails above 31%; with these numbers it is about 28%. The 25% cap covers both.
+
+**Look.** `?level=c3_slope&grade=N` (0–25; default 12). Wheels, parked cars, markings, the spot glow, headlight pool and skid marks lie on the slope in all five cameras and the reverse assist. Eight shots of flat levels (medium and high, `?cam` and in-game) are byte-identical to b3d11c9.
+
+**What looks wrong or weak**
+
+1. From the chase camera, looking straight down or up the street, the slope is hard to see: the camera follows the ground and the whole ground is one plane, so only the verticals and the shop windows give it away. From the side and at the spot it is obvious. `hill_street` needs level cues (stepped houses, a flat cross street at the top and bottom), or the chase camera should follow only part of the pitch.
+2. The shop fronts are sheared: walls are vertical, but windows, signs and awnings run parallel to the street. Stepped houses in `hill_street` replace this.
+3. Looking downhill, a grey band shows between the edge of the ground and the sky (the ground plane ends below the sky's horizon).
+4. The hydrant and the trash bin lean with the ground like the cars; they should stand upright.
+5. The ground is still shaded as if it were level (its shader sets its own normal), so both directions get the same sunlight.
+6. Not adapted yet, none of it used by the test street: the ambulance's light pools on the ground, headlight patches on curbs and planar puddle reflections (both switched off on slopes), background parked cars (sheared), pillar beams and clearance bars, the garage shell (the format does not reject `grade` there yet), `?bench` (draws and times the level flat, so its slope numbers mean nothing).
+7. From the review, by reading the shaders (not seen in the shots): wall dirt, the building-shadow cap and the height fog take world y as height above ground, so they drift far up or down the street; lamp light cones at night use a matrix shortcut that is not valid under the shear; the analytic curb shadow assumes level ground (worst at dusk); bounding spheres of large objects come out up to about 1 m short on a 20 m box, so something could vanish early at the edge of the screen.
+8. **Creeping counts as parked at 14–16%.** The judge accepts anything under 0.5 mph for 1 s, and gravity needs longer than that to exceed it, so a car standing in the spot with no pedal pressed is "parked" while it is starting to roll (0.04 / 0.25 / 0.46 mph). From 17% it rolls out. Not changed here because it is a rule (§7).
+
+## 7. Spec proposals and questions
+
+- Level format: add the optional top-level `grade: { "downhill": <heading>, "percent": 0–25 }`; `pos` y stays 0.
+- Vehicle section: gravity along the heading is added on slopes; the coast drag holds the car up to about 13.8%; "6 mph/s" is the net acceleration on flat ground.
+- Holding threshold: keep 13.8%, or raise `SLOPE_RULES.holdingMphPerS` a little (3.1 holds 14%)?
+- The car rolls before the first input while the clock is still at 0. Suggestion for the real hill levels: hold the car (parked brake) until the first input, so the player neither rolls away while reading the screen nor gets free time.
+- Parking on a slope: require the car to be really held (speed exactly 0, which the brake gives) for the 1 s on levels with a grade?
+- Rest-contact rule: C2.1's contact episodes already keep a car resting on an obstacle from being counted again; check whether the extra rule in the plan is still needed.
+- Next, if the look and the roll are approved: `hill_street`, camera pitch, `curb` + `curb_wheels`, HUD grade, the scripted driver on slopes, w2_l01–l04.
