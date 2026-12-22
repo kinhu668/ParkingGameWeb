@@ -11,6 +11,7 @@ import type { BoundsFt, ObbFt } from '../level/collision';
 import { signText } from '../level/environmentSigns';
 import type { LevelEnvironment } from '../level/levelSchema';
 import type { ObstacleType } from '../level/obstacleTypes';
+import type { Terrain } from '../level/terrain';
 import type { PropsQualitySettings } from '../render/quality';
 import {
   FIXED_CAMERA_CONFIG,
@@ -45,6 +46,8 @@ export interface EnvironmentSource {
     readonly headingDeg: number;
   };
   readonly obstaclesFt: readonly (ObbFt & { readonly type: ObstacleType })[];
+  /** 有 terrain 的是斜坡關：街道兩旁的房子由 hillStreet.ts 蓋。 */
+  readonly layout?: { readonly terrain?: Terrain };
   /** 場內的車排（關卡 JSON 的 `rows` 展開的每一格）：畫成地上的車位線。不給 = 沒有車排。 */
   readonly stallsFt?: readonly (ObbFt & { readonly parallel?: true })[];
 }
@@ -937,9 +940,9 @@ const STREET = {
   awnings: [0x1f5b3a, 0x8f2a22, 0x27566b, 0xb9772a, 0x3b3a36],
 } as const;
 const SHOP_SIGN_STYLES: readonly SignStyleId[] = ['shopA', 'shopB', 'shopC', 'shopD', 'shopE'];
-const SIDEWALK_FT = 14;
+export const SIDEWALK_FT = 14;
 /** 街道往 bounds 兩端之外延伸多遠。 */
-const STREET_OVERRUN_FT = 70;
+export const STREET_OVERRUN_FT = 70;
 
 /**
  * 街道：bounds 是一段沿 X 的馬路。兩旁是人行道，北側一整排店面、南側是矮牆與公園，路面有黃色中線、
@@ -960,6 +963,9 @@ function addCityStreet(builder: Builder, source: EnvironmentSource, bounds: Boun
     builder.sideSlab('solid', frame, bounds.maxXFt + CURB_FT, toX, 0, CURB_FT, 0, 0.5, STREET.sidewalk);
     addLamps(builder, { ...frame, from: fromX + (side === 'n' ? 0 : 30), to: toX }, 62, 6);
     addTrees(builder, { ...frame, from: frame.from + (side === 'n' ? 25 : -5), to: frame.to - 20 }, rng, 9.5, 58, 7);
+    if (source.layout?.terrain !== undefined) {
+      continue;
+    }
     if (side === 's') {
       // 南側（固定的跟隨鏡頭在這一邊）不蓋房子：人行道外是一道矮磚牆與公園，鏡頭才看得到街道與對面的店面。
       builder.sideSlab('solid', frame, fromX, toX, SIDEWALK_FT, SIDEWALK_FT + 1, 0, 2.6, STREET.parkWall);
