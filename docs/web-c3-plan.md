@@ -82,3 +82,31 @@ BASE = b3d11c9. Background: `docs/web-b1-plan.md` §3.5. This round only builds 
 ## 8. Verification (code at c54f5ee)
 
 typecheck and build pass; vitest 6001 / 6001 in 109 files; e2e `collision` 3/3, `levels` 12/12, `levelFlow` 7/7. The other e2e specs were not run. Independent review: no blocker, no flat-level regression; its open findings are §6 items 6–8. Not pushed, not deployed.
+
+## 9. Step 1b: SF Victorian street
+
+BASE = cb3e3c8. The user looked at the 12% / 20% shots and asked for San Francisco: Painted-Ladies-style Victorian houses, built level, so that the slope of the street can be read. Only `?level=c3_slope` changes; physics, roll rules and every flat level stay as they are.
+
+### 9.1 Files
+
+- `src/props/victorianRow.ts` (new): where the houses stand. Pure numbers, fixed seed, no Three.js.
+- `src/props/victorianHouse.ts` (new): the geometry of one lot (retaining wall, stoop, house).
+- `src/props/hillStreet.ts` (new): merges the lots into a few meshes; the level ground at the foot of the hill.
+- `src/props/environmentLayout.ts`: a sloped `city_street` leaves out the shop fronts and the park. `src/props/obstacleMeshes.ts`: hydrant and bin upright. `src/render/terrainView.ts`: standing upright on the slope. `src/render/scene.ts`, `src/render/weatherPresets.ts` (sun direction of this one level).
+- Tests: `tests/victorianRow.test.ts` (new), `tests/terrainView.test.ts`.
+
+### 9.2 Design
+
+- Everything static hangs under the sheared group. What must stay upright gets the inverse shear in its own matrix, so its world matrix is a plain translation: the houses as a whole, each tree and lamp, the notice sign.
+- A lot is about 25 ft wide. Its terrace is level, half a foot above the highest ground along its front; its foundation reaches below the lowest ground under the lot. Neighbours therefore step by grade × width (3 ft at 12%, 5 ft at 20%), and every lot shows a wedge of retaining wall with a level top along the sloping sidewalk.
+- House: raised main floor, stoop with stairs and porch, two-storey angled bay on the downhill side, clapboards, belt courses, window surrounds, and a steep gable, a corner turret or a bracketed cornice on top. Eight pastel palettes, neighbours always differ.
+- Both sides of the street, except a terraced garden on the south side opposite the start: the fixed `?cam=follow` camera stands there.
+- At the bottom the slope runs into level ground with a cross street, houses facing uphill, the bay and far hills. It is the level reference when looking down the street, and it covers the grey band under the horizon (§6 item 3).
+
+### 9.3 Steps and acceptance
+
+1. Placement + tests. 2. House geometry. 3. Wire into the scene. 4. Hydrant, bin, trees, lamps upright. 5. Foot of the hill. 6. Shots at 12% / 20%, iterate. 7. Verification and review.
+
+- Houses level and upright (world matrix has no tilt or shear), bases stepped, no gap to the sidewalk, same seed = same street.
+- The slope is readable in the chase shot, not only from the side.
+- 10 World 1 routes and the roll table unchanged; the 8 flat shots byte-identical to b3d11c9; typecheck, vitest, build, e2e pass; no console errors on `c3_slope` at 12% and 20%.
