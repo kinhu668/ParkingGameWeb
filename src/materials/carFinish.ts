@@ -173,6 +173,12 @@ float boxEntry( vec3 from, vec3 ray, vec3 center, vec3 halfSize ) {
 void seeCabin( out vec3 inside, out float through ) {
   float sill = vCabin.x;
   float roof = vCabin.y;
+  if ( roof <= sill ) {
+    // 敞篷車的前擋：後面就是做好的座椅，這裡只是一片深色的玻璃。
+    inside = vec3( 0.01 );
+    through = 0.7;
+    return;
+  }
   float lengthM = vCabin.w - vCabin.z;
   vec3 from = vCarPos;
   vec3 ray = normalize( vCarRay );
@@ -186,7 +192,7 @@ void seeCabin( out vec3 inside, out float through ) {
   through = step( sill + 0.02, hit.y ) * step( hit.y, roof - 0.07 );
   inside = hit.y > roof - 0.07 ? ${vec3Of(VISUAL.headlinerColor)} * 0.5 : ${vec3Of(VISUAL.cabinTrimColor)} * 0.5;
 
-  vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarSeed ) );
+  vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarSeed ) ) * 0.6;
   float front = vCabin.z + 0.5 * lengthM;
   float nearest = reach;
   for ( int i = 0; i < 2; i ++ ) {
@@ -210,6 +216,11 @@ void seeCabin( out vec3 inside, out float through ) {
   float wheel = ( vCabin.z + 0.34 * lengthM - from.z ) / ray.z;
   float ring = abs( length( ( from + ray * wheel ).xy - vec2( - 0.36, sill - 0.02 ) ) - 0.17 );
   if ( wheel > 0.0 && wheel < nearest && ring < 0.016 ) { inside = vec3( 0.012 ); through = 0.0; }
+  // 玻璃上下緣的黑邊（膠條與陶瓷印刷）。
+  float edge = min( from.y - sill, roof - from.y );
+  float seal = smoothstep( 0.03, 0.02, edge );
+  inside = mix( inside, vec3( 0.006 ), seal );
+  through *= 1.0 - seal;
 }
 `;
 

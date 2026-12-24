@@ -15,6 +15,7 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CAR_VISUAL_CONFIG as VISUAL, GAME_CAMERA_CONFIG } from '../render/renderConfig';
 import { BODY_LAYOUT, bodyTopHeightM } from './carBody';
 import { createBeamGeometry } from './carFittings';
@@ -91,14 +92,31 @@ function createSteeringWheel(material: Material): Group {
   return wheel;
 }
 
-/** 一張座椅：椅墊、後傾的椅背、頭枕。backZM 是椅背底部的 Z。 */
+/** 一塊布面的軟墊：圓角，不是木箱。 */
+function cushion(
+  material: Material,
+  size: readonly [number, number, number],
+  center: readonly [number, number, number],
+): Mesh {
+  const mesh = shadowMesh(new RoundedBoxGeometry(...size, 3, 0.42 * Math.min(...size)), material);
+  mesh.position.set(...center);
+  return mesh;
+}
+
+/** 一張座椅：椅墊、後傾的椅背（中間一塊、兩側的側翼）、兩根桿子撐著的頭枕。backZM 是椅背底部的 Z。 */
 function createSeat(material: Material, xM: number, backZM: number, widthM: number): Group {
   const seat = new Group();
-  seat.add(box(material, [widthM, 0.14, 0.5], [xM, FLOOR_M + 0.27, backZM - 0.22]));
-  const back = box(material, [widthM, 0.6, 0.12], [xM, FLOOR_M + 0.6, backZM + 0.1]);
+  seat.add(cushion(material, [widthM, 0.14, 0.5], [xM, FLOOR_M + 0.27, backZM - 0.22]));
+  const back = new Group();
+  back.position.set(xM, FLOOR_M + 0.6, backZM + 0.1);
   back.rotation.x = 0.2;
+  back.add(cushion(material, [widthM - 0.06, 0.6, 0.1], [0, 0, 0]));
+  for (const side of [-1, 1]) {
+    back.add(cushion(material, [0.1, 0.5, 0.15], [side * (widthM / 2 - 0.05), -0.05, -0.015]));
+    back.add(box(material, [0.012, 0.12, 0.012], [side * 0.06, 0.32, 0]));
+  }
   seat.add(back);
-  seat.add(box(material, [0.5 * widthM, 0.17, 0.09], [xM, FLOOR_M + 0.98, backZM + 0.2]));
+  seat.add(cushion(material, [0.5 * widthM, 0.17, 0.09], [xM, FLOOR_M + 0.98, backZM + 0.2]));
   return seat;
 }
 
@@ -237,8 +255,8 @@ export function createCarInterior(mirrorGlass: Material): CarInterior {
   root.add(createSeat(fabric, -DRIVER_X_M, frontBackZM, 0.5));
   const rearBackZM = BODY_LAYOUT.rearWindowBaseZM - 0.5;
   // 後座椅背比車艙窄、比後擋玻璃低，角落才不會穿出 C 柱；它同時蓋住後輪拱在車艙裡隆起的地板。
-  root.add(box(fabric, [2 * INNER_HALF_WIDTH_M, 0.22, 0.5], [0, FLOOR_M + 0.31, rearBackZM - 0.2]));
-  root.add(box(fabric, [2 * INNER_HALF_WIDTH_M - 0.1, 0.5, 0.3], [0, FLOOR_M + 0.52, rearBackZM + 0.15]));
+  root.add(cushion(fabric, [2 * INNER_HALF_WIDTH_M, 0.22, 0.5], [0, FLOOR_M + 0.31, rearBackZM - 0.2]));
+  root.add(cushion(fabric, [2 * INNER_HALF_WIDTH_M - 0.1, 0.5, 0.3], [0, FLOOR_M + 0.52, rearBackZM + 0.15]));
   root.add(
     box(dash, [2 * INNER_HALF_WIDTH_M, 0.03, 0.24], [0, COWL_M + 0.03, BODY_LAYOUT.rearWindowBaseZM - 0.1]),
   );

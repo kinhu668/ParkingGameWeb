@@ -103,7 +103,11 @@ const FIT = {
    */
   archLipM: { proud: 0.008, face: 0.02, chamfer: 0.016, returnDepth: 0.024, legBottom: 0.285 },
   /** 窗台的鍍鉻飾條：斷面的邊長、比窗台往外、往上多少。 */
-  beltlineM: { thickness: 0.011, out: 0.003, up: 0.004 },
+  beltlineM: { thickness: 0.016, out: 0.004, up: 0.005 },
+  /** 車門防擦條：高度、離門縫多遠、膠條與鍍鉻嵌條的粗細。 */
+  sideMouldingM: { yM: 0.494, gap: 0.012, thickness: 0.03, insert: 0.01 },
+  /** 後葉子板的側方向燈：在輪拱後方多遠、高度、大小。 */
+  sideMarkerM: { behindArch: 0.14, yM: 0.594, size: [0.012, 0.035, 0.1] },
   /** 天窗：前緣在車頂前緣後方多遠、前後長度、半寬，玻璃比車頂高多少。 */
   sunroofM: { behindHeader: 0.17, length: 0.6, halfWidth: 0.37, lift: 0.004 },
   /** 天線：後葉子板上一根直立的細桿（x、在後擋下緣後方多遠、粗細）；頂端剛好是車高，是整台車最高的地方。 */
@@ -575,6 +579,37 @@ function createBeltline(pieces: number): BufferGeometry {
   return merged(beams);
 }
 
+/** 車門的防擦條：兩個輪拱之間、腰線上的一條黑膠條，外面嵌一條鍍鉻；每一扇門與葉子板各一段，讓出門縫。 */
+function createSideMoulding(): { rubber: BufferGeometry; insert: BufferGeometry } {
+  const halfWheelbaseM = VEHICLE_CONFIG_SI.wheelbaseM / 2;
+  const rearDoorZM = halfWheelbaseM - L.archRadiusM - FIT.rearDoorAheadOfArchM;
+  const { yM, gap, thickness, insert } = FIT.sideMouldingM;
+  const ends = [L.windshieldBaseZM + FIT.frontDoorBehindCowlM, L.bPillarZM, rearDoorZM];
+  const rubber: BufferGeometry[] = [];
+  const chrome: BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    for (let door = 0; door + 1 < ends.length; door += 1) {
+      const zs = steps((ends[door] ?? 0) + gap, (ends[door + 1] ?? 0) - gap, 5);
+      // 大半埋在鈑金裡：外緣不能超過輪拱唇，車身的寬（碰撞外形）才不變。
+      const strip = (widthM: number, proudM: number): BufferGeometry[] =>
+        polyline(
+          zs.map((zM): Point3 => [side * (sideXM(zM, yM) + proudM - widthM / 2), yM, zM]),
+          widthM,
+        );
+      rubber.push(...strip(thickness, 0.002));
+      chrome.push(...strip(insert, 0.0035));
+    }
+  }
+  return { rubber: merged(rubber), insert: merged(chrome) };
+}
+
+/** 後葉子板上的側方向燈：左右各一塊小的琥珀色燈罩，在保險桿上緣上方。 */
+function createSideMarkers(): BufferGeometry {
+  const { behindArch, yM, size } = FIT.sideMarkerM;
+  const zM = VEHICLE_CONFIG_SI.wheelbaseM / 2 + L.archRadiusM + behindArch;
+  return merged([-1, 1].map((side) => box(size, [side * (sideXM(zM, yM) - 0.002), yM, zM])));
+}
+
 /**
  * 車外後視鏡的鏡殼（以鏡殼中心為原點）：後端是圓角矩形的開口（朝後，鏡框與鏡面貼在上面），
  * 往前一路收小、往車身那一側靠，前端收成一個小圓面——流線形，不是一顆方塊。
@@ -759,7 +794,7 @@ export const MIRROR_FITTINGS: readonly string[] = ['mirror:shells', 'mirror:back
 /**
  * 建立全部的配件（還沒併進車殼）。每次呼叫都是新的幾何。
  * @param detail low：跟著曲面彎的配件（燈組、水箱罩、輪拱唇、窗台飾條、天窗）段數少一半、水箱罩少兩條橫條
- *   （背景車與低畫質用；配件的種類與位置相同）
+ *   、沒有車門防擦條與後葉子板的側方向燈（低畫質用）
  */
 export function createCarFittings(detail: VehicleDetail = 'high'): CarFitting[] {
   const fittings: CarFitting[] = [];
@@ -905,6 +940,12 @@ export function createCarFittings(detail: VehicleDetail = 'high'): CarFitting[] 
     ),
   );
   add('trim:beltline', 'chrome', createBeltline(high ? 14 : 7));
+  if (high) {
+    const moulding = createSideMoulding();
+    add('moulding:rubber', 'trim', moulding.rubber);
+    add('moulding:insert', 'chrome', moulding.insert);
+    add('sidemarker:lens', 'indicator', createSideMarkers());
+  }
   const sunroof = high ? createSunroof(8, 4) : createSunroof(4, 2);
   add('sunroof:seam', 'trim', sunroof.seam);
   add('sunroof:glass', 'glass', sunroof.glass);
