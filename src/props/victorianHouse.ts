@@ -8,6 +8,7 @@ import { tinted } from './lotProps';
 import { createRng } from '../core/rng';
 import { createLeafCluster } from './foliage';
 import { bar, box, cylinder } from './partShapes';
+import { windowPane } from './windowGlass';
 import { LOT_DEPTH_FT, type VictorianLot, type VictorianPalette } from './victorianRow';
 
 /**
@@ -40,8 +41,6 @@ const RISER_FT = 0.68;
 const STONE = [0xb8b1a2, 0xa79d8c, 0xc4b9a4] as const;
 const STEP_COLOR = 0xc9c2b4;
 const ROOF_COLORS = [0x4a4d55, 0x57504c, 0x3f474c] as const;
-const GLASS = 0x2b3a46;
-const BLIND = 0xeae2cf;
 const FLOWER_COLOR = 0xc8607e;
 const LEAF_COLORS = [0x4f7a3c, 0x5f8a45, 0x476e3a, FLOWER_COLOR, 0x557f3f] as const;
 
@@ -222,8 +221,8 @@ interface WindowSpec {
   readonly y: number;
   readonly width: number;
   readonly height: number;
-  /** 窗頂的裝飾：平的窗楣，或三角楣。 */
-  readonly crown?: 'flat' | 'pediment';
+  /** 窗頂的裝飾：平的窗楣、三角楣，或弧形的窗楣。 */
+  readonly crown?: 'flat' | 'pediment' | 'arch';
   /** 窗簾拉下多少（0–1）。 */
   readonly blind: number;
 }
@@ -232,24 +231,36 @@ interface WindowSpec {
 function addWindow(out: LotParts, palette: VictorianPalette, spec: WindowSpec): void {
   const { y, width, height } = spec;
   const half = width / 2;
-  const glass = box(width, height, 0.12, 0, y, -0.1, GLASS);
+  const seed = Math.abs(Math.sin(spec.x * 12.9 + spec.y * 78.2 + spec.z * 37.7 + palette.body * 0.013));
+  const glass = windowPane(width, height, 0, y, -0.17, seed, spec.blind);
   const trim = [
-    box(0.45, height, 0.4, -half - 0.2, y, -0.12, palette.trim),
-    box(0.45, height, 0.4, half + 0.2, y, -0.12, palette.trim),
+    // 窗套比玻璃凸出一截：玻璃看起來是縮在裡面的。
+    box(0.45, height, 0.66, -half - 0.2, y, -0.24, palette.trim),
+    box(0.45, height, 0.66, half + 0.2, y, -0.24, palette.trim),
     box(width + 1.3, 0.35, 0.75, 0, y - 0.35, -0.2, palette.trim),
-    box(width + 0.9, 0.6, 0.45, 0, y + height, -0.14, palette.trim),
+    box(width + 0.9, 0.6, 0.7, 0, y + height, -0.26, palette.trim),
     box(width + 1.5, 0.25, 0.95, 0, y + height + 0.6, -0.25, palette.trim),
     // 上下兩扇的框。
     box(width, 0.22, 0.26, 0, y + height * 0.5 - 0.1, -0.12, palette.accent),
     box(width, 0.2, 0.24, 0, y, -0.12, palette.accent),
     box(width, 0.2, 0.24, 0, y + height - 0.2, -0.12, palette.accent),
   ];
-  if (spec.blind > 0.25) {
-    trim.push(box(width - 0.1, height * 0.55 * spec.blind, 0.06, 0, y + height * (1 - 0.55 * spec.blind), -0.17, BLIND));
-  }
   if (spec.crown === 'pediment') {
     const top = y + height + 0.85;
     trim.push(slab([[-half - 0.8, top], [half + 0.8, top], [0, top + 1.1]], -0.7, 0, palette.trim));
+  } else if (spec.crown === 'arch') {
+    // 弧形的窗楣，中間一塊拱心石。
+    const top = y + height + 0.85;
+    const arc = (reach: number, rise: number): [number, number][] =>
+      Array.from({ length: 9 }, (_, index) => {
+        const angle = (index / 8) * Math.PI;
+        return [Math.cos(angle) * reach, top + Math.sin(angle) * rise];
+      });
+    trim.push(
+      slab(arc(half + 0.75, 1.15), -0.7, 0, palette.trim),
+      slab(arc(half + 0.2, 0.75), -0.78, -0.7, palette.accent),
+      box(0.45, 1.3, 0.3, 0, top + 0.05, -0.75, palette.trim),
+    );
   }
   const stain = drips(width + 1, y - 0.35, 4, 3.2, 0.2, Math.abs(spec.x * 971 + spec.y * 3571 + spec.z * 131));
   mount([glass, stain, ...trim], spec.x, spec.z, spec.turnRad ?? 0);
@@ -389,9 +400,9 @@ function addPorch(out: LotParts, palette: VictorianPalette, x: number, width: nu
     box(0.12, 6.2, 0.1, x, FIRST_FLOOR_FT, wall - 0.48, shade(accent, 0.6)),
   );
   out.glass.push(
-    box(3.8, 0.9, 0.2, x, FIRST_FLOOR_FT + 6.4, wall - 0.3, GLASS),
-    box(1.1, 2.6, 0.1, x - 0.95, FIRST_FLOOR_FT + 3, wall - 0.46, GLASS),
-    box(1.1, 2.6, 0.1, x + 0.95, FIRST_FLOOR_FT + 3, wall - 0.46, GLASS),
+    windowPane(3.8, 0.9, x, FIRST_FLOOR_FT + 6.4, wall - 0.4, 0.3, 0),
+    windowPane(1.1, 2.6, x - 0.95, FIRST_FLOOR_FT + 3, wall - 0.51, 0.3, 0),
+    windowPane(1.1, 2.6, x + 0.95, FIRST_FLOOR_FT + 3, wall - 0.51, 0.3, 0),
   );
 }
 
@@ -551,12 +562,24 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
       prism(bayOutline(bayX, bayWidth, grow), y, y + height, palette.trim),
     );
   }
+  // 二樓橫帶底下的一排齒飾。
+  if (detail === 'high') {
+    for (const [index, [ax, az]] of outline.slice(0, -1).entries()) {
+      const [bx, bz] = outline[index + 1] ?? [ax, az];
+      const length = Math.hypot(bx - ax, bz - az);
+      const teeth = Array.from({ length: Math.floor(length / 0.9) }, (_, tooth) =>
+        box(0.4, 0.4, 0.3, (tooth + 0.5) * 0.9 - length / 2, SECOND_FLOOR_FT - 1.5, -0.3, palette.trim),
+      );
+      mount(teeth, (ax + bx) / 2, (az + bz) / 2, -Math.atan2(bz - az, bx - ax));
+      out.fine.push(...teeth);
+    }
+  }
   // 凸窗上下兩層各三扇，斜面朝外 45°。
   const slant = Math.PI / 4;
   for (const [floor, y, height] of [[0, FIRST_FLOOR_FT + 2.2, 6.2], [1, SECOND_FLOOR_FT + 2, 5.8]] as const) {
     addWindow(out, palette, {
       x: bayX, z: wall - BAY_DEPTH_FT, y, width: Math.min(3.4, bayWidth - 2 * BAY_DEPTH_FT - 1.6), height,
-      crown: floor === 1 ? 'pediment' : 'flat', blind: (variant * 13 + floor * 0.4) % 1,
+      crown: floor === 0 ? 'flat' : (variant * 5) % 1 < 0.5 ? 'arch' : 'pediment', blind: (variant * 13 + floor * 0.4) % 1,
     });
     for (const side of [-1, 1]) {
       addWindow(out, palette, {

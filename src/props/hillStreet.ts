@@ -26,6 +26,7 @@ import { SIDEWALK_FT } from './environmentLayout';
 import { createLeafMaterial } from './foliage';
 import { tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
+import { createWindowMaterial } from './windowGlass';
 import { HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
 import { CROSS_STREET_FT, hillFoot, LOT_DEPTH_FT, victorianLots, type HillFoot, type VictorianLot } from './victorianRow';
 
@@ -107,12 +108,14 @@ function vistaGeometry(foot: HillFoot): BufferGeometry {
 /**
  * @param startXFt 車的起點（花園的位置跟著它）
  * @param detail low：雨淋板與托架較疏
+ * @param lampsOn 天黑了：一部分的窗亮著燈
  */
 export function createHillStreet(
   bounds: BoundsFt,
   startXFt: number,
   terrain: Terrain,
   detail: VehicleDetail,
+  lampsOn: boolean,
 ): Group {
   const group = new Group();
   group.name = 'hillStreet';
@@ -143,7 +146,7 @@ export function createHillStreet(
       overlays: { dirt: 0, streaks: 0.4 },
       parameters: vertexColors,
     }),
-    glass: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.35, ...vertexColors }),
+    glass: createWindowMaterial(lampsOn),
     leaves: createLeafMaterial(),
     stains: new MeshStandardMaterial({
       color: 0x2e281f,

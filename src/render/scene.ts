@@ -766,7 +766,7 @@ export function createGameScene(
       standUpright(environment, UPRIGHT_PROPS, terrain);
       if (level?.environment === 'city_street' && bounds !== undefined) {
         dressTrees(environment, quality.props.meshDetail);
-        onGround.add(createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail));
+        onGround.add(createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, preset.lampsOn));
       }
     }
     registerFlareLamps(environment, environmentLayout.lot.lamps);
