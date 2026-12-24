@@ -149,9 +149,9 @@ test('房子本身的幾何是水平垂直的：轉到世界座標之後樓層�
   }
 });
 
-test('整組最多 13 個 draw call；低面數 13 萬、高面數 16 萬個三角形以內，其中 4 萬個以內畫進陰影貼圖', () => {
+test('整組最多 22 個 draw call；低面數 13 萬、高面數 23 萬個三角形以內，其中 4 萬個以內畫進陰影貼圖', () => {
   const { terrain, bounds, level } = streetAt(20);
-  for (const [detail, limit] of [['low', 130_000], ['high', 160_000]] as const) {
+  for (const [detail, limit] of [['low', 130_000], ['high', 230_000]] as const) {
     let meshes = 0;
     let triangles = 0;
     let shadowTriangles = 0;
@@ -166,7 +166,7 @@ test('整組最多 13 個 draw call；低面數 13 萬、高面數 16 萬個三�
         }
       }
     });
-    expect(meshes).toBeLessThanOrEqual(13);
+    expect(meshes).toBeLessThanOrEqual(22);
     expect(triangles).toBeLessThan(limit);
     expect(shadowTriangles).toBeLessThan(40_000);
   }

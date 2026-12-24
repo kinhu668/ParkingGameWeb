@@ -25,9 +25,11 @@
 // <tonemapping_fragment>／<colorspace_fragment>，與 OutputPass 等價；自己寫是為了把鏡頭效果併進同一個
 // 全螢幕濾鏡，而且抖色要在「顯示空間」做，必須排在色調映射之後。
 import {
+  BufferGeometry,
   CustomBlending,
   DataTexture,
   HalfFloatType,
+  Mesh,
   PerspectiveCamera,
   RGBAFormat,
   RepeatWrapping,
@@ -52,7 +54,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { createRng } from '../core/rng';
-import { SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_GEOMETRY, SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import { DepthOfFieldPass, type LensFocus } from './depthOfField';
 import { groundReflectionOf } from './groundReflection';
 import { LensFlarePass } from './lensFlare';
@@ -291,6 +293,7 @@ function createDenoiseNoiseTexture(): DataTexture {
  */
 class SceneAmbientOcclusionPass extends GTAOPass {
   private readonly hidden: Object3D[] = [];
+  private readonly swapped: { readonly mesh: Mesh; readonly geometry: BufferGeometry }[] = [];
 
   override render(
     renderer: WebGLRenderer,
@@ -304,12 +307,21 @@ class SceneAmbientOcclusionPass extends GTAOPass {
         object.visible = false;
         this.hidden.push(object);
       }
+      const solid: unknown = object.userData[AMBIENT_OCCLUSION_GEOMETRY];
+      if (object instanceof Mesh && solid instanceof BufferGeometry) {
+        this.swapped.push({ mesh: object, geometry: object.geometry });
+        object.geometry = solid;
+      }
     });
     super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
     for (const object of this.hidden) {
       object.visible = true;
     }
     this.hidden.length = 0;
+    for (const { mesh, geometry } of this.swapped) {
+      mesh.geometry = geometry;
+    }
+    this.swapped.length = 0;
   }
 }
 

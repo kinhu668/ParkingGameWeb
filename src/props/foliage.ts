@@ -1,0 +1,293 @@
+// 有葉子的樹冠與灌木（斜坡街道用，docs/web-c3r-plan.md 第 1 步）：許多小片，每片貼一小枝葉子的貼圖（alpha test），
+// 法線照樹冠的球面給，整棵的明暗才平順。樹冠的單位幾何與 lotProps 的樹冠一樣是半徑 1 的球，擺放與淡出沿用那裡的。
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CylinderGeometry,
+  DataTexture,
+  DoubleSide,
+  InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  MeshStandardMaterial,
+  RGBAFormat,
+  SRGBColorSpace,
+  Vector3,
+  type Object3D,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createRng, type Rng } from '../core/rng';
+import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
+
+const TEXTURE_PX = 256;
+const LEAF_COUNT = 46;
+const LEAF_SEED = 0x1eaf;
+const CANOPY_SEED = 0x7ee5;
+/** 葉片透明度的門檻：貼圖每一層 mipmap 都調到「過門檻的面積」與最大那一層相同，遠處的樹才不會變稀。 */
+const ALPHA_CUTOFF = 0.5;
+
+/** 葉子貼圖最大的一層（RGBA）：顏色是灰階的明暗（底色由頂點顏色給），A 是葉子的形狀。 */
+export function leafTexels(sizePx: number): Uint8Array {
+  const rng = createRng(LEAF_SEED);
+  const data = new Uint8Array(sizePx * sizePx * 4);
+  for (let offset = 0; offset < data.length; offset += 4) {
+    data.set([190, 190, 190, 0], offset);
+  }
+  for (let leaf = 0; leaf < LEAF_COUNT; leaf += 1) {
+    // 從小枝的中心往外長；先畫外圈再畫裡面的，疊起來有層次。
+    const reach = 0.36 * Math.sqrt(1 - leaf / LEAF_COUNT);
+    const around = leaf * 2.39996 + rng() * 0.6;
+    const centerX = 0.5 + Math.cos(around) * reach;
+    const centerY = 0.5 + Math.sin(around) * reach;
+    const turn = around + (rng() * 2 - 1) * 0.9;
+    const length = 0.085 + 0.035 * rng();
+    const width = length * (0.42 + 0.14 * rng());
+    const tone = 165 + 80 * rng();
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const from = (center: number): number => Math.max(0, Math.floor((center - length) * sizePx));
+    const to = (center: number): number => Math.min(sizePx - 1, Math.ceil((center + length) * sizePx));
+    for (let row = from(centerY); row <= to(centerY); row += 1) {
+      for (let column = from(centerX); column <= to(centerX); column += 1) {
+        const dx = (column + 0.5) / sizePx - centerX;
+        const dy = (row + 0.5) / sizePx - centerY;
+        const along = (dx * cos + dy * sin) / length;
+        const across = (dy * cos - dx * sin) / width;
+        // 兩端尖、中段寬。
+        const edge = (1 - along * along) * (1 - 0.25 * along) - Math.abs(across);
+        if (Math.abs(along) >= 1 || edge <= 0) {
+          continue;
+        }
+        const vein = Math.abs(across) < 0.07 ? 1.14 : 1 - 0.1 * Math.abs(Math.sin(along * 11 + Math.abs(across) * 5));
+        const rim = Math.min(edge * 6, 1);
+        const shade = Math.min(255, tone * vein * (0.72 + 0.28 * rim));
+        data.set([shade, shade, shade, 255], (row * sizePx + column) * 4);
+      }
+    }
+  }
+  return data;
+}
+
+function coverage(data: Uint8Array, scale: number): number {
+  let passed = 0;
+  for (let offset = 3; offset < data.length; offset += 4) {
+    passed += (data[offset] ?? 0) * scale >= ALPHA_CUTOFF * 255 ? 1 : 0;
+  }
+  return passed / (data.length / 4);
+}
+
+/** 每一層縮小一半；縮完把透明度乘上一個倍率，讓過門檻的面積回到最大那一層的比例。 */
+export function leafMipmaps(sizePx: number): { data: Uint8Array; width: number; height: number }[] {
+  const levels = [{ data: leafTexels(sizePx), width: sizePx, height: sizePx }];
+  const wanted = coverage(levels[0]?.data ?? new Uint8Array(), 1);
+  let averaged = levels[0]?.data ?? new Uint8Array();
+  for (let size = sizePx / 2; size >= 1; size /= 2) {
+    const next = new Uint8Array(size * size * 4);
+    for (let row = 0; row < size; row += 1) {
+      for (let column = 0; column < size; column += 1) {
+        for (let channel = 0; channel < 4; channel += 1) {
+          const at = (y: number, x: number): number => averaged[(y * size * 2 + x) * 4 + channel] ?? 0;
+          const sum = at(row * 2, column * 2) + at(row * 2, column * 2 + 1) + at(row * 2 + 1, column * 2) + at(row * 2 + 1, column * 2 + 1);
+          next[(row * size + column) * 4 + channel] = Math.round(sum / 4);
+        }
+      }
+    }
+    averaged = next;
+    let low = 0.5;
+    let high = 8;
+    for (let step = 0; step < 12; step += 1) {
+      const middle = (low + high) / 2;
+      if (coverage(next, middle) < wanted) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    const kept = next.map((value, index) => (index % 4 === 3 ? Math.min(255, value * high) : value));
+    levels.push({ data: kept, width: size, height: size });
+  }
+  return levels;
+}
+
+function createLeafTexture(): DataTexture {
+  const levels = leafMipmaps(TEXTURE_PX);
+  const texture = new DataTexture(levels[0]?.data ?? null, TEXTURE_PX, TEXTURE_PX, RGBAFormat);
+  texture.mipmaps = levels;
+  texture.generateMipmaps = false;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 太陽從葉子背後照過來時透出的光：黃綠色，看向太陽時最亮。用的是最後一盞方向光（太陽），已經含陰影。 */
+const TRANSLUCENCY = /* glsl */ `
+#include <lights_fragment_begin>
+#if NUM_DIR_LIGHTS > 0
+{
+  float leafBack = saturate( dot( - geometryViewDir, directLight.direction ) );
+  float leafThin = saturate( 0.35 - 0.65 * dot( normal, directLight.direction ) );
+  reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3( 1.15, 1.2, 0.45 )
+    * leafThin * ( 0.12 + 0.4 * leafBack * leafBack ) * RECIPROCAL_PI;
+}
+#endif
+`;
+
+/** 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。 */
+export function createLeafMaterial(): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.62,
+    map: createLeafTexture(),
+    alphaTest: ALPHA_CUTOFF,
+    side: DoubleSide,
+    vertexColors: true,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );')
+      // 擋到鏡頭而淡掉時 alpha 已經乘上不透明度，門檻也要跟著乘，葉子才不會整片消失。
+      .replace('#include <alphatest_fragment>', 'if ( diffuseColor.a < alphaTest * opacity ) discard;')
+      .replace('#include <lights_fragment_begin>', TRANSLUCENCY);
+  };
+  material.customProgramCacheKey = () => 'leaves';
+  return material;
+}
+
+export interface LeafClusterOptions {
+  /** 幾片。 */
+  readonly cards: number;
+  /** 每片的邊長（單位球半徑 = 1）。 */
+  readonly cardSize: number;
+  /** 葉團數；1 = 一整團（灌木），多團的輪廓比較不規則（樹）。 */
+  readonly clumps: number;
+}
+
+/**
+ * 一團葉子（大致在半徑 1 的球裡）：頂點顏色是明暗與些微的黃綠變化，乘上實例顏色或 paint 才是最後的顏色。
+ * 朝下、朝內的暗，朝上、朝外的亮。
+ */
+export function createLeafCluster(rng: Rng, options: LeafClusterOptions): BufferGeometry {
+  const { cards, cardSize, clumps } = options;
+  const centers = Array.from({ length: clumps }, (_, index) => {
+    if (clumps === 1) {
+      return { center: new Vector3(), radius: 0.8 };
+    }
+    // 沿著球面平均分開，再各自推遠推近。
+    const y = 1 - (2 * (index + 0.5)) / clumps;
+    const around = index * 2.39996 + rng();
+    const flat = Math.sqrt(1 - y * y);
+    const distance = 0.42 + 0.16 * rng();
+    return {
+      center: new Vector3(Math.cos(around) * flat, y, Math.sin(around) * flat).multiplyScalar(distance),
+      radius: 0.36 + 0.12 * rng(),
+    };
+  });
+  const positions = new Float32Array(cards * 12);
+  const normals = new Float32Array(cards * 12);
+  const colors = new Float32Array(cards * 12);
+  const uvs = new Float32Array(cards * 8);
+  const indices: number[] = [];
+  const direction = new Vector3();
+  const corner = new Vector3();
+  for (let card = 0; card < cards; card += 1) {
+    const clump = centers[card % clumps];
+    if (clump === undefined) {
+      continue;
+    }
+    direction.set(rng() * 2 - 1, rng() * 2 - 1, rng() * 2 - 1);
+    if (direction.lengthSq() < 1e-4) {
+      direction.set(0, 1, 0);
+    }
+    direction.normalize();
+    const middle = clump.center.clone().addScaledVector(direction, clump.radius * (0.7 + 0.3 * rng()));
+    // 葉面大致朝外，再隨意歪一點。
+    const facing = direction.clone().add(new Vector3(rng() - 0.5, rng() - 0.2, rng() - 0.5).multiplyScalar(1.3)).normalize();
+    const across = new Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(facing).normalize();
+    const up = facing.clone().cross(across);
+    const half = (cardSize * (0.8 + 0.4 * rng())) / 2;
+    const normal = middle.clone().multiplyScalar(0.8).add(direction).normalize();
+    const outward = Math.min(middle.length(), 1);
+    const light = 0.62 + 0.42 * (middle.y * 0.5 + 0.5) + 0.4 * outward * outward + 0.14 * (rng() - 0.5);
+    const warm = 0.06 + (rng() - 0.4) * 0.26;
+    for (let index = 0; index < 4; index += 1) {
+      const u = index === 1 || index === 2 ? 1 : 0;
+      const v = index >= 2 ? 1 : 0;
+      corner.copy(middle).addScaledVector(across, (u * 2 - 1) * half).addScaledVector(up, (v * 2 - 1) * half);
+      const vertex = card * 4 + index;
+      positions.set([corner.x, corner.y, corner.z], vertex * 3);
+      normals.set([normal.x, normal.y, normal.z], vertex * 3);
+      colors.set([light * (1 + warm), light, light * (1 - warm)], vertex * 3);
+      uvs.set([u, v], vertex * 2);
+    }
+    const first = card * 4;
+    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+/** 樹冠的單位幾何。 */
+export function createLeafCanopy(detail: 'low' | 'high'): BufferGeometry {
+  return createLeafCluster(
+    createRng(CANOPY_SEED),
+    detail === 'low' ? { cards: 90, cardSize: 0.62, clumps: 7 } : { cards: 560, cardSize: 0.3, clumps: 12 },
+  );
+}
+
+/**
+ * 有枝條的樹幹（與 lotProps 的樹幹同一個單位：高 1、桿身半徑 1）：三段彎曲的主幹，上面叉出幾根往樹冠裡伸的枝。
+ * 高度是整棵樹的一半，枝條所以伸到 1 以上。
+ */
+export function createBranchedTrunk(): BufferGeometry {
+  const limb = (from: Vector3, to: Vector3, bottom: number, top: number): BufferGeometry => {
+    const direction = to.clone().sub(from);
+    const geometry = new CylinderGeometry(top, bottom, 1, 7, 1, true).translate(0, 0.5, 0);
+    // 高度方向的單位比橫向大很多：不能轉圓柱，改用剪切把軸心移到兩端之間。
+    const positions = geometry.getAttribute('position');
+    for (let index = 0; index < positions.count; index += 1) {
+      const t = positions.getY(index);
+      positions.setXYZ(
+        index,
+        positions.getX(index) + from.x + direction.x * t,
+        from.y + direction.y * t,
+        positions.getZ(index) + from.z + direction.z * t,
+      );
+    }
+    return geometry;
+  };
+  const points = [new Vector3(0, 0, 0), new Vector3(0.25, 0.12, 0.1), new Vector3(-0.3, 0.5, 0.3), new Vector3(0.2, 1, -0.2)];
+  const radii = [1.5, 0.95, 0.8, 0.62];
+  const parts = points.slice(1).map((point, index) => limb(points[index] ?? point, point, radii[index] ?? 1, radii[index + 1] ?? 1));
+  for (const [turn, start, reach, height] of [[0.4, 0.62, 4.6, 1.3], [2.3, 0.74, 5, 1.42], [3.9, 0.86, 4.2, 1.5], [5.3, 0.95, 3.4, 1.62], [1.3, 1, 1.6, 1.7]] as const) {
+    parts.push(limb(new Vector3(0, start, 0), new Vector3(Math.cos(turn) * reach, height, Math.sin(turn) * reach), 0.5, 0.16));
+  }
+  return mergeGeometries(parts);
+}
+
+/** 把環境裡照原樣擺好的樹（lotProps 的 treeTrunks、foliage）換成有枝有葉的；位置、大小、顏色與淡出都不變。 */
+export function dressTrees(environment: Object3D, detail: 'low' | 'high'): void {
+  const leaves = createLeafMaterial();
+  environment.traverse((object) => {
+    if (!(object instanceof InstancedMesh)) {
+      return;
+    }
+    if (object.name === 'treeTrunks') {
+      object.geometry.dispose();
+      object.geometry = createBranchedTrunk();
+    } else if (object.name === 'foliage') {
+      // 原本的實心樹冠留給環境光遮蔽那一遍，縮小一點才不會包住外圈的葉子。
+      const solid: BufferGeometry = object.geometry;
+      object.userData[AMBIENT_OCCLUSION_GEOMETRY] = solid.scale(0.8, 0.8, 0.8);
+      object.geometry = createLeafCanopy(detail);
+      object.material = leaves;
+    }
+  });
+}

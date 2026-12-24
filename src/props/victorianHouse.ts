@@ -1,19 +1,22 @@
 // 一塊地上的東西：擋土牆與平台、門前的石階、維多利亞式的房子（docs/web-c3-plan.md §9）。全部用程式組出來，頂點顏色。
 // 單位是英尺。本地座標：原點在正面（人行道內緣）的中點、y = 0 是平台；+X 是面向街道時的右手邊、−Z 朝街道、+Z 往後院。
 // 房子完全水平、垂直；只有伸到地底下的地基與石階的級數跟著坡度變。
-import { ConeGeometry, BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { ConeGeometry, BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VehicleDetail } from '../render/quality';
 import { tinted } from './lotProps';
-import { bar, blob, box, cylinder } from './partShapes';
+import { createRng } from '../core/rng';
+import { createLeafCluster } from './foliage';
+import { bar, box, cylinder } from './partShapes';
 import { LOT_DEPTH_FT, type VictorianLot, type VictorianPalette } from './victorianRow';
 
-/** 一塊地的零件：上漆的木頭、石頭、玻璃；fine 是上漆的小東西（窗套、雨淋板、托架、灌木），與 painted 同一個材質但不投影。 */
+/** 一塊地的零件：上漆的木頭、石頭、玻璃、葉子；fine 是上漆的小東西（窗套、雨淋板、托架），與 painted 同一個材質但不投影。 */
 export interface LotParts {
   readonly painted: BufferGeometry[];
   readonly fine: BufferGeometry[];
   readonly stone: BufferGeometry[];
   readonly glass: BufferGeometry[];
+  readonly leaves: BufferGeometry[];
 }
 
 /** 正面牆離人行道多遠；門廊與石階在這一段裡。 */
@@ -34,7 +37,8 @@ const STEP_COLOR = 0xc9c2b4;
 const ROOF_COLORS = [0x4a4d55, 0x57504c, 0x3f474c] as const;
 const GLASS = 0x2b3a46;
 const BLIND = 0xeae2cf;
-const LEAF_COLORS = [0x4f7a3c, 0x5f8a45, 0x476e3a, 0xb8607a, 0x557f3f] as const;
+const FLOWER_COLOR = 0xc8607e;
+const LEAF_COLORS = [0x4f7a3c, 0x5f8a45, 0x476e3a, FLOWER_COLOR, 0x557f3f] as const;
 
 type Outline = readonly (readonly [number, number])[];
 
@@ -197,6 +201,30 @@ function addBrackets(out: LotParts, from: number, to: number, z: number, top: nu
   }
 }
 
+/** 一叢灌木：葉團乘上顏色。開花的那幾叢只有一部分是花，其餘還是綠葉。 */
+function shrub(
+  radius: number,
+  x: number,
+  y: number,
+  z: number,
+  color: number,
+  detail: VehicleDetail,
+  seed: number,
+): BufferGeometry {
+  const rng = createRng(seed);
+  const geometry = createLeafCluster(rng, detail === 'low' ? { cards: 22, cardSize: 1, clumps: 1 } : { cards: 46, cardSize: 0.72, clumps: 1 });
+  const colors = geometry.getAttribute('color');
+  const paint = new Color(color);
+  const leaf = new Color(LEAF_COLORS[0]);
+  for (let index = 0; index < colors.count; index += 4) {
+    const { r, g, b } = color === FLOWER_COLOR && rng() < 0.55 ? leaf : paint;
+    for (let corner = index; corner < index + 4; corner += 1) {
+      colors.setXYZ(corner, colors.getX(corner) * r, colors.getY(corner) * g, colors.getZ(corner) * b);
+    }
+  }
+  return geometry.scale(radius, radius * (0.85 + 0.35 * rng()), radius).translate(x, y, z);
+}
+
 /** 擋土牆、平台與草木。stairX 是石階的中心（花園沒有石階）。 */
 function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: number | undefined, detail: VehicleDetail): void {
   const half = lot.widthFt / 2;
@@ -221,7 +249,9 @@ function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: numb
       const draw = (lot.variant * 97 + index * 0.618 + from) % 1;
       const radius = 0.8 + 0.35 * Math.abs(draw);
       const color = LEAF_COLORS[(index + Math.floor(lot.variant * 40)) % LEAF_COLORS.length] ?? LEAF_COLORS[0];
-      out.fine.push(blob(radius, from + ((index + 0.5) * width) / plants, 0.55, 2.2 + 0.5 * (index % 2), color));
+      out.leaves.push(
+        shrub(radius * 1.25, from + ((index + 0.5) * width) / plants, 0.6, 2.2 + 0.5 * (index % 2), color, detail, lot.variant * 1e6 + index),
+      );
     }
   }
 }
@@ -533,7 +563,7 @@ function addGarden(out: LotParts, lot: VictorianLot, foot: number, detail: Vehic
 
 /** 一塊地的全部零件（英尺，本地座標；y = 0 是平台）。 */
 export function victorianLotParts(lot: VictorianLot, detail: VehicleDetail): LotParts {
-  const out: LotParts = { painted: [], fine: [], stone: [], glass: [] };
+  const out: LotParts = { painted: [], fine: [], stone: [], glass: [], leaves: [] };
   const foot = lot.footFt - lot.baseFt;
   if (lot.kind === 'garden') {
     addGarden(out, lot, foot, detail);

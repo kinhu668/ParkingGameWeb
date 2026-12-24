@@ -19,9 +19,11 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt } from '../level/collision';
 import type { Terrain } from '../level/terrain';
 import { createScenerySurface } from '../materials/surfaceMaterial';
+import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { unshearMatrix } from '../render/terrainView';
 import { SIDEWALK_FT } from './environmentLayout';
+import { createLeafMaterial } from './foliage';
 import { tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
 import { HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
@@ -139,18 +141,21 @@ export function createHillStreet(
       parameters: vertexColors,
     }),
     glass: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.35, ...vertexColors }),
+    leaves: createLeafMaterial(),
   };
   // 每一排各自合成一組：不在畫面裡的那一排整排略過。
   for (const facingDeg of new Set(lots.map((lot) => lot.facingDeg))) {
     const parts = lots
       .filter((lot) => lot.facingDeg === facingDeg)
       .map((lot) => ({ matrix: lotMatrix(lot), parts: victorianLotParts(lot, detail) }));
-    for (const kind of ['painted', 'fine', 'stone', 'glass'] as const) {
+    for (const kind of ['painted', 'fine', 'stone', 'glass', 'leaves'] as const) {
       const pieces = parts.flatMap((lot) => lot.parts[kind].map((piece) => piece.applyMatrix4(lot.matrix)));
       const mesh = new Mesh(mergeGeometries(pieces), materials[kind]);
       mesh.name = `victorian:${kind}`;
       mesh.castShadow = kind === 'painted' || kind === 'stone';
       mesh.receiveShadow = true;
+      // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊。
+      mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves';
       level.add(mesh);
     }
   }
