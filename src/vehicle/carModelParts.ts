@@ -64,10 +64,10 @@ export interface CarModelParts {
   readonly plateText: (text: string) => BufferGeometry;
 }
 
-/** 轎車：玩家車的車殼（低細分）併入後視鏡、拿掉車牌上的字與車艙內襯。 */
+/** 轎車：玩家車的車殼併入後視鏡、拿掉車牌上的字與車艙內襯。 */
 function createSedanParts(detail: VehicleDetail): CarModelParts {
   const body = new Map<CarModelPart, BufferGeometry>();
-  for (const [part, geometry] of createBodyGeometries('low', { plateText: false, mirrors: true })) {
+  for (const [part, geometry] of createBodyGeometries(detail, { plateText: false, mirrors: true })) {
     if (part !== 'headliner' && part !== 'cabinTrim') {
       body.set(part, geometry);
     }
@@ -105,7 +105,7 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
 
 /**
  * 建立一款車的停放用幾何。每次呼叫都是新的幾何。
- * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 20 段。車身的面數兩者相同。
+ * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 20 段。車殼的面數也比 high 少。
  */
 export function createCarModelParts(model: CarModelId, detail: VehicleDetail): CarModelParts {
   return BUILDERS[model](detail);

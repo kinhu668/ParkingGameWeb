@@ -15,6 +15,7 @@ import {
   type Material,
 } from 'three';
 import { forward, headingToRotationY } from '../core/heading';
+import { addLensFlutes, addPaintFinish, addStreetReflection } from '../materials/carFinish';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_DETAIL_CONFIG, CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
@@ -95,12 +96,14 @@ function createRimMaterial(): MeshStandardMaterial {
 
 /** 燈殼材質：color 是沒亮時的顏色，glowColor 是發光的顏色。 */
 function lamp(color: number, glowColor: number, intensity: number): MeshStandardMaterial {
-  return new MeshStandardMaterial({
+  const material = new MeshStandardMaterial({
     color,
     emissive: glowColor,
     emissiveIntensity: intensity,
-    roughness: 0.3,
+    roughness: 0.2,
   });
+  addLensFlutes(material);
+  return material;
 }
 
 /**
@@ -177,6 +180,7 @@ export function createCarMesh(detail: VehicleDetail = 'high'): CarMesh {
     clearcoat: VISUAL.clearcoat,
     clearcoatRoughness: VISUAL.minGlossRoughness,
   });
+  addPaintFinish(paint);
   // 玻璃雙面、不寫深度：隔著它還看得到車艙，也不會擋掉後面的另一片玻璃；從車裡往外看同樣隔著一層。
   const glass = createSurfaceMaterial('glass', {
     space: 'local',
@@ -189,6 +193,7 @@ export function createCarMesh(detail: VehicleDetail = 'high'): CarMesh {
       side: DoubleSide,
     },
   });
+  addStreetReflection(glass);
   const trim = createSurfaceMaterial('plastic', {
     space: 'local',
     color: VISUAL.trimColor,
@@ -218,6 +223,7 @@ export function createCarMesh(detail: VehicleDetail = 'high'): CarMesh {
     roughness: VISUAL.chromeRoughness,
     metalness: 1,
   });
+  addStreetReflection(chrome);
   const plate = new MeshStandardMaterial({
     color: VISUAL.plateColor,
     roughness: VISUAL.plateRoughness,

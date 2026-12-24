@@ -69,6 +69,8 @@ function flareKnots(axleZM: number): Knots {
 }
 
 export function createRallyParts(detail: VehicleDetail): CarModelParts {
+  /** 圓燈與圓孔的段數倍率。 */
+  const smooth = detail === 'high' ? 2 : 1;
   const shell = createCarShell({
     lengthM: DIMS.lengthM,
     wheelbaseM: DIMS.wheelbaseM,
@@ -107,7 +109,7 @@ export function createRallyParts(detail: VehicleDetail): CarModelParts {
     },
     nose: { insetM: 0.012, depthM: 0.34, exponent: 2.6, leanTopM: 0.14, leanBottomM: 0.02, squashTop: 0.8, squashBottom: 0.35 },
     tail: { insetM: 0.012, depthM: 0.28, exponent: 3, leanTopM: 0.05, leanBottomM: 0.03, squashTop: 0.8, squashBottom: 0.4 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -117,22 +119,22 @@ export function createRallyParts(detail: VehicleDetail): CarModelParts {
   };
 
   // 車頭：包到車角的大橢圓頭燈（外側一小塊琥珀色方向燈）、兩燈之間的細水箱罩、保險桿下方的大進氣口與一對圓霧燈、下唇。
-  add('trim', bothSides(createRoundPatch(nose, [0.5, 0.6], [0.21, 0.098], 0.003, 14)));
-  add('chrome', bothSides(createRoundPatch(nose, [0.5, 0.6], [0.195, 0.084], 0.008, 14)));
+  add('trim', bothSides(createRoundPatch(nose, [0.5, 0.6], [0.21, 0.098], 0.003, 14 * smooth)));
+  add('chrome', bothSides(createRoundPatch(nose, [0.5, 0.6], [0.195, 0.084], 0.008, 14 * smooth)));
   add(
     'headlight',
-    bothSides(createRoundPatch(nose, [0.52, 0.6], [0.062, 0.062], 0.014, 10)),
-    bothSides(createRoundPatch(nose, [0.395, 0.595], [0.045, 0.045], 0.014, 10)),
+    bothSides(createRoundPatch(nose, [0.52, 0.6], [0.062, 0.062], 0.014, 10 * smooth)),
+    bothSides(createRoundPatch(nose, [0.395, 0.595], [0.045, 0.045], 0.014, 10 * smooth)),
   );
-  add('indicator', bothSides(createRoundPatch(nose, [0.635, 0.6], [0.035, 0.05], 0.014, 8)));
+  add('indicator', bothSides(createRoundPatch(nose, [0.635, 0.6], [0.035, 0.05], 0.014, 8 * smooth)));
   add(
     'trim',
     createQuadPatch(nose, [[-0.27, 0.565], [0.27, 0.565], [0.27, 0.635], [-0.27, 0.635]], 0.004, 6),
     createQuadPatch(nose, [[-0.4, 0.235], [0.4, 0.235], [0.44, 0.365], [-0.44, 0.365]], 0.004, 8),
-    bothSides(createRoundPatch(nose, [0.585, 0.305], [0.075, 0.075], 0.004, 10)),
+    bothSides(createRoundPatch(nose, [0.585, 0.305], [0.075, 0.075], 0.004, 10 * smooth)),
     createWrapBar(0.71, F + 0.03, 0.4, 0.14, 0.215),
   );
-  add('headlight', bothSides(createRoundPatch(nose, [0.585, 0.305], [0.058, 0.058], 0.01, 10)));
+  add('headlight', bothSides(createRoundPatch(nose, [0.585, 0.305], [0.058, 0.058], 0.01, 10 * smooth)));
 
   // 引擎蓋：中後段的進氣口、一圈接縫。
   const scoop = createScoop(shell, { halfWidthM: 0.27, frontZM: -1.3, rearZM: -0.93, heightM: 0.075 });
@@ -153,7 +155,7 @@ export function createRallyParts(detail: VehicleDetail): CarModelParts {
     }),
   );
   add('indicator', bothSides(createQuadPatch(side, [[-0.86, 0.7], [-0.78, 0.7], [-0.78, 0.73], [-0.86, 0.73]], 0.004)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02));
+  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.09, COWL_Z + 0.3);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);
@@ -161,8 +163,8 @@ export function createRallyParts(detail: VehicleDetail): CarModelParts {
   // 車尾：兩側的尾燈（紅色燈罩裡一顆圓的倒車燈、一顆圓的方向燈）、保險桿、下擾流、排氣尾管、行李廂蓋的接縫。
   add('trim', bothSides(createQuadPatch(tail, [[0.34, 0.74], [0.73, 0.74], [0.73, 0.92], [0.34, 0.92]], 0.004, 3)));
   add('taillight', bothSides(createQuadPatch(tail, [[0.36, 0.76], [0.71, 0.76], [0.71, 0.9], [0.36, 0.9]], 0.009, 3)));
-  add('reverseLight', bothSides(createRoundPatch(tail, [0.45, 0.83], [0.045, 0.045], 0.013, 10)));
-  add('indicator', bothSides(createRoundPatch(tail, [0.62, 0.83], [0.045, 0.045], 0.013, 10)));
+  add('reverseLight', bothSides(createRoundPatch(tail, [0.45, 0.83], [0.045, 0.045], 0.013, 10 * smooth)));
+  add('indicator', bothSides(createRoundPatch(tail, [0.62, 0.83], [0.045, 0.045], 0.013, 10 * smooth)));
   add('paint', turnedToRear(createWrapBar(HALF_WIDTH_M + 0.006, F, 0.42, 0.31, 0.56)));
   add('trim', turnedToRear(createWrapBar(HALF_WIDTH_M - 0.02, F + 0.02, 0.38, 0.2, 0.32)));
   add('chrome', createExhaustTip(-0.46, 0.25, R - 0.012, 0.038));

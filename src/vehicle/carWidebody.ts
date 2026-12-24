@@ -109,7 +109,7 @@ export function createWidebodyParts(detail: VehicleDetail): CarModelParts {
     },
     nose: { insetM: 0.02, depthM: 0.26, exponent: 3.6, leanTopM: 0.14, leanBottomM: 0.01, squashTop: 0.75, squashBottom: 0.2 },
     tail: { insetM: 0.012, depthM: 0.26, exponent: 3.2, leanTopM: 0.05, leanBottomM: 0.03, squashTop: 0.8, squashBottom: 0.35 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -158,8 +158,8 @@ export function createWidebodyParts(detail: VehicleDetail): CarModelParts {
   const skirtLengthM = 2 * (AXLE - shell.archRadiusM) - 0.06;
   add('trim', bothSides(box([0.07, 0.045, skirtLengthM], [HALF_WIDTH_M + 0.02, 0.125, 0])));
   // 輪拱：烤漆的外擴葉子板邊緣再壓一圈黑色的唇，讓外擴的那一階看得出來。
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.004, 0.045));
-  add('trim', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.016));
+  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.004, 0.045, detail));
+  add('trim', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.016, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.09, COWL_Z + 0.3);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);

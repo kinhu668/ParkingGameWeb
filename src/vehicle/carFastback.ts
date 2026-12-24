@@ -71,6 +71,8 @@ function flareKnots(axleZM: number): Knots {
 }
 
 export function createFastbackParts(detail: VehicleDetail): CarModelParts {
+  /** 圓燈與圓孔的段數倍率。 */
+  const smooth = detail === 'high' ? 2 : 1;
   const shell = createCarShell({
     lengthM: DIMS.lengthM,
     wheelbaseM: DIMS.wheelbaseM,
@@ -110,7 +112,7 @@ export function createFastbackParts(detail: VehicleDetail): CarModelParts {
     },
     nose: { insetM: 0.012, depthM: 0.2, exponent: 4, leanTopM: 0, leanBottomM: 0.14, squashTop: 0.25, squashBottom: 0.3 },
     tail: { insetM: 0.012, depthM: 0.16, exponent: 4, leanTopM: 0, leanBottomM: 0.06, squashTop: 0.3, squashBottom: 0.3 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -149,14 +151,14 @@ export function createFastbackParts(detail: VehicleDetail): CarModelParts {
   );
   add(
     'chrome',
-    bothSides(createRoundPatch(nose, [0.675, 0.59], [0.098, 0.098], 0.004, 14)),
-    bothSides(createRoundPatch(nose, [0.1, 0.575], [0.074, 0.074], 0.008, 12)),
+    bothSides(createRoundPatch(nose, [0.675, 0.59], [0.098, 0.098], 0.004, 14 * smooth)),
+    bothSides(createRoundPatch(nose, [0.1, 0.575], [0.074, 0.074], 0.008, 12 * smooth)),
     createWrapBar(HALF_WIDTH_M + 0.01, F, 0.34, 0.36, 0.455),
   );
   add(
     'headlight',
-    bothSides(createRoundPatch(nose, [0.675, 0.59], [0.084, 0.084], 0.012, 14)),
-    bothSides(createRoundPatch(nose, [0.1, 0.575], [0.061, 0.061], 0.014, 12)),
+    bothSides(createRoundPatch(nose, [0.675, 0.59], [0.084, 0.084], 0.012, 14 * smooth)),
+    bothSides(createRoundPatch(nose, [0.1, 0.575], [0.061, 0.061], 0.014, 12 * smooth)),
   );
   add('indicator', bothSides(createQuadPatch(nose, [[0.56, 0.24], [0.7, 0.24], [0.7, 0.3], [0.56, 0.3]], 0.006, 2)));
 
@@ -194,7 +196,7 @@ export function createFastbackParts(detail: VehicleDetail): CarModelParts {
   const scoopZ = AXLE - shell.archRadiusM - 0.07;
   add('chrome', bothSides(createQuadPatch(side, [[scoopZ - 0.2, 0.5], [scoopZ, 0.47], [scoopZ, 0.74], [scoopZ - 0.2, 0.71]], 0.003, 2, 2)));
   add('trim', bothSides(createQuadPatch(side, [[scoopZ - 0.185, 0.515], [scoopZ - 0.015, 0.49], [scoopZ - 0.015, 0.72], [scoopZ - 0.185, 0.695]], 0.006, 2, 2)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02));
+  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.08, COWL_Z + 0.3);
   add('chrome', mirrors.shells);
   add('trim', mirrors.backs);

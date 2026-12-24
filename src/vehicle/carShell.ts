@@ -4,7 +4,9 @@
 // 轎車的車殼不走這裡（它的外框被測試鎖住，維持原樣）。
 // 建模約定：車頭朝本地 −Z、右側 +X、輪胎著地點 y = 0、原點在車身中心的地面投影。
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import type { VehicleDetail } from '../render/quality';
 import type { CarModelPart } from './carModelParts';
+import { smoothMax, softenCrease } from './facetBuilder';
 
 /** 一條特徵線的控制點：[沿車長的 z, 值]，z 遞增。同一個 z 連寫兩次是折角。 */
 export type Knots = readonly (readonly [number, number])[];
@@ -135,7 +137,9 @@ export interface CarShell {
 /** 半圈橫截面的點數（車底中線 → 車頂中線）；整圈把左半邊鏡射回來。摺線上的點各算兩次。 */
 const HALF_RING_POINTS = 24;
 const RING_POINTS = 2 * HALF_RING_POINTS - 2;
-const POINT = { rockerTop: 4, windowBase: 12, crownCrease: 20 } as const;
+const POINT = { rockerTop: 4, characterLine: 7, shoulder: 10, windowBase: 12, crownCrease: 20 } as const;
+/** 側面的摺線有多圓（softenCrease）。 */
+export const SIDE_CREASE_SOFTNESS = 0.6;
 /** 半圈上各條帶子（相鄰兩點之間）的編號。 */
 const STRIP = {
   rockerEnd: 3,
@@ -153,10 +157,11 @@ const CROWN_SHOULDER_FRACTION = 0.74;
 /** 玻璃四周留給烤漆邊框的寬度。 */
 const GLASS_FRAME_M = 0.035;
 /** 相鄰兩站最遠隔這麼遠、每個輪拱分幾段、車頭車尾收圓時各圈的縮放比例（最後一定是 0）。 */
-const STATION_STEP_M = 0.3;
-const ARCH_SEGMENTS = 8;
+const SHELL_DETAIL = {
+  low: { stationStepM: 0.3, archSegments: 8, endScales: [0.985, 0.95, 0.88, 0.74, 0.45, 0] },
+  high: { stationStepM: 0.13, archSegments: 18, endScales: [0.995, 0.98, 0.955, 0.92, 0.87, 0.79, 0.66, 0.4, 0] },
+} as const;
 const ARCH_LEG_M = 0.006;
-const END_SCALES = [0.985, 0.95, 0.88, 0.74, 0.45, 0];
 /** 車門下半部從輪拱邊緣開始，隔多長才收到底。 */
 const TUCK_BLEND_M = 0.33;
 
@@ -171,7 +176,8 @@ interface Station {
   readonly scale: number;
 }
 
-export function createCarShell(spec: ShellSpec): CarShell {
+export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell {
+  const { stationStepM, archSegments, endScales } = SHELL_DETAIL[detail];
   const halfLengthM = spec.lengthM / 2;
   const halfWheelbaseM = spec.wheelbaseM / 2;
   const archRadiusM = spec.wheelRadiusM + spec.archGapM;
@@ -246,7 +252,13 @@ export function createCarShell(spec: ShellSpec): CarShell {
     const crown = (t: number): [number, number] => [roofEdgeXM * t, topM + spec.crownM * crownAt(t)];
 
     const rockerTop: [number, number] = [outerXM - 0.004 - tuckM, floorM + rockerM];
-    const characterLine: [number, number] = [outerXM, floorM + 0.62 * sideM];
+    // 腰線沿車身是直的，不跟著輪拱抬高；碰到輪拱的頂端才被頂上去。
+    const lineM = smoothMax(
+      spec.clearanceM + 0.62 * (beltM - spec.clearanceM),
+      rockerTop[1] + 0.3 * (beltM - roundM - rockerTop[1]),
+      0.04,
+    );
+    const characterLine: [number, number] = [outerXM, lineM];
     const shoulderEdge: [number, number] = [
       doorXM + 0.45 * flareM - 0.45 * roundM,
       beltM - 0.3 * roundM,
@@ -260,7 +272,7 @@ export function createCarShell(spec: ShellSpec): CarShell {
       [outerXM - 0.016 - tuckM, floorM + 0.4 * rockerM],
       rockerTop,
       rockerTop,
-      [outerXM - 0.002 - 0.42 * tuckM, floorM + 0.36 * sideM],
+      [outerXM - 0.002 - 0.42 * tuckM, (rockerTop[1] + lineM) / 2],
       characterLine,
       characterLine,
       [doorXM + 0.8 * flareM - 0.1 * roundM, beltM - roundM],
@@ -360,8 +372,8 @@ export function createCarShell(spec: ShellSpec): CarShell {
     creases.push(cowlZM, cabin.headerZM, cabin.rearHeaderZM, rearBaseZM);
   }
   for (const axleZM of [-halfWheelbaseM, halfWheelbaseM]) {
-    for (let step = 0; step <= ARCH_SEGMENTS; step += 1) {
-      features.push(axleZM - archRadiusM * Math.cos((Math.PI * step) / ARCH_SEGMENTS));
+    for (let step = 0; step <= archSegments; step += 1) {
+      features.push(axleZM - archRadiusM * Math.cos((Math.PI * step) / archSegments));
     }
     // 輪拱兩端外側各多一站：輪拱的直邊才是直的，不是斜到下一站。
     features.push(axleZM - archRadiusM - ARCH_LEG_M, axleZM + archRadiusM + ARCH_LEG_M);
@@ -379,7 +391,7 @@ export function createCarShell(spec: ShellSpec): CarShell {
     if (gapM < 0.005) {
       continue;
     }
-    const pieces = Math.ceil(gapM / STATION_STEP_M);
+    const pieces = Math.ceil(gapM / stationStepM);
     for (let piece = 1; piece <= pieces; piece += 1) {
       spaced.push(previous + (gapM * piece) / pieces);
     }
@@ -388,9 +400,9 @@ export function createCarShell(spec: ShellSpec): CarShell {
     creases.some((creaseZM) => Math.abs(creaseZM - zM) < 1e-6) ? [zM, zM] : [zM],
   );
   const stations: Station[] = [
-    ...END_SCALES.map((scale) => ({ zM: noseTipZM, sectionZM: noseStartZM, scale })).reverse(),
+    ...endScales.map((scale) => ({ zM: noseTipZM, sectionZM: noseStartZM, scale })).reverse(),
     ...middle.map((zM) => ({ zM, sectionZM: zM, scale: 1 })),
-    ...END_SCALES.map((scale) => ({ zM: tailTipZM, sectionZM: tailStartZM, scale })),
+    ...endScales.map((scale) => ({ zM: tailTipZM, sectionZM: tailStartZM, scale })),
   ];
 
   const positions = new Float32Array(stations.length * RING_POINTS * 3);
@@ -498,6 +510,22 @@ export function createCarShell(spec: ShellSpec): CarShell {
       sum.fromBufferAttribute(normals, a).add(other.fromBufferAttribute(normals, a + 1)).normalize();
       normals.setXYZ(a, sum.x, sum.y, sum.z);
       normals.setXYZ(a + 1, sum.x, sum.y, sum.z);
+    }
+  });
+
+  // 側面的腰線與肩線、車頭車尾的接縫：鈑金折出來的圓角，不是刀切的。
+  stations.forEach((_, stationIndex) => {
+    for (const first of [POINT.characterLine, POINT.shoulder]) {
+      const right = stationIndex * RING_POINTS + first;
+      const left = stationIndex * RING_POINTS + RING_POINTS - first - 1;
+      softenCrease(normals, right, right + 1, SIDE_CREASE_SOFTNESS);
+      softenCrease(normals, left, left + 1, SIDE_CREASE_SOFTNESS);
+    }
+    const next = stations[stationIndex + 1];
+    if (next !== undefined && next.zM === stations[stationIndex]?.zM && [noseStartZM, tailStartZM].includes(next.zM)) {
+      for (let ring = 0; ring < RING_POINTS; ring += 1) {
+        softenCrease(normals, stationIndex * RING_POINTS + ring, (stationIndex + 1) * RING_POINTS + ring, 1);
+      }
     }
   });
 

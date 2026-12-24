@@ -1,6 +1,6 @@
 // 手工拼曲面用的小工具：一片一片加進來，每一片有自己的頂點（片與片之間的稜線是硬的，片裡面的法線是平滑的），
 // 正反面由「這一片大致朝哪裡」決定，不必自己數頂點順序。車身配件（燈組、輪拱唇、後視鏡殼）與輪圈都用它。
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Vector3, type InterleavedBufferAttribute } from 'three';
 
 export type Point3 = readonly [number, number, number];
 
@@ -9,6 +9,29 @@ export type Outward = Point3 | ((center: Vector3) => Point3);
 
 /** 面積小於這個值的三角形算退化（收成一點的那一格），不拿來判斷正反面。 */
 const DEGENERATE_AREA = 1e-12;
+
+const ownNormal = new Vector3();
+const otherNormal = new Vector3();
+
+/**
+ * 摺線上位置相同的一對頂點 a、b：法線各自往對方靠（amount 0 = 刀切的銳邊，1 = 完全圓滑），
+ * 光影在那裡轉得有寬度，像鈑金折出來的圓角。
+ */
+export function softenCrease(normals: BufferAttribute | InterleavedBufferAttribute, a: number, b: number, amount: number): void {
+  ownNormal.fromBufferAttribute(normals, a);
+  otherNormal.fromBufferAttribute(normals, b);
+  const middle = ownNormal.clone().add(otherNormal).normalize();
+  ownNormal.lerp(middle, amount).normalize();
+  otherNormal.lerp(middle, amount).normalize();
+  normals.setXYZ(a, ownNormal.x, ownNormal.y, ownNormal.z);
+  normals.setXYZ(b, otherNormal.x, otherNormal.y, otherNormal.z);
+}
+
+/** 平滑的 max：兩個值接近時（相差 blend 以內）圓滑地過渡。 */
+export function smoothMax(a: number, b: number, blend: number): number {
+  const h = Math.max(blend - Math.abs(a - b), 0) / blend;
+  return Math.max(a, b) + (h * h * blend) / 4;
+}
 
 export class FacetBuilder {
   private readonly positions: number[] = [];

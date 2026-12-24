@@ -210,6 +210,8 @@ function createWindscreen(shell: CarShell): { glass: BufferGeometry; frame: Buff
 }
 
 export function createRoadsterParts(detail: VehicleDetail): CarModelParts {
+  /** 圓燈與圓孔的段數倍率。 */
+  const smooth = detail === 'high' ? 2 : 1;
   const shell = createCarShell({
     lengthM: DIMS.lengthM,
     wheelbaseM: DIMS.wheelbaseM,
@@ -233,7 +235,7 @@ export function createRoadsterParts(detail: VehicleDetail): CarModelParts {
     cockpitZM: COCKPIT_Z,
     nose: { insetM: 0.012, depthM: 0.4, exponent: 2.3, leanTopM: 0.16, leanBottomM: 0.03, squashTop: 0.85, squashBottom: 0.4 },
     tail: { insetM: 0.012, depthM: 0.32, exponent: 2.6, leanTopM: 0.07, leanBottomM: 0.04, squashTop: 0.8, squashBottom: 0.45 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -248,8 +250,8 @@ export function createRoadsterParts(detail: VehicleDetail): CarModelParts {
   add('trim', bothSides(createQuadPatch(corner, [[0.3, -0.04], [0.6, -0.03], [0.62, 0.34], [0.5, 0.26]], 0.006, 4, 6)));
   add(
     'headlight',
-    bothSides(createRoundPatch(corner, [0.51, 0.075], [0.05, 0.05], 0.012, 10)),
-    bothSides(createRoundPatch(corner, [0.41, 0.05], [0.036, 0.036], 0.012, 10)),
+    bothSides(createRoundPatch(corner, [0.51, 0.075], [0.05, 0.05], 0.012, 10 * smooth)),
+    bothSides(createRoundPatch(corner, [0.41, 0.05], [0.036, 0.036], 0.012, 10 * smooth)),
   );
   add('indicator', bothSides(createQuadPatch(corner, [[0.53, 0.16], [0.6, 0.16], [0.61, 0.31], [0.53, 0.25]], 0.012, 2, 3)));
   add(
@@ -296,16 +298,16 @@ export function createRoadsterParts(detail: VehicleDetail): CarModelParts {
   const handleY = beltAt(doorRearZ) - 0.12;
   add('paint', bothSides(box([0.02, 0.026, 0.12], [shell.sideXM(doorRearZ - 0.14, handleY), handleY, doorRearZ - 0.14])));
   add('indicator', bothSides(createQuadPatch(side, [[-0.8, 0.6], [-0.72, 0.6], [-0.72, 0.63], [-0.8, 0.63]], 0.004)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02));
+  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.2) + 0.07, COWL_Z + 0.2);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);
 
   // 車尾：兩側橢圓的尾燈座裡各一顆圓的紅燈、圓的方向燈與小的倒車燈，保險桿、下擾流、雙排氣尾管。
-  add('trim', bothSides(createRoundPatch(tail, [0.5, 0.67], [0.2, 0.075], 0.004, 14)));
-  add('taillight', bothSides(createRoundPatch(tail, [0.57, 0.67], [0.06, 0.06], 0.01, 10)));
-  add('indicator', bothSides(createRoundPatch(tail, [0.44, 0.67], [0.05, 0.05], 0.01, 10)));
-  add('reverseLight', bothSides(createRoundPatch(tail, [0.35, 0.67], [0.028, 0.028], 0.01, 8)));
+  add('trim', bothSides(createRoundPatch(tail, [0.5, 0.67], [0.2, 0.075], 0.004, 14 * smooth)));
+  add('taillight', bothSides(createRoundPatch(tail, [0.57, 0.67], [0.06, 0.06], 0.01, 10 * smooth)));
+  add('indicator', bothSides(createRoundPatch(tail, [0.44, 0.67], [0.05, 0.05], 0.01, 10 * smooth)));
+  add('reverseLight', bothSides(createRoundPatch(tail, [0.35, 0.67], [0.028, 0.028], 0.01, 8 * smooth)));
   add('paint', turnedToRear(createWrapBar(0.78, F, 0.36, 0.3, 0.5)));
   add('trim', turnedToRear(createWrapBar(0.74, F + 0.02, 0.32, 0.19, 0.3)));
   add('chrome', bothSides(createExhaustTip(0.42, 0.24, R - 0.012, 0.035)));

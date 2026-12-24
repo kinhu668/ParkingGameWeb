@@ -57,7 +57,7 @@ export const SURFACE_SPECS: Readonly<Record<SurfaceId, SurfaceSpec>> = {
   brick: { color: 0x9a5a44, roughness: 0.9, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.28, normalScale: 1.1, macro: 0.14 },
   glass: { color: 0x1d2a33, roughness: 0.06, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.4, normalScale: 0, macro: 0 },
   tire: { color: 0x17181a, roughness: 0.9, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1, normalScale: 0, macro: 0 },
-  carPaint: { color: 0x1f63b3, roughness: 0.32, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.06, tileM: 0.22, normalScale: 0.5, macro: 0 },
+  carPaint: { color: 0x1f63b3, roughness: 0.32, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.06, tileM: 0.11, normalScale: 0.22, macro: 0 },
   plastic: { color: 0x1c1d20, roughness: 0.62, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 0.4, normalScale: 0.45, macro: 0 },
   chrome: { color: 0xe6e9ec, roughness: 0.1, metalness: 1, clearcoat: 0, clearcoatRoughness: 0, tileM: 0.5, normalScale: 0.15, macro: 0 },
   paintedMetal: { color: 0x4a5056, roughness: 0.5, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.6, normalScale: 0.4, macro: 0.07 },

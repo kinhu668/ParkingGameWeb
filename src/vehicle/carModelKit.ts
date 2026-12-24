@@ -325,8 +325,9 @@ export function createShellArchLips(
   wheelbaseM: number,
   proudM: number,
   faceM: number,
+  detail: VehicleDetail,
 ): BufferGeometry {
-  return createArchLips(8, {
+  return createArchLips(detail === 'high' ? 18 : 8, {
     radiusM: shell.archRadiusM,
     axleYM: wheel.radiusM,
     axlesZM: [-wheelbaseM / 2, wheelbaseM / 2],

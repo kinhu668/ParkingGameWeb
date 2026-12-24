@@ -334,7 +334,7 @@ describe('場景裡的物件換成了庫材質', () => {
     expect(glass.opacity).toBeLessThan(1);
   });
 
-  test('背景車：烤漆與玩家車同一種表面，車色仍是每台各自的實例顏色，烤漆不開清漆；其餘併成一個頂點著色的網格', () => {
+  test('背景車：烤漆與玩家車同一種表面，車色仍是每台各自的實例顏色，high 才有清漆；其餘併成一個頂點著色的網格', () => {
     const cars = createParkedCars(
       [0.1, 0.5, 0.9].map((variant, index) => ({
         x: index * 4, y: 0, z: 0, headingRad: 0, sizeX: 1.8, sizeY: 0, sizeZ: 4.6, variant, model: 'sedan' as const,
@@ -359,7 +359,10 @@ describe('場景裡的物件換成了庫材質', () => {
     const paint = cars.getObjectByName('parkedCars:sedan:paint');
     expect(paint).toBeInstanceOf(InstancedMesh);
     const mesh = paint as InstancedMesh;
-    expect(mesh.material instanceof MeshPhysicalMaterial).toBe(false);
+    expect(mesh.material instanceof MeshPhysicalMaterial).toBe(true);
+    const plain = createParkedCars([{ x: 0, y: 0, z: 0, headingRad: 0, variant: 0, model: 'sedan' }], 'low');
+    const plainPaint = plain.getObjectByName('parkedCars:sedan:paint');
+    expect(plainPaint instanceof Mesh && plainPaint.material instanceof MeshPhysicalMaterial).toBe(false);
     expect(mesh.count).toBe(3);
     const colors = [0, 1, 2].map((index) => {
       const color = new Color();

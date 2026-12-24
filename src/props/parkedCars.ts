@@ -3,6 +3,7 @@
 // 靜態、純視覺：輪子不轉、沒有內裝（玻璃不透明）、車燈不亮；碰撞由關卡的碰撞盒負責。
 // 每台車的車牌號碼不同（固定種子）：全部車牌的字併成一個網格，只多一個 draw call。
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -20,6 +21,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { headingToRotationY } from '../core/heading';
 import { createRng } from '../core/rng';
+import { addPaintFinish, addPartsFinish, FINISH } from '../materials/carFinish';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import type { Seat } from '../render/terrainView';
@@ -43,20 +45,22 @@ interface RestLook {
   readonly color: number;
   readonly roughness: number;
   readonly metalness: number;
+  /** 著色器的特別處理（materials/carFinish.ts 的 FINISH）；不給 = 沒有。 */
+  readonly finish?: number;
 }
 
 /** 燈殼（沒亮）、牌面、座椅的粗糙度。 */
-const LAMP_ROUGHNESS = 0.35;
+const LAMP_ROUGHNESS = 0.2;
 
 /** 烤漆與第二車色以外的分區：每款車全部併成一個 rest 網格，各自的顏色與光澤如下。 */
 const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, RestLook>> = {
-  glass: { color: VISUAL.glassColor, roughness: VISUAL.minGlossRoughness, metalness: 0 },
+  glass: { color: VISUAL.glassColor, roughness: VISUAL.minGlossRoughness, metalness: 0, finish: FINISH.glass },
   trim: { color: VISUAL.trimColor, roughness: VISUAL.trimRoughness, metalness: 0 },
   chrome: { color: VISUAL.chromeColor, roughness: VISUAL.chromeRoughness, metalness: 1 },
-  headlight: { color: VISUAL.headlightColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
-  taillight: { color: VISUAL.taillightColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
-  reverseLight: { color: VISUAL.reverseLightOffColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
-  indicator: { color: VISUAL.indicatorColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
+  headlight: { color: VISUAL.headlightColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.headlight },
+  taillight: { color: VISUAL.taillightColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
+  reverseLight: { color: VISUAL.reverseLightOffColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
+  indicator: { color: VISUAL.indicatorColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
   plate: { color: VISUAL.plateColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
   upholstery: { color: LOT.carUpholsteryColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
 };
@@ -127,7 +131,7 @@ function instanced(
 }
 
 /**
- * rest 的一塊：只留位置與法線（可以先擺到車上的某個位置），加上頂點顏色與 gloss（粗糙度、金屬度）。
+ * rest 的一塊：只留位置與法線（可以先擺到車上的某個位置），加上頂點顏色與 gloss（粗糙度、金屬度、FINISH）。
  * 一律帶索引，原本共用的頂點照樣共用。
  */
 function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4): BufferGeometry {
@@ -144,14 +148,15 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4): Bu
   }
   const color = new Color(look.color);
   const colors = new Float32Array(positions.count * 3);
-  const gloss = new Float32Array(positions.count * 2);
+  const gloss = new Float32Array(positions.count * 3);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
     color.toArray(colors, vertex * 3);
-    gloss[vertex * 2] = look.roughness;
-    gloss[vertex * 2 + 1] = look.metalness;
+    gloss[vertex * 3] = look.roughness;
+    gloss[vertex * 3 + 1] = look.metalness;
+    gloss[vertex * 3 + 2] = look.finish ?? 0;
   }
   piece.setAttribute('color', new BufferAttribute(colors, 3));
-  piece.setAttribute('gloss', new BufferAttribute(gloss, 2));
+  piece.setAttribute('gloss', new BufferAttribute(gloss, 3));
   return piece;
 }
 
@@ -182,27 +187,24 @@ function createRestGeometry(parts: CarModelParts): BufferGeometry {
       pieces.push(restPiece(wheel.tire, TIRE_LOOK, matrix), restPiece(wheel.rim, rimLook, matrix));
     }
   }
-  return mergeGeometries(pieces);
+  const rest = mergeGeometries(pieces);
+  // 車窗後面的車艙有多大，由這款車的玻璃決定；敞篷車只有一片前擋，後面就是做好的座椅。
+  const cabin = new Box3();
+  const glass = parts.body.get('glass');
+  if (glass !== undefined && !parts.body.has('upholstery')) {
+    cabin.setFromBufferAttribute(glass.getAttribute('position') as BufferAttribute);
+  }
+  const { min, max } = cabin;
+  const each = cabin.isEmpty() ? [0, 0, 0, 0] : [min.y, max.y, min.z, max.z];
+  const { count } = rest.getAttribute('position');
+  rest.setAttribute('cabin', new BufferAttribute(new Float32Array(Array(count).fill(each).flat()), 4));
+  return rest;
 }
 
 /** rest 的材質：顏色、粗糙度、金屬度都讀頂點上的值（color、gloss 兩個屬性）。 */
 function createRestMaterial(): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 gloss;\nvarying vec2 vGloss;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vGloss;')
-      .replace(
-        '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor = vGloss.x;',
-      )
-      .replace(
-        '#include <metalnessmap_fragment>',
-        '#include <metalnessmap_fragment>\nmetalnessFactor = vGloss.y;',
-      );
-  };
+  addPartsFinish(material);
   return material;
 }
 
@@ -224,14 +226,16 @@ export function createParkedCars(
     return group;
   }
 
-  // 烤漆與玩家車同一套庫材質（物件座標取樣）；停放的車不開清漆（省一層反射的計算），車色是每台各自的實例顏色。
+  // 烤漆與玩家車同一套庫材質（物件座標取樣）；清漆只有 high（多一層反射的計算），車色是每台各自的實例顏色。
   const paintMaterial = createSurfaceMaterial('carPaint', {
     space: 'local',
     color: 0xffffff,
     roughness: LOT.carRoughness,
     metalness: LOT.carMetalness,
-    clearcoat: 0,
+    clearcoat: detail === 'high' ? VISUAL.clearcoat : 0,
+    clearcoatRoughness: VISUAL.minGlossRoughness,
   });
+  addPaintFinish(paintMaterial);
   const restMaterial = createRestMaterial();
   // 車牌上的字：與玩家車的黑飾條同一種塑膠。
   const trim = createSurfaceMaterial('plastic', {

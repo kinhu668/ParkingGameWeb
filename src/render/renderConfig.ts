@@ -1200,10 +1200,10 @@ export const CAR_DETAIL_CONFIG = {
     wheelSegments: 20,
   },
   high: {
-    stationStepM: 0.16,
-    archSegments: 12,
+    stationStepM: 0.12,
+    archSegments: 20,
     endScales: [0.992, 0.97, 0.94, 0.9, 0.84, 0.72, 0.4, 0],
-    wheelSegments: 40,
+    wheelSegments: 56,
   },
 } as const;
 
@@ -1242,6 +1242,8 @@ export const LOT_PROPS_CONFIG = {
   /** 敞篷車看得到的座椅與內裝（皮革的棕色）。 */
   carUpholsteryColor: 0x5a3e2b,
   carMetalness: 0.45,
+  /** 停放的車：隔著兩層深色玻璃看到的街景剩多少。 */
+  carGlassTintColor: 0x8a9794,
 
   /** 路燈：桿高、桿半徑、燈臂長、燈殼大小（寬、厚、長）。 */
   lampHeightM: ftToM(22),

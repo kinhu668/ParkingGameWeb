@@ -787,7 +787,7 @@ export function createCarFittings(detail: VehicleDetail = 'high'): CarFitting[] 
   add('valance:front', 'trim', valance(frontBumperZM));
   add('bumper:rear', 'paint', turnedToRear(bumper(-HALF_LENGTH_M)));
   add('valance:rear', 'trim', turnedToRear(valance(-HALF_LENGTH_M)));
-  add('arch:lips', 'paint', createArchLips(high ? 16 : 8));
+  add('arch:lips', 'paint', createArchLips(high ? 20 : 8));
 
   // 燈組：頭燈是兩格方燈（遠光、近光）；尾燈由內到外是倒車燈、尾燈、方向燈。
   const headlamps = createLampClusters(true, FIT.headlampCenterYM, [

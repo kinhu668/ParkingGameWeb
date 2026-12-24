@@ -118,7 +118,7 @@ export function createSuvParts(detail: VehicleDetail): CarModelParts {
     },
     nose: { insetM: 0.025, depthM: 0.15, exponent: 6, leanTopM: 0.025, leanBottomM: 0.05, squashTop: 0.12, squashBottom: 0.3 },
     tail: { insetM: 0.025, depthM: 0.11, exponent: 5, leanTopM: 0.02, leanBottomM: 0.03, squashTop: 0.2, squashBottom: 0.3 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -165,7 +165,7 @@ export function createSuvParts(detail: VehicleDetail): CarModelParts {
     'chrome',
     bothSides(createQuadPatch(side, [[COWL_Z + 0.05, 1.18], [SIDE_GLASS_END_Z + 0.1, 1.185], [SIDE_GLASS_END_Z + 0.1, 1.215], [COWL_Z + 0.05, 1.21]], 0.005, 10, 2)),
   );
-  add('trim', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.012, 0.055));
+  add('trim', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.012, 0.055, detail));
   // 輪拱飾板：圓的輪拱外面包一圈外緣方正的黑色飾板（兩條直腳、一條上緣削角的橫梁、兩塊補滿圓弧與方角之間的角片）。
   const archR = shell.archRadiusM;
   const archTopY = WHEEL.radiusM + archR;

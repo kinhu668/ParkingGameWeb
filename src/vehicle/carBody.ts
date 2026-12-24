@@ -8,6 +8,8 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { CAR_DETAIL_CONFIG, CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { VehicleDetail } from '../render/quality';
+import { SIDE_CREASE_SOFTNESS } from './carShell';
+import { smoothMax, softenCrease } from './facetBuilder';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /**
@@ -91,6 +93,7 @@ const RING_POINTS = 2 * HALF_RING_POINTS - 2;
 const POINT = {
   rockerTop: 4,
   characterLine: 7,
+  shoulder: 10,
   windowBase: 12,
   crownCrease: 20,
 } as const;
@@ -235,7 +238,13 @@ export function bodyHalfSection(zM: number): [number, number][] {
   /** 這一站的門檻比腰線內縮多少（車門下半部往內收，側面才有上下的明暗變化）。 */
   const tuckM = VISUAL.sideTuckM * doorTuck(zM);
   const rockerTop: [number, number] = [halfWidthM - 0.004 - tuckM, floorM + rockerM];
-  const characterLine: [number, number] = [halfWidthM, floorM + 0.64 * sideM];
+  // 腰線沿車身是直的，不跟著輪拱抬高；碰到輪拱的頂端才被頂上去。
+  const lineM = smoothMax(
+    VISUAL.groundClearanceM + 0.64 * (beltM - VISUAL.groundClearanceM),
+    floorM + rockerM + 0.3 * (sideM - rockerM),
+    0.04,
+  );
+  const characterLine: [number, number] = [halfWidthM, lineM];
   const shoulderEdge: [number, number] = [
     halfWidthM - 0.026,
     beltM - Math.min(0.012, 0.05 * sideM),
@@ -250,10 +259,10 @@ export function bodyHalfSection(zM: number): [number, number][] {
     [halfWidthM - 0.016 - tuckM, floorM + 0.4 * rockerM],
     rockerTop,
     rockerTop,
-    [halfWidthM - 0.002 - 0.42 * tuckM, floorM + 0.38 * sideM],
+    [halfWidthM - 0.002 - 0.42 * tuckM, (rockerTop[1] + lineM) / 2],
     characterLine,
     characterLine,
-    [halfWidthM - 0.014, floorM + 0.86 * sideM],
+    [halfWidthM - 0.014, lineM + 0.62 * (beltM - lineM)],
     shoulderEdge,
     shoulderEdge,
     windowBase,
@@ -531,6 +540,21 @@ export function createShellGeometries(detail: VehicleDetail): Map<BodyPart, Buff
         .normalize();
       outwardNormals.setXYZ(a, sum.x, sum.y, sum.z);
       outwardNormals.setXYZ(a + 1, sum.x, sum.y, sum.z);
+    }
+  });
+  // 側面的腰線與肩線、車頭車尾的接縫：鈑金折出來的圓角，不是刀切的。
+  stations.forEach((_, stationIndex) => {
+    for (const first of [POINT.characterLine, POINT.shoulder]) {
+      const right = stationIndex * RING_POINTS + first;
+      const left = stationIndex * RING_POINTS + RING_POINTS - first - 1;
+      softenCrease(outwardNormals, right, right + 1, SIDE_CREASE_SOFTNESS);
+      softenCrease(outwardNormals, left, left + 1, SIDE_CREASE_SOFTNESS);
+    }
+    const next = stations[stationIndex + 1];
+    if (next !== undefined && next.zM === stations[stationIndex]?.zM && [NOSE_START_Z_M, TAIL_START_Z_M].includes(next.zM)) {
+      for (let ring = 0; ring < RING_POINTS; ring += 1) {
+        softenCrease(outwardNormals, stationIndex * RING_POINTS + ring, (stationIndex + 1) * RING_POINTS + ring, 1);
+      }
     }
   });
   const inwardNormals = new BufferAttribute(

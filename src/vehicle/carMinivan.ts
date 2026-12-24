@@ -112,7 +112,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     },
     nose: { insetM: 0.03, depthM: 0.16, exponent: 5.5, leanTopM: 0.035, leanBottomM: 0.04, squashTop: 0.14, squashBottom: 0.3 },
     tail: { insetM: 0.03, depthM: 0.1, exponent: 5, leanTopM: 0.015, leanBottomM: 0.04, squashTop: 0.2, squashBottom: 0.3 },
-  });
+  }, detail);
   const nose = onFace(shell, true);
   const tail = onFace(shell, false);
   const side = onSide(shell);
@@ -179,7 +179,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     // 滑門下緣的滑軌：門檻上一道黑線，從 B 柱到滑門後緣。
     bothSides(box([0.012, 0.022, C_PILLAR_Z - B_PILLAR_Z], [shell.sideXM((B_PILLAR_Z + C_PILLAR_Z) / 2, 0.3) + 0.002, 0.3, (B_PILLAR_Z + C_PILLAR_Z) / 2])),
   );
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.035));
+  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.035, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(FRONT_DOOR_Z) + 0.09, FRONT_DOOR_Z - 0.02);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);
