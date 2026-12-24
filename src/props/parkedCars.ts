@@ -1,6 +1,6 @@
 // 停放的車（場地裡的背景車與關卡 JSON 的 parked_car）：每一款車的幾何來自 vehicle/carModelParts.ts，
 // 同一款的車整批用 InstancedMesh 畫：烤漆、第二車色各一個（每台車自己的顏色），其餘全部併成一個頂點著色的網格。
-// 靜態、純視覺：輪子不轉、沒有內裝（玻璃不透明）、車燈不亮；碰撞由關卡的碰撞盒負責。
+// 靜態、純視覺：輪子不轉、沒有內裝（玻璃後面的車艙是著色器算的，materials/carFinish.ts）、車燈不亮；碰撞由關卡的碰撞盒負責。
 // 每台車的車牌號碼不同（固定種子）：全部車牌的字併成一個網格，只多一個 draw call。
 import {
   Box3,
@@ -9,6 +9,7 @@ import {
   Color,
   Euler,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -192,7 +193,12 @@ function createRestGeometry(parts: CarModelParts): BufferGeometry {
   const cabin = new Box3();
   const glass = parts.body.get('glass');
   if (glass !== undefined && !parts.body.has('upholstery')) {
-    cabin.setFromBufferAttribute(glass.getAttribute('position') as BufferAttribute);
+    // 轎車的玻璃與整個車殼共用一份頂點：只算玻璃的三角形用到的。
+    const positions = glass.getAttribute('position');
+    const vertex = new Vector3();
+    for (const index of glass.getIndex()?.array ?? positions.array.keys()) {
+      cabin.expandByPoint(vertex.fromBufferAttribute(positions, index));
+    }
   }
   const { min, max } = cabin;
   const each = cabin.isEmpty() ? [0, 0, 0, 0] : [min.y, max.y, min.z, max.z];
@@ -201,7 +207,7 @@ function createRestGeometry(parts: CarModelParts): BufferGeometry {
   return rest;
 }
 
-/** rest 的材質：顏色、粗糙度、金屬度都讀頂點上的值（color、gloss 兩個屬性）。 */
+/** rest 的材質：顏色、粗糙度、金屬度都讀頂點上的值（color、gloss、cabin 屬性）。 */
 function createRestMaterial(): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
   addPartsFinish(material);
@@ -212,7 +218,7 @@ function createRestMaterial(): MeshStandardMaterial {
  * 建立全部停放的車。回傳的群組用車位本地座標，要加進車位的座標框裡。
  * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；
  * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；只有烤漆投影。
- * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 20 段。
+ * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createParkedCars(
@@ -235,7 +241,7 @@ export function createParkedCars(
     clearcoat: detail === 'high' ? VISUAL.clearcoat : 0,
     clearcoatRoughness: VISUAL.minGlossRoughness,
   });
-  addPaintFinish(paintMaterial);
+  addPaintFinish(paintMaterial, true);
   const restMaterial = createRestMaterial();
   // 車牌上的字：與玩家車的黑飾條同一種塑膠。
   const trim = createSurfaceMaterial('plastic', {
@@ -262,7 +268,13 @@ export function createParkedCars(
     }
     const parts = createCarModelParts(model, detail);
     const matrices = members.map((index) => carMatrices[index] ?? new Matrix4());
+    // 每台車一個固定的亂數（黃金比例，前後台差得開）：車有多髒、座椅的顏色。
+    const seeds = new InstancedBufferAttribute(
+      Float32Array.from(members, (index) => (0.3 + index * 0.618034) % 1),
+      1,
+    );
     const add = (name: string, geometry: BufferGeometry, material: Material): InstancedMesh => {
+      geometry.setAttribute('carSeed', seeds);
       const mesh = instanced(geometry, material, matrices);
       mesh.name = `parkedCars:${model}:${name}`;
       // 各實例是 cars 裡的第幾台（警報燈的疊加層要對回是哪一台車）。

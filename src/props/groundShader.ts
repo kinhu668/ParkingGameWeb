@@ -1,6 +1,7 @@
 // 地面的著色器片段：插進 MeshStandardMaterial（保留環境光、陰影、霧），柏油的細節全部用世界座標 xz 算。
 // 路緣石、車擋這類又矮又長的箱子落在地面上的影子也在這裡直接算（低角度的太陽下，陰影貼圖畫不完整）。
 // 這個檔案只處理字串與數值，不建材質、不碰 WebGL，可以單元測試。
+import { replaceOnce, type ShaderSource } from '../materials/shaderPatch';
 import { ShaderChunk } from 'three';
 import { createRng } from '../core/rng';
 import { degToRad } from '../core/units';
@@ -622,20 +623,6 @@ const FRAGMENT_MIRROR = /* glsl */ `
 }
 #endif
 `;
-
-/** 著色器原始碼（頂點＋片段）。 */
-export interface ShaderSource {
-  vertexShader: string;
-  fragmentShader: string;
-}
-
-/** 把 anchor 換成 replacement；找不到就丟錯（three 改版把片段改名時，寧可立刻發現，不要悄悄變回素色地面）。 */
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  if (!source.includes(anchor)) {
-    throw new Error(`地面著色器：找不到插入點 ${anchor}`);
-  }
-  return source.replace(anchor, replacement);
-}
 
 /**
  * 把柏油的片段插進 MeshStandardMaterial 的著色器原始碼。

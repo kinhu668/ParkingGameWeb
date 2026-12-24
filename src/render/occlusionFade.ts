@@ -6,7 +6,9 @@
 // 淡出只屬於跟車鏡頭的主畫面：同一個場景還要給倒車輔助層的四個小畫面畫（後視鏡、鳥瞰、倒後鏡頭），
 // 那些鏡頭沒有被擋，要用 drawUnfaded 暫時把擺設放回不透明再畫。
 import {
+  BufferGeometry,
   Color,
+  InstancedBufferAttribute,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -228,6 +230,27 @@ function singleMaterial(material: Material | Material[]): Material | undefined {
   return Array.isArray(material) ? material[0] : material;
 }
 
+/** 替身用的幾何：頂點與索引都共用；每台一個值的屬性（車的髒汙）換成這一台的值，替身才讀得到自己的那一個。 */
+function standInGeometry(part: OccluderPart): BufferGeometry {
+  const source = part.mesh.geometry;
+  const geometry = new BufferGeometry().setIndex(source.getIndex());
+  geometry.groups = source.groups;
+  geometry.boundingSphere = source.boundingSphere;
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    const { itemSize } = attribute;
+    geometry.setAttribute(
+      name,
+      attribute instanceof InstancedBufferAttribute
+        ? new InstancedBufferAttribute(
+            attribute.array.slice(part.index * itemSize, (part.index + 1) * itemSize),
+            itemSize,
+          )
+        : attribute,
+    );
+  }
+  return geometry;
+}
+
 function createStandIn(part: OccluderPart): StandIn | undefined {
   const source = singleMaterial(part.mesh.material);
   if (source === undefined) {
@@ -249,7 +272,7 @@ function createStandIn(part: OccluderPart): StandIn | undefined {
   }
   const original = new Matrix4();
   part.mesh.getMatrixAt(part.index, original);
-  const mesh = new Mesh(part.mesh.geometry, material);
+  const mesh = new Mesh(standInGeometry(part), material);
   mesh.name = `${part.mesh.name}:faded`;
   mesh.matrixAutoUpdate = false;
   mesh.matrix.copy(original);

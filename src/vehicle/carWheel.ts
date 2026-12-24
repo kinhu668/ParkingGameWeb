@@ -32,8 +32,7 @@ const SEDAN_RIM: RimStyle = { size: SEDAN_WHEEL, spokes: VISUAL.rimSpokes, spoke
 const GROOVE_M = VISUAL.treadDepthM;
 
 /**
- * 停放的車的輪胎與輪圈一圈的段數（偶數），依擺設的細分。輪胎是沒有胎紋的光面（橫截面的點數少四成），
- * 所以 high 的 20 段比有胎紋的 12 段面數還少一點，輪廓卻圓得多。
+ * 停放的車的輪胎與輪圈一圈的段數（偶數），依擺設的細分。輪胎是沒有胎紋的光面，橫截面的點數比玩家車的少四成。
  */
 export const PARKED_WHEEL_SEGMENTS = { low: 12, high: 36 } as const;
 

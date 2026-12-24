@@ -15,10 +15,13 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL, GAME_CAMERA_CONFIG } from '../render/renderConfig';
 import { BODY_LAYOUT, bodyTopHeightM } from './carBody';
 import { createBeamGeometry } from './carFittings';
+import type { Point3 } from './facetBuilder';
 
 export interface CarInterior {
   readonly root: Group;
@@ -92,32 +95,32 @@ function createSteeringWheel(material: Material): Group {
   return wheel;
 }
 
-/** 一塊布面的軟墊：圓角，不是木箱。 */
-function cushion(
-  material: Material,
-  size: readonly [number, number, number],
-  center: readonly [number, number, number],
-): Mesh {
-  const mesh = shadowMesh(new RoundedBoxGeometry(...size, 3, 0.42 * Math.min(...size)), material);
-  mesh.position.set(...center);
-  return mesh;
+/** 一塊布面的軟墊：high 是圓角的，low 是方塊。 */
+function cushion(size: Point3, center: Point3, detail: VehicleDetail): BufferGeometry {
+  const geometry =
+    detail === 'high'
+      ? new RoundedBoxGeometry(...size, 2, 0.42 * Math.min(...size))
+      : new BoxGeometry(...size).toNonIndexed();
+  return geometry.translate(...center);
 }
 
-/** 一張座椅：椅墊、後傾的椅背（中間一塊、兩側的側翼）、兩根桿子撐著的頭枕。backZM 是椅背底部的 Z。 */
-function createSeat(material: Material, xM: number, backZM: number, widthM: number): Group {
-  const seat = new Group();
-  seat.add(cushion(material, [widthM, 0.14, 0.5], [xM, FLOOR_M + 0.27, backZM - 0.22]));
-  const back = new Group();
-  back.position.set(xM, FLOOR_M + 0.6, backZM + 0.1);
-  back.rotation.x = 0.2;
-  back.add(cushion(material, [widthM - 0.06, 0.6, 0.1], [0, 0, 0]));
-  for (const side of [-1, 1]) {
-    back.add(cushion(material, [0.1, 0.5, 0.15], [side * (widthM / 2 - 0.05), -0.05, -0.015]));
-    back.add(box(material, [0.012, 0.12, 0.012], [side * 0.06, 0.32, 0]));
-  }
-  seat.add(back);
-  seat.add(cushion(material, [0.5 * widthM, 0.17, 0.09], [xM, FLOOR_M + 0.98, backZM + 0.2]));
-  return seat;
+/** 一張前座：椅墊、後傾的椅背、頭枕；high 的椅背兩側多了側翼。backZM 是椅背底部的 Z。 */
+function createSeat(xM: number, backZM: number, detail: VehicleDetail): BufferGeometry[] {
+  const widthM = 0.5;
+  const back =
+    detail === 'high'
+      ? [
+          cushion([widthM - 0.06, 0.6, 0.1], [0, 0, 0], detail),
+          ...[-1, 1].map((side) =>
+            cushion([0.1, 0.5, 0.15], [side * (widthM / 2 - 0.05), -0.05, -0.015], detail),
+          ),
+        ]
+      : [cushion([widthM, 0.6, 0.12], [0, 0, 0], detail)];
+  return [
+    cushion([widthM, 0.14, 0.5], [xM, FLOOR_M + 0.27, backZM - 0.22], detail),
+    ...back.map((piece) => piece.rotateX(0.2).translate(xM, FLOOR_M + 0.6, backZM + 0.1)),
+    cushion([0.5 * widthM, 0.17, 0.09], [xM, FLOOR_M + 0.98, backZM + 0.2], detail),
+  ];
 }
 
 /**
@@ -179,8 +182,9 @@ function createRearViewMirror(
 
 /**
  * @param mirrorGlass 鏡面的材質（與車外後視鏡共用）
+ * @param detail low：座椅是方塊
  */
-export function createCarInterior(mirrorGlass: Material): CarInterior {
+export function createCarInterior(mirrorGlass: Material, detail: VehicleDetail): CarInterior {
   const dash = new MeshStandardMaterial({
     color: VISUAL.dashboardColor,
     roughness: VISUAL.dashboardRoughness,
@@ -251,12 +255,16 @@ export function createCarInterior(mirrorGlass: Material): CarInterior {
   // 中央扶手、前座兩張、後座一排、防火牆與後置物板。
   root.add(box(dash, [0.2, 0.24, 0.9], [0, FLOOR_M + 0.22, DASH_REAR_Z_M + 0.4]));
   const frontBackZM = GAME_CAMERA_CONFIG.cockpit.aheadM * -1 + 0.2;
-  root.add(createSeat(fabric, DRIVER_X_M, frontBackZM, 0.5));
-  root.add(createSeat(fabric, -DRIVER_X_M, frontBackZM, 0.5));
   const rearBackZM = BODY_LAYOUT.rearWindowBaseZM - 0.5;
   // 後座椅背比車艙窄、比後擋玻璃低，角落才不會穿出 C 柱；它同時蓋住後輪拱在車艙裡隆起的地板。
-  root.add(cushion(fabric, [2 * INNER_HALF_WIDTH_M, 0.22, 0.5], [0, FLOOR_M + 0.31, rearBackZM - 0.2]));
-  root.add(cushion(fabric, [2 * INNER_HALF_WIDTH_M - 0.1, 0.5, 0.3], [0, FLOOR_M + 0.52, rearBackZM + 0.15]));
+  // 全部的布面併成一個網格：一個 draw call。
+  const seats = mergeGeometries([
+    ...createSeat(DRIVER_X_M, frontBackZM, detail),
+    ...createSeat(-DRIVER_X_M, frontBackZM, detail),
+    cushion([2 * INNER_HALF_WIDTH_M, 0.22, 0.5], [0, FLOOR_M + 0.31, rearBackZM - 0.2], detail),
+    cushion([2 * INNER_HALF_WIDTH_M - 0.1, 0.5, 0.3], [0, FLOOR_M + 0.52, rearBackZM + 0.15], detail),
+  ]);
+  root.add(shadowMesh(seats, fabric));
   root.add(
     box(dash, [2 * INNER_HALF_WIDTH_M, 0.03, 0.24], [0, COWL_M + 0.03, BODY_LAYOUT.rearWindowBaseZM - 0.1]),
   );

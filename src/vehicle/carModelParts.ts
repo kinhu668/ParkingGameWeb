@@ -105,7 +105,7 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
 
 /**
  * 建立一款車的停放用幾何。每次呼叫都是新的幾何。
- * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 20 段。車殼的面數也比 high 少。
+ * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。車殼的面數也比 high 少。
  */
 export function createCarModelParts(model: CarModelId, detail: VehicleDetail): CarModelParts {
   return BUILDERS[model](detail);

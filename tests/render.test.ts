@@ -331,7 +331,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
     expect(fittingsOf('taillight')).toEqual(['taillamp:lens', 'stoplamp:highmount']);
     expect(fittingsOf('reverseLight')).toEqual(['reverselamp:lens']);
     expect(fittingsOf('indicator')).toEqual(['turnsignal:lens', 'sidemarker:lens']);
-    // 低細分（背景車用）也有同一批配件。
+    // 低細分（低畫質用）的牌面也一樣。
     const low = createBodyGeometries('low');
     expect(low.get('plate')?.userData.fittings).toEqual(['plate:front', 'plate:rear']);
   });

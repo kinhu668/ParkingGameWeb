@@ -6,6 +6,7 @@
 // 高度與位置都是車子自己的座標（公尺，輪胎著地點 y = 0）。
 import { Color, type Material } from 'three';
 import { CAR_VISUAL_CONFIG as VISUAL, LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
+import { replaceOnce, type ShaderSource } from './shaderPatch';
 
 /** 停放的車併成一個網格時，每個頂點屬於哪一種東西（gloss 屬性的第三個數）。 */
 export const FINISH = { plain: 0, glass: 1, headlight: 2, lens: 3 } as const;
@@ -14,30 +15,34 @@ export const FINISH = { plain: 0, glass: 1, headlight: 2, lens: 3 } as const;
 const FLUTE_M = 0.013;
 
 const COMMON_VERTEX = /* glsl */ `
-varying vec3 vCarPos;
-varying float vCarSeed;
-varying vec3 vCarWorld;
+varying vec4 vCarPos;
+varying vec3 vCarStreet;
+varying float vFluteAt;
+#ifdef PARKED_CAR
+  attribute float carSeed;
+#endif
 `;
 
 const COMMON_VERTEX_MAIN = /* glsl */ `
-vCarPos = transformed;
 #ifdef USE_INSTANCING
   mat4 carMatrix = modelMatrix * instanceMatrix;
 #else
   mat4 carMatrix = modelMatrix;
 #endif
-vCarWorld = ( carMatrix * vec4( transformed, 1.0 ) ).xyz;
-#ifdef USE_INSTANCING
-  vCarSeed = fract( sin( dot( instanceMatrix[ 3 ].xz, vec2( 12.9898, 78.233 ) ) ) * 437.58 );
+#ifdef PARKED_CAR
+  vCarPos = vec4( transformed, carSeed );
 #else
-  vCarSeed = 0.15;
+  vCarPos = vec4( transformed, 0.15 );
 #endif
+vCarStreet = vec3( ( mat3( carMatrix ) * transformed ).xz, ( carMatrix[ 3 ].x + carMatrix[ 3 ].z ) / 12.0 );
+// 直紋是直的：燈罩朝前後時沿著車寬排，朝側面時沿著車長排。
+vFluteAt = abs( normal.x ) > 0.9 ? transformed.z : transformed.x;
 `;
 
 const COMMON_FRAGMENT = /* glsl */ `
-varying vec3 vCarPos;
-varying float vCarSeed;
-varying vec3 vCarWorld;
+varying vec4 vCarPos; // xyz 是車子自己的座標，w 是這台車的亂數（0–1）
+varying vec3 vCarStreet; // 相對於車子中心的水平位置（世界方向），以及車子開到哪裡
+varying float vFluteAt;
 float carHash( float n ) { return fract( sin( n * 127.1 ) * 43758.5453 ); }
 float carNoise( vec3 p ) {
   vec3 i = floor( p );
@@ -52,19 +57,23 @@ float carNoise( vec3 p ) {
 // 這個方向（世界座標）看出去是天空（1）、街邊的房子與樹（約一半亮）還是路面（最暗）。
 float streetShade( vec3 dir, float rough ) {
   float soft = 0.03 + 0.5 * rough;
-  // 倒影裡的房子離車約 12 m：車往前開，倒影跟著往後滑。
-  float around = atan( dir.z, dir.x ) + dot( vCarWorld.xz, vec2( - dir.z, dir.x ) ) / 12.0;
-  float cell = around * 3.2;
-  float roof = mix( carHash( floor( cell ) ), carHash( floor( cell ) + 1.0 ), smoothstep( 0.5 - soft, 0.5 + soft, fract( cell ) ) );
+  // 倒影裡的房子離車約 12 m，一圈 20 棟；車往前開，倒影跟著滑。
+  float around = atan( dir.z, dir.x ) + dot( vCarStreet.xy, vec2( - dir.z, dir.x ) ) / 12.0 + vCarStreet.z;
+  float cell = around * 20.0 / 6.2831853;
+  float house = floor( cell );
+  float roof = mix( carHash( mod( house, 20.0 ) ), carHash( mod( house + 1.0, 20.0 ) ), smoothstep( 0.5 - soft, 0.5 + soft, fract( cell ) ) );
   float sky = smoothstep( - soft, soft, dir.y - 0.07 - 0.2 * roof );
-  float road = smoothstep( soft, - soft, dir.y + 0.02 );
+  float road = 1.0 - smoothstep( - soft, soft, dir.y + 0.02 );
   return mix( mix( 0.42, 1.0, sky ), 0.24, road );
 }
 float carDust() {
-  // 0.12 m 以下只有後視鏡（它的座標以自己為原點），不算。
-  float low = smoothstep( 0.72, 0.22, vCarPos.y ) * step( 0.12, vCarPos.y );
-  float patches = 0.45 + 0.9 * carNoise( vCarPos * vec3( 5.0, 9.0, 5.0 ) ) * carNoise( vCarPos * 23.0 );
-  return clamp( low * patches * mix( 0.12, 0.6, vCarSeed ), 0.0, 1.0 );
+  float low = 1.0 - smoothstep( 0.22, 0.72, vCarPos.y );
+  #ifndef PARKED_CAR
+    // 玩家車的烤漆在 0.12 m 以下只有後視鏡（它的座標以自己為原點），不算。
+    low *= step( 0.12, vCarPos.y );
+  #endif
+  float patches = 0.45 + 0.9 * carNoise( vCarPos.xyz * vec3( 5.0, 9.0, 5.0 ) ) * carNoise( vCarPos.xyz * 23.0 );
+  return clamp( low * patches * mix( 0.12, 0.6, vCarPos.w ), 0.0, 1.0 );
 }
 `;
 
@@ -88,18 +97,13 @@ roughnessFactor = mix( roughnessFactor, 0.95, dust );
 metalnessFactor *= 1.0 - dust;
 `;
 
-/** 直紋：u 是橫向的位置（公尺）。回傳 −1–1 的斜率；遠到分不清一條一條的時候淡掉。 */
+/** 直紋：u 是沿著燈罩橫向的位置（公尺）。回傳 −1–1 的斜率；遠到分不清一條一條的時候淡掉。 */
 const FLUTES = /* glsl */ `
 float flutes( float u ) {
   float phase = u / ${FLUTE_M.toFixed(4)};
-  return sin( phase * 6.2831853 ) * smoothstep( 0.6, 0.2, fwidth( phase ) );
+  return sin( phase * 6.2831853 ) * ( 1.0 - smoothstep( 0.2, 0.6, fwidth( phase ) ) );
 }
 `;
-
-interface ShaderSource {
-  vertexShader: string;
-  fragmentShader: string;
-}
 
 /** 在材質原本的 onBeforeCompile 之後再接一段；key 是這一段的名字（同名 = 同一支著色器）。 */
 function extend(material: Material, key: string, edit: (shader: ShaderSource) => void): void {
@@ -112,40 +116,56 @@ function extend(material: Material, key: string, edit: (shader: ShaderSource) =>
   material.customProgramCacheKey = () => `${cacheKey()}|${key}`;
 }
 
-function addCommon(shader: ShaderSource): void {
-  shader.vertexShader = shader.vertexShader
-    .replace('void main() {', `${COMMON_VERTEX}\nvoid main() {`)
-    .replace('#include <project_vertex>', `#include <project_vertex>\n${COMMON_VERTEX_MAIN}`);
-  shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${COMMON_FRAGMENT}\n${FLUTES}\nvoid main() {`)
-    .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${REFLECTION}`);
+/** 依序把每個 [插入點, 換成什麼] 套進著色器。 */
+function patch(source: string, edits: readonly (readonly [string, string])[]): string {
+  return edits.reduce((text, [anchor, replacement]) => replaceOnce(text, anchor, replacement), source);
 }
 
-/** 烤漆：街道倒影＋路塵。 */
-export function addPaintFinish(material: Material): void {
-  extend(material, 'carPaint', (shader) => {
-    addCommon(shader);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <clearcoat_normal_fragment_begin>', `${DUST}\n#include <clearcoat_normal_fragment_begin>`)
-      .replace(
+/** @param parked 停放的車：幾何要有每台車一個值的 carSeed 屬性（車有多髒、座椅的顏色）；玩家的車是固定值 */
+function addCommon(shader: ShaderSource, parked: boolean): void {
+  const define = parked ? '#define PARKED_CAR\n' : '';
+  shader.vertexShader = patch(shader.vertexShader, [
+    ['void main() {', `${define}${COMMON_VERTEX}\nvoid main() {`],
+    ['#include <project_vertex>', `#include <project_vertex>\n${COMMON_VERTEX_MAIN}`],
+  ]);
+  shader.fragmentShader = patch(shader.fragmentShader, [
+    ['void main() {', `${define}${COMMON_FRAGMENT}\n${FLUTES}\nvoid main() {`],
+    ['#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${REFLECTION}`],
+  ]);
+}
+
+/**
+ * 烤漆：街道倒影＋路塵。
+ * @param parked 停放的車（每台髒的程度不同，見 addCommon）
+ */
+export function addPaintFinish(material: Material, parked: boolean): void {
+  extend(material, parked ? 'parkedPaint' : 'carPaint', (shader) => {
+    addCommon(shader, parked);
+    shader.fragmentShader = patch(shader.fragmentShader, [
+      ['#include <clearcoat_normal_fragment_begin>', `${DUST}\n#include <clearcoat_normal_fragment_begin>`],
+      [
         '#include <lights_physical_fragment>',
         '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.85 * dust;\n#endif',
-      );
+      ],
+    ]);
   });
 }
 
 /** 玻璃、鍍鉻：只有街道倒影。 */
 export function addStreetReflection(material: Material): void {
-  extend(material, 'carGloss', addCommon);
+  extend(material, 'carGloss', (shader) => {
+    addCommon(shader, false);
+  });
 }
 
-/** 玩家車的燈罩：直紋讓亮度一條一條的，中間比四周亮。 */
+/** 玩家車的燈罩：直紋讓亮度一條一條的（平均亮度不變）。 */
 export function addLensFlutes(material: Material): void {
   extend(material, 'carLens', (shader) => {
-    addCommon(shader);
-    shader.fragmentShader = shader.fragmentShader.replace(
+    addCommon(shader, false);
+    shader.fragmentShader = replaceOnce(
+      shader.fragmentShader,
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 0.78 + 0.34 * flutes( vCarPos.x );',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 + 0.34 * flutes( vFluteAt );',
     );
   });
 }
@@ -180,7 +200,7 @@ void seeCabin( out vec3 inside, out float through ) {
     return;
   }
   float lengthM = vCabin.w - vCabin.z;
-  vec3 from = vCarPos;
+  vec3 from = vCarPos.xyz;
   vec3 ray = normalize( vCarRay );
   ray = mix( ray, vec3( 1e-4 ), lessThan( abs( ray ), vec3( 1e-4 ) ) );
   // 走到車艙的另一面：車頂、門板、地板，或另一側的玻璃。
@@ -192,7 +212,7 @@ void seeCabin( out vec3 inside, out float through ) {
   through = step( sill + 0.02, hit.y ) * step( hit.y, roof - 0.07 );
   inside = hit.y > roof - 0.07 ? ${vec3Of(VISUAL.headlinerColor)} * 0.5 : ${vec3Of(VISUAL.cabinTrimColor)} * 0.5;
 
-  vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarSeed ) ) * 0.6;
+  vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarPos.w ) ) * 0.6;
   float front = vCabin.z + 0.5 * lengthM;
   float nearest = reach;
   for ( int i = 0; i < 2; i ++ ) {
@@ -218,7 +238,7 @@ void seeCabin( out vec3 inside, out float through ) {
   if ( wheel > 0.0 && wheel < nearest && ring < 0.016 ) { inside = vec3( 0.012 ); through = 0.0; }
   // 玻璃上下緣的黑邊（膠條與陶瓷印刷）。
   float edge = min( from.y - sill, roof - from.y );
-  float seal = smoothstep( 0.03, 0.02, edge );
+  float seal = 1.0 - smoothstep( 0.02, 0.03, edge );
   inside = mix( inside, vec3( 0.006 ), seal );
   through *= 1.0 - seal;
 }
@@ -229,52 +249,54 @@ void seeCabin( out vec3 inside, out float through ) {
  */
 export function addPartsFinish(material: Material): void {
   extend(material, 'carParts', (shader) => {
-    addCommon(shader);
-    shader.vertexShader = shader.vertexShader
-      .replace(
+    addCommon(shader, true);
+    shader.vertexShader = patch(shader.vertexShader, [
+      [
         'void main() {',
-        'attribute vec3 gloss;\nattribute vec4 cabin;\nvarying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\nvoid main() {',
-      )
-      .replace(
+        'attribute vec3 gloss;\nattribute vec4 cabin;\nvarying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\nvarying vec3 vFluteAxis;\nvoid main() {',
+      ],
+      [
         COMMON_VERTEX_MAIN,
         `${COMMON_VERTEX_MAIN}
 vGloss = gloss;
 vCabin = cabin;
-vCarRay = gloss.z == ${FINISH.glass.toFixed(1)} ? transformed - ( inverse( carMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz : vec3( 0.0 );`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
+vCarRay = gloss.z == ${FINISH.glass.toFixed(1)} ? transformed - ( inverse( carMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz : vec3( 0.0 );
+vFluteAxis = mat3( viewMatrix ) * mat3( carMatrix ) * ( abs( normal.x ) > 0.9 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ) );`,
+      ],
+    ]);
+    shader.fragmentShader = patch(shader.fragmentShader, [
+      [
         'void main() {',
-        `varying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\n${CABIN}\nvoid main() {\nfloat carThrough = 0.0;`,
-      )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vGloss.x;')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vGloss.y;')
-      .replace(
+        `varying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\nvarying vec3 vFluteAxis;\n${CABIN}\nvoid main() {\nfloat carThrough = 0.0;`,
+      ],
+      ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vGloss.x;'],
+      ['#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vGloss.y;'],
+      [
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
 int finish = int( vGloss.z + 0.5 );
 vec3 lensGlow = vec3( 0.0 );
+float slope = flutes( vFluteAt );
 if ( finish == ${FINISH.glass} ) {
   seeCabin( diffuseColor.rgb, carThrough );
 } else if ( finish == ${FINISH.headlight} || finish == ${FINISH.lens} ) {
   // 直紋把反射打散；頭燈後面是反光碗，尾燈是透光的紅塑膠。
-  float slope = flutes( vCarPos.x );
-  normal = normalize( normal + 0.3 * slope * normalize( ( viewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) );
+  normal = normalize( normal + 0.3 * slope * vFluteAxis );
   float row = abs( fract( vCarPos.y / 0.034 ) - 0.5 );
   if ( finish == ${FINISH.headlight} ) {
     metalnessFactor = 0.6;
     diffuseColor.rgb = vec3( 0.86, 0.88, 0.9 ) * ( 0.85 + 0.15 * slope );
   } else {
-    diffuseColor.rgb *= 0.62 + 0.2 * slope + 0.3 * smoothstep( 0.5, 0.3, row );
+    diffuseColor.rgb *= 0.62 + 0.2 * slope + 0.3 * ( 1.0 - smoothstep( 0.3, 0.5, row ) );
     lensGlow = diffuseColor.rgb * 0.05;
   }
 }
 if ( finish != ${FINISH.glass} ) {
   ${DUST}
 }`,
-      )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lensGlow;')
-      .replace(
+      ],
+      ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lensGlow;'],
+      [
         REFLECTION,
         `${REFLECTION}
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -285,6 +307,7 @@ if ( carThrough > 0.0 ) {
   totalEmissiveRadiance += open * getIBLRadiance( geometryViewDir, - geometryViewDir, 1.0 ) * ${vec3Of(LOT.carGlassTintColor)};
 }
 #endif`,
-      );
+      ],
+    ]);
   });
 }

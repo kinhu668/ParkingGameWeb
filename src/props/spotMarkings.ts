@@ -5,7 +5,7 @@ import { Mesh, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2, Vector
 import { headingToRotationY } from '../core/heading';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { SPOT_MARKING_CONFIG } from '../render/renderConfig';
-import type { ShaderSource } from './groundShader';
+import type { ShaderSource } from '../materials/shaderPatch';
 
 /** 在 path 上畫一個以原點為中心的矩形。 */
 function traceRectangle(path: Path, halfWidthM: number, halfLengthM: number): void {
