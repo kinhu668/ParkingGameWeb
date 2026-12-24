@@ -10,13 +10,18 @@ import { createLeafCluster } from './foliage';
 import { bar, box, cylinder } from './partShapes';
 import { LOT_DEPTH_FT, type VictorianLot, type VictorianPalette } from './victorianRow';
 
-/** 一塊地的零件：上漆的木頭、石頭、玻璃、葉子；fine 是上漆的小東西（窗套、雨淋板、托架），與 painted 同一個材質但不投影。 */
+/**
+ * 一塊地的零件：上漆的木頭、屋頂與山牆的瓦片、石頭、玻璃、葉子；fine 是上漆的小東西（窗套、雨淋板、托架），與 painted
+ * 同一個材質但不投影。stains 是貼在牆前面的半透明水痕（頂點顏色帶透明度）。
+ */
 export interface LotParts {
   readonly painted: BufferGeometry[];
   readonly fine: BufferGeometry[];
+  readonly roof: BufferGeometry[];
   readonly stone: BufferGeometry[];
   readonly glass: BufferGeometry[];
   readonly leaves: BufferGeometry[];
+  readonly stains: BufferGeometry[];
 }
 
 /** 正面牆離人行道多遠；門廊與石階在這一段裡。 */
@@ -62,12 +67,18 @@ function slab(outline: Outline, z0: number, z1: number, color: number): BufferGe
   return prism(outline.map(([x, y]) => [x, -y] as const), z0, z1, color).rotateX(Math.PI / 2);
 }
 
-/** 一組凸多邊形面。給 inside 時每一面都朝離開它的方向；不給就照頂點的順序（逆時針是正面）。 */
-function polygons(faces: readonly (readonly Vector3[])[], color: number, inside?: Vector3): BufferGeometry {
+/** 一組凸多邊形面（color 可以每一面不同）。給 inside 時每一面都朝離開它的方向；不給就照頂點的順序（逆時針是正面）。 */
+function polygons(
+  faces: readonly (readonly Vector3[])[],
+  color: number | readonly number[],
+  inside?: Vector3,
+): BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
-  for (const face of faces) {
+  const paint = new Color();
+  for (const [faceIndex, face] of faces.entries()) {
     const [a, b, c] = face;
     if (a === undefined || b === undefined || c === undefined) {
       continue;
@@ -78,9 +89,11 @@ function polygons(faces: readonly (readonly Vector3[])[], color: number, inside?
       normal.negate();
     }
     const first = positions.length / 3;
+    paint.setHex(typeof color === 'number' ? color : (color[faceIndex] ?? 0xffffff));
     for (const point of face) {
       positions.push(point.x, point.y, point.z);
       normals.push(normal.x, normal.y, normal.z);
+      colors.push(paint.r, paint.g, paint.b);
     }
     for (let index = 1; index + 1 < face.length; index += 1) {
       indices.push(first, first + (flipped ? index + 1 : index), first + (flipped ? index : index + 1));
@@ -90,11 +103,17 @@ function polygons(faces: readonly (readonly Vector3[])[], color: number, inside?
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
   geometry.setAttribute('uv', new BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   geometry.setIndex(indices);
-  return tinted(geometry, color);
+  return geometry;
 }
 
 /** 顏色乘上明暗。 */
+/** 曬舊的漆：依這棟房子的新舊往灰米色褪一點，再暗一點。 */
+function faded(color: number, age: number): number {
+  return new Color(color).lerp(new Color(0xa89f8e), 0.12 + 0.2 * age).multiplyScalar(0.94 - 0.12 * age).getHex();
+}
+
 function shade(color: number, scale: number): number {
   const channel = (shift: number): number => Math.min(255, Math.round(((color >> shift) & 255) * scale)) << shift;
   return channel(16) | channel(8) | channel(0);
@@ -102,7 +121,9 @@ function shade(color: number, scale: number): number {
 
 /**
  * 橫的雨淋板：沿著牆的平面圖（從左到右，外面在 −Z 那一側）一條一條疊上去，下緣凸出、底下一道暗線。
- * widthAt 給山牆用：這個高度的板子留多寬（以 x = centerX 為中心）；不給 = 整面。
+ * 每一塊板子的深淺略有不同；牆腳與簷下積灰，比較暗。
+ * @param seed 決定每塊板子的深淺與接縫
+ * @param jointed 長的板子在中間隨意接一次（近看才需要）
  */
 function clapboards(
   path: Outline,
@@ -110,10 +131,13 @@ function clapboards(
   y1: number,
   exposure: number,
   color: number,
-  clip?: { readonly centerX: number; halfAt(y: number): number },
+  seed: number,
+  jointed: boolean,
 ): BufferGeometry {
   const lipFt = 0.15;
-  const under = shade(color, 0.45);
+  const rng = createRng(seed);
+  const paints: number[] = [];
+  const unders: number[] = [];
   const boards: Vector3[][] = [];
   const lips: Vector3[][] = [];
   const courses = Math.round((y1 - y0) / exposure);
@@ -121,27 +145,32 @@ function clapboards(
   for (let course = 0; course < courses; course += 1) {
     const low = y0 + course * height;
     const high = low + height;
+    const grime = 1 - 0.2 * Math.max(0, 1 - (low - y0) / 2.4) - 0.14 * Math.max(0, 1 - (y1 - high) / 1.8);
     for (let index = 0; index + 1 < path.length; index += 1) {
-      let [ax, az] = path[index] ?? [0, 0];
-      let [bx, bz] = path[index + 1] ?? [0, 0];
-      if (clip !== undefined) {
-        const half = clip.halfAt(high);
-        ax = Math.max(ax, clip.centerX - half);
-        bx = Math.min(bx, clip.centerX + half);
-      }
+      const [ax, az] = path[index] ?? [0, 0];
+      const [bx, bz] = path[index + 1] ?? [0, 0];
       const length = Math.hypot(bx - ax, bz - az);
       // 牆的外法線：從左走到右時的右手邊（−Z）。
       const nx = (bz - az) / length;
       const nz = -(bx - ax) / length;
-      const at = (x: number, z: number, y: number, out: number): Vector3 =>
-        new Vector3(x + nx * out, y, z + nz * out);
+      const at = (t: number, y: number, out: number): Vector3 =>
+        new Vector3(ax + (bx - ax) * t + nx * out, y, az + (bz - az) * t + nz * out);
       const back = 0.02;
-      boards.push([at(bx, bz, low, lipFt), at(ax, az, low, lipFt), at(ax, az, high, back), at(bx, bz, high, back)]);
-      lips.push([at(bx, bz, low, back), at(ax, az, low, back), at(ax, az, low, lipFt), at(bx, bz, low, lipFt)]);
+      const joint = 0.25 + 0.5 * rng();
+      const spans = jointed && length > 6 ? [[0, joint], [joint, 1]] as const : [[0, 1]] as const;
+      for (const [from, to] of spans) {
+        boards.push([at(to, low, lipFt), at(from, low, lipFt), at(from, high, back), at(to, high, back)]);
+        lips.push([at(to, low, back), at(from, low, back), at(from, low, lipFt), at(to, low, lipFt)]);
+        // 少數幾塊是後來換過或特別舊的。
+        const odd = rng() < 0.06 ? 0.16 * (rng() * 2 - 1) : 0;
+        const tone = grime * (1 + 0.07 * (rng() * 2 - 1) + odd);
+        paints.push(shade(color, tone));
+        unders.push(shade(color, 0.45 * tone));
+      }
     }
   }
   const inside = new Vector3(0, y1 + 500, 1000);
-  return mergeGeometries([polygons(boards, color, inside), polygons(lips, under, inside)]);
+  return mergeGeometries([polygons(boards, paints, inside), polygons(lips, unders, inside)]);
 }
 
 /** 把一組零件從牆面座標（原點在牆面上、−Z 朝外）擺到房子上：中心 (x, z)、朝外的方向繞 Y 轉 turnRad。 */
@@ -149,6 +178,41 @@ function mount(parts: readonly BufferGeometry[], x: number, z: number, turnRad: 
   for (const part of parts) {
     part.rotateY(turnRad).translate(x, 0, z);
   }
+}
+
+/**
+ * 從 y 往下流的幾道水痕：牆面座標（−Z 朝外），上緣最深、往下淡掉。長短與位置由 seed 決定。
+ * @param out 離牆面多遠（要在雨淋板的下緣外面）
+ */
+function drips(width: number, y: number, count: number, reach: number, out: number, seed: number): BufferGeometry {
+  const rng = createRng(seed);
+  const positions = new Float32Array(count * 12);
+  const normals = new Float32Array(count * 12);
+  const colors = new Float32Array(count * 16);
+  const indices: number[] = [];
+  for (let drip = 0; drip < count; drip += 1) {
+    const x = (rng() - 0.5) * width;
+    const half = 0.08 + 0.22 * rng();
+    const bottom = y - reach * (0.3 + 0.7 * rng());
+    const strength = 0.18 + 0.27 * rng();
+    // 順序：右下、左下、左上、右上（從外面看是逆時針）。
+    [[x + half * 0.5, bottom, 0], [x - half * 0.5, bottom, 0], [x - half, y, strength], [x + half, y, strength]].forEach(
+      ([px = 0, py = 0, alpha = 0], corner) => {
+        const vertex = drip * 4 + corner;
+        positions.set([px, py, -out], vertex * 3);
+        normals.set([0, 0, -1], vertex * 3);
+        colors.set([1, 1, 1, alpha], vertex * 4);
+      },
+    );
+    const first = drip * 4;
+    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new BufferAttribute(colors, 4));
+  geometry.setIndex(indices);
+  return geometry;
 }
 
 interface WindowSpec {
@@ -187,7 +251,9 @@ function addWindow(out: LotParts, palette: VictorianPalette, spec: WindowSpec): 
     const top = y + height + 0.85;
     trim.push(slab([[-half - 0.8, top], [half + 0.8, top], [0, top + 1.1]], -0.7, 0, palette.trim));
   }
-  mount([glass, ...trim], spec.x, spec.z, spec.turnRad ?? 0);
+  const stain = drips(width + 1, y - 0.35, 4, 3.2, 0.2, Math.abs(spec.x * 971 + spec.y * 3571 + spec.z * 131));
+  mount([glass, stain, ...trim], spec.x, spec.z, spec.turnRad ?? 0);
+  out.stains.push(stain);
   out.glass.push(glass);
   out.fine.push(...trim);
 }
@@ -244,6 +310,8 @@ function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: numb
       // 牆頂的壓條：水平的一道亮線，與斜的人行道夾出一個楔形。
       box(width, 0.45, 1.1, middle, -0.1, 0.4, shade(stone, 1.18)),
     );
+    const stains = drips(width - 0.6, -0.1, Math.ceil(width * 0.9), 2.6, 0.03, lot.variant * 1e6 + middle);
+    out.stains.push(stains.translate(middle, 0, 0));
     const plants = Math.floor(width / (detail === 'low' ? 3.4 : 1.7));
     for (let index = 0; index < plants; index += 1) {
       const draw = (lot.variant * 97 + index * 0.618 + from) % 1;
@@ -345,18 +413,8 @@ function addGable(out: LotParts, lot: VictorianLot, half: number, roof: number, 
   const wall = HOUSE_SETBACK_FT;
   const height = half * 1.3;
   const apex = EAVE_FT + height;
-  out.painted.push(
+  out.roof.push(
     slab([[-half, EAVE_FT], [half, EAVE_FT], [0, apex]], wall, LOT_DEPTH_FT - 1, palette.shingle),
-  );
-  out.fine.push(
-    clapboards(
-      [[-half, wall], [half, wall]],
-      EAVE_FT + 0.8,
-      apex - 1.2,
-      detail === 'low' ? 1.6 : 0.9,
-      palette.shingle,
-      { centerX: 0, halfAt: (y) => (half * (apex - y)) / height },
-    ),
   );
   for (const side of [-1, 1]) {
     /** 沿著屋頂斜面的一塊板：厚 thick、上緣高出屋脊線 lift、往外挑 overhang。 */
@@ -365,8 +423,8 @@ function addGable(out: LotParts, lot: VictorianLot, half: number, roof: number, 
       const outY = EAVE_FT - (overhang * height) / half + lift;
       return slab([[0, apex + lift], [outX, outY], [outX, outY - thick], [0, apex + lift - thick]], z0, z1, color);
     };
+    out.roof.push(plank(0.75, 0.75, 0.8, wall - 2, LOT_DEPTH_FT - 0.5, roof));
     out.painted.push(
-      plank(0.75, 0.75, 0.8, wall - 2, LOT_DEPTH_FT - 0.5, roof),
       plank(0.55, 1.5, 0.75, wall - 2.3, wall - 1.9, palette.trim),
       plank(-1.0, 0.35, 0.3, wall - 2.2, wall - 1.95, palette.accent),
     );
@@ -435,12 +493,14 @@ function addTurret(out: LotParts, lot: VictorianLot, bayX: number, bayWidth: num
     });
   const top = EAVE_FT + 7.5;
   const flat = radius * 0.92;
-  out.painted.push(
+  out.roof.push(
     prism(octagon(flat), EAVE_FT - 0.5, top, palette.shingle),
+    tinted(new ConeGeometry(flat + 1.3, 11, 8).rotateY(Math.PI / 8).translate(bayX, top + 5.9, centerZ), roof),
+  );
+  out.painted.push(
     prism(octagon(flat + 0.6), EAVE_FT - 0.5, EAVE_FT + 0.4, palette.trim),
     prism(octagon(flat + 0.4), top - 0.9, top - 0.3, palette.accent),
     prism(octagon(flat + 1), top - 0.3, top + 0.4, palette.trim),
-    tinted(new ConeGeometry(flat + 1.3, 11, 8).rotateY(Math.PI / 8).translate(bayX, top + 5.9, centerZ), roof),
     box(0.3, 2.4, 0.3, bayX, top + 11, centerZ, palette.trim),
   );
   for (const turn of [-1, 0, 1]) {
@@ -477,7 +537,7 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
     box(2 * half, EAVE_FT - FIRST_FLOOR_FT, depth, 0, FIRST_FLOOR_FT, wall + depth / 2, palette.body),
     prism(bay, FIRST_FLOOR_FT, EAVE_FT, palette.body),
   );
-  out.fine.push(clapboards(outline, FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body));
+  out.fine.push(clapboards(outline, FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body, variant * 1e6, detail === 'high'));
   // 轉角板與每一層樓的橫帶：水平線一路繞過凸窗。
   for (const side of [-1, 1]) {
     out.painted.push(box(0.7, EAVE_FT - FIRST_FLOOR_FT, 0.5, side * (half - 0.35), FIRST_FLOOR_FT, wall - 0.12, palette.trim));
@@ -517,6 +577,7 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
   for (const side of lot.openSides) {
     const boards = clapboards(
       [[-depth / 2, 0], [depth / 2, 0]], FIRST_FLOOR_FT, EAVE_FT - 0.4, detail === 'low' ? 1.6 : 0.9, palette.body,
+      variant * 1e6 + side, detail === 'high',
     );
     mount([boards], side * half, wall + depth / 2, (-side * Math.PI) / 2);
     out.fine.push(boards);
@@ -541,8 +602,8 @@ function addHouse(out: LotParts, lot: VictorianLot, entrySide: number, detail: V
     // 凸窗自己的小屋頂，收在山牆底下。
     out.painted.push(
       prism(bayOutline(bayX, bayWidth, 0.7), EAVE_FT - 0.4, EAVE_FT + 0.3, palette.trim),
-      prism(bayOutline(bayX, bayWidth, 0.2), EAVE_FT + 0.3, EAVE_FT + 0.7, roof),
     );
+    out.roof.push(prism(bayOutline(bayX, bayWidth, 0.2), EAVE_FT + 0.3, EAVE_FT + 0.7, roof));
   }
   // 煙囪。
   out.stone.push(box(2, 9, 2.4, entrySide * half * 0.55, EAVE_FT + 4, 34, 0x9a5b48));
@@ -562,8 +623,14 @@ function addGarden(out: LotParts, lot: VictorianLot, foot: number, detail: Vehic
 }
 
 /** 一塊地的全部零件（英尺，本地座標；y = 0 是平台）。 */
-export function victorianLotParts(lot: VictorianLot, detail: VehicleDetail): LotParts {
-  const out: LotParts = { painted: [], fine: [], stone: [], glass: [], leaves: [] };
+export function victorianLotParts(fresh: VictorianLot, detail: VehicleDetail): LotParts {
+  const age = (fresh.variant * 7.3) % 1;
+  const { body, trim, accent, shingle } = fresh.palette;
+  const lot: VictorianLot = {
+    ...fresh,
+    palette: { body: faded(body, age), trim: faded(trim, age), accent: faded(accent, age), shingle: faded(shingle, age) },
+  };
+  const out: LotParts = { painted: [], fine: [], roof: [], stone: [], glass: [], leaves: [], stains: [] };
   const foot = lot.footFt - lot.baseFt;
   if (lot.kind === 'garden') {
     addGarden(out, lot, foot, detail);

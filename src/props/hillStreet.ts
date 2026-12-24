@@ -124,17 +124,20 @@ export function createHillStreet(
 
   const lots = victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET);
   const vertexColors = { vertexColors: true };
-  // 髒污的牆腳是照世界高度算的，坡上不適用：只留雨痕。
-  const paint = createScenerySurface('plaster', {
+  // 髒污的牆腳是照世界高度算的，坡上不適用：只留雨痕。牆腳與簷下的積灰在頂點顏色裡（victorianHouse.ts）。
+  const paint = createScenerySurface('paintedWood', {
     color: 0xffffff,
-    roughness: 0.72,
-    normalScale: 0.35,
-    overlays: { dirt: 0, streaks: 0.15 },
+    overlays: { dirt: 0, streaks: 0.3 },
     parameters: vertexColors,
   });
   const materials: Record<keyof LotParts, Material> = {
     painted: paint,
     fine: paint,
+    roof: createScenerySurface('shingle', {
+      color: 0xffffff,
+      overlays: { dirt: 0, streaks: 0.35 },
+      parameters: vertexColors,
+    }),
     stone: createScenerySurface('concrete', {
       color: 0xffffff,
       overlays: { dirt: 0, streaks: 0.4 },
@@ -142,20 +145,27 @@ export function createHillStreet(
     }),
     glass: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.35, ...vertexColors }),
     leaves: createLeafMaterial(),
+    stains: new MeshStandardMaterial({
+      color: 0x2e281f,
+      roughness: 1,
+      transparent: true,
+      depthWrite: false,
+      ...vertexColors,
+    }),
   };
-  // 每一排各自合成一組：不在畫面裡的那一排整排略過。
-  for (const facingDeg of new Set(lots.map((lot) => lot.facingDeg))) {
+  // 南側一組，北側與坡底一組：不在畫面裡的那一組整組略過。
+  for (const south of [true, false]) {
     const parts = lots
-      .filter((lot) => lot.facingDeg === facingDeg)
+      .filter((lot) => (lot.facingDeg === 0) === south)
       .map((lot) => ({ matrix: lotMatrix(lot), parts: victorianLotParts(lot, detail) }));
-    for (const kind of ['painted', 'fine', 'stone', 'glass', 'leaves'] as const) {
+    for (const kind of ['painted', 'fine', 'roof', 'stone', 'glass', 'leaves', 'stains'] as const) {
       const pieces = parts.flatMap((lot) => lot.parts[kind].map((piece) => piece.applyMatrix4(lot.matrix)));
       const mesh = new Mesh(mergeGeometries(pieces), materials[kind]);
       mesh.name = `victorian:${kind}`;
-      mesh.castShadow = kind === 'painted' || kind === 'stone';
+      mesh.castShadow = kind === 'painted' || kind === 'roof' || kind === 'stone';
       mesh.receiveShadow = true;
-      // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊。
-      mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves';
+      // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊；水痕沒有實體表面。
+      mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves' || kind === 'stains';
       level.add(mesh);
     }
   }

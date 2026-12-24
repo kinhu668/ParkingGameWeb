@@ -2,7 +2,7 @@
 // 貼圖是開機時用 GPU 烘的（surfaceBaker.ts）；這裡的數值是「沒有貼圖時這種表面長什麼樣」，
 // 也是烘好之後貼圖去調變的基準（粗糙度、金屬度、清漆）。
 
-/** 庫裡的表面。前 14 個是規格第 9 節列的；paintedMetal（塗裝鋼）與 plaster（粉刷牆）是場景需要而加的。 */
+/** 庫裡的表面。前 14 個是規格第 9 節列的；paintedMetal（塗裝鋼）、plaster（粉刷牆）、paintedWood（上漆木板）、shingle（魚鱗瓦片）是場景需要而加的。 */
 export const SURFACE_IDS = [
   'asphaltDry',
   'asphaltWet',
@@ -20,6 +20,8 @@ export const SURFACE_IDS = [
   'chrome',
   'paintedMetal',
   'plaster',
+  'paintedWood',
+  'shingle',
 ] as const;
 
 export type SurfaceId = (typeof SURFACE_IDS)[number];
@@ -60,6 +62,8 @@ export const SURFACE_SPECS: Readonly<Record<SurfaceId, SurfaceSpec>> = {
   chrome: { color: 0xe6e9ec, roughness: 0.1, metalness: 1, clearcoat: 0, clearcoatRoughness: 0, tileM: 0.5, normalScale: 0.15, macro: 0 },
   paintedMetal: { color: 0x4a5056, roughness: 0.5, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.6, normalScale: 0.4, macro: 0.07 },
   plaster: { color: 0xcdbf9f, roughness: 0.92, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 2, normalScale: 0.7, macro: 0.12 },
+  paintedWood: { color: 0xd8d2c4, roughness: 0.74, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.6, normalScale: 0.7, macro: 0.12 },
+  shingle: { color: 0x57504c, roughness: 0.9, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.7, normalScale: 1, macro: 0.16 },
 };
 
 /** 烘焙用的固定種子：同一個種子、同一個尺寸烘出來的每個像素都相同。 */
@@ -105,6 +109,8 @@ export const SCENERY_OVERLAYS: Readonly<Record<SurfaceId, SurfaceOverlays>> = {
   chrome: NO_OVERLAYS,
   paintedMetal: { dirt: 0.3, streaks: 0.5, oil: 0, tireMarks: 0 },
   plaster: { dirt: 0.5, streaks: 0.55, oil: 0, tireMarks: 0 },
+  paintedWood: { dirt: 0.3, streaks: 0.4, oil: 0, tireMarks: 0 },
+  shingle: { dirt: 0.3, streaks: 0.4, oil: 0, tireMarks: 0 },
 };
 
 /** 各畫質級別的材質細節（QUALITY_PRESETS 的 materials）。 */

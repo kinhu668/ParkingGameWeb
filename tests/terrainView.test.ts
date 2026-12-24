@@ -182,7 +182,9 @@ test('街景剪切之後：樹、路燈、牌子與房子的世界矩陣只有�
       'victorian:painted',
       'victorian:fine',
       'victorian:stone',
+      'victorian:roof',
       'victorian:glass',
+      'victorian:stains',
       'victorian:leaves',
     ]),
   );

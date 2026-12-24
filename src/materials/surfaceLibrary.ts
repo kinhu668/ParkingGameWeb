@@ -160,22 +160,27 @@ export function prepareSurfaceLibrary(
 
   const sizePx = settings.textureSizePx;
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), settings.maxAnisotropy);
-  const material = new RawShaderMaterial({
-    glslVersion: GLSL3,
-    vertexShader: BAKE_VERTEX_SHADER,
-    fragmentShader: createBakeFragmentShader(settings.normals),
-    uniforms: { uSurface: { value: 0 }, uTexel: { value: 1 / sizePx } },
-    depthTest: false,
-    depthWrite: false,
-  });
-  const quad = new Mesh(new PlaneGeometry(2, 2), material);
-  quad.frustumCulled = false;
-  const scene = new Scene();
-  scene.add(quad);
+  const plane = new PlaneGeometry(2, 2);
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const bakes = missing.map((index) => {
+    const material = new RawShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: BAKE_VERTEX_SHADER,
+      fragmentShader: createBakeFragmentShader(SURFACE_IDS[index] ?? 'overlays', settings.normals),
+      uniforms: { uTexel: { value: 1 / sizePx } },
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new Mesh(plane, material);
+    quad.frustumCulled = false;
+    const scene = new Scene().add(quad);
+    // 先全部送去編譯，再一張一張畫：驅動程式可以同時編譯好幾支。
+    renderer.compile(scene, camera);
+    return { index, material, scene };
+  });
 
   const previousTarget = renderer.getRenderTarget();
-  for (const index of missing) {
+  for (const { index, scene } of bakes) {
     const target = new WebGLRenderTarget(sizePx, sizePx, {
       count: settings.normals ? 3 : 2,
       depthBuffer: false,
@@ -186,14 +191,15 @@ export function prepareSurfaceLibrary(
       wrapT: RepeatWrapping,
       anisotropy,
     });
-    material.uniforms.uSurface = { value: index };
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     set.targets.set(index, target);
   }
   renderer.setRenderTarget(previousTarget);
-  quad.geometry.dispose();
-  material.dispose();
+  plane.dispose();
+  for (const { material } of bakes) {
+    material.dispose();
+  }
   useBaked(set);
 }
 

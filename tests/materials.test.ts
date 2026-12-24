@@ -152,41 +152,39 @@ describe('表面的基準數值 SURFACE_SPECS', () => {
 
 describe('烘焙著色器 createBakeFragmentShader', () => {
   test('同樣的參數每次產生完全相同的原始碼（固定種子寫在裡面）', () => {
-    expect(createBakeFragmentShader(true)).toBe(createBakeFragmentShader(true));
-    expect(createBakeFragmentShader(false)).toBe(createBakeFragmentShader(false));
-    expect(createBakeFragmentShader(true)).toContain(`const uint SEED = ${SURFACE_SEED}u;`);
+    expect(createBakeFragmentShader('brick', true)).toBe(createBakeFragmentShader('brick', true));
+    expect(createBakeFragmentShader('brick', false)).toBe(createBakeFragmentShader('brick', false));
+    expect(createBakeFragmentShader('brick', true)).toContain(`const uint SEED = ${SURFACE_SEED}u;`);
   });
 
   test('沒有任何會讓兩次烘焙不同的東西：不讀時間、不用 sin 雜湊、沒有外部貼圖', () => {
-    for (const source of [createBakeFragmentShader(true), createBakeFragmentShader(false), BAKE_VERTEX_SHADER]) {
+    for (const source of [createBakeFragmentShader('brick', true), createBakeFragmentShader('brick', false), BAKE_VERTEX_SHADER]) {
       expect(source).not.toMatch(/uTime|iTime|random|43758\.5453|sampler2D/);
     }
     // 亂數只來自整數雜湊。
-    expect(createBakeFragmentShader(true)).toContain('uint hashU(uint x)');
+    expect(createBakeFragmentShader('brick', true)).toContain('uint hashU(uint x)');
   });
 
-  test('每一種表面與髒污疊加各有一條分支；編號就是 SURFACE_IDS 的順序', () => {
-    const source = createBakeFragmentShader(true);
-    SURFACE_IDS.slice(0, -1).forEach((_, index) => {
-      expect(source, `表面 ${index}`).toContain(`if (id == ${index}) return`);
-    });
-    expect(OVERLAY_BAKE_INDEX).toBe(SURFACE_IDS.length);
-    expect(source).toContain(`if (uSurface == ${OVERLAY_BAKE_INDEX})`);
-    for (const name of ['asphalt', 'concrete', 'epoxy', 'wornPaint', 'rustedIron', 'galvanized', 'corrugated',
-      'brick', 'glass', 'tire', 'carPaint', 'plastic', 'chrome', 'paintedMetal', 'plaster', 'overlays']) {
-      expect(source, name).toMatch(new RegExp(`(Surf|vec4) ${name}\\(vec2 uv`));
+  test('一種表面一支程式，只呼叫自己的函式；髒污疊加排在全部表面之後', () => {
+    const calls = SURFACE_IDS.map((id) => /Surf surfaceAt\(vec2 uv\) \{ return (.+); \}/.exec(createBakeFragmentShader(id, true))?.[1]);
+    expect(new Set(calls).size).toBe(SURFACE_IDS.length);
+    for (const [index, call] of calls.entries()) {
+      const name = call?.split('(')[0] ?? '';
+      expect(createBakeFragmentShader('glass', true), SURFACE_IDS[index]).toContain(`Surf ${name}(vec2 uv`);
     }
+    expect(OVERLAY_BAKE_INDEX).toBe(SURFACE_IDS.length);
+    expect(createBakeFragmentShader('overlays', true)).toContain('oColor = overlays(vUv);');
   });
 
   test('不烘法線的版本不輸出、也不多算法線', () => {
-    const lean = createBakeFragmentShader(false);
+    const lean = createBakeFragmentShader('brick', false);
     expect(lean).not.toContain('oNormal');
     expect(lean).not.toContain('float hU');
-    expect(createBakeFragmentShader(true)).toContain('layout(location = 2) out vec4 oNormal;');
+    expect(createBakeFragmentShader('brick', true)).toContain('layout(location = 2) out vec4 oNormal;');
   });
 
   test('貼圖接得起來：格點對周期取餘數，取餘數前先加一個周期（不對負數取餘數）', () => {
-    expect(createBakeFragmentShader(true)).toContain('ivec2 wrap2(ivec2 p, ivec2 n) { return (p + n) % n; }');
+    expect(createBakeFragmentShader('brick', true)).toContain('ivec2 wrap2(ivec2 p, ivec2 n) { return (p + n) % n; }');
   });
 });
 

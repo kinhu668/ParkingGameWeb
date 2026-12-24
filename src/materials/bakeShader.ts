@@ -1,10 +1,10 @@
 // 烘焙著色器：把每一種表面畫成可以無縫重複的貼圖。只有字串，不 import three：可以純函式測試。
-// 一個程式畫全部表面（uSurface 選哪一種）；一次輸出三張：
+// 一種表面一支程式；一次輸出三張：
 //   0 顏色：rgb = 不跟著底色走的顏色（灰縫、鏽、露出來的柏油），a = 它蓋住多少
 //   1 ORM ：r = AO、g = 粗糙度倍率 ÷ 2、b = 金屬度倍率、a = 底色的明暗倍率 ÷ 2
 //   2 法線：rg = 切線空間法線的 xy、b = z、a = 高度
 // 亂數全部來自整數雜湊（不用 sin 雜湊，各家顯示卡算出來才會一樣），格點座標對周期取餘數，所以貼圖四邊接得起來。
-import { SURFACE_IDS, SURFACE_SEED } from './surfaces';
+import { SURFACE_IDS, SURFACE_SEED, type SurfaceId } from './surfaces';
 
 /** 髒污疊加貼圖在烘焙著色器裡的編號（排在全部表面之後）。 */
 export const OVERLAY_BAKE_INDEX = SURFACE_IDS.length;
@@ -350,6 +350,49 @@ Surf plaster(vec2 uv) {
   return s;
 }
 
+// 上漆的木板：橫向的木紋從漆底下透出來、細裂紋、順著木紋剝落的漆（露出灰褐色的舊木頭）。
+Surf paintedWood(vec2 uv) {
+  Surf s = blank();
+  float grain = 0.65 * vnoise2(uv, ivec2(5, 150), 160u) + 0.35 * vnoise2(uv, ivec2(12, 300), 161u);
+  float check = smoothstep(0.8, 0.93, vnoise2(uv, ivec2(9, 210), 162u));
+  float worn = 0.6 * fbm(uv, 5, 4, 163u) + 0.4 * vnoise2(uv, ivec2(14, 70), 164u);
+  float peel = smoothstep(0.735, 0.765, worn + 0.07 * (grain - 0.5));
+  s.over = vec3(0.3, 0.25, 0.2) * (0.7 + 0.6 * grain);
+  s.cov = 0.7 * peel;
+  s.tint = 0.97 + 0.12 * (grain - 0.5) + 0.12 * (fbm(uv, 4, 4, 165u) - 0.5) - 0.18 * check;
+  s.ao = 1.0 - 0.35 * check;
+  s.rough = 1.0 + 0.25 * peel + 0.15 * (grain - 0.5);
+  s.h = 0.0007 * grain - 0.0014 * check - 0.0014 * peel;
+  return s;
+}
+
+// 魚鱗瓦片：八排，每一排錯開半片；下緣是圓弧，壓在下一排上面。
+Surf shingle(vec2 uv) {
+  Surf s = blank();
+  float v = uv.y * 8.0;
+  int row = int(floor(v));
+  float y = fract(v);
+  float u = uv.x * 8.0 + 0.5 * float(row & 1);
+  float x = fract(u) - 0.5;
+  float arc = 0.42 * (1.0 - sqrt(max(1.0 - 3.8 * x * x, 0.0)));
+  float under = arc - y;
+  if (under > 0.0) {
+    // 圓弧外面露出來的是下一排的瓦片。
+    row -= 1;
+    y += 1.0;
+    u = uv.x * 8.0 + 0.5 * float((row + 8) & 1);
+    x = fract(u) - 0.5;
+  }
+  float id = hash(wrap2(ivec2(int(floor(u)), row), ivec2(8)), 170u);
+  float gap = smoothstep(0.455, 0.49, abs(x));
+  float grain = vnoise2(uv, ivec2(170, 10), 171u);
+  float shadow = under > 0.0 ? smoothstep(0.2, 0.0, under) : 0.0;
+  s.tint = 0.86 + 0.3 * id + 0.12 * (grain - 0.5) - 0.3 * gap - 0.28 * shadow;
+  s.ao = 1.0 - 0.45 * gap - 0.5 * shadow;
+  s.h = 0.012 * (1.0 - y / 1.45) - 0.005 * gap + 0.0006 * grain;
+  return s;
+}
+
 // 髒污疊加（四個色版）：r 髒斑、g 垂直的雨痕、b 油漬、a 舊輪胎痕。
 vec4 overlays(vec2 uv) {
   float grime = smoothstep(0.42, 0.75, fbm(uv, 4, 6, 150u));
@@ -366,58 +409,73 @@ vec4 overlays(vec2 uv) {
     * (0.6 + 0.4 * fbm(uv, 96, 2, 158u));
   return vec4(grime, streak, oil, mark);
 }
-
-Surf surfaceAt(int id, vec2 uv) {
-  if (id == 0) return asphalt(uv, 0.0);
-  if (id == 1) return asphalt(uv, 1.0);
-  if (id == 2) return concrete(uv);
-  if (id == 3) return epoxy(uv);
-  if (id == 4) return wornPaint(uv);
-  if (id == 5) return rustedIron(uv);
-  if (id == 6) return galvanized(uv);
-  if (id == 7) return corrugated(uv);
-  if (id == 8) return brick(uv);
-  if (id == 9) return glass(uv);
-  if (id == 10) return tire(uv);
-  if (id == 11) return carPaint(uv);
-  if (id == 12) return plastic(uv);
-  if (id == 13) return chrome(uv);
-  if (id == 14) return paintedMetal(uv);
-  return plaster(uv);
-}
 `;
 
+/** 每一種表面在著色器裡的函式（GLSL 的運算式）。 */
+const SURFACE_CALLS: Readonly<Record<SurfaceId, string>> = {
+  asphaltDry: 'asphalt(uv, 0.0)',
+  asphaltWet: 'asphalt(uv, 1.0)',
+  concrete: 'concrete(uv)',
+  epoxy: 'epoxy(uv)',
+  wornPaint: 'wornPaint(uv)',
+  rustedIron: 'rustedIron(uv)',
+  galvanized: 'galvanized(uv)',
+  corrugated: 'corrugated(uv)',
+  brick: 'brick(uv)',
+  glass: 'glass(uv)',
+  tire: 'tire(uv)',
+  carPaint: 'carPaint(uv)',
+  plastic: 'plastic(uv)',
+  chrome: 'chrome(uv)',
+  paintedMetal: 'paintedMetal(uv)',
+  plaster: 'plaster(uv)',
+  paintedWood: 'paintedWood(uv)',
+  shingle: 'shingle(uv)',
+};
+
 /**
- * 烘焙用的片段著色器。
+ * 烘一種表面（或髒污疊加）的片段著色器。一種一支：全部包在一支裡的話，Windows（ANGLE 轉 HLSL）要編譯十秒以上。
+ * @param target 表面，或 'overlays' = 髒污疊加
  * @param normals 要不要輸出法線（low 畫質不烘：少算兩次高度、少一張貼圖）
  */
-export function createBakeFragmentShader(normals: boolean): string {
-  return /* glsl */ `
+export function createBakeFragmentShader(target: SurfaceId | 'overlays', normals: boolean): string {
+  if (target === 'overlays') {
+    return /* glsl */ `
 precision highp float;
 precision highp int;
 in vec2 vUv;
-uniform int uSurface;
-uniform float uTexel;
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oOrm;
 ${normals ? 'layout(location = 2) out vec4 oNormal;' : ''}
 ${NOISE}
 ${SURFACES}
 void main() {
-  if (uSurface == ${OVERLAY_BAKE_INDEX}) {
-    oColor = overlays(vUv);
-    oOrm = vec4(1.0, 0.5, 1.0, 0.5);
-    ${normals ? 'oNormal = vec4(0.5, 0.5, 1.0, 0.5);' : ''}
-    return;
+  oColor = overlays(vUv);
+  oOrm = vec4(1.0, 0.5, 1.0, 0.5);
+  ${normals ? 'oNormal = vec4(0.5, 0.5, 1.0, 0.5);' : ''}
+}
+`;
   }
-  Surf s = surfaceAt(uSurface, vUv);
+  return /* glsl */ `
+precision highp float;
+precision highp int;
+in vec2 vUv;
+uniform float uTexel;
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oOrm;
+${normals ? 'layout(location = 2) out vec4 oNormal;' : ''}
+${NOISE}
+${SURFACES}
+Surf surfaceAt(vec2 uv) { return ${SURFACE_CALLS[target]}; }
+void main() {
+  Surf s = surfaceAt(vUv);
   oColor = vec4(clamp(s.over, 0.0, 1.0), clamp(s.cov, 0.0, 1.0));
   oOrm = vec4(clamp(s.ao, 0.0, 1.0), clamp(s.rough * 0.5, 0.0, 1.0), clamp(s.metal, 0.0, 1.0), clamp(s.tint * 0.5, 0.0, 1.0));
   ${
     normals
       ? `// 法線：高度在一個像素的距離上的斜率，再加上金屬片自己的偏移。
-  float hU = surfaceAt(uSurface, vUv + vec2(uTexel, 0.0)).h;
-  float hV = surfaceAt(uSurface, vUv + vec2(0.0, uTexel)).h;
+  float hU = surfaceAt(vUv + vec2(uTexel, 0.0)).h;
+  float hV = surfaceAt(vUv + vec2(0.0, uTexel)).h;
   vec2 slope = clamp(vec2(s.h - hU, s.h - hV) / uTexel, -2.0, 2.0);
   vec3 n = normalize(vec3(slope + s.nrm, 1.0));
   oNormal = vec4(n * 0.5 + 0.5, clamp(s.h * 100.0 + 0.5, 0.0, 1.0));`
