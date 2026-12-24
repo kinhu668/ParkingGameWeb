@@ -24,6 +24,7 @@ import { createLeafMaterial } from './foliage';
 import { createHillVista, type VistaAir } from './hillVista';
 import { occluderBox, registerCameraBlockers } from './occluders';
 import { createWindowMaterial } from './windowGlass';
+import { createCappedShadowDepthMaterial } from './shadowReach';
 import { createPavingDetails, createPolesAndBins, createWires, type PointFt } from './streetDetails';
 import { garageOf, HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
 import { LOT_DEPTH_FT, victorianLots, type VictorianLot } from './victorianRow';
@@ -49,6 +50,8 @@ export interface HillStreetSetting {
   readonly trees?: readonly PointFt[];
   /** 這種天氣的霧：遠山照它蒙上霾。 */
   readonly air?: VistaAir;
+  /** 房子在陰影貼圖裡離地最高算多高（shadowReach.ts）；不給 = 照實投影。 */
+  readonly shadowHeightM?: number;
 }
 
 const CLEAR_AIR: VistaAir = { color: 0xa9bfd6, farM: ftToM(1400) };
@@ -62,7 +65,7 @@ export function createHillStreet(
   startXFt: number,
   terrain: Terrain,
   detail: VehicleDetail,
-  { lampsOn = false, trees = [], air = CLEAR_AIR }: HillStreetSetting = {},
+  { lampsOn = false, trees = [], air = CLEAR_AIR, shadowHeightM = Infinity }: HillStreetSetting = {},
 ): Group {
   const group = new Group();
   group.name = 'hillStreet';
@@ -110,6 +113,7 @@ export function createHillStreet(
       ...vertexColors,
     }),
   };
+  const shadowDepth = Number.isFinite(shadowHeightM) ? createCappedShadowDepthMaterial(shadowHeightM, terrain) : undefined;
   // 南側一組，北側與坡底一組：不在畫面裡的那一組整組略過。
   for (const south of [true, false]) {
     const parts = lots
@@ -120,6 +124,9 @@ export function createHillStreet(
       const mesh = new Mesh(mergeGeometries(pieces), materials[kind]);
       mesh.name = `victorian:${kind}`;
       mesh.castShadow = kind === 'painted' || kind === 'roof' || kind === 'stone';
+      if (mesh.castShadow && shadowDepth !== undefined) {
+        mesh.customDepthMaterial = shadowDepth;
+      }
       mesh.receiveShadow = true;
       // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊；水痕沒有實體表面。
       mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves' || kind === 'stains';

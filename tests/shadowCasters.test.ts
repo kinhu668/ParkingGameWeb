@@ -8,6 +8,7 @@ import { WEATHER_IDS } from '../src/core/weather';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
+import { slopedPlane } from '../src/level/terrain';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import { createLotLayout } from '../src/props/lotLayout';
@@ -110,7 +111,7 @@ describe('建築的影子長度上限', () => {
     expect(original).toContain('#include <project_vertex>');
     expect(capped).not.toContain('#include <project_vertex>');
     expect(capped).toContain(`uniform float ${SHADOW_MAX_HEIGHT_UNIFORM};`);
-    expect(capped).toContain(`min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} )`);
+    expect(capped).toContain(`min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} + `);
     // InstancedMesh 的實例矩陣要先乘，才換成世界座標。
     expect(capped.indexOf('instanceMatrix * mvPosition')).toBeLessThan(
       capped.indexOf('modelMatrix * mvPosition'),
@@ -124,6 +125,12 @@ describe('建築的影子長度上限', () => {
     (material.onBeforeCompile as (compiled: CompiledShader) => void)(shader);
     expect(shader.uniforms[SHADOW_MAX_HEIGHT_UNIFORM]?.value).toBe(3.5);
     expect(shader.vertexShader).toBe(capped);
+    // 平地：高度從 y = 0 算起；斜坡：從腳下的坡面算起。
+    expect(shader.uniforms.shadowGround?.value).toEqual(new Vector3(0, 0, 0));
+    const terrain = slopedPlane(degToRad(90), 20);
+    (createCappedShadowDepthMaterial(3.5, terrain).onBeforeCompile as (compiled: CompiledShader) => void)(shader);
+    const ground = shader.uniforms.shadowGround?.value as Vector3;
+    expect(ground.x * 12 + ground.y * -5 + ground.z).toBeCloseTo(terrain.heightAt(12, -5), 9);
     // 與 three 內建的深度材質分開快取。
     expect(material.customProgramCacheKey()).not.toBe(new MeshDepthMaterial().customProgramCacheKey());
   });

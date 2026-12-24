@@ -584,7 +584,7 @@ export function createGameScene(
   const preset = weatherPreset(weather);
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
-    degToRad(sunAzimuthDeg(weather, level?.id)),
+    degToRad(sunAzimuthDeg(weather, level?.id, terrain !== undefined)),
     degToRad(preset.sun.elevationDeg),
   );
 
@@ -700,6 +700,7 @@ export function createGameScene(
       skyScale: preset.sky.intensity / preset.sky.environmentIntensity,
       ripples: ambientFx && preset.rain > 0 ? { rain: preset.rain, time: rippleTime } : undefined,
     },
+    terrain?.gradientAt(0, 0),
   );
   if (ground !== undefined) {
     onGround.add(ground);
@@ -763,7 +764,8 @@ export function createGameScene(
       quality.props,
       usesHdrChain(quality),
       preset.lampsOn,
-      buildingShadowHeightM,
+      // 斜坡關這裡沒有樓，而且上限是照平地的高度算的：只給 createHillStreet 的房子。
+      terrain === undefined ? buildingShadowHeightM : Infinity,
       shaftAir(preset.air.lampShaft),
       preset.post.lampLightScale,
     );
@@ -778,6 +780,7 @@ export function createGameScene(
             lampsOn: preset.lampsOn,
             trees,
             air: preset.fog,
+            shadowHeightM: buildingShadowHeightM,
           }),
         );
       }

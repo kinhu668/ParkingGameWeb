@@ -3,7 +3,8 @@
 // 影子最長就是 SUN_CONFIG.buildingShadowReachM。太陽高的天氣（晴天、雨天、夜晚）上限比樓還高，影子就是照實的。
 // 畫面上的建築不變；影子的方向也不變（仍然是太陽的方向），只是不會拉過整個場地。
 // 牆、路燈、樹、車不走這一套：它們照實投影。
-import { MeshDepthMaterial } from 'three';
+import { MeshDepthMaterial, Vector3 } from 'three';
+import type { Terrain } from '../level/terrain';
 import { SUN_CONFIG } from '../render/renderConfig';
 
 /** 光幾乎水平時 tan(仰角) 趨近 0；上限高度不低於這個值（建築貼地的那一截仍然有影子）。 */
@@ -38,7 +39,7 @@ vec4 mvPosition = vec4( transformed, 1.0 );
   mvPosition = instanceMatrix * mvPosition;
 #endif
 vec4 cappedWorld = modelMatrix * mvPosition;
-cappedWorld.y = min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} );
+cappedWorld.y = min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} + dot( shadowGround, vec3( cappedWorld.xz, 1.0 ) ) );
 mvPosition = viewMatrix * cappedWorld;
 gl_Position = projectionMatrix * mvPosition;
 `;
@@ -46,19 +47,23 @@ gl_Position = projectionMatrix * mvPosition;
 /** 把深度材質的頂點著色器改成「高度有上限」的版本。 */
 export function capShadowVertexShader(vertexShader: string): string {
   return vertexShader
-    .replace('#include <common>', `#include <common>\nuniform float ${SHADOW_MAX_HEIGHT_UNIFORM};`)
+    .replace('#include <common>', `#include <common>\nuniform float ${SHADOW_MAX_HEIGHT_UNIFORM};\nuniform vec3 shadowGround;`)
     .replace('#include <project_vertex>', CAPPED_PROJECT_VERTEX);
 }
 
 /**
- * 只在畫陰影貼圖時用的深度材質（Object3D.customDepthMaterial）：世界座標高過 maxHeightM 的頂點壓到 maxHeightM。
+ * 只在畫陰影貼圖時用的深度材質（Object3D.customDepthMaterial）：離地高過 maxHeightM 的頂點壓到 maxHeightM。
  * InstancedMesh 與一般 Mesh（遮擋半透明的替身）都可以用同一個。
+ * @param terrain 斜坡關的坡面：高度從腳下的地面算起；不給 = 平地（y = 0）
  */
-export function createCappedShadowDepthMaterial(maxHeightM: number): MeshDepthMaterial {
+export function createCappedShadowDepthMaterial(maxHeightM: number, terrain?: Terrain): MeshDepthMaterial {
   const material = new MeshDepthMaterial();
   material.userData[SHADOW_MAX_HEIGHT_UNIFORM] = maxHeightM;
+  const { x, z } = terrain?.gradientAt(0, 0) ?? { x: 0, z: 0 };
+  const shadowGround = new Vector3(x, z, terrain?.heightAt(0, 0) ?? 0);
   material.onBeforeCompile = (shader) => {
     shader.uniforms[SHADOW_MAX_HEIGHT_UNIFORM] = { value: maxHeightM };
+    shader.uniforms.shadowGround = { value: shadowGround };
     shader.vertexShader = capShadowVertexShader(shader.vertexShader);
   };
   // 與 three 內建的深度材質分開快取（否則兩者的程式碼相同鍵值、會共用到沒改過的那一份）。

@@ -80,6 +80,12 @@ export interface GroundWater {
   readonly ripples?: GroundRipples | undefined;
 }
 
+/** 斜坡關的坡面：往 +X、+Z 每走 1 公尺升高多少。 */
+export interface GroundGrade {
+  readonly x: number;
+  readonly z: number;
+}
+
 /**
  * 柏油材質：MeshStandardMaterial 加上世界座標的程序化細節，仍然吃環境貼圖、陰影與霧。
  * @param seed 噪聲貼圖與各層位移的亂數種子
@@ -88,6 +94,7 @@ export interface GroundWater {
  * @param edgeShadows 路緣石、車擋的影子；不給就只有陰影貼圖的影子
  * @param wetness 這種天氣的潮濕與積水；不給 = GROUND_CONFIG（黃昏的少量潮濕斑）
  * @param water 濕地與積水映出來的東西（倒影貼圖、天空的亮度、漣漪）；不給 = 只映天空、沒有漣漪
+ * @param grade 坡面的斜率（受光用；網格本身由外面剪切）；不給 = 平地
  */
 export function createGroundMaterial(
   seed: number,
@@ -96,6 +103,7 @@ export function createGroundMaterial(
   edgeShadows?: GroundEdgeShadows,
   wetness: GroundWetnessPreset = DEFAULT_WETNESS,
   water: GroundWater = {},
+  grade?: GroundGrade,
 ): MeshStandardMaterial {
   const { reflection, ripples } = water;
   const config = GROUND_CONFIG;
@@ -115,7 +123,10 @@ export function createGroundMaterial(
   );
   const rippling =
     ripples !== undefined && groundRipplesEnabled(quality, mirror, ripples.rain, true);
-  const defines = groundShaderDefines(quality, edgeShadows?.boxes.length, mirror, rippling);
+  const defines = [
+    ...groundShaderDefines(quality, edgeShadows?.boxes.length, mirror, rippling),
+    ...(grade === undefined ? [] : [`GROUND_GRADE vec2( ${grade.x.toFixed(6)}, ${grade.z.toFixed(6)} )`]),
+  ];
   // 有限差分的步長：細顆粒層的一個貼圖像素。
   const normalEpsM = config.layers.fineGrain.periodM / quality.textureSizePx;
 
@@ -286,6 +297,7 @@ export function createGroundMaterial(
  * @param edgeShadows 路緣石、車擋的影子（著色器裡直接算）；不給就只有陰影貼圖的影子
  * @param wetness 這種天氣的潮濕與積水；不給 = 黃昏
  * @param water 濕地與積水映出來的東西（倒影貼圖、天空的亮度、漣漪）；不給 = 只映天空、沒有漣漪
+ * @param grade 坡面的斜率（只影響受光；網格由外面剪切）；不給 = 平地
  */
 export function createGround(
   seed: number,
@@ -294,10 +306,11 @@ export function createGround(
   edgeShadows?: GroundEdgeShadows,
   wetness?: GroundWetnessPreset,
   water?: GroundWater,
+  grade?: GroundGrade,
 ): Mesh {
   const ground = new Mesh(
     new PlaneGeometry(GROUND_CONFIG.sizeM, GROUND_CONFIG.sizeM),
-    createGroundMaterial(seed, quality, maxAnisotropy, edgeShadows, wetness, water),
+    createGroundMaterial(seed, quality, maxAnisotropy, edgeShadows, wetness, water, grade),
   );
   // PlaneGeometry 預設立在 XY 平面、面朝 +Z；繞 X 轉 −90° 讓它躺平、面朝 +Y。
   ground.rotation.x = -Math.PI / 2;

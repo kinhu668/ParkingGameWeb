@@ -561,6 +561,10 @@ const FRAGMENT_NORMAL = /* glsl */ `
 	groundSlope *= groundFade * ( 1.0 - groundPuddle );
 	// 積水的水面是平的，只有雨滴的漣漪讓它起伏（路燈與車燈的高光跟著碎開）。
 	groundSlope += groundRipple;
+#ifdef GROUND_GRADE
+	// 斜坡關：起伏疊在坡面的斜率上。
+	groundSlope += GROUND_GRADE;
+#endif
 	vec3 groundNormal = normalize( vec3( - groundSlope.x, 1.0, - groundSlope.y ) );
 	normal = normalize( ( viewMatrix * vec4( groundNormal, 0.0 ) ).xyz );
 }

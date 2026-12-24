@@ -441,16 +441,23 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
  * - w1_l03（大賣場，樓在南 +Z）：160° = 南南東，影子斜向西北掃進場地。
  * - w1_l05（郵局，樓在東 +X）：112° = 東南東，影子朝西北西落進場地。起點的車頭朝東，太陽一定在畫面裡；
  *   正東（90–100°）時太陽剛好在樓頂正上方，整棟樓與車都被逆光洗白，偏到 112° 太陽在樓的右邊，招牌與磚牆仍看得清楚。
- * - c3_slope（斜坡街道，車頭朝東下坡）：232° = 西南，在跟車鏡頭的背後，照亮左邊那一排維多利亞式房子的正面（0% 的平地版也照用）。
  */
 export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w1_l03: 160,
   w1_l05: 112,
-  c3_slope: 232,
 };
 
+/**
+ * 斜坡街道（車頭朝東下坡）的太陽方位：232° = 西南，在跟車鏡頭的背後，照亮左邊那一排維多利亞式房子的正面。
+ * 同一關的平地版（`?grade=0`）沒有那排房子，用天氣預設的。
+ */
+const SLOPE_SUN_AZIMUTH_DEG = 232;
+
 /** 這一關、這種天氣的太陽方位（度）：關卡有覆寫就用覆寫的，否則是天氣預設的。 */
-export function sunAzimuthDeg(weather: WeatherId, levelId?: string): number {
+export function sunAzimuthDeg(weather: WeatherId, levelId?: string, sloped = false): number {
+  if (sloped) {
+    return SLOPE_SUN_AZIMUTH_DEG;
+  }
   const override = levelId === undefined ? undefined : LEVEL_SUN_AZIMUTH_DEG[levelId];
   return override ?? WEATHER_PRESETS[weather].sun.azimuthDeg;
 }
