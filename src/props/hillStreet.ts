@@ -1,14 +1,11 @@
-// 斜坡街道的兩旁與坡底（docs/web-c3-plan.md §9）：維多利亞式排屋，以及坡底的平地、海灣與遠山。
+// 斜坡街道的兩旁與坡底（docs/web-c3-plan.md §9）：維多利亞式排屋與街上的東西；兩頭的遠景在 hillVista.ts。
 // 整組掛在剪切那一組底下，自己先乘上剪切的反矩陣，所以房子仍然水平垂直，座標就是世界座標。
 // 純視覺：不進物理、不進碰撞。
 import {
-  BufferGeometry,
   Group,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
-  SphereGeometry,
   Vector3,
   type Material,
 } from 'three';
@@ -24,39 +21,16 @@ import type { VehicleDetail } from '../render/quality';
 import { unshearMatrix } from '../render/terrainView';
 import { SIDEWALK_FT } from './environmentLayout';
 import { createLeafMaterial } from './foliage';
-import { tinted } from './lotProps';
+import { createHillVista, type VistaAir } from './hillVista';
 import { occluderBox, registerCameraBlockers } from './occluders';
 import { createWindowMaterial } from './windowGlass';
 import { createPavingDetails, createPolesAndBins, createWires, type PointFt } from './streetDetails';
 import { garageOf, HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
-import { CROSS_STREET_FT, hillFoot, LOT_DEPTH_FT, victorianLots, type HillFoot, type VictorianLot } from './victorianRow';
+import { LOT_DEPTH_FT, victorianLots, type VictorianLot } from './victorianRow';
 
 const SEED_OFFSET = 0x5f1;
 const HOUSE_HEIGHT_FT = 40;
 const HOUSE_FRONT_FT = HOUSE_SETBACK_FT - PORCH_FT;
-
-/** 坡底的遠景（英尺）：往外延伸多遠，以及平地上的草地、往前的路、海灣與遠山（距離都從坡底算起）。 */
-const VISTA = {
-  reachFt: 1300,
-  groundColor: 0x64666b,
-  /** 橫街那一排房子後面到水邊是草地，中間一條路，兩邊是人行道。 */
-  parkFromFt: 100,
-  parkColor: 0x5d7f42,
-  roadHalfFt: 16,
-  walkHalfFt: 25,
-  walkColor: 0xb3afa4,
-  lineColor: 0xd6b23a,
-  waterFromFt: 330,
-  waterColor: 0x3f6f96,
-  /** [離坡底多遠, 橫向, 半寬, 高] */
-  hills: [
-    [1130, -560, 460, 62],
-    [1190, -90, 380, 84],
-    [1170, 330, 420, 58],
-    [1100, 760, 360, 74],
-  ],
-  hillColor: 0x5c7560,
-} as const;
 
 /** 一塊地的本地座標（英尺）→ 世界座標（公尺）。只有平移、繞 Y 轉與等比例縮放。 */
 export function lotMatrix(lot: VictorianLot): Matrix4 {
@@ -67,58 +41,28 @@ export function lotMatrix(lot: VictorianLot): Matrix4 {
     .scale(new Vector3(scale, scale, scale));
 }
 
-/** 坡底的平地、海灣與遠山，合成一個幾何（世界座標）。 */
-function vistaGeometry(foot: HillFoot): BufferGeometry {
-  const { direction, startXFt, heightFt } = foot;
-  /** 水平的矩形：離坡底 from–to、橫向 across ± half，比平地高 lift。 */
-  const sheet = (from: number, to: number, across: number, half: number, lift: number, color: number): BufferGeometry =>
-    tinted(
-      new PlaneGeometry(to - from, 2 * half)
-        .rotateX(-Math.PI / 2)
-        .translate(startXFt + (direction * (from + to)) / 2, heightFt + lift, across),
-      color,
-    );
-  const { reachFt, parkFromFt, waterFromFt, roadHalfFt, walkHalfFt } = VISTA;
-  const parkHalf = (reachFt - walkHalfFt) / 2;
-  const walkHalf = (walkHalfFt - roadHalfFt) / 2;
-  const geometry = mergeGeometries([
-    sheet(0, waterFromFt, 0, reachFt, 0, VISTA.groundColor),
-    sheet(waterFromFt, reachFt, 0, reachFt, 0, VISTA.waterColor),
-    ...[-1, 1].flatMap((side) => [
-      sheet(parkFromFt, waterFromFt, side * (walkHalfFt + parkHalf), parkHalf, 0.4, VISTA.parkColor),
-      sheet(CROSS_STREET_FT - SIDEWALK_FT, waterFromFt, side * (roadHalfFt + walkHalf), walkHalf, 0.5, VISTA.walkColor),
-    ]),
-    // 水邊的步道，與路中間的黃虛線。
-    sheet(waterFromFt - 14, waterFromFt, 0, reachFt, 0.6, VISTA.walkColor),
-    ...Array.from({ length: 9 }, (_, index) =>
-      sheet(CROSS_STREET_FT + index * 30, CROSS_STREET_FT + index * 30 + 12, 0, 0.3, 0.3, VISTA.lineColor),
-    ),
-    ...VISTA.hills.map(([distance, across, halfWidth, height]) =>
-      tinted(
-        new SphereGeometry(1, 24, 12)
-          .scale(120, height, halfWidth)
-          .translate(startXFt + direction * distance, heightFt, across),
-        VISTA.hillColor,
-      ),
-    ),
-  ]);
-  const scale = ftToM(1);
-  return geometry.scale(scale, scale, scale);
+/** 這一條街之外、建街景要知道的事。 */
+export interface HillStreetSetting {
+  /** 天黑了：一部分的窗亮著燈。 */
+  readonly lampsOn?: boolean;
+  /** 行道樹的位置：腳下畫樹穴，正前方不開車庫。 */
+  readonly trees?: readonly PointFt[];
+  /** 這種天氣的霧：遠山照它蒙上霾。 */
+  readonly air?: VistaAir;
 }
+
+const CLEAR_AIR: VistaAir = { color: 0xa9bfd6, farM: ftToM(1400) };
 
 /**
  * @param startXFt 車的起點（花園的位置跟著它）
  * @param detail low：雨淋板與托架較疏
- * @param lampsOn 天黑了：一部分的窗亮著燈
- * @param trees 行道樹的位置：腳下畫樹穴，正前方不開車庫
  */
 export function createHillStreet(
   bounds: BoundsFt,
   startXFt: number,
   terrain: Terrain,
   detail: VehicleDetail,
-  lampsOn: boolean,
-  trees: readonly PointFt[] = [],
+  { lampsOn = false, trees = [], air = CLEAR_AIR }: HillStreetSetting = {},
 ): Group {
   const group = new Group();
   group.name = 'hillStreet';
@@ -217,13 +161,7 @@ export function createHillStreet(
   paving.userData[SKIP_AMBIENT_OCCLUSION] = true;
   group.add(paving);
 
-  const vista = new Mesh(
-    vistaGeometry(hillFoot(bounds, terrain)),
-    new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }),
-  );
-  vista.name = 'hillVista';
-  vista.receiveShadow = true;
-  level.add(vista);
+  level.add(createHillVista(bounds, terrain, detail, air, materials.leaves));
 
   // 跟車鏡頭不能跑進房子裡（從門廊與凸窗的前緣算起）。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
   const blocker = (lot: VictorianLot, centerX: number, widthFt: number, z0: number, z1: number, heightFt: number): Matrix4 => {

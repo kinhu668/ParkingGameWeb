@@ -155,7 +155,7 @@ test('整組最多 22 個 draw call；低面數 13 萬、高面數 23 萬個三�
     let meshes = 0;
     let triangles = 0;
     let shadowTriangles = 0;
-    createHillStreet(bounds, level.startFt.xFt, terrain, detail, false).traverse((object) => {
+    createHillStreet(bounds, level.startFt.xFt, terrain, detail).traverse((object) => {
       if (object instanceof Mesh) {
         meshes += 1;
         const count = (object.geometry.getIndex()?.count ?? NaN) / 3;
@@ -174,7 +174,7 @@ test('整組最多 22 個 draw call；低面數 13 萬、高面數 23 萬個三�
 
 test('跟車鏡頭的擋塊包住門廊與凸窗：鏡頭往房子退，停在它們的前緣之前', () => {
   const { terrain, bounds, north, level } = streetAt(20);
-  const blockers = collectCameraBlockers(createHillStreet(bounds, level.startFt.xFt, terrain, 'low', false));
+  const blockers = collectCameraBlockers(createHillStreet(bounds, level.startFt.xFt, terrain, 'low'));
   const at = (lot: VictorianLot, back: number) => ({
     x: ftToM(lot.xFt),
     y: ftToM(15),

@@ -52,8 +52,8 @@ function polesAt(bounds: BoundsFt): PointFt[] {
   }));
 }
 
-/** 一條下垂的電線：三角形截面的細管。 */
-function wire(from: Vector3, to: Vector3, radius: number, sag: number, segments: number): BufferGeometry {
+/** 一條下垂的電線或鋼索：三角形截面的細管。 */
+export function cable(from: Vector3, to: Vector3, radius: number, sag: number, segments: number): BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
   const along = to.clone().sub(from).normalize();
@@ -146,10 +146,10 @@ export function createWires(
     const previous = poles[index] ?? pole;
     for (const z of POLE.wiresAtFt) {
       const y = POLE.armsFt[0] + 0.8;
-      wires.push(wire(at(previous, 0.4, y, z), at(pole, 0.4, y, z), POLE.wireRadiusFt, POLE.sagFt, segments));
+      wires.push(cable(at(previous, 0.4, y, z), at(pole, 0.4, y, z), POLE.wireRadiusFt, POLE.sagFt, segments));
     }
     wires.push(
-      wire(at(previous, 0, POLE.phoneFt, 0.6), at(pole, 0, POLE.phoneFt, 0.6), POLE.phoneRadiusFt, POLE.sagFt * 1.3, segments),
+      cable(at(previous, 0, POLE.phoneFt, 0.6), at(pole, 0, POLE.phoneFt, 0.6), POLE.phoneRadiusFt, POLE.sagFt * 1.3, segments),
     );
   });
   const hooks = lots
@@ -164,7 +164,7 @@ export function createWires(
         .sort((a, b) => Math.abs(a.x - pole.x) - Math.abs(b.x - pole.x))
         .slice(0, north ? 2 : 1)
         .forEach((hook) => {
-          wires.push(wire(at(pole, 0.4, POLE.armsFt[1] + 0.8, 0), hook, POLE.wireRadiusFt, 1, segments));
+          wires.push(cable(at(pole, 0.4, POLE.armsFt[1] + 0.8, 0), hook, POLE.wireRadiusFt, 1, segments));
         });
     }
   }

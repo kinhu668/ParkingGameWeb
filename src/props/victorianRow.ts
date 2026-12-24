@@ -69,15 +69,24 @@ export const CROSS_STREET_FT = 46;
 const FOOT_ROW_REACH_FT = 135;
 const FOOT_ROAD_HALF_FT = 30;
 
-/** 坡底的平地：高度，以及從哪個 x 開始、往哪一邊（1 = +X）。 */
-export interface HillFoot {
+/** 坡的一端接著的平地：高度，以及從哪個 x 開始、往哪一邊（1 = +X）。 */
+export interface HillEnd {
   readonly heightFt: number;
   readonly startXFt: number;
   readonly direction: 1 | -1;
 }
 
-export function hillFoot(bounds: BoundsFt, terrain: Terrain): HillFoot {
-  const direction = terrain.gradientAt(0, 0).x > 0 ? -1 : 1;
+/** 坡底的平地。 */
+export function hillFoot(bounds: BoundsFt, terrain: Terrain): HillEnd {
+  return hillEnd(bounds, terrain, terrain.gradientAt(0, 0).x > 0 ? -1 : 1);
+}
+
+/** 坡頂的平地。 */
+export function hillTop(bounds: BoundsFt, terrain: Terrain): HillEnd {
+  return hillEnd(bounds, terrain, terrain.gradientAt(0, 0).x > 0 ? 1 : -1);
+}
+
+function hillEnd(bounds: BoundsFt, terrain: Terrain, direction: 1 | -1): HillEnd {
   const end = direction > 0 ? bounds.maxXFt : bounds.minXFt;
   const startXFt = end + direction * (STREET_OVERRUN_FT + FOOT_START_FT);
   return { startXFt, direction, heightFt: mToFt(terrain.heightAt(ftToM(startXFt), 0)) };

@@ -70,6 +70,7 @@ import {
 } from '../props/obstacleMeshes';
 import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
+import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
 import type { VehiclePose } from '../vehicle/bicycleModel';
@@ -99,6 +100,7 @@ import {
   SKY_CONFIG,
   SUN_CONFIG,
   WHEEL_STOP_CONFIG,
+  GROUND_CONFIG,
 } from './renderConfig';
 import {
   collectReflectionSkips,
@@ -702,6 +704,10 @@ export function createGameScene(
   if (ground !== undefined) {
     onGround.add(ground);
   }
+  // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
+  const top = terrain === undefined || bounds === undefined ? undefined : hillTop(bounds, terrain);
+  const groundX = (carX: number): number =>
+    top === undefined ? carX : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
 
   // 亮著的路燈登記給鏡頭光暈（有太陽的天氣只有太陽起光暈）。佈局裡燈的座標是 props 這個物件的本地座標。
   const registerFlareLamps = (props: Object3D, lamps: readonly PropPlacement[]): void => {
@@ -768,7 +774,11 @@ export function createGameScene(
         dressTrees(environment, quality.props.meshDetail);
         const trees = environmentLayout.lot.trees.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
         onGround.add(
-          createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, preset.lampsOn, trees),
+          createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, {
+            lampsOn: preset.lampsOn,
+            trees,
+            air: preset.fog,
+          }),
         );
       }
     }
@@ -1006,7 +1016,7 @@ export function createGameScene(
       // 地面跟著車走，車怎麼開都開不到邊緣。柏油的紋路是著色器用世界座標算的，
       // 網格平移時紋路留在原地，不會跟著滑動或跳格。
       if (ground !== undefined) {
-        ground.position.x = pose.x;
+        ground.position.x = groundX(pose.x);
         ground.position.z = pose.z;
       }
     },

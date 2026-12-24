@@ -138,7 +138,7 @@ test('街景剪切之後：樹、路燈、牌子與房子的世界矩陣只有�
   }
   const environment = createEnvironment(spot, layout, props, false);
   standUpright(environment, UPRIGHT_PROPS, terrain);
-  const street = createHillStreet(level.boundsFt, level.startFt.xFt, terrain, 'low', false);
+  const street = createHillStreet(level.boundsFt, level.startFt.xFt, terrain, 'low');
   const sheared = new Matrix4().copy(shearMatrix(terrain));
   const checked: string[] = [];
   for (const root of [environment, street]) {
