@@ -49,6 +49,8 @@ export interface VictorianLot {
   readonly groundSlope: number;
   readonly palette: VictorianPalette;
   readonly roof: VictorianRoof;
+  /** 下坡那一側有沒有車庫（門開在人行道上）。 */
+  readonly garage: boolean;
   /** 哪幾面側牆旁邊沒有房子（−1 = 左、1 = 右，面向街道時）：看得到的側牆才開窗。 */
   readonly openSides: readonly (-1 | 1)[];
   /** 0–1：窗簾、灌木這些小變化。 */
@@ -153,6 +155,7 @@ export function victorianLots(
           return neighbour < 0 || neighbour >= count || gardens[neighbour] === true;
         }),
         roof: roofDraw < 0.6 ? 'gable' : roofDraw < 0.8 ? 'turret' : 'cornice',
+        garage: gardens[index] !== true && front[0] !== front[1] && (variant * 19) % 1 < 0.6,
         variant,
       });
     }

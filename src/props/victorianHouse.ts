@@ -107,12 +107,12 @@ function polygons(
   return geometry;
 }
 
-/** 顏色乘上明暗。 */
 /** 曬舊的漆：依這棟房子的新舊往灰米色褪一點，再暗一點。 */
 function faded(color: number, age: number): number {
   return new Color(color).lerp(new Color(0xa89f8e), 0.12 + 0.2 * age).multiplyScalar(0.94 - 0.12 * age).getHex();
 }
 
+/** 顏色乘上明暗。 */
 function shade(color: number, scale: number): number {
   const channel = (shift: number): number => Math.min(255, Math.round(((color >> shift) & 255) * scale)) << shift;
   return channel(16) | channel(8) | channel(0);
@@ -302,15 +302,105 @@ function shrub(
   return geometry.scale(radius, radius * (0.85 + 0.35 * rng()), radius).translate(x, y, z);
 }
 
+/** 車庫（英尺，本地座標）：門的地板比門前最高的人行道高一點點，屋頂是凸窗前面的露台。 */
+export function garageOf(
+  lot: VictorianLot,
+): { readonly centerX: number; readonly widthFt: number; readonly floorFt: number; readonly topFt: number } | undefined {
+  if (!lot.garage) {
+    return undefined;
+  }
+  const widthFt = 10;
+  // 下坡那一側，離平台的落差最大。
+  const centerX = Math.sign(lot.groundSlope) * -(lot.widthFt / 2 - widthFt / 2);
+  const floorFt = lot.groundFt - lot.baseFt + lot.groundSlope * centerX + (Math.abs(lot.groundSlope) * widthFt) / 2 + 0.05;
+  return { centerX, widthFt, floorFt, topFt: Math.min(floorFt + 7.9, 5.3) };
+}
+
+/** 車庫：門框、分格的捲門、門上一排小窗，屋頂的露台與欄杆。 */
+function addGarage(out: LotParts, lot: VictorianLot, foot: number, detail: VehicleDetail): void {
+  const garage = garageOf(lot);
+  if (garage === undefined) {
+    return;
+  }
+  const { centerX, widthFt, floorFt, topFt } = garage;
+  const { palette, variant } = lot;
+  const doorWidth = widthFt - 1.6;
+  const doorTop = topFt - 0.9;
+  const color = (variant * 31) % 1 < 0.5 ? palette.trim : palette.accent;
+  out.painted.push(
+    box(widthFt, topFt - foot, HOUSE_SETBACK_FT - 0.5, centerX, foot, HOUSE_SETBACK_FT / 2 + 0.25, shade(palette.body, 0.72)),
+    box(widthFt, 0.9, 0.7, centerX, doorTop, 0.35, palette.trim),
+    box(widthFt + 0.2, 0.35, HOUSE_SETBACK_FT + 0.1, centerX, topFt, HOUSE_SETBACK_FT / 2 - 0.05, palette.trim),
+    box(widthFt, 0.3, 0.3, centerX, topFt + 2.9, 0.25, palette.trim),
+  );
+  out.stone.push(box(widthFt, floorFt - foot, 0.7, centerX, foot, 0.35, STEP_COLOR));
+  for (const side of [-1, 1]) {
+    out.painted.push(
+      box(0.8, doorTop - floorFt, 0.7, centerX + side * (widthFt / 2 - 0.4), floorFt, 0.35, palette.trim),
+      box(0.5, 3.4, 0.5, centerX + side * (widthFt / 2 - 0.25), topFt, 0.25, palette.trim),
+    );
+  }
+  out.fine.push(box(doorWidth, doorTop - floorFt, 0.12, centerX, floorFt, 0.46, shade(color, 0.8)));
+  // 捲門分四段：上面一段是小窗，其餘凸出來的門板。
+  const rows = 4;
+  const rowFt = (doorTop - floorFt) / rows;
+  const columns = detail === 'low' ? 2 : 4;
+  const cell = doorWidth / columns;
+  for (let column = 0; column < columns; column += 1) {
+    const x = centerX - doorWidth / 2 + (column + 0.5) * cell;
+    for (let row = 0; row < rows - 1; row += 1) {
+      out.fine.push(box(cell - 0.35, rowFt - 0.3, 0.08, x, floorFt + row * rowFt + 0.15, 0.37, color));
+    }
+    out.glass.push(windowPane(cell - 0.5, rowFt - 0.6, x, floorFt + (rows - 1) * rowFt + 0.3, 0.38, variant, 0));
+  }
+  const balusters = Math.round(widthFt / (detail === 'low' ? 1.6 : 0.7));
+  for (let index = 1; index < balusters; index += 1) {
+    out.fine.push(box(0.18, 2.6, 0.18, centerX - widthFt / 2 + (index * widthFt) / balusters, topFt + 0.35, 0.25, palette.trim));
+  }
+  const stain = drips(doorWidth, doorTop + 0.1, 5, 2.4, -0.3, variant * 1e6 + 7).translate(centerX, 0, 0);
+  out.stains.push(stain);
+}
+
+/** 門牌的數字：七段，從左上起順時針是 a b c d e f，中間是 g。 */
+const DIGIT_SEGMENTS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'] as const;
+
+/** 門牌：淺色的底板上三、四個深色數字，朝 −Z；(x, y, z) 是底板正面的中心。 */
+function houseNumber(value: number, x: number, y: number, z: number): BufferGeometry[] {
+  const digits = [...String(value)];
+  const [width, height, line] = [0.36, 0.72, 0.1];
+  const pitch = 0.56;
+  const parts = [box(digits.length * pitch + 0.3, height + 0.36, 0.08, x, y - height / 2 - 0.18, z + 0.05, 0xe9e2cf)];
+  digits.forEach((digit, index) => {
+    // 從外面看左邊是 +X。
+    const center = x + ((digits.length - 1) / 2 - index) * pitch;
+    const segments = {
+      a: [0, height / 2, true], b: [-1, height / 4, false], c: [-1, -height / 4, false], d: [0, -height / 2, true],
+      e: [1, -height / 4, false], f: [1, height / 4, false], g: [0, 0, true],
+    } as const;
+    for (const segment of DIGIT_SEGMENTS[Number(digit)] ?? '') {
+      const [across, up, flat] = segments[segment as keyof typeof segments];
+      const tall = flat ? line : height / 2 + line;
+      parts.push(
+        box(flat ? width + line : line, tall, 0.05, center + (across * width) / 2, y + up - tall / 2, z - 0.01, 0x26221e),
+      );
+    }
+  });
+  return parts;
+}
+
 /** 擋土牆、平台與草木。stairX 是石階的中心（花園沒有石階）。 */
 function addTerrace(out: LotParts, lot: VictorianLot, foot: number, stairX: number | undefined, detail: VehicleDetail): void {
   const half = lot.widthFt / 2;
   const stone = STONE[Math.floor(lot.variant * STONE.length)] ?? STONE[0];
   const leftEnd = stairX === undefined ? half : stairX - STAIR_WIDTH_FT / 2 - 0.7;
   const rightStart = stairX === undefined ? half : stairX + STAIR_WIDTH_FT / 2 + 0.7;
+  // 車庫佔掉下坡那一端的擋土牆。
+  const garage = garageOf(lot);
+  const leftStart = garage !== undefined && garage.centerX < 0 ? -half + garage.widthFt : -half;
+  const rightEnd = garage !== undefined && garage.centerX > 0 ? half - garage.widthFt : half;
   const houseFront = HOUSE_SETBACK_FT - PORCH_FT;
   out.stone.push(box(lot.widthFt, -foot, LOT_DEPTH_FT - houseFront, 0, foot, (LOT_DEPTH_FT + houseFront) / 2, stone));
-  for (const [from, to] of [[-half, leftEnd], [rightStart, half]] as const) {
+  for (const [from, to] of [[leftStart, leftEnd], [rightStart, rightEnd]] as const) {
     const width = to - from;
     if (width < 0.6) {
       continue;
@@ -665,5 +755,12 @@ export function victorianLotParts(fresh: VictorianLot, detail: VehicleDetail): L
   addTerrace(out, lot, foot, stairX, detail);
   addStoop(out, lot, foot, stairX);
   addHouse(out, lot, entrySide, detail);
+  addGarage(out, lot, foot, detail);
+  // 門牌釘在門廊的簷部，信箱掛在門邊。北側是雙號、南側是單號，往下坡越來越大。
+  const number = 2 * Math.round((lot.xFt + 400) / 12.5) * 2 + 700 + (lot.facingDeg === 180 ? 0 : 1);
+  if (detail === 'high') {
+    out.fine.push(...houseNumber(number, stairX, FIRST_FLOOR_FT + 8.75, HOUSE_SETBACK_FT - PORCH_FT - 0.25));
+  }
+  out.fine.push(box(1, 1.3, 0.4, stairX + entrySide * 3.2, FIRST_FLOOR_FT + 3.6, HOUSE_SETBACK_FT - 0.3, 0x2c2f33));
   return out;
 }

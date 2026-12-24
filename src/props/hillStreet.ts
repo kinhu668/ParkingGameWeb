@@ -27,7 +27,8 @@ import { createLeafMaterial } from './foliage';
 import { tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
 import { createWindowMaterial } from './windowGlass';
-import { HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
+import { createPavingDetails, createPolesAndBins, createWires, type PointFt } from './streetDetails';
+import { garageOf, HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
 import { CROSS_STREET_FT, hillFoot, LOT_DEPTH_FT, victorianLots, type HillFoot, type VictorianLot } from './victorianRow';
 
 const SEED_OFFSET = 0x5f1;
@@ -109,6 +110,7 @@ function vistaGeometry(foot: HillFoot): BufferGeometry {
  * @param startXFt 車的起點（花園的位置跟著它）
  * @param detail low：雨淋板與托架較疏
  * @param lampsOn 天黑了：一部分的窗亮著燈
+ * @param trees 行道樹的位置：腳下畫樹穴，正前方不開車庫
  */
 export function createHillStreet(
   bounds: BoundsFt,
@@ -116,6 +118,7 @@ export function createHillStreet(
   terrain: Terrain,
   detail: VehicleDetail,
   lampsOn: boolean,
+  trees: readonly PointFt[] = [],
 ): Group {
   const group = new Group();
   group.name = 'hillStreet';
@@ -125,7 +128,14 @@ export function createHillStreet(
   level.matrix.copy(unshearMatrix(terrain));
   group.add(level);
 
-  const lots = victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET);
+  const lots = victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET).map((lot) => {
+    const garage = garageOf(lot);
+    const driveX = lot.xFt + (lot.facingDeg === 180 ? -1 : 1) * (garage?.centerX ?? 0);
+    const inTheWay = trees.some(
+      ({ xFt, zFt }) => Math.abs(xFt - driveX) < 6.5 && Math.abs(zFt - lot.zFt) < SIDEWALK_FT,
+    );
+    return inTheWay ? { ...lot, garage: false } : lot;
+  });
   const vertexColors = { vertexColors: true };
   // 髒污的牆腳是照世界高度算的，坡上不適用：只留雨痕。牆腳與簷下的積灰在頂點顏色裡（victorianHouse.ts）。
   const paint = createScenerySurface('paintedWood', {
@@ -173,6 +183,40 @@ export function createHillStreet(
     }
   }
 
+  const placed = lots.map((lot) => ({ lot, matrix: lotMatrix(lot) }));
+  const poles = new Mesh(
+    createPolesAndBins(bounds, terrain, placed),
+    new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, ...vertexColors }),
+  );
+  poles.name = 'polesAndBins';
+  poles.castShadow = true;
+  poles.receiveShadow = true;
+  const wires = new Mesh(
+    createWires(bounds, terrain, placed, detail),
+    new MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.7 }),
+  );
+  wires.name = 'wires';
+  wires.userData[SKIP_AMBIENT_OCCLUSION] = true;
+  level.add(poles, wires);
+  // 人行道上的圖案跟著坡面剪切，所以掛在外面那一組。
+  const paving = new Mesh(
+    createPavingDetails(bounds, lots, trees, detail, DEFAULT_SEED + SEED_OFFSET + 1),
+    new MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.92,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      ...vertexColors,
+    }),
+  );
+  paving.name = 'paving';
+  paving.receiveShadow = true;
+  paving.userData[SKIP_AMBIENT_OCCLUSION] = true;
+  group.add(paving);
+
   const vista = new Mesh(
     vistaGeometry(hillFoot(bounds, terrain)),
     new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }),
@@ -182,17 +226,27 @@ export function createHillStreet(
   level.add(vista);
 
   // 跟車鏡頭不能跑進房子裡（從門廊與凸窗的前緣算起）。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
+  const blocker = (lot: VictorianLot, centerX: number, widthFt: number, z0: number, z1: number, heightFt: number): Matrix4 => {
+    const middle = new Vector3(centerX, 0, (z0 + z1) / 2).applyMatrix4(lotMatrix(lot));
+    return occluderBox(
+      { x: middle.x, y: ftToM(heightFt / 2), z: middle.z },
+      { x: ftToM(widthFt), y: ftToM(heightFt), z: ftToM(z1 - z0) },
+      headingToRotationY(degToRad(lot.facingDeg)),
+    );
+  };
   registerCameraBlockers(
     group,
     lots
       .filter((lot) => lot.kind === 'house')
-      .map((lot) => {
-        const middle = new Vector3(0, 0, (HOUSE_FRONT_FT + LOT_DEPTH_FT) / 2).applyMatrix4(lotMatrix(lot));
-        return occluderBox(
-          { x: middle.x, y: ftToM(HOUSE_HEIGHT_FT / 2), z: middle.z },
-          { x: ftToM(lot.widthFt), y: ftToM(HOUSE_HEIGHT_FT), z: ftToM(LOT_DEPTH_FT - HOUSE_FRONT_FT) },
-          headingToRotationY(degToRad(lot.facingDeg)),
-        );
+      .flatMap((lot) => {
+        const garage = garageOf(lot);
+        return [
+          blocker(lot, 0, lot.widthFt, HOUSE_FRONT_FT, LOT_DEPTH_FT, HOUSE_HEIGHT_FT),
+          // 車庫連屋頂的欄杆，比門前的人行道高這麼多。
+          ...(garage === undefined
+            ? []
+            : [blocker(lot, garage.centerX, garage.widthFt, 0, HOUSE_FRONT_FT, garage.topFt - garage.floorFt + 5)]),
+        ];
       }),
   );
   return group;

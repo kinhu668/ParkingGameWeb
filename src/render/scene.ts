@@ -52,7 +52,7 @@ import {
 } from '../props/lotLayout';
 import type { GroundEdgeBox } from '../props/groundShader';
 import type { BoundsFt } from '../level/collision';
-import { ftToM } from '../core/units';
+import { ftToM, mToFt } from '../core/units';
 import { createLotProps, lampHeadPosition } from '../props/lotProps';
 import { buildingShadowMaxHeightM } from '../props/shadowReach';
 import {
@@ -766,7 +766,10 @@ export function createGameScene(
       standUpright(environment, UPRIGHT_PROPS, terrain);
       if (level?.environment === 'city_street' && bounds !== undefined) {
         dressTrees(environment, quality.props.meshDetail);
-        onGround.add(createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, preset.lampsOn));
+        const trees = environmentLayout.lot.trees.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
+        onGround.add(
+          createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, preset.lampsOn, trees),
+        );
       }
     }
     registerFlareLamps(environment, environmentLayout.lot.lamps);
