@@ -104,8 +104,8 @@ const FIT = {
   archLipM: { proud: 0.008, face: 0.02, chamfer: 0.016, returnDepth: 0.024, legBottom: 0.285 },
   /** 窗台的鍍鉻飾條：斷面的邊長、比窗台往外、往上多少。 */
   beltlineM: { thickness: 0.016, out: 0.004, up: 0.005 },
-  /** 車門防擦條：高度、離門縫多遠、膠條與鍍鉻嵌條的粗細。 */
-  sideMouldingM: { yM: 0.494, gap: 0.012, thickness: 0.03, insert: 0.01 },
+  /** 車門防擦條：高度、離門縫多遠、每一條（膠條、鍍鉻、膠條）的寬。 */
+  sideMouldingM: { yM: 0.494, gap: 0.012, strip: 0.011 },
   /** 後葉子板的側方向燈：在輪拱後方多遠、高度、大小。 */
   sideMarkerM: { behindArch: 0.14, yM: 0.594, size: [0.012, 0.035, 0.1] },
   /** 天窗：前緣在車頂前緣後方多遠、前後長度、半寬，玻璃比車頂高多少。 */
@@ -583,21 +583,22 @@ function createBeltline(pieces: number): BufferGeometry {
 function createSideMoulding(): { rubber: BufferGeometry; insert: BufferGeometry } {
   const halfWheelbaseM = VEHICLE_CONFIG_SI.wheelbaseM / 2;
   const rearDoorZM = halfWheelbaseM - L.archRadiusM - FIT.rearDoorAheadOfArchM;
-  const { yM, gap, thickness, insert } = FIT.sideMouldingM;
+  const { yM: middleYM, gap, strip: widthM } = FIT.sideMouldingM;
   const ends = [L.windshieldBaseZM + FIT.frontDoorBehindCowlM, L.bPillarZM, rearDoorZM];
   const rubber: BufferGeometry[] = [];
   const chrome: BufferGeometry[] = [];
   for (const side of [-1, 1]) {
     for (let door = 0; door + 1 < ends.length; door += 1) {
       const zs = steps((ends[door] ?? 0) + gap, (ends[door + 1] ?? 0) - gap, 5);
-      // 大半埋在鈑金裡：外緣不能超過輪拱唇，車身的寬（碰撞外形）才不變。
-      const strip = (widthM: number, proudM: number): BufferGeometry[] =>
+      // 膠條、鍍鉻、膠條上下相鄰，不重疊（疊在一起遠看會閃成虛線）。大半埋在鈑金裡：
+      // 外緣不能超過輪拱唇，車身的寬（碰撞外形）才不變。
+      const strip = (yM: number): BufferGeometry[] =>
         polyline(
-          zs.map((zM): Point3 => [side * (sideXM(zM, yM) + proudM - widthM / 2), yM, zM]),
+          zs.map((zM): Point3 => [side * (sideXM(zM, yM) + 0.003 - widthM / 2), yM, zM]),
           widthM,
         );
-      rubber.push(...strip(thickness, 0.002));
-      chrome.push(...strip(insert, 0.0035));
+      rubber.push(...strip(middleYM - widthM), ...strip(middleYM + widthM));
+      chrome.push(...strip(middleYM));
     }
   }
   return { rubber: merged(rubber), insert: merged(chrome) };
