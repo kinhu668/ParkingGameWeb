@@ -386,7 +386,7 @@ Surf shingle(vec2 uv) {
   float id = hash(wrap2(ivec2(int(floor(u)), row), ivec2(8)), 170u);
   float gap = smoothstep(0.455, 0.49, abs(x));
   float grain = vnoise2(uv, ivec2(170, 10), 171u);
-  float shadow = under > 0.0 ? smoothstep(0.2, 0.0, under) : 0.0;
+  float shadow = under > 0.0 ? 1.0 - smoothstep(0.0, 0.2, under) : 0.0;
   s.tint = 0.86 + 0.3 * id + 0.12 * (grain - 0.5) - 0.3 * gap - 0.28 * shadow;
   s.ao = 1.0 - 0.45 * gap - 0.5 * shadow;
   s.h = 0.012 * (1.0 - y / 1.45) - 0.005 * gap + 0.0006 * grain;

@@ -24,7 +24,7 @@ test('葉子貼圖每次都一樣；縮小之後過門檻的面積不變（遠�
   }
 });
 
-test.each(['low', 'high'] as const)('%s：樹冠大致填滿半徑 1 的球，三角形比原本的實心樹冠少或相近', (detail) => {
+test.each(['low', 'high'] as const)('%s：樹冠大致填滿半徑 1 的球，三角形在上限以內', (detail) => {
   const canopy = createLeafCanopy(detail);
   canopy.computeBoundingSphere();
   expect(canopy.boundingSphere?.radius).toBeGreaterThan(0.85);

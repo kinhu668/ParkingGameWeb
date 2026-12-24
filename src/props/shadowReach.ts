@@ -39,7 +39,7 @@ vec4 mvPosition = vec4( transformed, 1.0 );
   mvPosition = instanceMatrix * mvPosition;
 #endif
 vec4 cappedWorld = modelMatrix * mvPosition;
-cappedWorld.y = min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} + dot( shadowGround, vec3( cappedWorld.xz, 1.0 ) ) );
+cappedWorld.y = min( cappedWorld.y, ${SHADOW_MAX_HEIGHT_UNIFORM} + max( dot( shadowGround, vec3( cappedWorld.xz, 1.0 ) ), shadowGroundMin ) );
 mvPosition = viewMatrix * cappedWorld;
 gl_Position = projectionMatrix * mvPosition;
 `;
@@ -47,7 +47,7 @@ gl_Position = projectionMatrix * mvPosition;
 /** 把深度材質的頂點著色器改成「高度有上限」的版本。 */
 export function capShadowVertexShader(vertexShader: string): string {
   return vertexShader
-    .replace('#include <common>', `#include <common>\nuniform float ${SHADOW_MAX_HEIGHT_UNIFORM};\nuniform vec3 shadowGround;`)
+    .replace('#include <common>', `#include <common>\nuniform float ${SHADOW_MAX_HEIGHT_UNIFORM};\nuniform vec3 shadowGround;\nuniform float shadowGroundMin;`)
     .replace('#include <project_vertex>', CAPPED_PROJECT_VERTEX);
 }
 
@@ -55,8 +55,13 @@ export function capShadowVertexShader(vertexShader: string): string {
  * 只在畫陰影貼圖時用的深度材質（Object3D.customDepthMaterial）：離地高過 maxHeightM 的頂點壓到 maxHeightM。
  * InstancedMesh 與一般 Mesh（遮擋半透明的替身）都可以用同一個。
  * @param terrain 斜坡關的坡面：高度從腳下的地面算起；不給 = 平地（y = 0）
+ * @param lowestGroundM 坡底平地的高度：坡面到這裡就不再往下
  */
-export function createCappedShadowDepthMaterial(maxHeightM: number, terrain?: Terrain): MeshDepthMaterial {
+export function createCappedShadowDepthMaterial(
+  maxHeightM: number,
+  terrain?: Terrain,
+  lowestGroundM = -1e6,
+): MeshDepthMaterial {
   const material = new MeshDepthMaterial();
   material.userData[SHADOW_MAX_HEIGHT_UNIFORM] = maxHeightM;
   const { x, z } = terrain?.gradientAt(0, 0) ?? { x: 0, z: 0 };
@@ -64,6 +69,7 @@ export function createCappedShadowDepthMaterial(maxHeightM: number, terrain?: Te
   material.onBeforeCompile = (shader) => {
     shader.uniforms[SHADOW_MAX_HEIGHT_UNIFORM] = { value: maxHeightM };
     shader.uniforms.shadowGround = { value: shadowGround };
+    shader.uniforms.shadowGroundMin = { value: lowestGroundM };
     shader.vertexShader = capShadowVertexShader(shader.vertexShader);
   };
   // 與 three 內建的深度材質分開快取（否則兩者的程式碼相同鍵值、會共用到沒改過的那一份）。

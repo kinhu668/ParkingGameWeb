@@ -70,6 +70,7 @@ import {
 } from '../props/obstacleMeshes';
 import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
+import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
@@ -774,11 +775,13 @@ export function createGameScene(
       standUpright(environment, UPRIGHT_PROPS, terrain);
       if (level?.environment === 'city_street' && bounds !== undefined) {
         dressTrees(environment, quality.props.meshDetail);
-        const trees = environmentLayout.lot.trees.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
+        const spotsFt = (props: readonly PropPlacement[]): PointFt[] =>
+          props.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
         onGround.add(
           createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, {
             lampsOn: preset.lampsOn,
-            trees,
+            trees: spotsFt(environmentLayout.lot.trees),
+            lamps: spotsFt(environmentLayout.lot.lamps),
             air: preset.fog,
             shadowHeightM: buildingShadowHeightM,
           }),

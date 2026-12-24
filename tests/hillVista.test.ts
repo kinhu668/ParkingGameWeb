@@ -25,7 +25,7 @@ describe.each([12, 20, 25])('%i%% 的坡', (grade) => {
     expect(top.heightFt).toBeGreaterThan(foot.heightFt + 30);
   });
 
-  test.each(['low', 'high'] as const)('%s：座標都是有限值；從街上任何地方看，對岸最後一層山都在遠平面之內', (detail) => {
+  test.each(['low', 'high'] as const)('%s：座標都是有限值；從街的上坡端直直往下看，對岸最後一層山都在遠平面之內', (detail) => {
     const air = { color: 0xa9bfd6, farM: ftToM(1400) };
     const vista = createHillVista(bounds, terrain, detail, air, new MeshBasicMaterial());
     const far = vista.getObjectByName('farShore');

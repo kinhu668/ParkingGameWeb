@@ -43,13 +43,28 @@ const POLE = {
 const BIN_COLORS = [0x23405e, 0x2f5a35, 0x2d2f31] as const;
 
 /** 沿街的電線桿（北側）：腳下的位置。 */
-function polesAt(bounds: BoundsFt): PointFt[] {
+export function polesAt(bounds: BoundsFt): PointFt[] {
   const fromX = bounds.minXFt - STREET_OVERRUN_FT;
   const count = Math.floor((bounds.maxXFt - bounds.minXFt + 2 * STREET_OVERRUN_FT) / POLE.spacingFt) + 1;
   return Array.from({ length: count }, (_, index) => ({
     xFt: fromX + index * POLE.spacingFt,
     zFt: bounds.minZFt - POLE.outFt,
   }));
+}
+
+/** 車庫的正前方（車道再寬一點）有 spots 裡的東西擋著，就不開車庫。 */
+export function withClearDriveways(lots: readonly VictorianLot[], spots: readonly PointFt[]): VictorianLot[] {
+  return lots.map((lot) => {
+    const garage = garageOf(lot);
+    if (garage === undefined) {
+      return lot;
+    }
+    const driveX = lot.xFt + (lot.facingDeg === 180 ? -1 : 1) * garage.centerX;
+    const blocked = spots.some(
+      ({ xFt, zFt }) => Math.abs(xFt - driveX) < garage.widthFt / 2 + 1.5 && Math.abs(zFt - lot.zFt) < SIDEWALK_FT,
+    );
+    return blocked ? { ...lot, garage: false } : lot;
+  });
 }
 
 /** 一條下垂的電線或鋼索：三角形截面的細管。 */
@@ -101,31 +116,26 @@ function wheeledBins(lot: VictorianLot): BufferGeometry[] {
   });
 }
 
-/** 直立的東西（世界座標，公尺）：電線桿與垃圾桶。 */
-export function createPolesAndBins(
-  bounds: BoundsFt,
-  terrain: Terrain,
+/** 一根電線桿（公尺，原點在人行道的頂面）：每根是一個實例，擋到跟車鏡頭時才能單獨淡掉。 */
+export function createPoleGeometry(): BufferGeometry {
+  const scale = ftToM(1);
+  return mergeGeometries([
+    cylinder(0.4, 0.55, POLE.heightFt + 1, 0, -1, 0, POLE.color, 8),
+    ...POLE.armsFt.map((y) => box(0.4, 0.4, POLE.armFt, 0.4, y, 0, POLE.color)),
+    ...POLE.armsFt.flatMap((y) => POLE.wiresAtFt.map((z) => cylinder(0.12, 0.16, 0.4, 0.4, y + 0.4, z, 0x8c9a94, 5))),
+    // 變壓器。
+    cylinder(0.95, 0.95, 3, 1.4, 25.2, 0, 0x7c8285, 10),
+  ]).scale(scale, scale, scale);
+}
+
+/** 電線桿的桿身佔的空間（英尺，照平地）：擋到鏡頭時整根一起淡。 */
+export const POLE_SIZE_FT = { width: 1.1, height: POLE.heightFt } as const;
+
+/** 全部的垃圾桶（世界座標，公尺）。 */
+export function createBins(
   lots: readonly { readonly lot: VictorianLot; readonly matrix: Matrix4 }[],
 ): BufferGeometry {
-  const scale = ftToM(1);
-  const poles = polesAt(bounds).map(({ xFt, zFt }, index) => {
-    const parts = [
-      cylinder(0.4, 0.55, POLE.heightFt + 1, 0, -1, 0, POLE.color, 8),
-      ...POLE.armsFt.map((y) => box(0.4, 0.4, POLE.armFt, 0.4, y, 0, POLE.color)),
-      ...POLE.armsFt.flatMap((y) => POLE.wiresAtFt.map((z) => cylinder(0.12, 0.16, 0.4, 0.4, y + 0.4, z, 0x8c9a94, 5))),
-    ];
-    if (index % 2 === 1) {
-      // 變壓器。
-      parts.push(cylinder(0.95, 0.95, 3, 1.4, 25.2, 0, 0x7c8285, 10));
-    }
-    return mergeGeometries(parts)
-      .translate(xFt, mToFt(terrain.heightAt(ftToM(xFt), ftToM(zFt))) + SIDEWALK_HEIGHT_FT, zFt)
-      .scale(scale, scale, scale);
-  });
-  return mergeGeometries([
-    ...poles,
-    ...lots.flatMap(({ lot, matrix }) => wheeledBins(lot).map((bin) => bin.applyMatrix4(matrix))),
-  ]);
+  return mergeGeometries(lots.flatMap(({ lot, matrix }) => wheeledBins(lot).map((bin) => bin.applyMatrix4(matrix))));
 }
 
 /** 電線（世界座標，公尺）：沿街三條與一束電話線，再從每根桿子接到兩側最近的房子。 */

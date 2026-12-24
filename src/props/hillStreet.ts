@@ -3,6 +3,7 @@
 // 純視覺：不進物理、不進碰撞。
 import {
   Group,
+  InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -19,15 +20,24 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { unshearMatrix } from '../render/terrainView';
-import { SIDEWALK_FT } from './environmentLayout';
+import { SIDEWALK_HEIGHT_FT } from './environmentLayout';
 import { createLeafMaterial } from './foliage';
 import { createHillVista, type VistaAir } from './hillVista';
-import { occluderBox, registerCameraBlockers } from './occluders';
+import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
 import { createWindowMaterial } from './windowGlass';
 import { createCappedShadowDepthMaterial } from './shadowReach';
-import { createPavingDetails, createPolesAndBins, createWires, type PointFt } from './streetDetails';
+import {
+  createBins,
+  createPavingDetails,
+  createPoleGeometry,
+  createWires,
+  POLE_SIZE_FT,
+  polesAt,
+  withClearDriveways,
+  type PointFt,
+} from './streetDetails';
 import { garageOf, HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
-import { LOT_DEPTH_FT, victorianLots, type VictorianLot } from './victorianRow';
+import { hillFoot, LOT_DEPTH_FT, victorianLots, type VictorianLot } from './victorianRow';
 
 const SEED_OFFSET = 0x5f1;
 const HOUSE_HEIGHT_FT = 40;
@@ -48,6 +58,8 @@ export interface HillStreetSetting {
   readonly lampsOn?: boolean;
   /** 行道樹的位置：腳下畫樹穴，正前方不開車庫。 */
   readonly trees?: readonly PointFt[];
+  /** 路燈的位置：正前方不開車庫。 */
+  readonly lamps?: readonly PointFt[];
   /** 這種天氣的霧：遠山照它蒙上霾。 */
   readonly air?: VistaAir;
   /** 房子在陰影貼圖裡離地最高算多高（shadowReach.ts）；不給 = 照實投影。 */
@@ -65,7 +77,7 @@ export function createHillStreet(
   startXFt: number,
   terrain: Terrain,
   detail: VehicleDetail,
-  { lampsOn = false, trees = [], air = CLEAR_AIR, shadowHeightM = Infinity }: HillStreetSetting = {},
+  { lampsOn = false, trees = [], lamps = [], air = CLEAR_AIR, shadowHeightM = Infinity }: HillStreetSetting = {},
 ): Group {
   const group = new Group();
   group.name = 'hillStreet';
@@ -75,14 +87,11 @@ export function createHillStreet(
   level.matrix.copy(unshearMatrix(terrain));
   group.add(level);
 
-  const lots = victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET).map((lot) => {
-    const garage = garageOf(lot);
-    const driveX = lot.xFt + (lot.facingDeg === 180 ? -1 : 1) * (garage?.centerX ?? 0);
-    const inTheWay = trees.some(
-      ({ xFt, zFt }) => Math.abs(xFt - driveX) < 6.5 && Math.abs(zFt - lot.zFt) < SIDEWALK_FT,
-    );
-    return inTheWay ? { ...lot, garage: false } : lot;
-  });
+  const poleSpots = polesAt(bounds);
+  const lots = withClearDriveways(
+    victorianLots(bounds, startXFt, terrain, DEFAULT_SEED + SEED_OFFSET),
+    [...trees, ...lamps, ...poleSpots],
+  );
   const vertexColors = { vertexColors: true };
   // 髒污的牆腳是照世界高度算的，坡上不適用：只留雨痕。牆腳與簷下的積灰在頂點顏色裡（victorianHouse.ts）。
   const paint = createScenerySurface('paintedWood', {
@@ -113,7 +122,9 @@ export function createHillStreet(
       ...vertexColors,
     }),
   };
-  const shadowDepth = Number.isFinite(shadowHeightM) ? createCappedShadowDepthMaterial(shadowHeightM, terrain) : undefined;
+  const shadowDepth = Number.isFinite(shadowHeightM) 
+    ? createCappedShadowDepthMaterial(shadowHeightM, terrain, ftToM(hillFoot(bounds, terrain).heightFt))
+    : undefined;
   // 南側一組，北側與坡底一組：不在畫面裡的那一組整組略過。
   for (const south of [true, false]) {
     const parts = lots
@@ -135,20 +146,40 @@ export function createHillStreet(
   }
 
   const placed = lots.map((lot) => ({ lot, matrix: lotMatrix(lot) }));
-  const poles = new Mesh(
-    createPolesAndBins(bounds, terrain, placed),
-    new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, ...vertexColors }),
+  const upright = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, ...vertexColors });
+  const bins = new Mesh(createBins(placed), upright);
+  bins.name = 'wheeledBins';
+  const poles = new InstancedMesh(createPoleGeometry(), upright, poleSpots.length);
+  poles.name = 'utilityPoles';
+  poleSpots.forEach(({ xFt, zFt }, index) => {
+    const [x, z] = [ftToM(xFt), ftToM(zFt)];
+    poles.setMatrixAt(index, new Matrix4().makeTranslation(x, terrain.heightAt(x, z) + ftToM(SIDEWALK_HEIGHT_FT), z));
+  });
+  for (const mesh of [bins, poles]) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  // 擋到跟車鏡頭時整根淡掉，鏡頭不讓位（同路燈）。方塊照平地的座標登記。
+  registerOccluders(
+    group,
+    poleSpots.map(({ xFt, zFt }, index) => ({
+      boxes: [
+        occluderBox(
+          { x: ftToM(xFt), y: ftToM(POLE_SIZE_FT.height / 2), z: ftToM(zFt) },
+          { x: ftToM(POLE_SIZE_FT.width), y: ftToM(POLE_SIZE_FT.height), z: ftToM(POLE_SIZE_FT.width) },
+        ),
+      ],
+      parts: [{ mesh: poles, index }],
+      passable: true,
+    })),
   );
-  poles.name = 'polesAndBins';
-  poles.castShadow = true;
-  poles.receiveShadow = true;
   const wires = new Mesh(
     createWires(bounds, terrain, placed, detail),
     new MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.7 }),
   );
   wires.name = 'wires';
   wires.userData[SKIP_AMBIENT_OCCLUSION] = true;
-  level.add(poles, wires);
+  level.add(bins, poles, wires);
   // 人行道上的圖案跟著坡面剪切，所以掛在外面那一組。
   const paving = new Mesh(
     createPavingDetails(bounds, lots, trees, detail, DEFAULT_SEED + SEED_OFFSET + 1),

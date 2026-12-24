@@ -124,7 +124,6 @@ export function missingBakeIndices(
 /**
  * 只設定材質著色器的細節（法線、三面混合），不烘任何東西。建立庫材質之前呼叫：
  * 遊戲場景要等東西都建好才知道用到哪些表面，那時再呼叫 prepareSurfaceLibrary 烘。
- * （不在這裡先烘髒污疊加：烘焙著色器很大，分兩次烘就要編譯兩次，軟體算圖下每次要一兩秒。）
  */
 export function configureSurfaceLibrary(settings: MaterialQualitySettings): void {
   DETAIL.normals = settings.normals;

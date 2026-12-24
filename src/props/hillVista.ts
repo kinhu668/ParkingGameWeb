@@ -277,7 +277,11 @@ function createFarMaterial(color: number): MeshStandardMaterial {
       .replace('void main() {', 'attribute float haze;\nvarying float vHaze;\nvoid main() {\nvHaze = haze;');
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', 'uniform vec3 uHazeColor;\nvarying float vHaze;\nvoid main() {')
-      .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix( gl_FragColor.rgb, uHazeColor, vHaze );');
+      .replace(
+        '#include <fog_fragment>',
+        // 直接畫到畫布的級別（low、medium）這時已經是 sRGB，霾的顏色也要換過去。
+        'gl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel( vec4( uHazeColor, 1.0 ) ).rgb, vHaze );',
+      );
   };
   material.customProgramCacheKey = () => 'farShore';
   return material;

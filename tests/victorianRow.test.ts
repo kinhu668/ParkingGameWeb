@@ -1,5 +1,5 @@
 // 斜坡街道的維多利亞式排屋（docs/web-c3-plan.md §9）：擺放、階梯狀的高度、地基，以及幾何真的是水平的。
-import { Mesh, Vector3 } from 'three';
+import { InstancedMesh, Mesh, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { slopeTestLevel } from '../src/level/slopeTestLevel';
@@ -149,16 +149,16 @@ test('房子本身的幾何是水平垂直的：轉到世界座標之後樓層�
   }
 });
 
-test('整組最多 22 個 draw call；低面數 13 萬、高面數 23 萬個三角形以內，其中 4 萬個以內畫進陰影貼圖', () => {
+test('整組最多 22 個 draw call；低面數 11.3 萬、高面數 23 萬個三角形以內，其中 4 萬個以內畫進陰影貼圖', () => {
   const { terrain, bounds, level } = streetAt(20);
-  for (const [detail, limit] of [['low', 130_000], ['high', 230_000]] as const) {
+  for (const [detail, limit] of [['low', 113_000], ['high', 230_000]] as const) {
     let meshes = 0;
     let triangles = 0;
     let shadowTriangles = 0;
     createHillStreet(bounds, level.startFt.xFt, terrain, detail).traverse((object) => {
       if (object instanceof Mesh) {
         meshes += 1;
-        const count = (object.geometry.getIndex()?.count ?? NaN) / 3;
+        const count = ((object.geometry.getIndex()?.count ?? NaN) / 3) * (object instanceof InstancedMesh ? object.count : 1);
         triangles += count;
         shadowTriangles += object.castShadow ? count : 0;
         for (const value of object.geometry.getAttribute('position').array) {
