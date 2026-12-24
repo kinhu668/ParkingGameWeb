@@ -66,12 +66,13 @@ function createSurfaceGrid(): Group {
   const grid = new Group();
   const columns = 4;
   const pitchM = 3;
+  const rows = Math.ceil(SURFACE_IDS.length / columns);
   SURFACE_IDS.forEach((id, index) => {
     const sample = createSurfaceSample(id);
     sample.position.set(
       ((index % columns) - (columns - 1) / 2) * pitchM,
       0,
-      (Math.floor(index / columns) - 1.5) * pitchM,
+      (Math.floor(index / columns) - (rows - 1) / 2) * pitchM,
     );
     grid.add(sample);
   });
