@@ -12,10 +12,10 @@
 import type { Locator, Page } from '@playwright/test';
 import type { SessionSnapshot } from '../src/level/session';
 import {
-  driveRoute,
+  driveSteppedRoute,
   installSteppedFrames,
   nextSnapshot,
-  stepFrame,
+  setFrozen,
   STEPPED_FRAME_MS,
   W1_L01_HEAD_IN,
 } from './driving';
@@ -36,9 +36,6 @@ const POSITION_TOLERANCE_FT = 0.01;
 const MIN_ADVANCE_FT = 1;
 /** 等車開出去最多看這麼多幀（不看真實時間：機器慢只是每一幀久一點）；踩著油門走 1 ft 用不到 1 秒遊戲時間。 */
 const MOVE_MAX_FRAMES = 600;
-/** 開車時的視窗（與 e2e/garage.spec.ts、e2e/tightSqueeze.spec.ts 相同）與平常的視窗（playwright.config.ts）。 */
-const DRIVE_VIEWPORT = { width: 480, height: 270 };
-const FULL_VIEWPORT = { width: 1280, height: 720 };
 
 interface SavedData {
   readonly version: number;
@@ -72,27 +69,12 @@ async function levelIdOf(card: Locator): Promise<string> {
   return id;
 }
 
-/** 定住或放開遊戲的畫面幀（installSteppedFrames 裝的 window.__frames）。定住時遊戲不算圖，頁面上的斷言、點擊、截圖不必排在它後面。 */
-async function setFrozen(page: Page, frozen: boolean): Promise<void> {
-  await page.evaluate((frozen) => {
-    if (window.__frames === undefined) {
-      throw new Error('window.__frames 不存在');
-    }
-    window.__frames.frozen = frozen;
-  }, frozen);
-}
-
 /**
  * 用真實鍵盤照 W1_L01_HEAD_IN 把第 1 關的車停進車位：視窗縮小、畫面定住，由測試一幀一幀推進（每幀 4 步物理）。
  * 回傳停妥那一幀的狀態；這時視窗已經放大回來、遊戲照原來的大小重畫過，畫面仍然定住（結算面板、截圖都是停妥的樣子）。
  */
 async function parkFirstLevel(page: Page): Promise<SessionSnapshot> {
-  await page.setViewportSize(DRIVE_VIEWPORT);
-  await setFrozen(page, true);
-  const parked = await driveRoute(page, W1_L01_HEAD_IN, (target) => stepFrame(target, STEPPED_FRAME_MS));
-  await page.setViewportSize(FULL_VIEWPORT);
-  await setFrozen(page, false);
-  await nextSnapshot(page);
+  const parked = await driveSteppedRoute(page, W1_L01_HEAD_IN);
   await setFrozen(page, true);
   return parked;
 }

@@ -307,6 +307,20 @@ export async function installSteppedFrames(page: Page, frameMs: number): Promise
   }, frameMs);
 }
 
+/** 定住或放開遊戲的畫面幀（installSteppedFrames 裝的 window.__frames）。定住時遊戲不算圖，頁面上的斷言、點擊、截圖不必排在它後面。 */
+export async function setFrozen(page: Page, frozen: boolean): Promise<void> {
+  await page.evaluate((frozen) => {
+    if (window.__frames === undefined) {
+      throw new Error('window.__frames 不存在');
+    }
+    window.__frames.frozen = frozen;
+  }, frozen);
+}
+
+/** 照路線開車時的視窗（軟體算圖也畫得快）與平常的視窗（playwright.config.ts）。 */
+const DRIVE_VIEWPORT = { width: 480, height: 270 };
+const FULL_VIEWPORT = { width: 1280, height: 720 };
+
 /** 定住的畫面往前走一幀再讀狀態：測試剛送出的按鍵一定趕在這一幀之前。 */
 export async function stepFrame(page: Page, frameMs: number): Promise<SessionSnapshot> {
   return page.evaluate((frameMs) => {
@@ -399,6 +413,22 @@ export const W4_L06_EXIT: readonly RouteLeg[] = [
   { kind: 'arc', steer: 'right', untilHeadingDeg: 270 },
   { kind: 'straight', axis: 'x', stopAtFt: -44 },
 ];
+
+/**
+ * 照路線把車開到停妥，機器多慢、多忙都走同一條路（要先 installSteppedFrames）。
+ * 軟體算圖畫 1280×720 的關卡只有 1–3 FPS，照真實時間開，按鍵晚一幀就擦撞。所以開車那一段視窗縮小、畫面定住，由測試推進：
+ * 送完按鍵 → 跑一幀（剛好 4 步物理）→ 讀狀態；tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍。
+ * 停妥之後視窗放大回來、照原來的大小重畫過，畫面恢復自己跑。
+ */
+export async function driveSteppedRoute(page: Page, legs: readonly RouteLeg[]): Promise<SessionSnapshot> {
+  await page.setViewportSize(DRIVE_VIEWPORT);
+  await setFrozen(page, true);
+  const parked = await driveRoute(page, legs, (target) => stepFrame(target, STEPPED_FRAME_MS));
+  await page.setViewportSize(FULL_VIEWPORT);
+  await setFrozen(page, false);
+  await nextSnapshot(page);
+  return parked;
+}
 
 /**
  * 照路線把車開到停妥（開出去的關是開過出口線）：每幀讀狀態 → 規劃 → 只對有變化的鍵送 keydown／keyup；換檔都在停住的時候。

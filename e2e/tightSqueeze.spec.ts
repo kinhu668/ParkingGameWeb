@@ -3,10 +3,8 @@
 // 結算是「成功脫困！」：沒有角度，有「N 把／目標 4 把」那一行與三項挑戰（N 秒內、零碰撞、4 把內完成）；紀錄寫進存檔。
 // 開車時遊戲的時間走固定的節拍，而且由測試一幀一幀推進（見 e2e/driving.ts 的 STEPPED_FRAME_MS），機器多慢都走同一條路：零碰撞、3 顆星寫死在斷言裡。
 import {
-  driveRoute,
+  driveSteppedRoute,
   installSteppedFrames,
-  nextSnapshot,
-  stepFrame,
   STEPPED_FRAME_MS,
   W4_L06_EXIT,
 } from './driving';
@@ -18,15 +16,6 @@ const SAVE_KEY = 'parkinggame.save.v1';
 const TARGET_MOVES = 4;
 const MAX_COLLISIONS = 6;
 const URL = '/?level=w4_l06&lang=zh-TW&touch=off&quality=low';
-/**
- * 開車時的畫面：軟體算圖在 1280×720 畫第 4 世界只有 2–3 FPS，車位兩側又只有 1 ft 多，照真實時間開一定擦撞。所以：
- * （1）視窗先縮小（約 9 FPS），過關後再放大回來截圖；
- * （2）遊戲的時間不看真實時間：requestAnimationFrame 換成固定的節拍，每一幀遊戲裡剛好跑 4 步物理（1/15 秒，見 STEPPED_FRAME_MS）；
- * （3）開車那一段把畫面定住，由測試推進：送完按鍵 → 跑一幀 → 讀狀態。按鍵不會晚一兩幀才生效，機器多慢、多忙都走同一條路
- * （tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍：零碰撞、4 把、約 300 幀）。
- */
-const DRIVE_VIEWPORT = { width: 480, height: 270 };
-const FULL_VIEWPORT = { width: 1280, height: 720 };
 
 test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就過關，結算有把數、沒有角度，存檔記下拿到的挑戰', async ({
   page,
@@ -48,21 +37,7 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
   await expect(page.locator('#hud-status')).toBeHidden();
   await page.screenshot({ path: `${OUTPUT_DIR}/x1-w4_l06-opening-zh.png` });
 
-  await page.setViewportSize(DRIVE_VIEWPORT);
-  await page.evaluate(() => {
-    if (window.__frames !== undefined) {
-      window.__frames.frozen = true;
-    }
-  });
-  const cleared = await driveRoute(page, W4_L06_EXIT, (target) => stepFrame(target, STEPPED_FRAME_MS));
-  await page.evaluate(() => {
-    if (window.__frames !== undefined) {
-      window.__frames.frozen = false;
-    }
-  });
-  // 放大回來之後等遊戲照新的大小畫完一幀，再看結算、截圖。
-  await page.setViewportSize(FULL_VIEWPORT);
-  await nextSnapshot(page);
+  const cleared = await driveSteppedRoute(page, W4_L06_EXIT);
   expect(cleared.status).toBe('parked');
   expect(cleared.collisions).toBe(0);
   expect(cleared.moves).toBe(TARGET_MOVES);

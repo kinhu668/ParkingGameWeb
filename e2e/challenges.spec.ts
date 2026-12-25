@@ -6,7 +6,9 @@
 import type { Page } from '@playwright/test';
 import {
   driveIntoSpot,
-  driveRoute,
+  driveSteppedRoute,
+  installSteppedFrames,
+  STEPPED_FRAME_MS,
   W1_L01_BACK_IN,
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
@@ -28,8 +30,9 @@ async function readSave(page: Page): Promise<unknown> {
   }, SAVE_KEY);
 }
 
-/** 把 localStorage 換成 save（null = 清空），再開 url。 */
+/** 把 localStorage 換成 save（null = 清空），再開 url。畫面幀從測試的時鐘發動。 */
 async function openWithSave(page: Page, url: string, save: unknown): Promise<void> {
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(url);
   await page.evaluate(
     ({ key, text }) => {
@@ -64,7 +67,7 @@ test('w1_l01 車頭入庫：五項挑戰，車頭入庫打鉤、倒車入庫沒�
   });
   await expect(page.locator('#result-challenges')).toBeHidden();
 
-  const parked = await driveRoute(page, W1_L01_HEAD_IN);
+  const parked = await driveSteppedRoute(page, W1_L01_HEAD_IN);
   await expect(page.locator('#hud-status')).toHaveAttribute('data-status', 'parked');
   const row = page.locator('#result-challenges');
   await expect(row).toBeVisible();
@@ -107,7 +110,7 @@ test('w1_l01 倒車入庫：倒車入庫打鉤；存檔裡以前拿過的車頭�
   });
 
   // 開過車位再倒進去：車頭朝通道 = 倒車入庫。
-  const parked = await driveRoute(page, W1_L01_BACK_IN);
+  const parked = await driveSteppedRoute(page, W1_L01_BACK_IN);
   await expect(page.locator('#hud-status')).toHaveAttribute('data-status', 'parked');
   const row = page.locator('#result-challenges');
   expect(await shownChallengeIds(page)).toEqual(BAY_CHALLENGES);
@@ -131,7 +134,7 @@ test('w1_l01 倒車入庫：倒車入庫打鉤；存檔裡以前拿過的車頭�
   // 重來再倒一次：面板先消失；再停妥後車頭入庫仍是 best、存檔不變多。
   await page.locator('#result-retry').click();
   await expect(page.locator('#hud-status')).toBeHidden();
-  await driveRoute(page, W1_L01_BACK_IN);
+  await driveSteppedRoute(page, W1_L01_BACK_IN);
   await expect(row.locator('[data-challenge="head_in"]')).toHaveAttribute('data-state', 'best');
   const again = (await readSave(page)) as typeof save;
   expect(new Set(again.levels.w1_l01?.challenges).size).toBe(again.levels.w1_l01?.challenges.length);
@@ -156,7 +159,7 @@ test('w1_l03 起點停在車位裡：多一項「安全出車」，倒車出庫�
   test.slow();
   await openWithSave(page, '/?level=w1_l03&lang=zh-TW&touch=off&quality=low', null);
 
-  const parked = await driveRoute(page, W1_L03_BACK_OUT_AND_IN);
+  const parked = await driveSteppedRoute(page, W1_L03_BACK_OUT_AND_IN);
   await expect(page.locator('#hud-status')).toHaveAttribute('data-status', 'parked');
   expect(parked.collisions).toBe(0);
   const row = page.locator('#result-challenges');
@@ -202,7 +205,7 @@ test('第 1 世界重做前的存檔（沒有 levelsRevision）：那 10 關的�
   // 在新的第 1 關過關：存檔只有這一局的紀錄，版次是現在的，語言還在。
   await page.goto('/?level=w1_l01&lang=zh-TW&touch=off&quality=low');
   await expect(page.locator('#game-canvas')).toBeVisible();
-  const parked = await driveRoute(page, W1_L01_HEAD_IN);
+  const parked = await driveSteppedRoute(page, W1_L01_HEAD_IN);
   const earned = await challengeIdsInState(page, 'earned');
   expect(earned).toContain('head_in');
   const save = (await readSave(page)) as {
