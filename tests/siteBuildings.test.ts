@@ -1,0 +1,208 @@
+// 基地上的建築（src/props/siteBuildings.ts）：佔的範圍、法線、招牌的字、繪製數與三角形數、鏡頭的擋塊。
+// 這裡沒有 DOM，跑得起來就代表招牌與貼圖都不靠 canvas。
+import { Mesh, Vector3, type Group } from 'three';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { mToFt } from '../src/core/units';
+import { signText, signTextsFor } from '../src/level/environmentSigns';
+import type { LevelEnvironment } from '../src/level/levelSchema';
+import { cameraBlockerBoxesOf } from '../src/props/occluders';
+import { SITE_BUILDING_IDS, createSiteBuilding, type SiteBuildingId } from '../src/props/siteBuildings';
+import type { VehicleDetail } from '../src/render/quality';
+
+vi.mock('../src/level/environmentSigns', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/level/environmentSigns')>();
+  return { ...original, signText: vi.fn(original.signText) };
+});
+
+const MAX_DRAW_CALLS = 16;
+/** 浮點數的誤差（英尺）。 */
+const SLACK_FT = 0.001;
+
+interface Rules {
+  readonly environment: LevelEnvironment;
+  /** 整棟的範圍（英尺，本地座標）；left、right 是牆的兩端，模型要剛好到那裡。 */
+  readonly left: number;
+  readonly right: number;
+  readonly back: number;
+  readonly top: number;
+  /** 招牌的字，每一塊用一次。 */
+  readonly signs: readonly string[];
+  readonly triangles: Readonly<Record<VehicleDetail, number>>;
+  /** 超出正面（z = 0）最多多遠：地上的東西、立體字、9 ft 以上的雨遮。null = 沒有店前走道的佈景。 */
+  readonly reach: { readonly ground: number; readonly letters: number; readonly above: number } | null;
+}
+
+const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
+  marketRow: {
+    environment: 'open_lot',
+    left: -103.5,
+    right: 103.5,
+    back: -45,
+    top: 26,
+    signs: ['MAPLE HOLLOW MARKET', "HANK'S HARDWARE", 'SUDS LAUNDROMAT', 'BLUE KETTLE CAFE', 'ICE'],
+    triangles: { low: 12_000, high: 45_000 },
+    reach: { ground: 3, letters: 1, above: 6 },
+  },
+  plazaRow: {
+    environment: 'open_lot',
+    left: -105,
+    right: 105,
+    back: -42,
+    top: 28,
+    signs: ['PAPER CRANE NOODLES', 'TIDEPOOL BOOKS', 'BUTTERCUP BAKERY'],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: { ground: 3, letters: 1, above: 6 },
+  },
+  diner: {
+    environment: 'open_lot',
+    left: -61,
+    right: 36,
+    back: -44,
+    top: 30,
+    signs: ['PINWHEEL DINER'],
+    triangles: { low: 12_000, high: 45_000 },
+    reach: { ground: 3, letters: 1, above: 4.5 },
+  },
+  clubFront: {
+    environment: 'warehouse_club',
+    left: -68,
+    right: 68,
+    back: -80,
+    top: 38,
+    signs: ['BULKWORTH WHOLESALE CLUB', 'MEMBERS ENTRANCE', 'TIRE CENTER'],
+    triangles: { low: 12_000, high: 45_000 },
+    reach: { ground: 3, letters: 9, above: 9 },
+  },
+  gasStation: {
+    environment: 'warehouse_club',
+    left: -26,
+    right: 26,
+    back: -26,
+    top: 22,
+    signs: ['BULKWORTH FUEL'],
+    triangles: { low: 9_000, high: 32_000 },
+    reach: null,
+  },
+};
+
+interface Corner {
+  readonly mesh: string;
+  /** 英尺，建築的本地座標。 */
+  readonly position: Vector3;
+  readonly normal: Vector3;
+}
+
+const build = (id: SiteBuildingId, detail: VehicleDetail, lampsLit = false): Group => createSiteBuilding({ id, x: 0, z: 0 }, { detail, lampsLit });
+
+const meshesOf = (building: Group): Mesh[] => building.children.filter((child): child is Mesh => child instanceof Mesh);
+/** 網格的名字是「建築:材質」。 */
+const kindOf = (name: string): string => name.split(':')[1] ?? name;
+
+/** 真的有畫出來的三角形（索引沒用到的頂點不算），每三個角一組。 */
+function cornersOf(building: Group): Corner[] {
+  return meshesOf(building).flatMap(({ name, geometry }) => {
+    const positions = geometry.getAttribute('position');
+    const normals = geometry.getAttribute('normal');
+    return Array.from(geometry.getIndex()?.array ?? [], (vertex) => ({
+      mesh: kindOf(name),
+      position: new Vector3().fromBufferAttribute(positions, vertex).multiplyScalar(mToFt(1)),
+      normal: new Vector3().fromBufferAttribute(normals, vertex),
+    }));
+  });
+}
+
+const CASES = SITE_BUILDING_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
+
+describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
+  const { left, right, back, top, triangles, reach } = RULES[id];
+  const building = build(id, detail);
+  const corners = cornersOf(building);
+  const outside = corners.filter(({ position }) => position.z > SLACK_FT);
+
+  test('在自己的範圍裡，左右剛好到邊', () => {
+    const xs = corners.map(({ position }) => position.x);
+    const ys = corners.map(({ position }) => position.y);
+    const [low, high] = [xs.reduce((a, b) => Math.min(a, b)), xs.reduce((a, b) => Math.max(a, b))];
+    expect(low).toBeGreaterThanOrEqual(left - SLACK_FT);
+    expect(high).toBeLessThanOrEqual(right + SLACK_FT);
+    expect(high - low).toBeGreaterThan((right - left) * 0.9);
+    expect(corners.every(({ position }) => position.z >= back - SLACK_FT)).toBe(true);
+    expect(ys.reduce((a, b) => Math.min(a, b))).toBeGreaterThan(-0.2);
+    expect(ys.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(top + SLACK_FT);
+  });
+
+  test.runIf(reach !== null)('超出正面的只有高處的雨遮、招牌的字，與走道上靠牆的東西；走道是基地自己鋪的', () => {
+    const limits = reach ?? { ground: 0, letters: 0, above: 0 };
+    expect(outside.length).toBeGreaterThan(0);
+    for (const { mesh, position } of outside) {
+      const limit = position.y < 9 ? limits.ground : mesh === 'letters' ? limits.letters : limits.above;
+      expect(position.z, `${mesh} (${position.x.toFixed(1)}, ${position.y.toFixed(1)})`).toBeLessThanOrEqual(limit + SLACK_FT);
+    }
+    for (let first = 0; first < corners.length; first += 3) {
+      const triangle = corners.slice(first, first + 3);
+      const flat = triangle.every(({ position, normal }) => position.y < 0.2 && normal.y > 0.9);
+      if (flat && triangle.some(({ position }) => position.z > SLACK_FT)) {
+        const xs = triangle.map(({ position }) => position.x);
+        expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(2);
+      }
+    }
+  });
+
+  test('座標是有限的數字，法線的長度是 1', () => {
+    for (const { mesh, position, normal } of corners) {
+      expect(Number.isFinite(position.x + position.y + position.z), mesh).toBe(true);
+      expect(Math.abs(normal.length() - 1), mesh).toBeLessThan(0.001);
+    }
+  });
+
+  test('繪製數與三角形數在預算內；實心的東西投影也受影，玻璃不擋光', () => {
+    const meshes = meshesOf(building);
+    expect(meshes.length).toBe(building.children.length);
+    expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+    expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
+    for (const { name, castShadow, receiveShadow } of meshes) {
+      const solid = !['inside', 'glass', 'stains'].includes(kindOf(name));
+      expect(castShadow, name).toBe(solid);
+      expect(receiveShadow, name).toBe(solid || kindOf(name) === 'stains');
+    }
+  });
+
+  test('開燈只換顏色與材質，形狀不變', () => {
+    expect(meshesOf(build(id, detail, true)).map(({ geometry }) => geometry.getAttribute('position').array)).toEqual(
+      meshesOf(building).map(({ geometry }) => geometry.getAttribute('position').array),
+    );
+  });
+});
+
+describe('招牌與鏡頭', () => {
+  beforeEach(() => {
+    vi.mocked(signText).mockClear();
+  });
+
+  test.each(SITE_BUILDING_IDS)('%s：招牌的字全部來自自己環境的招牌表，每一塊用一次', (id) => {
+    const { environment, signs } = RULES[id];
+    build(id, 'low');
+    const calls = vi.mocked(signText).mock.calls;
+    expect(calls.every(([from]) => from === environment)).toBe(true);
+    const texts = calls.map(([, text]) => text);
+    expect([...texts].sort()).toEqual([...signs].sort());
+    expect(texts.every((text) => signTextsFor(environment).includes(text))).toBe(true);
+  });
+
+  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach !== null))('%s：登記擋鏡頭的方塊，前緣就是正面，都在建築裡', (id) => {
+    const { left, right, back, top } = RULES[id];
+    const boxes = cameraBlockerBoxesOf(build(id, 'low')).map((matrix) => {
+      const [low, high] = [new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)].map((corner) => corner.applyMatrix4(matrix).multiplyScalar(mToFt(1)));
+      return { low: low ?? new Vector3(), high: high ?? new Vector3() };
+    });
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const { low, high } of boxes) {
+      expect(low.x).toBeGreaterThanOrEqual(left - SLACK_FT);
+      expect(high.x).toBeLessThanOrEqual(right + SLACK_FT);
+      expect(low.z).toBeGreaterThanOrEqual(back - SLACK_FT);
+      expect(high.z).toBeCloseTo(0, 3);
+      expect(high.y - low.y).toBeLessThanOrEqual(top + SLACK_FT);
+      expect(high.y - low.y).toBeGreaterThan(9);
+    }
+  });
+});

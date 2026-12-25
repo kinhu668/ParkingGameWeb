@@ -26,10 +26,10 @@ import { lettering } from './signLetters';
 import { drips, polygons, shade, shrub } from './victorianHouse';
 
 /**
- * 一種材質一個網格。trim 是烤漆的金屬（窗框、雨遮、招牌的外框、壓頂），metal 是舊的、掉漆的鐵件；matte 是布、木頭、塑膠與招牌的底板；
- * letters 是招牌的立體字；inside 是不受場景光影響的店內與燈泡。
+ * 一種材質一個網格。trim 是烤漆的金屬（窗框、雨遮、招牌的外框、壓頂），metal 是舊的、掉漆的鐵件，steel 是拋光的不鏽鋼（照得出四周）；
+ * enamel 是亮面的（琺瑯板、釉面磚），matte 是布、木頭、塑膠與招牌的底板；letters 是招牌的立體字；inside 是不受場景光影響的店內、燈泡與霓虹。
  */
-const KINDS = ['stucco', 'brick', 'stone', 'gravel', 'trim', 'metal', 'matte', 'letters', 'inside', 'glass', 'leaves', 'stains'] as const;
+const KINDS = ['stucco', 'brick', 'stone', 'gravel', 'trim', 'metal', 'steel', 'enamel', 'matte', 'letters', 'inside', 'glass', 'leaves', 'stains'] as const;
 type Kind = (typeof KINDS)[number];
 export type Parts = Record<Kind, BufferGeometry[]>;
 
@@ -597,6 +597,8 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
       parameters,
     }),
     metal: createScenerySurface('paintedMetal', { color: 0xffffff, overlayTint: 0.6, parameters }),
+    steel: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.24, metalness: 1, ...parameters }),
+    enamel: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, ...parameters }),
     matte: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, ...parameters }),
     letters,
     inside: createInteriorMaterial(detail),
@@ -619,7 +621,7 @@ export function createParts(): Parts {
   return Object.fromEntries(KINDS.map((kind) => [kind, [] as BufferGeometry[]])) as Parts;
 }
 
-/** 建築的實心部分：擋鏡頭用的方塊。 */
+/** 建築的實心部分：從地面到屋頂的方塊，擋鏡頭用。 */
 export interface BuildingBlock {
   readonly x0: number;
   readonly x1: number;
