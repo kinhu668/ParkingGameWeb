@@ -42,8 +42,8 @@ export interface CarMesh {
   readonly paint: CarPaint;
   /** 前擋、側窗、後擋玻璃。駕駛座視角藏起來，視線不隔著一層深色玻璃。 */
   readonly glass: Mesh;
-  /** 清漆與玻璃平常的粗糙度：室內、引擎蓋視角關掉之後恢復成這個。 */
-  readonly glossRoughness: number;
+  /** 玻璃在戶外的粗糙度（室內比較霧，見 setCarIndoorGlass）。 */
+  readonly glassRoughness: number;
   /** 尾燈與倒車燈的材質；亮度由 setCarLights 設定。 */
   readonly taillightMaterial: MeshStandardMaterial;
   readonly reverseLightMaterial: MeshStandardMaterial;
@@ -94,7 +94,7 @@ const INDOOR_GLASS_ROUGHNESS = 0.4;
 export function setCarIndoorGlass(car: CarMesh, enabled: boolean): void {
   const glass = car.glass.material;
   if (glass instanceof MeshStandardMaterial) {
-    glass.roughness = enabled ? INDOOR_GLASS_ROUGHNESS : car.glossRoughness;
+    glass.roughness = enabled ? INDOOR_GLASS_ROUGHNESS : car.glassRoughness;
   }
 }
 
@@ -111,8 +111,6 @@ export function setCarHoodView(car: CarMesh, enabled: boolean): void {
   paint.metalness = enabled ? hood.metalness : car.paint.metalness;
   paint.specularIntensity = enabled ? hood.specularIntensity : 1;
   paint.clearcoat = enabled ? hood.clearcoat : VISUAL.clearcoat;
-  paint.clearcoatRoughness = enabled ? hood.clearcoatRoughness : car.glossRoughness;
-  paint.envMapIntensity = enabled ? hood.envMapIntensity : 1;
 }
 
 /**

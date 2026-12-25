@@ -1121,17 +1121,11 @@ export const CAR_VISUAL_CONFIG = {
    */
   minGlossRoughness: 0.12,
   /**
-   * 引擎蓋鏡頭專用的烤漆（等於鏡頭前加一片偏光鏡）：視線貼著引擎蓋、正對低角度的夕陽，
-   * 平常的烤漆在這個角度幾乎整片是太陽與天空的掠射反光，看不出車色與摺線。
-   * 只在 `view=hood` 套用：金屬感與底漆反光降低（漫射的車色變多）、清漆變淡變霧、環境反射收斂；其他鏡頭與展示台不受影響。
+   * 引擎蓋鏡頭專用的烤漆（等於鏡頭前加一片偏光鏡）：視線貼著引擎蓋，平常的烤漆在這個角度幾乎整片是
+   * 天空的掠射反光，看不出車色。只在 `view=hood` 套用：金屬感與底漆反光降低（漫射的車色變多），
+   * 清漆只留淡淡一層倒影；其他鏡頭與展示台不受影響。
    */
-  hoodViewPaint: {
-    metalness: 0.1,
-    specularIntensity: 0.25,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.3,
-    envMapIntensity: 0.7,
-  },
+  hoodViewPaint: { metalness: 0.1, specularIntensity: 0.25, clearcoat: 0.3 },
   glassColor: 0x0d1820,
   glassOpacity: 0.48,
   /** 黑色飾條、底盤、輪拱內襯。 */

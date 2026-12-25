@@ -64,7 +64,7 @@ export function assembleHero(
     body: painted,
     paint,
     glass,
-    glossRoughness: GLOSS_ROUGHNESS,
+    glassRoughness: GLOSS_ROUGHNESS,
     taillightMaterial: materials.taillight,
     tailGlow: materials.taillight.emissiveIntensity,
     reverseLightMaterial: materials.reverseLight,

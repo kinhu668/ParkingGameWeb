@@ -656,7 +656,7 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
 });
 
 describe('引擎蓋視角的烤漆 setCarHoodView', () => {
-  test('開啟時烤漆的掠射反光收斂（清漆變淡變霧、底漆反光與環境反射降低），關閉後完全恢復', () => {
+  test('開啟時烤漆的掠射反光收斂（清漆變淡、底漆反光與金屬感降低），關閉後完全恢復', () => {
     const car = createCarMesh('sedan');
     const paint = car.body.material;
     if (!(paint instanceof MeshPhysicalMaterial)) {
@@ -666,8 +666,6 @@ describe('引擎蓋視角的烤漆 setCarHoodView', () => {
       metalness: paint.metalness,
       specularIntensity: paint.specularIntensity,
       clearcoat: paint.clearcoat,
-      clearcoatRoughness: paint.clearcoatRoughness,
-      envMapIntensity: paint.envMapIntensity,
       roughness: paint.roughness,
       color: paint.color.getHex(),
     });
@@ -678,15 +676,12 @@ describe('引擎蓋視角的烤漆 setCarHoodView', () => {
     setCarHoodView(car, true);
     const hood = read();
     expect(hood.clearcoat).toBeLessThan(0.5 * (normal.clearcoat ?? 0));
-    expect(hood.clearcoatRoughness).toBeGreaterThan(normal.clearcoatRoughness ?? 1);
     expect(hood.specularIntensity).toBeLessThan(normal.specularIntensity ?? 0);
     expect(hood.metalness).toBeLessThan(normal.metalness ?? 0);
-    expect(hood.envMapIntensity).toBeLessThan(normal.envMapIntensity ?? 0);
-    // 清漆沒有整個關掉（著色器不必重編），車色與底漆粗糙度不變，最光滑的表面也不低於下限（後製不會溢位）。
+    // 清漆沒有整個關掉（著色器不必重編、還有一點倒影），車色與底漆粗糙度不變。
     expect(hood.clearcoat).toBeGreaterThan(0);
     expect(hood.color).toBe(normal.color);
     expect(hood.roughness).toBe(normal.roughness);
-    expect(hood.clearcoatRoughness).toBeGreaterThanOrEqual(CAR_VISUAL_CONFIG.minGlossRoughness);
 
     setCarHoodView(car, false);
     expect(read()).toEqual(normal);
