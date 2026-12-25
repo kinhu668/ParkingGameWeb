@@ -393,6 +393,39 @@ Surf shingle(vec2 uv) {
   return s;
 }
 
+// 鋪面水泥（路緣、溝緣、人行道）：掃帚紋的砂面、露出來的砂粒、水漬。沒有伸縮縫：縫由模型自己畫。
+Surf pavement(vec2 uv) {
+  Surf s = blank();
+  float mott = fbm(uv, 3, 5, 190u);
+  float fine = fbm(uv, 112, 3, 191u);
+  float broom = vnoise2(uv, ivec2(9, 210), 192u);
+  vec3 grit = cells(uv, 96, 193u);
+  float sand = smoothstep(0.3, 0.12, grit.x) * step(0.7, grit.y);
+  float stain = smoothstep(0.5, 0.78, fbm(uv, 4, 5, 194u));
+  s.tint = 0.95 + 0.22 * (mott - 0.5) + 0.14 * (fine - 0.5) + 0.07 * (broom - 0.5) - 0.18 * sand - 0.13 * stain;
+  s.h = 0.0009 * fine + 0.0005 * broom - 0.0008 * sand;
+  s.ao = 1.0 - 0.15 * sand;
+  s.rough = 1.0 + 0.1 * (fine - 0.5) - 0.06 * stain;
+  return s;
+}
+
+// 樹皮覆土：兩個方向的長木片與碎屑交疊，最上面那一片決定顏色，縫隙很深。
+Surf mulch(vec2 uv) {
+  Surf s = blank();
+  vec3 a = cells(uv * vec2(1.0, 3.0), 26, 200u);
+  vec3 b = cells(uv * vec2(3.0, 1.0), 23, 201u);
+  vec3 c = cells(uv * vec2(2.0, 1.0), 47, 202u);
+  float ha = (0.45 + 0.55 * a.y) * smoothstep(0.0, 0.2, a.z);
+  float hb = (0.45 + 0.55 * b.y) * smoothstep(0.0, 0.2, b.z);
+  float hc = (0.3 + 0.4 * c.y) * smoothstep(0.0, 0.22, c.z);
+  float top = max(max(ha, hb), hc);
+  float chip = top == ha ? a.y : (top == hb ? b.y : c.y);
+  s.tint = 0.34 + 0.72 * top + 0.5 * (fract(chip * 7.31) - 0.5) + 0.3 * (fbm(uv, 90, 2, 203u) - 0.5);
+  s.h = 0.011 * top;
+  s.ao = 0.4 + 0.6 * top;
+  return s;
+}
+
 // 髒污疊加（四個色版）：r 髒斑、g 垂直的雨痕、b 油漬、a 舊輪胎痕。
 vec4 overlays(vec2 uv) {
   float grime = smoothstep(0.42, 0.75, fbm(uv, 4, 6, 150u));
@@ -431,6 +464,8 @@ const SURFACE_CALLS: Readonly<Record<SurfaceId, string>> = {
   plaster: 'plaster(uv)',
   paintedWood: 'paintedWood(uv)',
   shingle: 'shingle(uv)',
+  pavement: 'pavement(uv)',
+  mulch: 'mulch(uv)',
 };
 
 /**

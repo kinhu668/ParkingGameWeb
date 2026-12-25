@@ -11,7 +11,7 @@ export const CURB_WIDTH_FT = 0.5;
 export interface CurbPoint {
   readonly x: number;
   readonly z: number;
-  /** 在這裡轉彎的半徑；沒有轉彎的點不用給。 */
+  /** 在這裡轉彎的半徑；沒有轉彎的點不用給。0 = 直接折過去（花圃貼著人行道的直角）。 */
   readonly radius?: number;
   /** 這一點的路緣高度；兩點之間均勻變化。不給 = 標準高度。 */
   readonly height?: number;
@@ -48,6 +48,8 @@ export interface ProfilePoint {
 
 const JOINT_HALF_WIDTH_FT = 0.035;
 const JOINT_SHADE = 0.42;
+/** 一段一段澆的水泥，深淺各差一點。 */
+const POUR_SHADES = [1, 0.955, 1.025, 0.975, 1.035, 0.965, 1.01];
 /** 轉的角度小於這個值就當成直線上的點。 */
 const STRAIGHT_RAD = 1e-6;
 
@@ -76,9 +78,16 @@ export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = 
       push(point.x, point.z, start);
       return;
     }
-    const radius = point.radius ?? 0;
-    if (radius <= 0) {
+    const { radius } = point;
+    if (radius === undefined) {
       throw new Error(`路緣在 (${point.x}, ${point.z}) 轉彎，要給半徑`);
+    }
+    if (radius === 0) {
+      // 斜接：方向取中間、長度放大，往內平移之後兩邊仍然平行。
+      const middle = start + turn / 2;
+      const stretch = 1 / Math.cos(turn / 2);
+      line.push({ x: point.x, z: point.z, inX: Math.sin(middle) * stretch, inZ: -Math.cos(middle) * stretch, height });
+      return;
     }
     const tangent = radius * Math.tan(Math.abs(turn) / 2);
     const steps = Math.ceil(Math.abs(turn) / ((arcStepDeg * Math.PI) / 180) - 1e-9);
@@ -104,17 +113,20 @@ export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = 
   return jointFt === undefined ? samples : withJoints(samples, along, jointFt, closed);
 }
 
-/** 伸縮縫：等分整條路線，每一道是一小段暗的截面。 */
+/** 伸縮縫：等分整條路線，每一道是一小段暗的截面；縫與縫之間各是一次澆的，深淺不同。 */
 function withJoints(samples: readonly CurbSample[], length: number, jointFt: number, closed: boolean): CurbSample[] {
   const count = Math.max(1, Math.round(length / jointFt));
+  const shift = closed ? 0.5 : 0;
+  const pour = (index: number): number => POUR_SHADES[((index % count) + count) % count % POUR_SHADES.length] ?? 1;
   const joints: CurbSample[] = [];
   for (let index = closed ? 0 : 1; index < count; index += 1) {
-    const middle = ((index + (closed ? 0.5 : 0)) * length) / count;
-    for (const [offset, shade] of [[-2, 1], [-1, JOINT_SHADE], [1, JOINT_SHADE], [2, 1]] as const) {
+    const middle = ((index + shift) * length) / count;
+    for (const [offset, shade] of [[-2, pour(index - 1)], [-1, JOINT_SHADE], [1, JOINT_SHADE], [2, pour(index)]] as const) {
       joints.push({ ...sampleAt(samples, middle + (offset * JOINT_HALF_WIDTH_FT) / 1.5), shade });
     }
   }
-  return [...samples, ...joints].sort((a, b) => a.along - b.along);
+  const poured = samples.map((sample) => ({ ...sample, shade: pour(Math.floor((sample.along / length) * count - shift)) }));
+  return [...poured, ...joints].sort((a, b) => a.along - b.along);
 }
 
 /** 路線上某個距離的截面。 */

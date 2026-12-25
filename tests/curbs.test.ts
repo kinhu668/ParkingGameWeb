@@ -87,10 +87,23 @@ describe('traceCurb：路線', () => {
 
   it('伸縮縫等分整圈，縫是暗的；轉彎沒給半徑就丟錯誤', () => {
     const samples = traceCurb(ISLAND, { closed: true, jointFt: 10 });
-    const dark = samples.filter(({ shade }) => shade < 1);
+    const dark = samples.filter(({ shade }) => shade < 0.5);
     const length = samples.at(-1)?.along ?? 0;
     expect(dark).toHaveLength(2 * Math.round(length / 10));
+    // 縫與縫之間各是一次澆的：深淺不只一種，但都接近原色。
+    const poured = new Set(samples.filter(({ shade }) => shade > 0.5).map(({ shade }) => shade));
+    expect(poured.size).toBeGreaterThan(2);
+    expect(Math.min(...poured)).toBeGreaterThan(0.9);
     expect(() => traceCurb([{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 5 }])).toThrow('半徑');
+  });
+
+  it('半徑 0 是直角：往內平移之後，兩邊離原來的線都是同樣的距離', () => {
+    const square = [{ x: 4, z: 4 }, { x: 4, z: -4 }, { x: -4, z: -4 }, { x: -4, z: 4 }].map((point) => ({ ...point, radius: 0 }));
+    const inner = insetLine(traceCurb(square, { closed: true }), 1);
+    for (const point of inner) {
+      expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeCloseTo(3, 9);
+    }
+    expect(inner.some((point) => Math.abs(point.x) > 2.999 && Math.abs(point.y) > 2.999)).toBe(true);
   });
 });
 

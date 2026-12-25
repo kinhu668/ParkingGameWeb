@@ -21,7 +21,7 @@ const GREEN_MID = 0x55863c;
 const GREEN_OLIVE = 0x7a8f45;
 
 /** 轉角半徑：兩個短邊幾乎是半圓的圓頭。 */
-const CORNER_RADIUS = 3.4;
+const CORNER_RADIUS = 3;
 /** 黃漆從圓頭往長邊多漆這麼長。 */
 const PAINT_PAST_CORNER = 0.6;
 /** 覆土：貼著路緣背面的高度，往內這麼遠之後是隆起的頂面。 */
