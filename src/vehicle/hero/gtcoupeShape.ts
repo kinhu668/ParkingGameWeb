@@ -1,11 +1,5 @@
 // 雙門四驅跑車的車身曲面（F < 0 在裡面）。數值是用六張照片一起解出鏡頭位置後量的；z = 0 在車身長的正中間。
-import { fairCurve, ramp, softMax, softMin, type Curve, type Field, type Knot } from './surface';
-
-/** 左右對稱的俯視外形：中線上斜率是 0，才不會有一條折線。 */
-function evenCurve(knots: readonly Knot[], calmM: number): Curve {
-  const left = knots.slice(1).map(([x, z]): Knot => [-x, z]);
-  return fairCurve([...left.reverse(), ...knots], calmM);
-}
+import { evenCurve, fairCurve, type Field, ramp, softMax, softMin } from './surface';
 
 /** 車門那個面的半寬，前後延伸到車頭車尾。 */
 const plan = fairCurve(

@@ -7,11 +7,10 @@ import type { Bucket, Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import { createDoorMirrors, exhaustPipe, numberPlate, wiper } from './fittings';
 import { openEdge, Skin, type FlatKnot, type ProfilePoint } from './panels';
-import { blob, boxField, stud } from './parts';
+import { blob, boxField, loft, stud } from './parts';
 import { REAR_VIEW, SIDE_VIEW, TOP_VIEW } from './surface';
 import { platePanel } from './turbosedanAdds';
 import type { TurbosedanLines } from './turbosedanLines';
-import { loft } from './turbosedanParts';
 
 /** 車頂兩側黑色飾條的斷面：寬 14 公釐、微凸。 */
 const DRIP: readonly ProfilePoint[] = [

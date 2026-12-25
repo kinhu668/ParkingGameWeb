@@ -2,9 +2,8 @@
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import type { FlatKnot } from './panels';
-import { cap, pathOf, section, slab, sweep, type SectionCorner } from './parts';
+import { cap, loft, pathOf, section, type SectionCorner, slab, sweep } from './parts';
 import { fairCurve } from './surface';
-import { loft } from './turbosedanParts';
 
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 

@@ -1,66 +1,7 @@
-// 四門渦輪房車自己用的工具：鐵絲網、照輪廓裁的反光稜、開了好幾個洞的保險桿皮。
-import type { Bucket, Point } from './bucket';
-import { around, type FlatKnot, type Loop, type Skin, type SurfaceLine } from './panels';
+// 裁在輪廓裡的鐵絲網與反光稜（水箱罩、燈罩裡面）。
+import type { Bucket } from './bucket';
+import type { FlatKnot, Loop, Skin } from './panels';
 import type { Chart, SurfacePoint } from './surface';
-
-/** 保險桿的邊往裡折多深；和隔壁之間的半條縫。 */
-const FOLDED_M = 0.012;
-export const HALF_GAP_M = 0.002;
-
-/**
- * 一整片的保險桿皮。中線上的開口不只一個時，開口的邊直接走在外框裡（沿著中線一段一段接起來）；
- * holes 是不碰中線的洞。每一條邊都磨圓、往裡折。
- */
-export function shell(
-  skin: Skin,
-  bucket: Bucket,
-  chart: Chart,
-  outline: Loop,
-  holes: readonly Loop[],
-  folds: readonly SurfaceLine[],
-): void {
-  const { bevelM } = skin.grain;
-  const soft = bevelM * (1 - Math.SQRT1_2);
-  skin.fill(bucket, chart, outline, holes, HALF_GAP_M + bevelM, 0, { folds });
-  for (const loop of [outline, ...holes.map(around)]) {
-    skin.border(bucket, loop, [
-      ...(skin.fine
-        ? ([
-            [HALF_GAP_M + bevelM, 0, 0],
-            [HALF_GAP_M + soft, soft, 45],
-          ] as const)
-        : []),
-      [HALF_GAP_M, bevelM, 90],
-      [HALF_GAP_M, FOLDED_M, 90],
-    ]);
-  }
-}
-
-/** 縫底下的擋光片：沿著外框裡相連的一段（picked 挑出來的），伸到隔壁板子底下。 */
-export function seam(
-  skin: Skin,
-  dark: Bucket,
-  outline: Loop,
-  picked: (p: SurfacePoint) => boolean,
-): void {
-  const first = outline.findIndex(
-    ({ at }, i) => picked(at) && !picked(outline.at(i - 1)!.at),
-  );
-  const ring: Loop = [...outline.slice(first), ...outline.slice(0, first)];
-  const count = ring.findIndex(({ at }) => !picked(at));
-  // 兩頭的下一點剛好在中線上就一起算，左右兩半才接得起來。
-  const centred = (i: number): Loop => ring.slice(i, i + 1).filter(({ at }) => at.x < 1e-6);
-  const run: Loop = [...centred(ring.length - 1), ...ring.slice(0, count), ...centred(count)];
-  skin.border(
-    dark,
-    run,
-    [
-      [HALF_GAP_M, FOLDED_M, 0],
-      [-0.01, FOLDED_M, 0],
-    ],
-    true,
-  );
-}
 
 /** 一條直線（起點、方向）穿過多邊形的位置，由小到大。 */
 function cuts(ring: readonly FlatKnot[], [u, v]: FlatKnot, [du, dv]: FlatKnot): number[] {
@@ -184,56 +125,6 @@ export function prisms(
     const inside = overlap(across(from), across(to));
     for (let k = 0; k + 1 < inside.length; k += 2) {
       skin.ribs(bucket, chart, [inside[k]!, inside[k + 1]!], [from, to], heightM, reliefM, depthM);
-    }
-  }
-}
-
-/**
- * 一排一排的點拉成光滑的面（至少兩排，每排點數一樣；頭尾同一點就是一圈）。
- * facing 是那一點大概朝哪邊，決定正反面。
- */
-export function loft(
-  bucket: Bucket,
-  rows: readonly (readonly Point[])[],
-  facing: (at: Point) => Point,
-): void {
-  const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const last = rows[0]!.length - 1;
-  const ring = Math.hypot(...minus(rows[0]![0]!, rows[0]![last]!)) < 1e-6;
-  let outward = 0;
-  const normals = rows.map((row, r) =>
-    row.map((at, i): Point => {
-      const before = row[i > 0 ? i - 1 : ring ? last - 1 : 0]!;
-      const after = row[i < last ? i + 1 : ring ? 1 : last]!;
-      const [ax, ay, az] = minus(after, before);
-      const [bx, by, bz] = minus(
-        rows[Math.min(r + 1, rows.length - 1)]![i]!,
-        rows[Math.max(r - 1, 0)]![i]!,
-      );
-      const [nx, ny, nz]: Point = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-      const [fx, fy, fz] = facing(at);
-      outward += nx * fx + ny * fy + nz * fz;
-      return [nx, ny, nz];
-    }),
-  );
-  const way = Math.sign(outward);
-  const ids = rows.map((row, r) =>
-    row.map((at, i) => {
-      const [nx, ny, nz] = normals[r]![i]!;
-      // 兩排收在同一點的地方算不出方向，直接用 facing。
-      return Math.hypot(nx, ny, nz) > 1e-12
-        ? bucket.vertex(...at, way * nx, way * ny, way * nz)
-        : bucket.vertex(...at, ...facing(at));
-    }),
-  );
-  for (let r = 0; r + 1 < ids.length; r += 1) {
-    const [row, next] = [ids[r]!, ids[r + 1]!];
-    for (let i = 0; i < last; i += 1) {
-      if (way > 0) {
-        bucket.quad(row[i]!, row[i + 1]!, next[i + 1]!, next[i]!);
-      } else {
-        bucket.quad(row[i]!, next[i]!, next[i + 1]!, row[i + 1]!);
-      }
     }
   }
 }

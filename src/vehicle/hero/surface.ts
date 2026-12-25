@@ -106,6 +106,12 @@ export function fairCurve(knots: readonly Knot[], calmM = 0.2): Curve {
         : read(t);
 }
 
+/** 左右對稱的俯視外形：中線上斜率是 0，才不會有一條折線。 */
+export function evenCurve(knots: readonly Knot[], calmM: number): Curve {
+  const left = knots.slice(1).map(([x, z]): Knot => [-x, z]);
+  return fairCurve([...left.reverse(), ...knots], calmM);
+}
+
 /** 兩個面相交（取大）處的圓角：寬 widthM 的過渡，曲率連續。直角時圓角半徑約 widthM / 1.76。 */
 export function softMax(a: number, b: number, widthM: number): number {
   const h = widthM - Math.abs(a - b);

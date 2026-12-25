@@ -1,17 +1,10 @@
 // 雙門四驅跑車的車尾：四顆圓燈、後保險桿與它的缺口、裡面的內板、車牌的凹槽、倒車燈與霧燈、底下的導流板。
 import { Matrix4, Vector3 } from 'three';
 import type { Bucket, Buckets, Point } from './bucket';
+import { dish, oval, ring, sunkRim } from './dishes';
 import type { HeroPart } from './finish';
 import { lamp } from './fittings';
-import {
-  cutPanel,
-  dish,
-  oval,
-  ring,
-  rollEdge,
-  slantChart,
-  sunkRim,
-} from './gtcoupeParts';
+import { cutPanel, rollEdge, slantChart } from './gtcoupeParts';
 import { GAP_M, PLATE_SIDE, SLOT, TAIL_WALL, type GtcoupeLines } from './gtcoupeLines';
 import { gtcoupeField } from './gtcoupeShape';
 import { Skin, type FlatKnot } from './panels';

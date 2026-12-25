@@ -2,12 +2,12 @@
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import { bowl } from './fittings';
-import { around, Skin, type FlatKnot, type ProfilePoint } from './panels';
-import { blob, boxField, pathOf, slab, stud, sweep } from './parts';
+import { prisms, turned, wireMesh } from './grilles';
+import { around, type FlatKnot, HALF_GAP_M, type ProfilePoint, Skin } from './panels';
+import { blob, boxField, loft, pathOf, slab, stud, sweep } from './parts';
 import { FRONT_VIEW, type Field } from './surface';
 import { FOG, RAISED_RIM, type FrontOpenings } from './turbosedanBumpers';
 import { NOSE_WALL, type TurbosedanLines } from './turbosedanLines';
-import { HALF_GAP_M, loft, prisms, turned, wireMesh } from './turbosedanParts';
 import { turbosedanField } from './turbosedanShape';
 
 /** 開口後面的一片：網子、散熱器鋪在上面。中線上的位置、往兩側退多少、往上往後倒多少。 */

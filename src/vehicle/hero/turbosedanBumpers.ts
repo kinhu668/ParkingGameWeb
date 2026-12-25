@@ -3,14 +3,16 @@ import { Matrix4 } from 'three';
 import type { Bucket, Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import {
-  openEdge,
-  Skin,
   type FlatKnot,
+  HALF_GAP_M,
   type Loop,
+  openEdge,
   type ProfilePoint,
+  Skin,
   type SurfaceLine,
 } from './panels';
-import { pathOf, slab, sweep } from './parts';
+import { loft, pathOf, slab, sweep } from './parts';
+import { seam, shell } from './shell';
 import { FRONT_VIEW, REAR_VIEW, SIDE_VIEW, type Chart, type SurfacePoint } from './surface';
 import {
   frontLip,
@@ -24,7 +26,6 @@ import {
 } from './turbosedanAdds';
 import { NOSE_WALL, TAIL_WALL, type TurbosedanLines } from './turbosedanLines';
 import { frontFlare, GAP_M } from './turbosedanPanels';
-import { HALF_GAP_M, loft, seam, shell } from './turbosedanParts';
 
 /** 前保險桿上的圓形霧燈窩。 */
 export const FOG = { xM: 0.6715, yM: 0.3975, radiusM: 0.069 } as const;

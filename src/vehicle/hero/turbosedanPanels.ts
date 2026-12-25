@@ -3,10 +3,10 @@ import { Matrix4 } from 'three';
 import type { Buckets } from './bucket';
 import type { HeroPart } from './finish';
 import { bowl, glaze } from './fittings';
+import { wireMesh } from './grilles';
 import type { FlatKnot, Loop, Skin, SurfaceLine } from './panels';
 import { SIDE_VIEW, TOP_VIEW } from './surface';
 import { BONNET_WRAP, GIRTH, type TurbosedanLines } from './turbosedanLines';
-import { wireMesh } from './turbosedanParts';
 import { bulgeX, creaseY, flareEdge, frontFlareEdge, ridgeY } from './turbosedanShape';
 
 export const GAP_M = 0.004;

@@ -57,6 +57,9 @@ interface FillOptions {
   readonly folds?: readonly SurfaceLine[];
 }
 
+/** 板縫的一半（每台車的縫都是 4 公釐）：板子的邊離圖上畫的線這麼遠。 */
+export const HALF_GAP_M = 0.002;
+
 /** 縫裡的板子：漆面只有邊上這麼深，再往裡是黑的，並往隔壁底下伸出一片擋光。 */
 const PAINTED_EDGE_M = 0.004;
 const DARK_WALL_M = 0.013;
@@ -183,13 +186,16 @@ export class Skin {
     ).ring;
   }
 
-  /** 車身上挖一個 depthM 深的淺盒：四壁與底；從 fromM 那麼深開始（上面是板子自己的折邊）。 */
+  /**
+   * 車身上挖一個 depthM 深的淺盒：四壁與底；從 fromM 那麼深開始（上面是板子自己的折邊）。
+   * 板子上的洞比畫的線大半條縫，四壁也退到那裡，中間才不會看穿。
+   */
   recess(bucket: Bucket, chart: Chart, loop: Loop, fromM: number, depthM: number): void {
     this.border(bucket, loop, [
-      [0, depthM, -90],
-      [0, fromM, -90],
+      [-HALF_GAP_M, depthM, -90],
+      [-HALF_GAP_M, fromM, -90],
     ]);
-    this.fill(bucket, chart, loop, [], 0, depthM);
+    this.fill(bucket, chart, loop, [], -HALF_GAP_M, depthM);
   }
 
   /**

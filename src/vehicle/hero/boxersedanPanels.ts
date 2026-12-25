@@ -1,13 +1,19 @@
 // 水平對臥四門房車的鈑金與車窗：照 boxersedanLines.ts 的線一片一片切。只做右半邊。
 import { Matrix4 } from 'three';
 import { BONNET_WRAP, BOOT_WRAP, GIRTH, type BoxersedanLines } from './boxersedanLines';
-import { HALF_GAP_M, loft } from './boxersedanParts';
 import { creaseY, flareEdge, flareTop, foldAt, ridgeY } from './boxersedanShape';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import { glaze } from './fittings';
-import { Skin, type FlatKnot, type Loop, type ProfilePoint, type SurfaceLine } from './panels';
-import { pathOf, slab, sweep } from './parts';
+import {
+  type FlatKnot,
+  HALF_GAP_M,
+  type Loop,
+  type ProfilePoint,
+  Skin,
+  type SurfaceLine,
+} from './panels';
+import { loft, pathOf, slab, sweep } from './parts';
 import { FRONT_VIEW, SIDE_VIEW, TOP_VIEW } from './surface';
 
 export const GAP_M = 0.004;

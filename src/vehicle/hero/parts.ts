@@ -253,3 +253,53 @@ export function blob(
     }
   }
 }
+
+/**
+ * 一排一排的點拉成光滑的面（至少兩排，每排點數一樣；頭尾同一點就是一圈）。
+ * facing 是那一點大概朝哪邊，決定正反面。
+ */
+export function loft(
+  bucket: Bucket,
+  rows: readonly (readonly Point[])[],
+  facing: (at: Point) => Point,
+): void {
+  const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const last = rows[0]!.length - 1;
+  const ring = Math.hypot(...minus(rows[0]![0]!, rows[0]![last]!)) < 1e-6;
+  let outward = 0;
+  const normals = rows.map((row, r) =>
+    row.map((at, i): Point => {
+      const before = row[i > 0 ? i - 1 : ring ? last - 1 : 0]!;
+      const after = row[i < last ? i + 1 : ring ? 1 : last]!;
+      const [ax, ay, az] = minus(after, before);
+      const [bx, by, bz] = minus(
+        rows[Math.min(r + 1, rows.length - 1)]![i]!,
+        rows[Math.max(r - 1, 0)]![i]!,
+      );
+      const [nx, ny, nz]: Point = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+      const [fx, fy, fz] = facing(at);
+      outward += nx * fx + ny * fy + nz * fz;
+      return [nx, ny, nz];
+    }),
+  );
+  const way = Math.sign(outward);
+  const ids = rows.map((row, r) =>
+    row.map((at, i) => {
+      const [nx, ny, nz] = normals[r]![i]!;
+      // 兩排收在同一點的地方算不出方向，直接用 facing。
+      return Math.hypot(nx, ny, nz) > 1e-12
+        ? bucket.vertex(...at, way * nx, way * ny, way * nz)
+        : bucket.vertex(...at, ...facing(at));
+    }),
+  );
+  for (let r = 0; r + 1 < ids.length; r += 1) {
+    const [row, next] = [ids[r]!, ids[r + 1]!];
+    for (let i = 0; i < last; i += 1) {
+      if (way > 0) {
+        bucket.quad(row[i]!, row[i + 1]!, next[i + 1]!, next[i]!);
+      } else {
+        bucket.quad(row[i]!, next[i]!, next[i + 1]!, row[i + 1]!);
+      }
+    }
+  }
+}

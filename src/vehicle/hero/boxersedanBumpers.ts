@@ -11,18 +11,20 @@ import {
 } from './boxersedanAdds';
 import { NOSE_WALL, TAIL_WALL, type BoxersedanLines } from './boxersedanLines';
 import { GAP_M } from './boxersedanPanels';
-import { HALF_GAP_M, hollowOut, loft, seam, shell, stretch } from './boxersedanParts';
 import { flareEdge } from './boxersedanShape';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import {
-  openEdge,
-  Skin,
   type FlatKnot,
+  HALF_GAP_M,
   type Loop,
+  openEdge,
   type ProfilePoint,
+  Skin,
   type SurfaceLine,
 } from './panels';
+import { loft } from './parts';
+import { seam, shell, stretch } from './shell';
 import {
   FRONT_VIEW,
   REAR_VIEW,
@@ -136,11 +138,11 @@ export function buildFrontBumper(
   );
   shell(skin, paint, NOSE_WALL, outline, [cover, slot], []);
   seam(skin, dark, outline, ({ x, y, z }) => x > 0.334 && y > (z > -1.6 ? 0.572 : 0.54));
-  hollowOut(skin, dark, FRONT_VIEW, slot, 0.01, 0.045);
+  skin.recess(dark, FRONT_VIEW, slot, 0.01, 0.045);
   if (skin.fine) {
     const groove = skin.rect(FRONT_VIEW, [0.5075, 0.5225], [0.325, 0.446], 0.003);
     skin.panel(paint, dark, NOSE_WALL, cover, [{ loop: groove, edge: 0.006 }], GAP_M);
-    hollowOut(skin, dark, FRONT_VIEW, groove, 0.004, GROOVE_DEPTH_M);
+    skin.recess(dark, FRONT_VIEW, groove, 0.004, GROOVE_DEPTH_M);
     // 方蓋的上緣往後延續到輪拱的一道稜。
     const ledge = line(
       NOSE_WALL,

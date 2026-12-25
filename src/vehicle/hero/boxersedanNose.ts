@@ -2,22 +2,13 @@
 import { Vector3 } from 'three';
 import type { FrontOpenings } from './boxersedanBumpers';
 import { NOSE_WALL, type BoxersedanLines } from './boxersedanLines';
-import {
-  dish,
-  HALF_GAP_M,
-  loft,
-  oval,
-  prisms,
-  ring,
-  sunkRim,
-  turned,
-  wireMesh,
-} from './boxersedanParts';
 import { boxersedanField } from './boxersedanShape';
 import type { Buckets, Point } from './bucket';
+import { dish, oval, ring, sunkRim } from './dishes';
 import type { HeroPart } from './finish';
-import { openEdge, Skin, type FlatKnot, type Loop, type ProfilePoint } from './panels';
-import { pathOf, slab, sweep } from './parts';
+import { prisms, turned, wireMesh } from './grilles';
+import { type FlatKnot, HALF_GAP_M, type Loop, openEdge, type ProfilePoint, Skin } from './panels';
+import { loft, pathOf, slab, sweep } from './parts';
 import { FRONT_VIEW } from './surface';
 
 export function buildBoxersedanNose(
@@ -172,7 +163,7 @@ function buildHeadlamp(
   ] as const) {
     const cup = sunkRim(inside(spot, 1, 24), PLATE_DEPTH_M);
     dish(chrome, cup, OUTWARD, CUP_LIP);
-    dish(chrome, cup, OUTWARD, CUP, true);
+    dish(chrome, cup, OUTWARD, CUP, 0);
     dish(body.of(bulb), cup, OUTWARD, BULB);
   }
 }

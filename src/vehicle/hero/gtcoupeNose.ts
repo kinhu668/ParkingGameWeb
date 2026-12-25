@@ -1,9 +1,10 @@
 // 雙門四驅跑車的車頭：前保險桿（輪子前面那道直的刻痕、下緣翻出來的檯面）、水箱罩、進氣口、方向燈、煞車導風口、頭燈、兩層的前下巴。右半邊。
 import { CatmullRomCurve3, Vector3 } from 'three';
 import type { Bucket, Buckets, Point } from './bucket';
+import { dish, oval, ring, sunkRim } from './dishes';
 import type { HeroPart } from './finish';
 import { lamp, SHALLOW_PRISMS } from './fittings';
-import { cutPanel, dish, mesh, oval, ring, scoop, stepRows, sunkRim } from './gtcoupeParts';
+import { cutPanel, mesh, scoop, stepRows } from './gtcoupeParts';
 import { GAP_M, type GtcoupeLines } from './gtcoupeLines';
 import { CHIN_LEDGE, chinField, LAMP_VIEW, NOSE_WALL } from './gtcoupeNoseLines';
 import { gtcoupeField } from './gtcoupeShape';

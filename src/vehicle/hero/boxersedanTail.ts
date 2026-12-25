@@ -1,9 +1,10 @@
 // 水平對臥四門房車的尾燈：一整片紅色的燈罩，上面嵌一扇透明的窗（倒車燈、方向燈），內側一顆大圓燈。右半邊。
 import { Vector3 } from 'three';
 import { GIRTH, type BoxersedanLines } from './boxersedanLines';
-import { dish, oval, prisms, ring, sunkRim, turned } from './boxersedanParts';
 import type { Buckets, Point } from './bucket';
+import { dish, oval, ring, sunkRim } from './dishes';
 import type { HeroPart } from './finish';
+import { prisms, turned } from './grilles';
 import type { FlatKnot, Loop, ProfilePoint, Skin } from './panels';
 import { REAR_VIEW } from './surface';
 
@@ -127,7 +128,7 @@ export function buildBoxersedanTail(
       [0.6, 0.0075],
       [0.4, 0.009],
     ],
-    true,
+    0,
   );
   dish(body.of('indicator'), bulb, bulbAxis, [
     [0.42, 0.009],

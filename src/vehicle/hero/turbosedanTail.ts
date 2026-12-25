@@ -1,11 +1,13 @@
 // 四門渦輪房車的車尾：行李廂蓋的後唇、下面凹進去的車牌面板、分成兩塊的尾燈。右半邊。
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { openEdge, Skin, type FlatKnot, type Loop, type ProfilePoint } from './panels';
+import { prisms } from './grilles';
+import { type FlatKnot, HALF_GAP_M, type Loop, openEdge, type ProfilePoint, Skin } from './panels';
+import { loft } from './parts';
+import { seam, shell } from './shell';
 import { REAR_VIEW, type Chart } from './surface';
 import { platePanel } from './turbosedanAdds';
 import { BOOT_WRAP, GIRTH, TAIL_WALL, type TurbosedanLines } from './turbosedanLines';
-import { HALF_GAP_M, loft, prisms, seam, shell } from './turbosedanParts';
 
 /** 凹槽的頂、底、側壁走到多深：剛好到車牌面板後面。 */
 const RECESS_DEPTH_M = 0.056;

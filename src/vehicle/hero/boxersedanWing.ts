@@ -1,9 +1,8 @@
 // 水平對臥四門房車的尾翼：一整圈的箱形——上面薄薄的翼片、兩側往內倒的寬端板、踩在行李廂蓋上的底座。右半邊。
-import { loft } from './boxersedanParts';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
 import type { FlatKnot } from './panels';
-import { pathOf, slab, sweep } from './parts';
+import { loft, pathOf, slab, sweep } from './parts';
 
 /** 一圈的一站：後緣的內側點與外側點 [x, y]，後緣與前緣的 z；前緣往中線收多少、兩個點各升降多少。 */
 interface Station {
