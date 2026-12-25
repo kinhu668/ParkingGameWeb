@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM, mToFt } from '../core/units';
+import type { LevelBoundsFt } from '../level/levelSchema';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
@@ -28,6 +29,7 @@ import {
   type CurbPoint,
 } from './curbs';
 import { box, cylinder } from './partShapes';
+import { createStorefrontRow } from './storefront';
 
 /** 三塊停車場走道中線的 x。 */
 export const LOT_CENTERS_FT = [-69, 0, 71] as const;
@@ -58,6 +60,9 @@ export const MARKET_FT = {
   /** 街道往兩頭畫多遠。 */
   streetHalf: 420,
 } as const;
+/** 太陽的陰影貼圖要蓋到的範圍：三塊停車場與整排店面，不只是車開得到的那一塊。 */
+export const MARKET_SHADOW_FT: LevelBoundsFt = { minXFt: -88, maxXFt: 88, minZFt: MARKET_FT.storeCurbZ, maxZFt: MARKET_FT.medianNorthZ };
+
 const M = MARKET_FT;
 const [WEST_LOT, , EAST_LOT] = LOT_CENTERS_FT;
 
@@ -365,10 +370,10 @@ function concreteParts(lamps: readonly { readonly x: number; readonly z: number 
     );
   }
 
-  // 店前人行道：10 ft，中間一道縱縫；坡道與斜翼在格線上往下斜。
+  // 店前人行道：10 ft，中間一道縱縫；坡道與斜翼在格線上往下斜。鋪進店面底下 3 ft（門與櫥窗退在正面後面）。
   const breaks = rampBreaks();
   parts.push(
-    pave(-111, storeFaceZ - 0.3, 113, WALK_FRONT_Z, {
+    pave(-111, storeFaceZ - 3.2, 113, WALK_FRONT_Z, {
       heightAt: storeWalkHeight,
       jointX: 5,
       jointZ: 5,
@@ -620,4 +625,11 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   add('siteGroundCover', groundCoverParts(), surface('mulch', 0.97), false);
   add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true);
   return site;
+}
+
+/** 店面：立在人行道上，正面朝停車場。 */
+export function createMarketStores(detail: 'low' | 'high', lampsLit: boolean): Group {
+  const stores = createStorefrontRow({ detail, lampsLit });
+  stores.position.set(0, ftToM(CURB_HEIGHT_FT), ftToM(M.storeFaceZ));
+  return stores;
 }

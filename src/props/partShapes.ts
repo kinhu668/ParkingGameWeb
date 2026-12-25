@@ -27,6 +27,33 @@ export function box(
   return tinted(new BoxGeometry(width, height, length).translate(x, y + height / 2, z), color);
 }
 
+/** 盒子，用兩端的座標給。 */
+export function block(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  color: number,
+): BufferGeometry {
+  return box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, y0, (z0 + z1) / 2, color);
+}
+
+/** BoxGeometry 六個面的索引順序（每面 6 個索引）；front 是 +Z。 */
+const BOX_FACES = ['right', 'left', 'up', 'down', 'front', 'back'] as const;
+export type BoxFace = (typeof BOX_FACES)[number];
+
+/** 盒子（box、block、bar）只留列出來的面：貼著牆的、埋在別的東西裡的面不必畫。bar 的兩端是 front 與 back。 */
+export function only(geometry: BufferGeometry, ...kept: readonly BoxFace[]): BufferGeometry {
+  const index = geometry.getIndex();
+  return index === null
+    ? geometry
+    : geometry.setIndex(
+        kept.flatMap((face) => Array.from({ length: 6 }, (_, corner) => index.getX(BOX_FACES.indexOf(face) * 6 + corner))),
+      );
+}
+
 /** 直立的圓柱（可以上下不同半徑），底面在 y。 */
 export function cylinder(
   topRadius: number,

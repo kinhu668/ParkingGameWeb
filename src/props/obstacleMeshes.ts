@@ -105,7 +105,7 @@ export const WALL_STYLES: Readonly<Record<LevelEnvironment, { heightFt: number; 
 // ── 各種障礙物的零件（本地 X = 橫向、−Z = 前方，與車的模型相同）─────────────
 
 /** 購物車：鐵絲籃（上寬下窄、前面斜）、底架、四個輪子、青綠色的把手。把手在後方（+Z）。 */
-function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
+export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
   const metal = 0xc4cad0;
   const wire = 0.07;
   const parts: BufferGeometry[] = [];

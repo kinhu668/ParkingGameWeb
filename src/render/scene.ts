@@ -76,7 +76,7 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
-import { createMarketSite, marketRaisedRects } from '../props/marketLot';
+import { MARKET_SHADOW_FT, createMarketSite, createMarketStores, marketRaisedRects } from '../props/marketLot';
 import { createMarketPlanting } from '../props/marketPlanting';
 import { createMarketSigns } from '../props/marketSigns';
 import type { PointFt } from '../props/streetDetails';
@@ -684,7 +684,9 @@ export function createGameScene(
 
   // 陰影範圍固定蓋住整塊場地。
   const shadowBox =
-    bounds === undefined ? lotShadowBox(spot, sunDirection) : boundsShadowBox(bounds, sunDirection, terrain);
+    bounds === undefined
+      ? lotShadowBox(spot, sunDirection)
+      : boundsShadowBox(golden ? MARKET_SHADOW_FT : bounds, sunDirection, terrain);
   const lights = addLights(
     scene,
     sunDirection,
@@ -827,6 +829,7 @@ export function createGameScene(
         createMarketSite(quality.props.meshDetail, environment),
         createMarketPlanting(quality.props.meshDetail, environment, keepClear),
         createMarketSigns(),
+        createMarketStores(quality.props.meshDetail, preset.lampsOn),
       );
     }
     if (split !== undefined) {

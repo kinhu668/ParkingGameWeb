@@ -67,7 +67,7 @@ function slab(outline: Outline, z0: number, z1: number, color: number): BufferGe
 }
 
 /** 一組凸多邊形面（color 可以每一面不同）。給 inside 時每一面都朝離開它的方向；不給就照頂點的順序（逆時針是正面）。 */
-function polygons(
+export function polygons(
   faces: readonly (readonly Vector3[])[],
   color: number | readonly number[],
   inside?: Vector3,
@@ -113,7 +113,7 @@ function faded(color: number, age: number): number {
 }
 
 /** 顏色乘上明暗。 */
-function shade(color: number, scale: number): number {
+export function shade(color: number, scale: number): number {
   const channel = (shift: number): number => Math.min(255, Math.round(((color >> shift) & 255) * scale)) << shift;
   return channel(16) | channel(8) | channel(0);
 }
@@ -183,7 +183,7 @@ function mount(parts: readonly BufferGeometry[], x: number, z: number, turnRad: 
  * 從 y 往下流的幾道水痕：牆面座標（−Z 朝外），上緣最深、往下淡掉。長短與位置由 seed 決定。
  * @param out 離牆面多遠（要在雨淋板的下緣外面）
  */
-function drips(width: number, y: number, count: number, reach: number, out: number, seed: number): BufferGeometry {
+export function drips(width: number, y: number, count: number, reach: number, out: number, seed: number): BufferGeometry {
   const rng = createRng(seed);
   const positions = new Float32Array(count * 12);
   const normals = new Float32Array(count * 12);
@@ -279,7 +279,7 @@ function addBrackets(out: LotParts, from: number, to: number, z: number, top: nu
 }
 
 /** 一叢灌木：葉團乘上顏色。開花的那幾叢只有一部分是花，其餘還是綠葉。 */
-function shrub(
+export function shrub(
   radius: number,
   x: number,
   y: number,
