@@ -109,7 +109,7 @@ float flutes( float u ) {
 `;
 
 /** 在材質原本的 onBeforeCompile 之後再接一段；key 是這一段的名字（同名 = 同一支著色器）。 */
-function extend(material: Material, key: string, edit: (shader: ShaderSource) => void): void {
+export function extend(material: Material, key: string, edit: (shader: ShaderSource) => void): void {
   const compile = material.onBeforeCompile;
   const cacheKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {

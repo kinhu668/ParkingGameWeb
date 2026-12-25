@@ -7,6 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { DriveInput, VehiclePose } from './bicycleModel';
 import type { Gear } from './gearbox';
+import { createLiftback } from './hero/liftback';
 import { PLAYER_CARS, type PlayerCarId } from './playerCars';
 import { createSedanMesh } from './sedanMesh';
 
@@ -41,6 +42,8 @@ export interface CarMesh {
   readonly paint: CarPaint;
   /** 前擋、側窗、後擋玻璃。駕駛座視角藏起來，視線不隔著一層深色玻璃。 */
   readonly glass: Mesh;
+  /** 清漆與玻璃平常的粗糙度：室內、引擎蓋視角關掉之後恢復成這個。 */
+  readonly glossRoughness: number;
   /** 尾燈與倒車燈的材質；亮度由 setCarLights 設定。 */
   readonly taillightMaterial: MeshStandardMaterial;
   readonly reverseLightMaterial: MeshStandardMaterial;
@@ -64,6 +67,7 @@ export type CarBuilder = (detail: VehicleDetail, look: CarLook) => CarMesh;
 /** 每台車的建模函式。 */
 export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = {
   sedan: createSedanMesh,
+  liftback: createLiftback,
 };
 
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */
@@ -90,7 +94,7 @@ const INDOOR_GLASS_ROUGHNESS = 0.4;
 export function setCarIndoorGlass(car: CarMesh, enabled: boolean): void {
   const glass = car.glass.material;
   if (glass instanceof MeshStandardMaterial) {
-    glass.roughness = enabled ? INDOOR_GLASS_ROUGHNESS : VISUAL.minGlossRoughness;
+    glass.roughness = enabled ? INDOOR_GLASS_ROUGHNESS : car.glossRoughness;
   }
 }
 
@@ -107,7 +111,7 @@ export function setCarHoodView(car: CarMesh, enabled: boolean): void {
   paint.metalness = enabled ? hood.metalness : car.paint.metalness;
   paint.specularIntensity = enabled ? hood.specularIntensity : 1;
   paint.clearcoat = enabled ? hood.clearcoat : VISUAL.clearcoat;
-  paint.clearcoatRoughness = enabled ? hood.clearcoatRoughness : VISUAL.minGlossRoughness;
+  paint.clearcoatRoughness = enabled ? hood.clearcoatRoughness : car.glossRoughness;
   paint.envMapIntensity = enabled ? hood.envMapIntensity : 1;
 }
 
