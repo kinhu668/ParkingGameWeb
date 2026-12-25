@@ -16,6 +16,7 @@ import { createSiteSigns } from '../src/props/siteSigns';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { STREET_FT, type LineFt, type PointFt, type SitePlan } from '../src/sites/sitePlan';
+import { reachOf } from './reach';
 import { SITE_LEVELS } from './siteLevels';
 
 interface Rect {
@@ -110,7 +111,7 @@ const segmentsOf = (samples: readonly CurbSample[]): LineFt[] =>
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
 test('有基地資料的關', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04']);
 });
 
 describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
@@ -131,6 +132,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   /** 這一點離「撞得到的東西」還有多遠：正的 = 在車開得到的地方，負的 = 在碰撞盒裡或邊界外多深。 */
   const freeFt = (x: number, z: number): number =>
     Math.min(depthIn(LOT, x, z), ...ISLANDS.map((rect) => -depthIn(rect, x, z)));
+  /** 從起點真的開得到的地方：被停著的車堵死的那一段不算。 */
+  const reach = reachOf(level);
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
 
@@ -219,6 +222,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       edges.some((line) => distanceTo(line, x, z) < 1.35) || cars.some((sides) => sides.some((line) => distanceTo(line, x, z) < 0.6));
     const reachable = (x: number, z: number): boolean =>
       freeFt(x, z) > 0.3 &&
+      reach.touches(x, z) &&
       !solid.some((box) => {
         const { across, along } = within(box, x, z);
         return Math.abs(across) < box.widthFt / 2 && Math.abs(along) < box.lengthFt / 2;
@@ -296,6 +300,24 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
           }
         }
       }
+    });
+
+    test('覆土只在花圃與中央分隔島裡，不會蓋到鋪面上', () => {
+      const mulch = meshesOf(ground).find((mesh) => mesh.name === 'siteMulch')?.geometry;
+      const [at, corners] = [mulch?.getAttribute('position'), mulch?.getIndex()];
+      const beds = plan.beds.map((outline) => traceCurb(outline, { closed: true }));
+      const { side, curb } = plan.street;
+      let outside = 0;
+      for (let index = 0; index < (corners?.count ?? 0); index += 3) {
+        const [x, z] = (['getX', 'getZ'] as const).map((axis) =>
+          mToFt([0, 1, 2].reduce((sum, corner) => sum + (at?.[axis](corners?.getX(index + corner) ?? 0) ?? NaN), 0) / 3),
+        ) as [number, number];
+        const beyondCurb = (side === 'south' ? z : -x) - curb;
+        const onMedian = beyondCurb > STREET_FT.median && beyondCurb < STREET_FT.median + STREET_FT.medianWidth;
+        outside += onMedian || beds.some((outline) => insideOutline(outline, x, z)) ? 0 : 1;
+      }
+      expect(corners?.count).toBeGreaterThan(300);
+      expect(outside).toBe(0);
     });
 
     test('地面字照資料的數量', () => {

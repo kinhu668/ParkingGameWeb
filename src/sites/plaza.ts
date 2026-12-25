@@ -239,8 +239,8 @@ export const PLAZA: SitePlan = {
   shadow: { minXFt: -58, maxXFt: 112, minZFt: -62, maxZFt: 106 },
   // 在餐車北側的走道上往東北看：車停在兩邊的車中間，店面的招牌在後面。
   resultShot: {
-    eyeFt: [-4, 12, 6.5],
-    landscape: { carX: 0.34, carY: -0.28, fovDeg: 46 },
+    eyeFt: [-5, 13.6, 6],
+    landscape: { carX: 0.34, carY: -0.3, fovDeg: 46 },
     portrait: { carX: 0, carY: 0.34, fovDeg: 62 },
   },
 };

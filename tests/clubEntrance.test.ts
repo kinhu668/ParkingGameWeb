@@ -1,11 +1,12 @@
-// 大賣場的入口是門、玻璃、門框與雨遮，不是一整塊發光的牆。不開 WebGL。
+// 大賣場的入口（還沒有基地資料的關）是門、玻璃、門框與雨遮，不是一整塊發光的牆。不開 WebGL。
 import { describe, expect, test } from 'vitest';
 import { ftToM } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import { CLUB_ENTRANCE, createEnvironmentLayout } from '../src/props/environmentLayout';
 import { LOT_PROPS_CONFIG as LOT, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { sitePlanOf } from '../src/sites';
 
-const CLUBS = LEVELS.filter((level) => level.environment === 'warehouse_club');
+const CLUBS = LEVELS.filter((level) => level.environment === 'warehouse_club' && sitePlanOf(level) === undefined);
 
 describe.each(CLUBS.map((level) => [level.id, level] as const))('%s 的大賣場入口', (_id, level) => {
   const layout = createEnvironmentLayout(level, QUALITY_PRESETS.ultra.props);

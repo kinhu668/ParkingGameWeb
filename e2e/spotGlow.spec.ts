@@ -239,12 +239,12 @@ test('車位方向指標：車位離得遠就有箭頭與距離，俯視是北�
   const distance = page.locator('#hud-target-distance');
   const angle = async (): Promise<number> => Number(await pointer.getAttribute('data-angle'));
 
-  // w1_l04：車位在正前方 138 ft 的走道盡頭（略偏左），隔著外側那排車。
+  // w1_l04：車位在左前方 161 ft，隔著好幾排車。
   await page.goto('/?level=w1_l04&view=chase_far&lang=en&touch=off');
   await expect(pointer).toBeVisible();
-  await expect(distance).toHaveText('140 ft');
+  await expect(distance).toHaveText('160 ft');
   await expect(pointer.locator('.hud-target-label')).toHaveText('Spot');
-  expect(Math.abs((await angle()) - -7)).toBeLessThanOrEqual(3);
+  expect(Math.abs((await angle()) - -16)).toBeLessThanOrEqual(3);
   expect(await overlaps(page, '#hud-target-pointer', '.hud-stats')).toBe(false);
 
   // w1_l03：車頭朝南停在車位裡，車位在東北方 62 ft。行車鏡頭的箭頭朝左後方；「車位在後方」也在，兩個不重疊。

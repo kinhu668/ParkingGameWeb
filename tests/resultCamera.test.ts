@@ -7,7 +7,7 @@ import { ftToM } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import type { ParkingSpot } from '../src/level/parkingJudge';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
-import { pointInBox } from '../src/render/occlusionFade';
+import { createOcclusionFade, pointInBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { createResultCamera } from '../src/render/resultCamera';
@@ -115,13 +115,19 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
   });
 
-  test.each(QUALITY_LEVELS)('%s：鏡頭不在實心的東西裡，看得到停好的車', (quality) => {
-    const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS[quality]));
+  test.each(QUALITY_LEVELS)('%s：鏡頭不在實心的東西裡，看得到停好的車，前面沒有東西要變半透明', (quality) => {
+    const world = buildLevelWorld(level, QUALITY_PRESETS[quality]);
+    const blockers = collectCameraBlockers(world);
     const [x, y, z] = shot.eyeFt.map(ftToM) as [number, number, number];
     const eye = new Vector3(x, y, z);
     expect(blockers.some((box) => pointInBox(eye, box, ftToM(1)))).toBe(false);
     for (const height of [0.4, 1.2]) {
       expect(clearFraction({ x: spot.x, y: height, z: spot.z }, eye, blockers, 0.1)).toBe(1);
+    }
+    const fade = createOcclusionFade(world);
+    for (const headingRad of [spot.headingRad, spot.headingRad + Math.PI]) {
+      fade.update(eye, { ...level.layout.startState, x: spot.x, z: spot.z, headingRad }, true, 1);
+      expect(fade.fadedCount()).toBe(0);
     }
   });
 });

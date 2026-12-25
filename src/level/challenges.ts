@@ -49,7 +49,7 @@ const CHALLENGE_TIME_S: ReadonlyMap<string, number> = new Map([
   ['w1_l01', 13],
   ['w1_l02', 31],
   ['w1_l03', 25],
-  ['w1_l04', 27],
+  ['w1_l04', 31],
   ['w1_l05', 17],
   ['w1_l07', 36],
   ['w1_l08', 32],

@@ -299,7 +299,7 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
 
   test('版次 2 的存檔：只清照真的基地重做的關，其他關（換景物的 1-1 也是）與設定留著', () => {
     const saved = parseSave({ ...oldSave, levelsRevision: 2 });
-    const cleared = ['w1_l02', 'w1_l03'];
+    const cleared = ['w1_l02', 'w1_l03', 'w1_l04'];
     expect(saved?.levelsRevision).toBe(3);
     expect(Object.keys(saved?.levels ?? {}).sort()).toEqual(
       Object.keys(oldSave.levels).filter((id) => !cleared.includes(id)).sort(),

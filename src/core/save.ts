@@ -24,7 +24,7 @@ const REDESIGNED_LEVELS: readonly { readonly revision: number; readonly ids: rea
     revision: 2,
     ids: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l05', 'w1_l06', 'w1_l07', 'w1_l08', 'w1_l09', 'w1_l10'],
   },
-  { revision: 3, ids: ['w1_l02', 'w1_l03'] },
+  { revision: 3, ids: ['w1_l02', 'w1_l03', 'w1_l04'] },
 ];
 
 /** 只用到讀與寫；測試可以注入同樣形狀的物件，不必碰全域 localStorage。 */

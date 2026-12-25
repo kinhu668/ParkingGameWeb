@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
-import { obbCorners, obbDistanceM, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
+import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
   LEVEL_IDS,
@@ -24,6 +24,7 @@ import { startSession, stepSession } from '../src/level/session';
 import en from '../src/locale/en.json';
 import zhTW from '../src/locale/zh-TW.json';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
+import { reachOf } from './reach';
 
 /** 每個世界的關，依關卡順序（docs/web-rollout-plan.md §2；還沒合併的關先排在它的合併版旁邊）。 */
 const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
@@ -271,50 +272,13 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
   });
 });
 
-/**
- * 從起點開得到的地方：車身不管怎麼轉，中間都含著一個半個車寬的圓，圓過不去的縫車一定過不去。
- * 每半呎一格，圓縮小半格的對角線，所以只會多算、不會漏掉開得過去的縫。
- * @param closed 另外封起來的地方
- */
-function reaches(level: LevelDefinition, target: { x: number; z: number }, closed: (x: number, z: number) => boolean): boolean {
-  const { boundsFt } = level;
-  if (boundsFt === undefined) {
-    throw new Error(`${level.id} 沒有 bounds`);
-  }
-  const { minXFt, maxXFt, minZFt, maxZFt } = boundsFt;
-  const radiusFt = mToFt(PLAYER_CARS[level.vehicle].bodyWidthM) / 2 - Math.SQRT1_2 / 2;
-  const boxes = level.obstaclesFt.map(obbFromFt);
-  const free = (x: number, z: number): boolean =>
-    Math.min(x - minXFt, maxXFt - x, z - minZFt, maxZFt - z) >= radiusFt &&
-    !closed(x, z) &&
-    boxes.every((box) => obbDistanceM({ x: ftToM(x), z: ftToM(z), halfWidthM: 0, halfLengthM: 0, headingRad: 0 }, box) >= ftToM(radiusFt));
-  const queue = [{ x: level.startFt.xFt, z: level.startFt.zFt }];
-  const seen = new Set<string>();
-  for (const { x, z } of queue) {
-    if (Math.hypot(x - target.x, z - target.z) < 1) {
-      return true;
-    }
-    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
-      const next = { x: x + dx / 2, z: z + dz / 2 };
-      const key = `${next.x},${next.z}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        if (free(next.x, next.z)) {
-          queue.push(next);
-        }
-      }
-    }
-  }
-  return false;
-}
-
 describe('w1_l02（餐車日）', () => {
   const level = mustFind('w1_l02');
   const target = { x: level.spotFt.centerXFt, z: level.spotFt.centerZFt };
 
   test('餐車與拒馬把西邊的走道封死：只能繞東邊的走道，沒有捷徑', () => {
-    expect(reaches(level, target, () => false)).toBe(true);
-    expect(reaches(level, target, (x, z) => x > 48 && Math.abs(z) < 3)).toBe(false);
+    expect(reachOf(level).within(target.x, target.z, 1)).toBe(true);
+    expect(reachOf(level, (x, z) => x > 48 && Math.abs(z) < 3).within(target.x, target.z, 1)).toBe(false);
   });
 
   test('目標在西邊走道的北半段、雙排車格的西排：左右兩格都停著車，對面那一格也是', () => {
@@ -322,6 +286,24 @@ describe('w1_l02（餐車日）', () => {
     const parked = level.obstaclesFt.filter(({ type }) => type === 'parked_car');
     for (const [x, z] of [[21, 4.5], [21, -13.5], [39, -4.5]] as const) {
       expect(parked.some((car) => Math.hypot(car.centerXFt - x, car.centerZFt - z) < 0.5), `(${x}, ${z})`).toBe(true);
+    }
+  });
+});
+
+describe('w1_l04（推車地獄）', () => {
+  const level = mustFind('w1_l04');
+  const target = { x: level.spotFt.centerXFt, z: level.spotFt.centerZFt };
+
+  test('大路被排隊加油與等著出場的車塞住：只能走中間那條走道', () => {
+    expect(reachOf(level).within(target.x, target.z, 1)).toBe(true);
+    expect(reachOf(level, (x, z) => Math.abs(x) < 12 && Math.abs(z + 20) < 3).within(target.x, target.z, 1)).toBe(false);
+  });
+
+  test('走道裡的推車左右交錯：沒有一條直線從走道口開得到車位旁邊，要繞 S 形', () => {
+    const { startState, obstacles = [] } = level.layout;
+    for (let x = -11; x <= 11; x += 0.25) {
+      const line = Array.from({ length: 170 }, (_, step) => ({ ...startState, x: ftToM(x), z: ftToM(26 - step / 2), headingRad: 0 }));
+      expect(line.some((car) => vehicleHits(car, obstacles).length > 0), `x = ${x}`).toBe(true);
     }
   });
 });
@@ -634,7 +616,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     ['w1_l01', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'cart_corral']],
     ['w1_l02', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'food_truck', 'barrier', 'pineapple_standee', 'umbrella_table']],
     ['w1_l03', 'open_lot', 'dusk', true, ['parked_car', 'lamp_island']],
-    ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'shopping_cart', 'cart_corral']],
+    ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'lamp_island', 'shopping_cart', 'cart_corral', 'railing']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'mailbox']],
     ['w1_l07', 'warehouse_club', 'storm', true, ['parked_car', 'pillar', 'surf_suv', 'cone']],
     ['w1_l08', 'narrow_alley', 'rain', false, ['wall', 'dumpster', 'pallet', 'pallet_stack', 'trash_bin']],
