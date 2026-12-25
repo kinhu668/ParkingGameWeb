@@ -649,8 +649,8 @@ export const GROUND_CONFIG = {
   /** 地面正方形邊長；要大於兩倍霧的遠端，邊緣才藏得住。地面跟著車走，車開不到邊緣。 */
   sizeM: ftToM(2400),
   roughness: 0.93,
-  /** 柏油底色。 */
-  baseColor: 0x5d5e62,
+  /** 柏油底色：曬了很多年，偏暖的深灰。 */
+  baseColor: 0x4b4843,
 
   /**
    * 各層噪聲在世界座標上的周期與旋轉角度。周期彼此不成整數比、角度都不同，
@@ -1291,10 +1291,8 @@ export const LOT_PROPS_CONFIG = {
   /** 太陽方位左右這個角度內不放會擋住太陽的建築（建築不投影，擋住太陽場地卻還亮著會穿幫）。 */
   buildingSunGapDeg: 15,
 
-  /** 樹與灌木。 */
+  /** 樹幹。葉色在 props/foliage.ts。 */
   trunkColor: 0x4a3a2c,
-  foliageColors: [0x3d5a2e, 0x4a6a33, 0x34502c, 0x566f38],
-  foliageRoughness: 0.95,
 
   /** 假車位的標線（沒有磨損著色器，顏色比目標車位的漆暗一點）。 */
   stallLineColor: 0xbdbbb0,

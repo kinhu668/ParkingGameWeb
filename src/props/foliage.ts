@@ -1,5 +1,5 @@
-// 有葉子的樹冠與灌木（斜坡街道用，docs/web-c3r-plan.md 第 1 步）：許多小片，每片貼一小枝葉子的貼圖（alpha test），
-// 法線照樹冠的球面給，整棵的明暗才平順。樹冠的單位幾何與 lotProps 的樹冠一樣是半徑 1 的球，擺放與淡出沿用那裡的。
+// 有葉子的樹與灌木：許多小片，每片貼一小枝葉子的貼圖（alpha test），法線照樹冠的球面給，整棵的明暗才平順。
+// 樹冠與灌木的單位幾何都大致是半徑 1 的球；位置、大小與淡出由擺的人給（lotProps.ts、marketPlanting.ts）。
 import {
   BufferAttribute,
   BufferGeometry,
@@ -13,14 +13,15 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   RGBAFormat,
+  SphereGeometry,
   SRGBColorSpace,
   Vector3,
-  type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
+import type { VehicleDetail } from '../render/quality';
 
 const TEXTURE_PX = 256;
 /** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率。 */
@@ -34,7 +35,11 @@ const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 
 /** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。反光要收：法線是樹冠的、不是葉片的，縫裡背對鏡頭的葉子會整片映著天空。 */
 export const FINE_LEAVES: LeafStyle = { count: 130, halfLengths: [0.036, 0.054], reach: 0.44, sheen: 0.25 };
 const LEAF_SEED = 0x1eaf;
-const CANOPY_SEED = 0x7ee5;
+const CROWN_SEED = 0x7ee5;
+const SHRUB_SEED = 0x5b4b;
+/** 樹的葉色；灌木的葉色（深綠為主，間雜一點橄欖）。 */
+export const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
+export const SHRUB_COLORS = [0x3d5528, 0x4a602c, 0x5a6b32, 0x355026];
 /** 葉片透明度的門檻：貼圖每一層 mipmap 都調到「過門檻的面積」與最大那一層相同，遠處的樹才不會變稀。 */
 const ALPHA_CUTOFF = 0.5;
 
@@ -121,7 +126,14 @@ export function leafMipmaps(sizePx: number, style = BROAD_LEAVES): { data: Uint8
   return levels;
 }
 
-function createLeafTexture(style: LeafStyle): DataTexture {
+/** 每一種葉子一張貼圖，全部的植栽共用。 */
+const leafTextures = new Map<LeafStyle, DataTexture>();
+
+function leafTexture(style: LeafStyle): DataTexture {
+  const made = leafTextures.get(style);
+  if (made !== undefined) {
+    return made;
+  }
   const levels = leafMipmaps(TEXTURE_PX, style);
   const texture = new DataTexture(levels[0]?.data ?? null, TEXTURE_PX, TEXTURE_PX, RGBAFormat);
   texture.mipmaps = levels;
@@ -131,6 +143,7 @@ function createLeafTexture(style: LeafStyle): DataTexture {
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
+  leafTextures.set(style, texture);
   return texture;
 }
 
@@ -154,13 +167,13 @@ const SAME_DEPTH = 'invariant gl_Position;\n';
 
 /**
  * 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。
- * @param depthFirst 只替留在最前面的葉片上色；用它的網格都要先畫一遍深度（addLeafDepthPass）
+ * @param depthFirst 只替留在最前面的葉片上色；用它的網格都要先畫一遍深度（finishLeaves 會加上）
  */
 export function createLeafMaterial(style = BROAD_LEAVES, depthFirst = false): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.62,
-    map: createLeafTexture(style),
+    map: leafTexture(style),
     alphaTest: ALPHA_CUTOFF,
     side: DoubleSide,
     vertexColors: true,
@@ -186,9 +199,8 @@ export function createLeafMaterial(style = BROAD_LEAVES, depthFirst = false): Me
 
 /**
  * 葉子先只寫深度的那一遍：葉片的透明處在這裡挖掉。葉片層層相疊，直接上色的話同一個像素要算好幾次光。
- * @param mesh 材質是 createLeafMaterial 的 depthFirst
  */
-export function addLeafDepthPass(mesh: InstancedMesh, leaves: MeshStandardMaterial): void {
+function addDepthPass(mesh: InstancedMesh, leaves: MeshStandardMaterial): void {
   const depth = new MeshBasicMaterial({ map: leaves.map, alphaTest: ALPHA_CUTOFF, side: DoubleSide, colorWrite: false });
   depth.onBeforeCompile = (shader) => {
     shader.vertexShader = SAME_DEPTH + shader.vertexShader;
@@ -197,7 +209,22 @@ export function addLeafDepthPass(mesh: InstancedMesh, leaves: MeshStandardMateri
   // 矩陣共用：藏起來的那一棵，兩遍都不見。
   pass.instanceMatrix = mesh.instanceMatrix;
   pass.renderOrder = DRAW_ORDER.leafDepth;
+  pass.name = `${mesh.name}Depth`;
   mesh.add(pass);
+}
+
+/**
+ * 一批葉團（樹冠、灌木）都要的設定：投影、畫的順序、環境光遮蔽那一遍改畫的實心球；材質是分兩遍畫的就加上深度那一遍。
+ * @param solidRadius 實心球的半徑（葉團是 1）：包在葉子裡面，葉片的透明處才不會變成一塊塊黑
+ */
+export function finishLeaves(mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>, solidRadius: number): void {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.renderOrder = DRAW_ORDER.trees;
+  mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
+  if (!mesh.material.depthWrite) {
+    addDepthPass(mesh, mesh.material);
+  }
 }
 
 export interface LeafClusterOptions {
@@ -341,15 +368,20 @@ function cardGeometry(cards: readonly LeafCard[]): BufferGeometry {
 }
 
 /** 樹冠的單位幾何。 */
-export function createLeafCanopy(detail: 'low' | 'high'): BufferGeometry {
+export function createTreeCrown(detail: VehicleDetail): BufferGeometry {
   return createLeafCluster(
-    createRng(CANOPY_SEED),
-    detail === 'low' ? { cards: 90, cardSize: 0.62, clumps: 7 } : { cards: 560, cardSize: 0.3, clumps: 12 },
+    createRng(CROWN_SEED),
+    detail === 'high' ? { cards: 1000, cardSize: 0.27, clumps: 16 } : { cards: 180, cardSize: 0.52, clumps: 10 },
   );
 }
 
+/** 灌木的單位幾何。 */
+export function createShrub(detail: VehicleDetail): BufferGeometry {
+  return detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66);
+}
+
 /**
- * 有枝條的樹幹（與 lotProps 的樹幹同一個單位：高 1、桿身半徑 1）：三段彎曲的主幹，上面叉出幾根往樹冠裡伸的枝。
+ * 有枝條的樹幹（單位：高 1、桿身半徑 1）：三段彎曲的主幹，上面叉出幾根往樹冠裡伸的枝。
  * 高度是整棵樹的一半，枝條所以伸到 1 以上。
  * @param girth 主幹與枝條的粗細乘上這個倍率；伸展的範圍不變
  */
@@ -377,29 +409,4 @@ export function createBranchedTrunk(girth = 1): BufferGeometry {
     parts.push(limb(new Vector3(0, start, 0), new Vector3(Math.cos(turn) * reach, height, Math.sin(turn) * reach), 0.5, 0.16));
   }
   return mergeGeometries(parts);
-}
-
-/** 把環境裡照原樣擺好的樹（lotProps 的 treeTrunks、foliage）換成有枝有葉的；位置、大小、顏色與淡出都不變。 */
-export function dressTrees(
-  environment: Object3D,
-  detail: 'low' | 'high',
-  leaves = createLeafMaterial(),
-  canopy = createLeafCanopy(detail),
-  trunk = createBranchedTrunk(),
-): void {
-  environment.traverse((object) => {
-    if (!(object instanceof InstancedMesh)) {
-      return;
-    }
-    if (object.name === 'treeTrunks') {
-      object.geometry.dispose();
-      object.geometry = trunk;
-    } else if (object.name === 'foliage') {
-      // 原本的實心樹冠留給環境光遮蔽那一遍，縮小一點才不會包住外圈的葉子。
-      const solid: BufferGeometry = object.geometry;
-      object.userData[AMBIENT_OCCLUSION_GEOMETRY] = solid.scale(0.8, 0.8, 0.8);
-      object.geometry = canopy;
-      object.material = leaves;
-    }
-  });
 }

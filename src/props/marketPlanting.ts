@@ -7,23 +7,21 @@ import {
   Matrix4,
   MeshStandardMaterial,
   Quaternion,
-  SphereGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
-  type Object3D,
 } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
-import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
+import type { VehicleDetail } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import { FINE_LEAVES, addLeafDepthPass, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrubCluster, dressTrees } from './foliage';
+import { FINE_LEAVES, SHRUB_COLORS, TREE_COLORS, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { LOT_CENTERS_FT, MARKET_FT as M, type PointFt } from './marketPlan';
 
 const PLANTING_SEED = 0x5eed;
-const SHRUB_SEED = 0x5b4b;
-const CROWN_SEED = 0x7ee5;
+const CROWN_SEED = 0x7ee6;
+const WOODS_SEED = 0x7ee7;
 
 /** 一叢（一棵）：中心、寬、高（英尺）、顏色深淺。 */
 interface Plant {
@@ -34,14 +32,9 @@ interface Plant {
   readonly color: Color;
 }
 
-/** 灌木的葉色：深綠為主，間雜一點橄欖。 */
-const SHRUB_COLORS = [0x3d5528, 0x4a602c, 0x5a6b32, 0x355026];
-const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
 /** 外圍的樹比近處的暗而沉；天邊的樹隔著一層空氣，偏藍、偏灰。 */
 const FAR_GREEN = new Color(0x35502c);
 const WOODS_HAZE = new Color(0x5a7078);
-/** 停車場的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
-const YOUNG_GIRTH = 0.5;
 
 /** 入口的店名矮牌占的地方（一整條）：不種灌木。 */
 const MONUMENT_SIGN: readonly PointFt[] = [18.4, 20.4, 22.4, 24.4, 26.4].map((x) => ({ x, z: 51.6 }));
@@ -136,13 +129,18 @@ function farWoods(rng: Rng): Plant[] {
   });
 }
 
-function instances(geometry: BufferGeometry, material: Material, plants: readonly Plant[], name: string, matrix: (plant: Plant, turn: number) => Matrix4): InstancedMesh {
+function instances<M extends Material>(
+  geometry: BufferGeometry,
+  material: M,
+  plants: readonly Plant[],
+  name: string,
+  matrix: (plant: Plant, turn: number) => Matrix4,
+): InstancedMesh<BufferGeometry, M> {
   const mesh = new InstancedMesh(geometry, material, plants.length);
   plants.forEach((plant, index) => {
     mesh.setMatrixAt(index, matrix(plant, index * 2.399));
   });
   mesh.name = name;
-  mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.renderOrder = DRAW_ORDER.trees;
   return mesh;
@@ -157,32 +155,12 @@ function standing(plant: Plant, turn: number, centerY: number, halfHeight: numbe
   );
 }
 
-/** 花圃裡的樹（擺設佈局擺好的）換成小葉、輪廓蓬鬆的樹冠，葉色與灌木同一組。 */
-function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves: MeshStandardMaterial): void {
-  const crown = createLeafCluster(
-    createRng(CROWN_SEED),
-    detail === 'high' ? { cards: 1000, cardSize: 0.27, clumps: 16 } : { cards: 180, cardSize: 0.52, clumps: 10 },
-  );
-  dressTrees(environment, detail, leaves, crown, createBranchedTrunk(YOUNG_GIRTH));
-  const foliage = environment.getObjectByName('foliage');
-  if (foliage instanceof InstancedMesh) {
-    for (let index = 0; index < foliage.count; index += 1) {
-      foliage.setColorAt(index, new Color(TREE_COLORS[(index >> 1) % TREE_COLORS.length] ?? 0x4f6b30));
-    }
-    if (detail === 'low') {
-      addLeafDepthPass(foliage, leaves);
-    }
-  }
-}
-
 /**
- * 灌木與遠樹；環境裡的樹也一起換葉子。
- * @param environment 擺設佈局建好的東西（lotProps）
+ * 灌木與遠樹（停車場裡的樹在擺設佈局裡，lotProps.ts）。
  * @param keepClear 花圃裡的樹與燈桿：旁邊不種灌木
  */
-export function createMarketPlanting(detail: 'low' | 'high', environment: Object3D, keepClear: readonly PointFt[]): Group {
+export function createMarketPlanting(detail: VehicleDetail, keepClear: readonly PointFt[]): Group {
   const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
-  dressMarketTrees(environment, detail, leaves);
   const group = new Group();
   group.name = 'marketPlanting';
   const rng = createRng(PLANTING_SEED);
@@ -190,22 +168,16 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   const trees = backdropTrees(rng);
   const woods = farWoods(rng);
 
-  const bush = instances(
-    detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66),
-    leaves,
-    bushes,
-    'shrubs',
-    (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4),
-  );
+  const bush = instances(createShrub(detail), leaves, bushes, 'shrubs', (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4));
   const crowns = instances(
-    createLeafCluster(createRng(CROWN_SEED + 1), detail === 'high' ? { cards: 620, cardSize: 0.27, clumps: 14 } : { cards: 210, cardSize: 0.44, clumps: 10 }),
+    createLeafCluster(createRng(CROWN_SEED), detail === 'high' ? { cards: 620, cardSize: 0.27, clumps: 14 } : { cards: 210, cardSize: 0.44, clumps: 10 }),
     leaves,
     trees,
     'backdropCrowns',
     (plant, turn) => standing(plant, turn, 0.62, 0.42, 0),
   );
   const horizon = instances(
-    createLeafCluster(createRng(CROWN_SEED + 2), detail === 'high' ? { cards: 300, cardSize: 0.36, clumps: 14 } : { cards: 90, cardSize: 0.6, clumps: 8 }),
+    createLeafCluster(createRng(WOODS_SEED), detail === 'high' ? { cards: 300, cardSize: 0.36, clumps: 14 } : { cards: 90, cardSize: 0.6, clumps: 8 }),
     leaves,
     woods,
     'farWoods',
@@ -213,13 +185,9 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   );
   for (const [mesh, plants, solidRadius] of [[bush, bushes, 0.6], [crowns, trees, 0.78], [horizon, woods, 0.78]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
-    // 環境光遮蔽那一遍用包在葉子裡的實心球，葉片的透明處才不會變成一塊塊黑。
-    mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
-    if (detail === 'low') {
-      addLeafDepthPass(mesh, leaves);
-    }
+    finishLeaves(mesh, solidRadius);
   }
-  const trunksMesh = instances(
+  const trunks = instances(
     createBranchedTrunk(),
     new MeshStandardMaterial({ color: LOT.trunkColor, roughness: 0.95 }),
     trees,
@@ -233,9 +201,8 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   );
   // 遠樹都在陰影貼圖的範圍外。
   crowns.castShadow = false;
-  trunksMesh.castShadow = false;
   horizon.castShadow = false;
   horizon.renderOrder = DRAW_ORDER.backdrop;
-  group.add(bush, crowns, trunksMesh, horizon);
+  group.add(bush, crowns, trunks, horizon);
   return group;
 }

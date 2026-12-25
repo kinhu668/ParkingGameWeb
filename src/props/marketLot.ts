@@ -622,9 +622,9 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（marketRaisedRects），只有高畫質再畫進陰影貼圖。
   const lamps = dressLamps(environment);
   add('sitePavement', concreteParts(lamps), surface('pavement', 0.9), detail === 'high');
-  add('siteRedCurbs', redCurbParts(), surface('roadPaint', 0.82, 0, 2), detail === 'high');
+  add('siteRedCurbs', redCurbParts(), surface('wornPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
-  add('sitePaint', paintParts(), surface('roadPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
+  add('sitePaint', paintParts(), surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', groundCoverParts(), surface('mulch', 0.97), false);
   add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true).renderOrder = DRAW_ORDER.backdrop;

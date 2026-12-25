@@ -74,7 +74,6 @@ import {
   type ObstacleSource,
 } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
-import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
 import { createMarket } from '../props/market';
 import { MARKET_SHADOW_FT, marketRaisedRects } from '../props/marketLot';
@@ -121,7 +120,6 @@ import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import {
   GOLDEN_CLEAR,
   GOLDEN_GLOW_STRENGTH,
-  GOLDEN_GROUND,
   GOLDEN_SKY_BOUNCE,
 } from './goldenLook';
 import { installHeightFog } from './heightFog';
@@ -754,7 +752,6 @@ export function createGameScene(
       ripples: ambientFx && preset.rain > 0 ? { rain: preset.rain, time: rippleTime } : undefined,
     },
     terrain?.gradientAt(0, 0),
-    golden ? GOLDEN_GROUND : undefined,
   );
   if (ground !== undefined) {
     onGround.add(ground);
@@ -838,7 +835,6 @@ export function createGameScene(
     } else if (terrain !== undefined) {
       standUpright(environment, UPRIGHT_PROPS, terrain);
       if (level?.environment === 'city_street' && bounds !== undefined) {
-        dressTrees(environment, quality.props.meshDetail);
         const spotsFt = (props: readonly PropPlacement[]): PointFt[] =>
           props.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
         onGround.add(

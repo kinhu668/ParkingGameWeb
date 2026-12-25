@@ -8,7 +8,7 @@ import { createMarketPlanting } from './marketPlanting';
 import { createMarketSigns } from './marketSigns';
 
 /**
- * @param environment 停車場的擺設（燈桿、樹從這裡拿來換材質與葉子）
+ * @param environment 停車場的擺設（燈桿從這裡拿來換材質）
  * @param poles 樹與燈桿：底下不種灌木
  * @param lampsOn 店面與招牌的燈亮著
  */
@@ -21,7 +21,7 @@ export function createMarket(
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
   return [
     createMarketSite(detail, environment),
-    createMarketPlanting(detail, environment, keepClear),
+    createMarketPlanting(detail, keepClear),
     createMarketSigns(),
     createMarketStores(detail, lampsOn),
   ];

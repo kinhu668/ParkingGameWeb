@@ -5,7 +5,6 @@ import type { GroundVector } from '../core/heading';
 import { ftToM } from '../core/units';
 import { isGoldenLevel } from '../level/goldenLevel';
 import type { LevelDefinition } from '../level/levelSchema';
-import type { GroundLook } from '../props/ground';
 import type { ChaseRig } from './gameCamera';
 import type { QualitySettings } from './quality';
 import { GAME_CAMERA_CONFIG } from './renderConfig';
@@ -28,9 +27,6 @@ export const GOLDEN_CLEAR: WeatherPreset = {
     contrast: 1.16,
   },
 };
-
-/** 曬了很多年的柏油：偏暖的深灰，龜裂分三種大小（只有畫得起的級別有）。 */
-export const GOLDEN_GROUND: GroundLook = { baseColor: 0x4b4843, aged: true };
 
 /** 拍四周當環境光時天空的顏色：藍色收一點，陰影裡才不會藍得像打了色光。 */
 export const GOLDEN_SKY_BOUNCE = [1.1, 1, 0.74] as const;

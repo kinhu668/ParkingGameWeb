@@ -374,7 +374,7 @@ vec2 groundUv( vec4 layer, vec2 p ) {
 	return vec2( layer.x * p.x - layer.y * p.y, layer.y * p.x + layer.x * p.y ) + layer.zw;
 }
 
-#ifdef GROUND_AGED
+#ifdef GROUND_NORMALS
 // 龜裂：不規則格子（Voronoi）的邊。先找最近的格子點，再量到與鄰格交界的距離。
 vec2 groundCellPoint( vec2 cell ) {
 	vec2 p = vec2( dot( cell, vec2( 127.1, 311.7 ) ), dot( cell, vec2( 269.5, 183.3 ) ) );
@@ -538,7 +538,8 @@ vec3 groundColor = diffuseColor.rgb * max( groundShade, 0.0 );
 groundColor *= mix( vec3( 1.0 ), uGroundDustTint, smoothstep( 0.35, 0.8, groundMacroB ) );
 groundColor *= 1.0 - uGroundCrack.z * groundCrack;
 groundColor *= mix( vec3( 1.0 ), uGroundStainTint, groundStain );
-#ifdef GROUND_AGED
+// 曬了很多年的柏油。每個像素要算幾次最近的格子，所以跟法線一樣，只有畫得起的級別才有。
+#ifdef GROUND_NORMALS
 {
 	vec2 p = vGroundXZ / 0.3048;
 	float pixel = max( length( fwidth( p ) ) * 0.7, 0.004 );

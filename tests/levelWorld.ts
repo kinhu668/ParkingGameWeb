@@ -68,7 +68,8 @@ export const PASSABLE_MESHES: ReadonlySet<string> = new Set([
   'lampLenses',
   'cameras',
   'treeTrunks',
-  'treeFoliage',
+  'foliage',
+  'foliageDepth',
 ]);
 
 const raycaster = new Raycaster();

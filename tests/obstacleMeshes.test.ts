@@ -1,6 +1,6 @@
 // 障礙物模型：每個碰撞盒都有一個模型，模型外框的底面就是碰撞盒（看到的就是會撞到的）；
 // 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
-import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
@@ -75,8 +75,8 @@ describe('各種障礙物的模型', () => {
     const geometry = createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox ?? new Box3();
-    // 一個方塊是 24 個頂點。
-    expect(geometry.getAttribute('position').count).toBeGreaterThan(24 * 3);
+    // 一個方塊是 24 個頂點；花台只有箱子和土，灌木另外種。
+    expect(geometry.getAttribute('position').count).toBeGreaterThan(type === 'planter' ? 24 : 24 * 3);
     expect(geometry.getAttribute('color')).toBeDefined();
     expect(Math.abs(box.min.y)).toBeLessThan(0.01);
     expect(mToFt(box.max.y)).toBeGreaterThan(0.3);
@@ -178,19 +178,21 @@ describe('各種障礙物的模型', () => {
   });
 });
 
+/** 有模型的障礙物在 obstaclesFt 裡的索引。 */
+function modelIndices(group: Object3D): number[] {
+  return group.children.flatMap((child) => {
+    const indices: unknown = child.userData.obstacleIndices;
+    return Array.isArray(indices) ? indices.filter((index): index is number => typeof index === 'number') : [];
+  });
+}
+
 describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙物', (_id, level) => {
   const group = createObstacleMeshes(level, 'low');
   const boxes = level.layout.obstacles ?? [];
   const obstacleCount = level.obstaclesFt.length;
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
-    const seen: number[] = [];
-    for (const child of group.children) {
-      const indices: unknown = child.userData.obstacleIndices;
-      if (Array.isArray(indices)) {
-        seen.push(...indices.filter((index): index is number => typeof index === 'number'));
-      }
-    }
+    const seen = modelIndices(group);
     // 樣板關的花圃與人行道是一整片基地（marketLot.test.ts）。
     const modelled = level.obstaclesFt.flatMap(({ type }, index) =>
       isGoldenLevel(level) && type === 'lamp_island' ? [] : [index],
@@ -212,6 +214,30 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
           expectFootprintMatches(footprintCorners(child, instance), box);
         }
       });
+    }
+  });
+
+  test('安全島與花台上的灌木都種在自己的外框裡', () => {
+    const planted = level.obstaclesFt.filter(({ type }, index) =>
+      (type === 'planter' || type === 'lamp_island') && modelIndices(group).includes(index),
+    );
+    const shrubs = group.children.filter((child) => child.name === 'obstacleShrubs');
+    expect(shrubs.length > 0).toBe(planted.length > 0);
+    for (const mesh of shrubs) {
+      expect(mesh).toBeInstanceOf(InstancedMesh);
+      for (let index = 0; mesh instanceof InstancedMesh && index < mesh.count; index += 1) {
+        const matrix = new Matrix4();
+        mesh.getMatrixAt(index, matrix);
+        const at = new Vector3().setFromMatrixPosition(matrix);
+        const inside = planted.some((bed) => {
+          const turn = degToRad(bed.headingDeg);
+          const [dx, dz] = [mToFt(at.x) - bed.centerXFt, mToFt(at.z) - bed.centerZFt];
+          const across = Math.abs(dx * right(turn).x + dz * right(turn).z);
+          const along = Math.abs(dx * forward(turn).x + dz * forward(turn).z);
+          return across < bed.widthFt / 2 - 0.5 && along < bed.lengthFt / 2 - 0.5;
+        });
+        expect(inside).toBe(true);
+      }
     }
   });
 

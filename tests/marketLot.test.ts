@@ -142,7 +142,7 @@ describe('路緣＝碰撞', () => {
 
 describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
   const site = createMarketSite(detail, new Group());
-  const planting = createMarketPlanting(detail, new Group(), [{ x: 23.5, z: 44 }]);
+  const planting = createMarketPlanting(detail, [{ x: 23.5, z: 44 }]);
 
   test('不多的 draw call，數值都是有限的', () => {
     const meshes = [...meshesOf(site), ...meshesOf(planting)];

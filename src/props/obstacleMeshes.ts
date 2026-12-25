@@ -40,12 +40,13 @@ import {
   type Occluder,
 } from './occluders';
 import { createParkedCars } from './parkedCars';
-import { assemble, bar, blob, box, cylinder, lerp, roller, type Point } from './partShapes';
+import { assemble, bar, box, cylinder, lerp, roller, type Point } from './partShapes';
 import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
 import { createDeliveryVanGeometry } from './deliveryVan';
 import { createFireHydrantGeometry } from './fireHydrant';
+import { FINE_LEAVES, SHRUB_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { createFoodTruckGeometry } from './foodTruck';
-import { createLampIslandGeometry } from './lampIsland';
+import { createLampIslandGeometry, islandShrubs, type ShrubSpot } from './lampIsland';
 import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
 import { createColonnadeBeamGeometry } from './colonnadeBeam';
 import { createGarageColumnGeometry } from './garageColumn';
@@ -329,17 +330,17 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 花台：水泥箱、深色的土、幾叢灌木。 */
+/** 花台：水泥箱、深色的土；灌木另外種（shrubsOn）。 */
 function planterParts(): BufferGeometry[] {
-  return [
-    box(4, 1.5, 4, 0, 0, 0, 0x9a9a8e),
-    box(3.5, 0.14, 3.5, 0, 1.5, 0, 0x3b2e24),
-    blob(1.05, -0.75, 2.2, -0.6, 0x3d5a2e),
-    blob(1.15, 0.7, 2.3, 0.5, 0x4a6a33),
-    blob(0.85, -0.5, 2.1, 0.9, 0x566f38),
-    blob(0.8, 0.8, 2, -0.9, 0x34502c),
-  ];
+  return [box(4, 1.5, 4, 0, 0, 0, 0x9a9a8e), box(3.5, 0.14, 3.5, 0, 1.5, 0, 0x3b2e24)];
 }
+
+const PLANTER_SHRUBS: readonly ShrubSpot[] = [
+  { x: -0.75, y: 2.2, z: -0.6, radius: 1.05 },
+  { x: 0.7, y: 2.3, z: 0.5, radius: 1.15 },
+  { x: -0.5, y: 2.1, z: 0.9, radius: 0.85 },
+  { x: 0.8, y: 2, z: -0.9, radius: 0.8 },
+];
 
 /** 畫成實例化模型的類型（停放車輛另外走 createParkedCars）。 */
 export type ModelObstacleType = Exclude<ObstacleType, 'parked_car'>;
@@ -460,6 +461,36 @@ function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry, heightScale =
   return new Matrix4()
     .compose(new Vector3(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt)), rotation, scale)
     .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));
+}
+
+/** 安全島與花台裡的灌木：葉子有自己的材質，不能併進障礙物的模型。 */
+function shrubsOn(type: ObstacleType, obstacles: readonly ObbFt[], detail: VehicleDetail): InstancedMesh | undefined {
+  const matrices = obstacles.flatMap((obstacle, index) => {
+    const spots = type === 'lamp_island' ? islandShrubs(obstacle.lengthFt) : type === 'planter' ? PLANTER_SHRUBS : [];
+    const place = new Matrix4()
+      .makeTranslation(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt))
+      .multiply(new Matrix4().makeRotationY(headingToRotationY(degToRad(obstacle.headingDeg))));
+    return spots.map(({ x, y, z, radius }, spot) =>
+      new Matrix4()
+        .compose(
+          new Vector3(ftToM(x), ftToM(y), ftToM(z)),
+          new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (index + spot) * 2.399),
+          new Vector3(1, 0.85, 1).multiplyScalar(ftToM(radius)),
+        )
+        .premultiply(place),
+    );
+  });
+  if (matrices.length === 0) {
+    return undefined;
+  }
+  const shrubs = new InstancedMesh(createShrub(detail), createLeafMaterial(FINE_LEAVES, detail === 'low'), matrices.length);
+  matrices.forEach((matrix, index) => {
+    shrubs.setMatrixAt(index, matrix);
+    shrubs.setColorAt(index, new Color(SHRUB_COLORS[index % SHRUB_COLORS.length]));
+  });
+  shrubs.name = 'obstacleShrubs';
+  finishLeaves(shrubs, 0.6);
+  return shrubs;
 }
 
 /** 邊界四面的視覺方塊（英尺）：北、南、西、東。內緣貼齊可行駛範圍，南北兩面把轉角補滿。 */
@@ -836,6 +867,10 @@ export function createObstacleMeshes(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
+    const shrubs = shrubsOn(type, indices.map(obstacleAt), detail);
+    if (shrubs !== undefined) {
+      group.add(shrubs);
+    }
     registerOccluders(group, occluders);
     registerCameraBlockers(group, blockers);
     // 柱列頂上的橫樑：相鄰的柱子連成一道拱廊，不是一根根孤立的柱子。

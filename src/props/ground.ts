@@ -81,14 +81,6 @@ export interface GroundWater {
   readonly ripples?: GroundRipples | undefined;
 }
 
-/** 柏油的樣子。 */
-export interface GroundLook {
-  readonly baseColor: number;
-  /** 老柏油的細節：粒料、色斑、大中小三種龜裂（每個像素要算幾次最近的格子，只有有法線的級別才畫）。 */
-  readonly aged: boolean;
-}
-const DEFAULT_LOOK: GroundLook = { baseColor: GROUND_CONFIG.baseColor, aged: false };
-
 /** 斜坡關的坡面：往 +X、+Z 每走 1 公尺升高多少。 */
 export interface GroundGrade {
   readonly x: number;
@@ -104,7 +96,6 @@ export interface GroundGrade {
  * @param wetness 這種天氣的潮濕與積水；不給 = GROUND_CONFIG（黃昏的少量潮濕斑）
  * @param water 濕地與積水映出來的東西（倒影貼圖、天空的亮度、漣漪）；不給 = 只映天空、沒有漣漪
  * @param grade 坡面的斜率（受光用；網格本身由外面剪切）；不給 = 平地
- * @param look 柏油的樣子；不給 = 原本的
  */
 export function createGroundMaterial(
   seed: number,
@@ -114,7 +105,6 @@ export function createGroundMaterial(
   wetness: GroundWetnessPreset = DEFAULT_WETNESS,
   water: GroundWater = {},
   grade?: GroundGrade,
-  look: GroundLook = DEFAULT_LOOK,
 ): MeshStandardMaterial {
   const { reflection, ripples } = water;
   const config = GROUND_CONFIG;
@@ -136,7 +126,6 @@ export function createGroundMaterial(
     ripples !== undefined && groundRipplesEnabled(quality, mirror, ripples.rain, true);
   const defines = [
     ...groundShaderDefines(quality, edgeShadows?.boxes.length, mirror, rippling),
-    ...(look.aged && quality.normals ? ['GROUND_AGED'] : []),
     ...(grade === undefined ? [] : [`GROUND_GRADE vec2( ${grade.x.toFixed(6)}, ${grade.z.toFixed(6)} )`]),
   ];
   // 有限差分的步長：細顆粒層的一個貼圖像素。
@@ -145,8 +134,8 @@ export function createGroundMaterial(
   const material = new MeshStandardMaterial({
     color:
       fallback === null
-        ? new Color(look.baseColor)
-        : new Color(look.baseColor).multiplyScalar(fallback.colorScale),
+        ? new Color(config.baseColor)
+        : new Color(config.baseColor).multiplyScalar(fallback.colorScale),
     roughness: fallback === null ? config.roughness : fallback.roughness,
     metalness: 0,
   });
@@ -310,7 +299,6 @@ export function createGroundMaterial(
  * @param wetness 這種天氣的潮濕與積水；不給 = 黃昏
  * @param water 濕地與積水映出來的東西（倒影貼圖、天空的亮度、漣漪）；不給 = 只映天空、沒有漣漪
  * @param grade 坡面的斜率（只影響受光；網格由外面剪切）；不給 = 平地
- * @param look 柏油的樣子；不給 = 原本的
  */
 export function createGround(
   seed: number,
@@ -320,11 +308,10 @@ export function createGround(
   wetness?: GroundWetnessPreset,
   water?: GroundWater,
   grade?: GroundGrade,
-  look?: GroundLook,
 ): Mesh {
   const ground = new Mesh(
     new PlaneGeometry(GROUND_CONFIG.sizeM, GROUND_CONFIG.sizeM),
-    createGroundMaterial(seed, quality, maxAnisotropy, edgeShadows, wetness, water, grade, look),
+    createGroundMaterial(seed, quality, maxAnisotropy, edgeShadows, wetness, water, grade),
   );
   // PlaneGeometry 預設立在 XY 平面、面朝 +Z；繞 X 轉 −90° 讓它躺平、面朝 +Y。
   ground.rotation.x = -Math.PI / 2;

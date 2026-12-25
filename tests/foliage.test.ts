@@ -1,14 +1,14 @@
-// 有葉子的樹冠（docs/web-c3r-plan.md 第 1 步）：貼圖可重現、遠處不變稀，樹冠的大小與實心樹冠相同。
-import { BoxGeometry, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, MeshBasicMaterial, type MeshStandardMaterial } from 'three';
+// 有葉子的樹與灌木：貼圖可重現、遠處不變稀，樹冠大致填滿單位球。
+import { EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { createRng } from '../src/core/rng';
 import {
-  addLeafDepthPass,
-  createLeafCanopy,
+  createBranchedTrunk,
   createLeafCluster,
   createLeafMaterial,
   createShrubCluster,
-  dressTrees,
+  createTreeCrown,
+  finishLeaves,
   leafMipmaps,
 } from '../src/props/foliage';
 import { createLotProps } from '../src/props/lotProps';
@@ -34,11 +34,11 @@ test('葉子貼圖每次都一樣；縮小之後過門檻的面積不變（遠�
 });
 
 test.each(['low', 'high'] as const)('%s：樹冠大致填滿半徑 1 的球，三角形在上限以內', (detail) => {
-  const canopy = createLeafCanopy(detail);
-  canopy.computeBoundingSphere();
-  expect(canopy.boundingSphere?.radius).toBeGreaterThan(0.85);
-  expect(canopy.boundingSphere?.radius).toBeLessThan(1.35);
-  expect((canopy.index?.count ?? 0) / 3).toBeLessThanOrEqual(detail === 'low' ? 200 : 1200);
+  const crown = createTreeCrown(detail);
+  crown.computeBoundingSphere();
+  expect(crown.boundingSphere?.radius).toBeGreaterThan(0.85);
+  expect(crown.boundingSphere?.radius).toBeLessThan(1.35);
+  expect((crown.index?.count ?? 0) / 3).toBeLessThanOrEqual(detail === 'low' ? 360 : 2000);
 });
 
 test('同一個種子長出同一叢，換種子就不同', () => {
@@ -65,7 +65,16 @@ test('灌木：同一個種子長出同一叢，大致填滿半徑 1 的球；�
   expect(mean(lights.slice(0, half))).toBeLessThan(0.8 * mean(lights.slice(half)));
 });
 
-test('換成有葉子的樹：實例的數量與位置不變，仍然登記在遮擋淡出裡；別的實例不動', () => {
+test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () => {
+  const at = createBranchedTrunk(0.5).getAttribute('position');
+  const points = Array.from({ length: at.count }, (_, index) => new Vector3().fromBufferAttribute(at, index));
+  expect(Math.min(...points.map(({ y }) => y))).toBeCloseTo(0, 6);
+  expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(1.3);
+  const low = points.filter(({ y }) => y < 0.6).map(({ x, z }) => Math.hypot(x, z));
+  expect(Math.max(...low)).toBeLessThan(1);
+});
+
+test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍改畫葉子裡的實心球', () => {
   const level = slopeTestLevel(20);
   const { props } = qualitySettings('high');
   const layout = createEnvironmentLayout(level, props);
@@ -73,31 +82,24 @@ test('換成有葉子的樹：實例的數量與位置不變，仍然登記在�
     throw new Error('沒有環境');
   }
   const environment = new Group().add(createLotProps({ ...level.layout.spot, x: 0, z: 0, headingRad: 0 }, layout.lot, props, false));
-  const other = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1);
-  environment.add(other);
-  const box = other.geometry;
   const foliage = environment.getObjectByName('foliage');
-  if (!(foliage instanceof InstancedMesh)) {
-    throw new Error('沒有樹冠');
+  const trunks = environment.getObjectByName('treeTrunks');
+  if (!(foliage instanceof InstancedMesh) || !(trunks instanceof InstancedMesh)) {
+    throw new Error('沒有樹');
   }
-  const before = [...foliage.instanceMatrix.array];
-  const solid = foliage.geometry;
-  const { count } = createOcclusionFade(environment);
-  dressTrees(environment, 'high');
-  expect([...foliage.instanceMatrix.array]).toEqual(before);
-  expect(foliage.geometry).not.toBe(solid);
-  // 環境光遮蔽那一遍改畫原本的實心樹冠。
-  expect(foliage.userData[AMBIENT_OCCLUSION_GEOMETRY]).toBe(solid);
-  expect(createOcclusionFade(environment).count).toBe(count);
-  expect(other.geometry).toBe(box);
+  expect(trunks.count).toBe(layout.lot.trees.length);
+  expect(foliage.count).toBe(2 * trunks.count);
+  expect((foliage.material as MeshStandardMaterial).alphaTest).toBeGreaterThan(0);
+  const solid = foliage.userData[AMBIENT_OCCLUSION_GEOMETRY] as { readonly parameters: { readonly radius: number } };
+  expect(solid.parameters.radius).toBeLessThan(0.85);
+  expect(createOcclusionFade(environment).count).toBeGreaterThanOrEqual(trunks.count);
 });
 
 test('分兩遍畫的葉子：先寫深度再上色，兩遍共用實例的矩陣；淡掉的那一棵改用自己寫深度的替身', () => {
   const leaves = createLeafMaterial(undefined, true);
-  const crowns = new InstancedMesh(createLeafCanopy('low'), leaves, 1);
+  const crowns = new InstancedMesh(createTreeCrown('low'), leaves, 1);
   crowns.setMatrixAt(0, new Matrix4().makeTranslation(0, 1, 5));
-  crowns.renderOrder = 2;
-  addLeafDepthPass(crowns, leaves);
+  finishLeaves(crowns, 0.78);
   const pass = crowns.children[0] as InstancedMesh;
   expect(pass.renderOrder).toBeLessThan(crowns.renderOrder);
   expect(pass.instanceMatrix).toBe(crowns.instanceMatrix);

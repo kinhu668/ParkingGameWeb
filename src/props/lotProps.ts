@@ -11,7 +11,6 @@ import {
   CylinderGeometry,
   Euler,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
@@ -23,7 +22,7 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { forward, headingToRotationY } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
@@ -41,6 +40,16 @@ import {
 } from '../render/lightShaft';
 import type { PropsQualitySettings, VehicleDetail } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT, OCCLUSION_FADE_CONFIG as FADE } from '../render/renderConfig';
+import {
+  FINE_LEAVES,
+  SHRUB_COLORS,
+  TREE_COLORS,
+  createBranchedTrunk,
+  createLeafMaterial,
+  createShrub,
+  createTreeCrown,
+  finishLeaves,
+} from './foliage';
 import { createSpotFrame, createWheelStopGeometry, createWheelStopMaterial } from './lotEdges';
 import type { LotLayout, PropPlacement } from './lotLayout';
 import { occluderBox, registerOccluders, type OccluderPart } from './occluders';
@@ -107,12 +116,12 @@ interface InstancedOptions {
 }
 
 /** 建立一個 InstancedMesh；沒有實例就回傳 undefined（不佔 draw call）。 */
-function instanced(
+function instanced<M extends Material>(
   geometry: BufferGeometry,
-  material: Material,
+  material: M,
   transforms: readonly InstanceTransform[],
   options: InstancedOptions,
-): InstancedMesh | undefined {
+): InstancedMesh<BufferGeometry, M> | undefined {
   if (transforms.length === 0) {
     return undefined;
   }
@@ -459,88 +468,10 @@ function addLamps(
   }
 }
 
-/** 樹冠的葉團：[中心 x, y, z, 半徑]，以整團樹冠的半徑為 1。第一團是主體，其餘繞著它、朝上與朝四周鼓出去。 */
-const CANOPY_LOBES: readonly (readonly [number, number, number, number])[] = [
-  [0, -0.05, 0, 0.74],
-  [0.52, 0.12, 0.14, 0.46],
-  [-0.48, 0.02, 0.3, 0.5],
-  [0.08, 0.1, -0.54, 0.47],
-  [-0.14, 0.44, 0.06, 0.48],
-  [0.24, -0.12, 0.5, 0.44],
-  [-0.36, 0.16, -0.36, 0.42],
-];
+/** 停車場與街邊的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
+const YOUNG_GIRTH = 0.5;
 
-/** 葉團表面的起伏（固定的幾道正弦波，不用亂數）：回傳 −1 到 1。 */
-function canopyRipple(x: number, y: number, z: number): number {
-  return (
-    0.6 * Math.sin(5.1 * x + 1.3) * Math.sin(4.3 * y + 0.7) * Math.sin(5.7 * z + 2.1) +
-    0.4 * Math.sin(9.7 * x + 3.1 * y + 0.4) * Math.sin(8.3 * z - 2.9 * y + 1.9)
-  );
-}
-
-/**
- * 樹冠／灌木的單位幾何（外接球半徑 1，中心在原點）。
- * - high：一團主體加幾團小葉團，表面有起伏、法線平滑，頂點顏色由下到上漸亮、凹處偏暗——看起來是一叢一叢的葉子。
- * - low：一顆面數很少的多面體（與原本相同的面數），交給材質用平面著色。
- */
-export function createCanopyGeometry(detail: VehicleDetail): BufferGeometry {
-  if (detail === 'low') {
-    return tinted(new IcosahedronGeometry(1, 1), 0xffffff);
-  }
-  const lobes = CANOPY_LOBES.map(([cx, cy, cz, radius], index) => {
-    const lobe = new IcosahedronGeometry(radius, index === 0 ? 3 : 2);
-    lobe.deleteAttribute('uv');
-    lobe.deleteAttribute('normal');
-    return lobe.translate(cx, cy, cz);
-  });
-  const canopy = mergeVertices(mergeGeometries(lobes), 1e-4);
-  const positions = canopy.getAttribute('position');
-  const vertex = new Vector3();
-  let reach = 0;
-  for (let index = 0; index < positions.count; index += 1) {
-    vertex.fromBufferAttribute(positions, index);
-    // 沿著從樹冠中心往外的方向推進推出，葉團之間的交界才不會裂開。
-    const ripple = canopyRipple(vertex.x, vertex.y, vertex.z);
-    vertex.multiplyScalar(1 + 0.11 * ripple);
-    positions.setXYZ(index, vertex.x, vertex.y, vertex.z);
-    reach = Math.max(reach, vertex.length());
-  }
-  canopy.scale(1 / reach, 1 / reach, 1 / reach);
-  canopy.computeVertexNormals();
-  // 頂點顏色：樹冠底部與凹進去的地方暗（葉子互相遮住），頂部與鼓出來的地方亮。
-  const colors = new Float32Array(positions.count * 3);
-  for (let index = 0; index < positions.count; index += 1) {
-    vertex.fromBufferAttribute(positions, index);
-    const height = Math.min(Math.max((vertex.y + 0.9) / 1.6, 0), 1);
-    const bulge = Math.min(Math.max((vertex.length() - 0.55) / 0.45, 0), 1);
-    const shade = 0.5 + 0.32 * height + 0.18 * bulge;
-    // 鼓出來的葉尖略偏黃綠。
-    colors[index * 3] = shade * (1 + 0.1 * bulge);
-    colors[index * 3 + 1] = shade;
-    colors[index * 3 + 2] = shade * (1 - 0.12 * bulge);
-  }
-  canopy.setAttribute('color', new BufferAttribute(colors, 3));
-  return canopy;
-}
-
-/**
- * 樹幹的單位幾何（高 1、頂端半徑 0.7、桿身半徑 1）：根部往外張開一點，不是一根直直插進地面的圓柱。
- */
-export function createTrunkGeometry(): BufferGeometry {
-  const trunk = new CylinderGeometry(0.7, 1, 1, 8, 5).translate(0, 0.5, 0);
-  const positions = trunk.getAttribute('position');
-  for (let index = 0; index < positions.count; index += 1) {
-    const y = positions.getY(index);
-    // 最底下五分之一往外張：地面處比桿身粗四分之一。
-    const flare = 1 + 0.25 * Math.max(1 - y / 0.2, 0) ** 2;
-    positions.setX(index, positions.getX(index) * flare);
-    positions.setZ(index, positions.getZ(index) * flare);
-  }
-  trunk.computeVertexNormals();
-  return trunk;
-}
-
-/** 樹：樹幹（根部張開的圓柱）＋兩團樹冠；灌木是貼地的一團。樹冠與灌木共用一個 InstancedMesh。 */
+/** 樹：有枝的樹幹＋兩團樹冠；灌木是貼地的一叢。葉子共用一個材質。 */
 function addPlants(
   group: Group,
   trees: readonly PropPlacement[],
@@ -549,7 +480,7 @@ function addPlants(
 ): void {
   const trunkRadiusM = ftToM(0.55);
   const trunks = instanced(
-    createTrunkGeometry(),
+    createBranchedTrunk(YOUNG_GIRTH),
     // 樹不在材質庫裡：樹幹照舊是單色。
     new MeshStandardMaterial({ color: LOT.trunkColor, roughness: 0.95 }),
     trees.map((tree) => ({
@@ -561,14 +492,13 @@ function addPlants(
     { name: 'treeTrunks', castShadow: true },
   );
 
-  const blobs: InstanceTransform[] = [];
-  const colors: Color[] = [];
+  const crowns: InstanceTransform[] = [];
   for (const tree of trees) {
     const radiusM = tree.sizeX / 2;
     const ahead = forward(tree.headingRad);
     const rotationY = headingToRotationY(tree.headingRad);
     // 主樹冠在上半部；第二團小一點、偏一邊、高一點，樹形才不是一顆球。
-    blobs.push({
+    crowns.push({
       x: tree.x,
       y: tree.sizeY * 0.62,
       z: tree.z,
@@ -577,7 +507,7 @@ function addPlants(
       scaleY: tree.sizeY * 0.36,
       scaleZ: radiusM * (0.85 + 0.15 * tree.variant),
     });
-    blobs.push({
+    crowns.push({
       x: tree.x + ahead.x * radiusM * 0.45,
       y: tree.sizeY * 0.74,
       z: tree.z + ahead.z * radiusM * 0.45,
@@ -586,36 +516,31 @@ function addPlants(
       scaleY: tree.sizeY * 0.24,
       scaleZ: radiusM * 0.62,
     });
-    const color = pick(LOT.foliageColors, tree.variant, secondary(tree.variant));
-    colors.push(color, color.clone().multiplyScalar(1.12));
   }
-  for (const bush of bushes) {
-    blobs.push({
-      x: bush.x,
+  const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
+  const foliage = instanced(createTreeCrown(detail), leaves, crowns, {
+    name: 'foliage',
+    colors: crowns.map((_, index) => new Color(TREE_COLORS[(index >> 1) % TREE_COLORS.length])),
+  });
+  const shrubs = instanced(
+    createShrub(detail),
+    leaves,
+    bushes.map((bush) => ({
+      ...atPlacement(bush),
       y: bush.sizeY * 0.4,
-      z: bush.z,
-      rotationY: headingToRotationY(bush.headingRad),
       scaleX: bush.sizeX / 2,
       scaleY: bush.sizeY * 0.6,
       scaleZ: bush.sizeZ / 2,
-    });
-    colors.push(pick(LOT.foliageColors, bush.variant, secondary(bush.variant)));
-  }
-  const foliage = instanced(
-    createCanopyGeometry(detail),
-    new MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: LOT.foliageRoughness,
-      // high 的樹冠自己有平滑的法線與明暗（頂點顏色）；low 是多面體，用平面著色。
-      flatShading: detail === 'low',
-      vertexColors: true,
-    }),
-    blobs,
-    { name: 'foliage', castShadow: true, colors },
+    })),
+    { name: 'shrubs', colors: bushes.map((bush) => pick(SHRUB_COLORS, bush.variant, secondary(bush.variant))) },
   );
-  for (const mesh of [trunks, foliage]) {
+  if (trunks !== undefined) {
+    trunks.renderOrder = DRAW_ORDER.trees;
+    group.add(trunks);
+  }
+  for (const [mesh, solidRadius] of [[foliage, 0.78], [shrubs, 0.6]] as const) {
     if (mesh !== undefined) {
-      mesh.renderOrder = DRAW_ORDER.trees;
+      finishLeaves(mesh, solidRadius);
       group.add(mesh);
     }
   }

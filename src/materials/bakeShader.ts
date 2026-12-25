@@ -150,23 +150,6 @@ Surf epoxy(vec2 uv) {
   return s;
 }
 
-// 磨損標線：漆面被磨穿的地方露出底下的柏油，另有細裂紋。
-Surf wornPaint(vec2 uv) {
-  Surf s = blank();
-  float wear = fbm(uv, 6, 5, 30u);
-  vec3 ag = cells(uv, 64, 31u);
-  float worn = smoothstep(0.5, 0.7, wear + 0.25 * (ag.x - 0.4));
-  vec3 cr = cells(uv, 7, 32u);
-  worn = max(worn, smoothstep(0.03, 0.01, cr.z));
-  s.over = vec3(0.1, 0.1, 0.105) * (0.8 + 0.5 * ag.y);
-  s.cov = worn * 0.92;
-  s.tint = 0.94 + 0.14 * (fbm(uv, 24, 3, 33u) - 0.5) - 0.12 * smoothstep(0.35, 0.5, wear);
-  s.h = 0.0015 * (1.0 - worn) + 0.0008 * smoothstep(0.5, 0.1, ag.x);
-  s.rough = 1.0 + 0.2 * worn;
-  s.ao = 1.0 - 0.15 * worn;
-  return s;
-}
-
 // 生鏽鐵件：成片的鏽（不是金屬、粗糙、有坑），其餘是還看得到的鐵。
 Surf rustedIron(vec2 uv) {
   Surf s = blank();
@@ -413,7 +396,7 @@ Surf pavement(vec2 uv) {
 
 // 路面標線與路緣的漆：薄薄一層，跟著底下的骨材起伏，凸出來的砂粒頂先磨穿，磨得多的地方連成一片；
 // 裂紋是底下的裂紋透上來的，彎彎曲曲、斷斷續續。
-Surf roadPaint(vec2 uv) {
+Surf wornPaint(vec2 uv) {
   Surf s = blank();
   float traffic = fbm(uv, 3, 5, 210u);
   vec3 stone = cells(uv, 170, 211u);
@@ -488,7 +471,6 @@ const SURFACE_CALLS: Readonly<Record<SurfaceId, string>> = {
   shingle: 'shingle(uv)',
   pavement: 'pavement(uv)',
   mulch: 'mulch(uv)',
-  roadPaint: 'roadPaint(uv)',
 };
 
 /**

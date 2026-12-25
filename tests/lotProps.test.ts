@@ -35,10 +35,8 @@ import {
 } from '../src/props/lotLayout';
 import {
   createBinGeometry,
-  createCanopyGeometry,
   createLotProps,
   createSignGeometry,
-  createTrunkGeometry,
   lampHeadPosition,
 } from '../src/props/lotProps';
 import { createParkedCars, parkedCarPlates } from '../src/props/parkedCars';
@@ -402,7 +400,8 @@ describe('擺設的網格', () => {
     expect(counts.get('buildingWindows')).toBe(layout.windows.length);
     expect(counts.get('fence')).toBe(layout.fencePosts.length + layout.fenceRails.length);
     expect(counts.get('treeTrunks')).toBe(layout.trees.length);
-    expect(counts.get('foliage')).toBe(layout.trees.length * 2 + layout.bushes.length);
+    expect(counts.get('foliage')).toBe(layout.trees.length * 2);
+    expect(counts.get('shrubs')).toBe(layout.bushes.length);
     expect(counts.get('stallLines')).toBe(layout.stallLines.length);
     expect(counts.get('wheelStops')).toBe(layout.wheelStops.length);
     expect(counts.get('trafficCones')).toBe(layout.trafficCones.length);
@@ -570,7 +569,7 @@ describe('擺設的網格', () => {
   });
 });
 
-describe('擺設的模型（樹、垃圾桶、標誌）', () => {
+describe('擺設的模型（垃圾桶、標誌）', () => {
   /** 幾何裡每個頂點的位置。 */
   function verticesOf(geometry: BufferGeometry): Vector3[] {
     const positions = geometry.getAttribute('position');
@@ -590,48 +589,6 @@ describe('擺設的模型（樹、垃圾桶、標誌）', () => {
         Math.abs(colors.getZ(index) - wanted.b) < 1e-4,
     );
   }
-
-  test('樹冠 high：一叢一叢的葉團，外接球半徑 1、法線平滑、頂點顏色上亮下暗', () => {
-    const canopy = createCanopyGeometry('high');
-    const vertices = verticesOf(canopy);
-    const reach = Math.max(...vertices.map((vertex) => vertex.length()));
-    expect(reach).toBeCloseTo(1, 5);
-    // 不是一顆球：最靠近中心的表面頂點比外接球小很多（葉團之間有凹處）。
-    expect(canopy.getIndex()).not.toBeNull();
-    const triangles = (canopy.getIndex()?.count ?? 0) / 3;
-    expect(triangles).toBeGreaterThan(600);
-    expect(triangles).toBeLessThan(2000);
-    const normals = canopy.getAttribute('normal');
-    for (let index = 0; index < normals.count; index += 1) {
-      expect(new Vector3().fromBufferAttribute(normals, index).length()).toBeCloseTo(1, 3);
-    }
-    // 頂點顏色：最高的那個頂點比最低的那個亮。
-    const colors = canopy.getAttribute('color');
-    const byHeight = vertices.map((vertex, index) => ({ y: vertex.y, green: colors.getY(index) }));
-    byHeight.sort((a, b) => a.y - b.y);
-    expect(byHeight.at(-1)?.green ?? 0).toBeGreaterThan((byHeight[0]?.green ?? 1) + 0.2);
-  });
-
-  test('樹冠 low：面數與原本的多面體相同（80 個三角形），不多出幾何', () => {
-    const canopy = createCanopyGeometry('low');
-    const index = canopy.getIndex();
-    const triangles = (index === null ? canopy.getAttribute('position').count : index.count) / 3;
-    expect(triangles).toBe(80);
-    expect(canopy.getAttribute('color')).toBeDefined();
-  });
-
-  test('樹幹：高 1、桿身半徑不超過 1，只有根部往外張開一點', () => {
-    const vertices = verticesOf(createTrunkGeometry());
-    const radius = (vertex: Vector3): number => Math.hypot(vertex.x, vertex.z);
-    expect(Math.min(...vertices.map((vertex) => vertex.y))).toBeCloseTo(0, 6);
-    expect(Math.max(...vertices.map((vertex) => vertex.y))).toBeCloseTo(1, 6);
-    const base = Math.max(...vertices.filter((vertex) => vertex.y < 1e-6).map(radius));
-    expect(base).toBeGreaterThan(1.1);
-    expect(base).toBeLessThan(1.3);
-    for (const vertex of vertices.filter((candidate) => candidate.y >= 0.2)) {
-      expect(radius(vertex)).toBeLessThanOrEqual(1 + 1e-6);
-    }
-  });
 
   test('垃圾桶：圓形的佔地、桶身上有罩與圓頂，前後各一個黑色的投入口', () => {
     const bin = createBinGeometry();
