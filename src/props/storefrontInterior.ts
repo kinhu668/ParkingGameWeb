@@ -98,7 +98,7 @@ function product(rng: Rng, color: Rgb, label: Rgb): Fill {
 }
 
 /** 貨品貼圖的像素（RGBA，由下往上）。 */
-export function goodsTexels(sizePx: number): Uint8Array<ArrayBuffer> {
+function goodsTexels(sizePx: number): Uint8Array<ArrayBuffer> {
   const rng = createRng(GOODS_SEED);
   const data = new Uint8Array(sizePx * sizePx * 4).fill(255);
   const paint = (x0: number, x1: number, y0: number, y1: number, fill: Fill): void => {

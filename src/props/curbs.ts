@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from 'thr
 
 /** 標準路緣：高 6 吋、頂寬 6 吋。 */
 export const CURB_HEIGHT_FT = 0.5;
-export const CURB_WIDTH_FT = 0.5;
+const CURB_WIDTH_FT = 0.5;
 
 /** 路線上的一個點。 */
 export interface CurbPoint {
