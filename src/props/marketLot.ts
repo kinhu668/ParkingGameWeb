@@ -18,6 +18,7 @@ import { ftToM, mToFt } from '../core/units';
 import type { LevelBoundsFt } from '../level/levelSchema';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
+import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import {
   CURB_HEIGHT_FT,
@@ -645,6 +646,7 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
     mesh.name = name;
     mesh.castShadow = castShadow;
     mesh.receiveShadow = true;
+    mesh.renderOrder = DRAW_ORDER.paving;
     site.add(mesh);
     return mesh;
   };
@@ -659,7 +661,7 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   add('sitePaint', paintParts(), surface('roadPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', groundCoverParts(), surface('mulch', 0.97), false);
-  add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true);
+  add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true).renderOrder = DRAW_ORDER.backdrop;
   return site;
 }
 

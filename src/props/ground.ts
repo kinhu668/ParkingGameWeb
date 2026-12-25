@@ -17,6 +17,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import { DRAW_ORDER } from '../render/drawOrder';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { GroundQualitySettings } from '../render/quality';
 import { GROUND_CONFIG, GROUND_REFLECTION_CONFIG } from '../render/renderConfig';
@@ -328,5 +329,6 @@ export function createGround(
   // PlaneGeometry 預設立在 XY 平面、面朝 +Z；繞 X 轉 −90° 讓它躺平、面朝 +Y。
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  ground.renderOrder = DRAW_ORDER.ground;
   return ground;
 }

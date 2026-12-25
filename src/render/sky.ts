@@ -25,6 +25,7 @@ import { degToRad } from '../core/units';
 import { replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import type { QualitySettings } from './quality';
+import { DRAW_ORDER } from './drawOrder';
 import { FOG_CONFIG, SKY_CONFIG, SUN_CONFIG } from './renderConfig';
 import type { FogPreset, SkyPreset } from './weatherPresets';
 
@@ -126,9 +127,6 @@ function createHazeMaterial(): MeshBasicMaterial {
   });
 }
 
-/** 排在所有不透明物件之後畫（renderOrder 越大越晚），靠深度測試略過被擋住的像素。 */
-const DOME_RENDER_ORDER = 1000;
-
 const DOME_VERTEX_SHADER = /* glsl */ `
   varying vec3 vDirection;
   void main() {
@@ -172,7 +170,8 @@ function createSkyDome(skyTexture: Texture, intensity: number): Mesh {
   );
   // 頂點著色器不看模型位置，所以包圍球沒有意義；不做視錐剔除。
   dome.frustumCulled = false;
-  dome.renderOrder = DOME_RENDER_ORDER;
+  // 排在所有不透明物件之後畫，靠深度測試略過被擋住的像素。
+  dome.renderOrder = DRAW_ORDER.sky;
   // 天空不是實體表面，不參與環境光遮蔽。
   dome.userData[SKIP_AMBIENT_OCCLUSION] = true;
   return dome;

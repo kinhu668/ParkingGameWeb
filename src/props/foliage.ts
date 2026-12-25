@@ -6,9 +6,11 @@ import {
   CylinderGeometry,
   DataTexture,
   DoubleSide,
+  EqualDepth,
   InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   RGBAFormat,
   SRGBColorSpace,
@@ -18,6 +20,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
+import { DRAW_ORDER } from '../render/drawOrder';
 
 const TEXTURE_PX = 256;
 /** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率。 */
@@ -146,8 +149,14 @@ const TRANSLUCENCY = /* glsl */ `
 
 const LEAF_SHEEN = ['specularColor', 'specularColorBlended', 'specularF90'];
 
-/** 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。 */
-export function createLeafMaterial(style = BROAD_LEAVES): MeshStandardMaterial {
+/** 兩個著色器算出來的深度要一模一樣，第二遍才對得上第一遍。 */
+const SAME_DEPTH = 'invariant gl_Position;\n';
+
+/**
+ * 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。
+ * @param depthFirst 只替留在最前面的葉片上色；用它的網格都要先畫一遍深度（addLeafDepthPass）
+ */
+export function createLeafMaterial(style = BROAD_LEAVES, depthFirst = false): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.62,
@@ -156,16 +165,39 @@ export function createLeafMaterial(style = BROAD_LEAVES): MeshStandardMaterial {
     side: DoubleSide,
     vertexColors: true,
   });
+  if (depthFirst) {
+    material.depthFunc = EqualDepth;
+    material.depthWrite = false;
+  }
+  // 擋到鏡頭而淡掉時 alpha 已經乘上不透明度，門檻也要跟著乘，葉子才不會整片消失。
+  const cutOut = 'if ( diffuseColor.a < alphaTest * opacity ) discard;';
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );')
-      // 擋到鏡頭而淡掉時 alpha 已經乘上不透明度，門檻也要跟著乘，葉子才不會整片消失。
-      .replace('#include <alphatest_fragment>', 'if ( diffuseColor.a < alphaTest * opacity ) discard;')
+      // 先畫過深度的不必再挖洞；淡掉的替身（半透明）沒有那一遍，照樣自己挖。
+      .replace('#include <alphatest_fragment>', depthFirst ? `#ifndef OPAQUE\n${cutOut}\n#endif` : cutOut)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${LEAF_SHEEN.map((term) => `material.${term} *= ${style.sheen.toFixed(2)};`).join('')}`)
       .replace('#include <lights_fragment_begin>', TRANSLUCENCY);
+    shader.vertexShader = SAME_DEPTH + shader.vertexShader;
   };
-  material.customProgramCacheKey = () => `leaves ${style.sheen}`;
+  material.customProgramCacheKey = () => `leaves ${style.sheen} ${depthFirst}`;
   return material;
+}
+
+/**
+ * 葉子先只寫深度的那一遍：葉片的透明處在這裡挖掉。葉片層層相疊，直接上色的話同一個像素要算好幾次光。
+ * @param mesh 材質是 createLeafMaterial 的 depthFirst
+ */
+export function addLeafDepthPass(mesh: InstancedMesh, leaves: MeshStandardMaterial): void {
+  const depth = new MeshBasicMaterial({ map: leaves.map, alphaTest: ALPHA_CUTOFF, side: DoubleSide, colorWrite: false });
+  depth.onBeforeCompile = (shader) => {
+    shader.vertexShader = SAME_DEPTH + shader.vertexShader;
+  };
+  const pass = new InstancedMesh(mesh.geometry, depth, mesh.count);
+  // 矩陣共用：藏起來的那一棵，兩遍都不見。
+  pass.instanceMatrix = mesh.instanceMatrix;
+  pass.renderOrder = DRAW_ORDER.leafDepth;
+  mesh.add(pass);
 }
 
 export interface LeafClusterOptions {

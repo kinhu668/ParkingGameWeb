@@ -16,8 +16,9 @@ import {
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
+import { DRAW_ORDER } from '../render/drawOrder';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import { FINE_LEAVES, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrubCluster, dressTrees } from './foliage';
+import { FINE_LEAVES, addLeafDepthPass, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrubCluster, dressTrees } from './foliage';
 import { LOT_CENTERS_FT, MARKET_FT as M } from './marketLot';
 
 const PLANTING_SEED = 0x5eed;
@@ -147,6 +148,7 @@ function instances(geometry: BufferGeometry, material: Material, plants: readonl
   mesh.name = name;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.renderOrder = DRAW_ORDER.trees;
   return mesh;
 }
 
@@ -171,6 +173,9 @@ function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves:
     for (let index = 0; index < foliage.count; index += 1) {
       foliage.setColorAt(index, new Color(TREE_COLORS[(index >> 1) % TREE_COLORS.length] ?? 0x4f6b30));
     }
+    if (detail === 'low') {
+      addLeafDepthPass(foliage, leaves);
+    }
   }
 }
 
@@ -180,7 +185,7 @@ function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves:
  * @param keepClear 花圃裡的樹與燈桿：旁邊不種灌木
  */
 export function createMarketPlanting(detail: 'low' | 'high', environment: Object3D, keepClear: readonly Point[]): Group {
-  const leaves = createLeafMaterial(FINE_LEAVES);
+  const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
   dressMarketTrees(environment, detail, leaves);
   const group = new Group();
   group.name = 'marketPlanting';
@@ -214,6 +219,9 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
     // 環境光遮蔽那一遍用包在葉子裡的實心球，葉片的透明處才不會變成一塊塊黑。
     mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
+    if (detail === 'low') {
+      addLeafDepthPass(mesh, leaves);
+    }
   }
   const trunksMesh = instances(
     createBranchedTrunk(),
@@ -231,6 +239,7 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   crowns.castShadow = false;
   trunksMesh.castShadow = false;
   horizon.castShadow = false;
+  horizon.renderOrder = DRAW_ORDER.backdrop;
   group.add(bush, crowns, trunksMesh, horizon);
   return group;
 }

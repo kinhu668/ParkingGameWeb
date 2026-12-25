@@ -8,7 +8,9 @@
 import {
   BufferGeometry,
   Color,
+  EqualDepth,
   InstancedBufferAttribute,
+  LessEqualDepth,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -262,6 +264,11 @@ function createStandIn(part: OccluderPart): StandIn | undefined {
   material.onBeforeCompile = source.onBeforeCompile;
   material.customProgramCacheKey = source.customProgramCacheKey;
   material.transparent = true;
+  // 分兩遍畫的葉子（foliage.ts）：替身沒有先畫的那一遍，照平常的方式比深度、寫深度。
+  if (material.depthFunc === EqualDepth) {
+    material.depthFunc = LessEqualDepth;
+    material.depthWrite = true;
+  }
   // 實例的顏色乘進替身的材質裡。
   if (
     part.mesh.instanceColor !== null &&

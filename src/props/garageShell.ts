@@ -34,6 +34,7 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import { drape } from '../render/drape';
+import { DRAW_ORDER } from '../render/drawOrder';
 import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
 import { GARAGE_CUT } from './garageColumn';
@@ -397,6 +398,7 @@ export function createGarageShell(
   );
   floor.name = 'garageFloor';
   floor.receiveShadow = true;
+  floor.renderOrder = DRAW_ORDER.ground;
   root.add(floor);
 
   const stainRng = createRng(STAIN.seed);

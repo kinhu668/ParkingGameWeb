@@ -30,6 +30,7 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
+import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import {
   DEFAULT_SHAFT_SETUP,
@@ -614,6 +615,7 @@ function addPlants(
   );
   for (const mesh of [trunks, foliage]) {
     if (mesh !== undefined) {
+      mesh.renderOrder = DRAW_ORDER.trees;
       group.add(mesh);
     }
   }

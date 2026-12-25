@@ -144,7 +144,8 @@ describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
 
   test('不多的 draw call，數值都是有限的', () => {
     const meshes = [...meshesOf(site), ...meshesOf(planting)];
-    expect(meshes.length).toBeLessThanOrEqual(12);
+    // 低、中畫質的葉子多一遍深度（三個網格）。
+    expect(meshes.length).toBeLessThanOrEqual(detail === 'low' ? 14 : 11);
     for (const mesh of meshes) {
       const at = mesh.geometry.getAttribute('position').array;
       expect(at.every(Number.isFinite), mesh.name).toBe(true);
