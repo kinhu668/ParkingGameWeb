@@ -42,7 +42,7 @@ interface PlayerCarFt {
   readonly cornerRadiusFt: number;
   /** 駕駛的眼睛。 */
   readonly eyeFt: Offset;
-  /** 引擎蓋鏡頭。 */
+  /** 引擎蓋鏡頭；3.45 ft 以下近平面會切到目標車位的光牆。 */
   readonly hoodEyeFt: Offset;
   /** 頭燈：離中線多遠、離地多高。 */
   readonly lampOffsetFt: number;
@@ -107,7 +107,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     bodyWidthFt: 5.34,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.1, 3.55, -0.35],
-    hoodEyeFt: [0, 3.35, 3.6],
+    hoodEyeFt: [0, 3.5, 3.6],
     lampOffsetFt: 1.75,
     lampHeightFt: 2.3,
     paints: ['panda', 'red'],
@@ -125,7 +125,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     bodyWidthFt: 5.75,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.15, 3.45, -1.35],
-    hoodEyeFt: [0, 3.2, 2.6],
+    hoodEyeFt: [0, 3.5, 2.6],
     lampOffsetFt: 2.05,
     lampHeightFt: 2.1,
     paints: ['yellow', 'red', 'silver'],
@@ -161,7 +161,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     bodyWidthFt: 5.57,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.15, 3.65, -0.1],
-    hoodEyeFt: [0, 3.45, 3.9],
+    hoodEyeFt: [0, 3.5, 3.9],
     lampOffsetFt: 2,
     lampHeightFt: 2.15,
     paints: ['white', 'yellow', 'black'],

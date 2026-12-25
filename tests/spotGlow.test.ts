@@ -186,12 +186,11 @@ describe('位置與形狀：貼著車位輪廓、從地面升起的矮牆', () =
 });
 
 describe('不擋鏡頭：鏡頭不可能在標記裡面', () => {
-  test('光牆頂端比每一個鏡頭模式的鏡頭都低', () => {
+  test('光牆頂端比每一台車、每一個鏡頭模式的鏡頭都低（引擎蓋鏡頭連近平面都碰不到）', () => {
     const cameraHeights = [
       GAME_CAMERA_CONFIG.chaseNear.heightM,
       GAME_CAMERA_CONFIG.chaseFar.heightM,
-      PLAYER_CARS.sedan.hoodEyeM[1],
-      PLAYER_CARS.sedan.eyeM[1],
+      ...Object.values(PLAYER_CARS).flatMap((car) => [car.hoodEyeM[1] - GAME_CAMERA_CONFIG.hood.nearM, car.eyeM[1]]),
       GAME_CAMERA_CONFIG.top.heightM,
     ];
     expect(CONFIG.heightM).toBeLessThan(Math.min(...cameraHeights));

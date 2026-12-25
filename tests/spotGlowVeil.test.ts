@@ -149,8 +149,7 @@ describe('不擋鏡頭：離鏡頭近的光幕完全不畫', () => {
 describe('高處的鏡頭不畫光幕', () => {
   test('貼近地面的鏡頭（駕駛座、引擎蓋、近距跟車）全濃；遠距跟車、俯視、?cam=follow／top 完全不畫', () => {
     for (const lowM of [
-      PLAYER_CARS.sedan.eyeM[1],
-      PLAYER_CARS.sedan.hoodEyeM[1],
+      ...Object.values(PLAYER_CARS).flatMap((car) => [car.eyeM[1], car.hoodEyeM[1]]),
       GAME_CAMERA_CONFIG.chaseNear.heightM,
       FIXED_CAMERA_CONFIG.spotLowHeightM,
     ]) {
