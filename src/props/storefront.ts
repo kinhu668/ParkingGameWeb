@@ -1300,14 +1300,11 @@ function walkway(parts: Parts, detail: VehicleDetail): void {
     const metresToFeet = 1 / ftToM(1);
     parts.metal.push(createBinGeometry().scale(metresToFeet, metresToFeet, metresToFeet).translate(-16.4, 0, 1.2));
   }
-  // 套在一起的推車：車頭朝右，把手靠門。鐵絲太細，看不到兩端；low 沒有輪子。
+  // 套在一起的推車：車頭朝右，把手靠門。方條太細，看不到兩端；low 沒有輪子。
   for (let cart = 0; cart < (detail === 'low' ? 2 : 10); cart += 1) {
-    for (const part of shoppingCartParts(1.5, -17.2 - cart * 0.88)) {
-      const wire = part.getIndex()?.count === 36;
-      if (wire || detail === 'high') {
-        parts.trim.push((wire ? only(part, 'left', 'right', 'up', 'down') : part).rotateY(-Math.PI / 2));
-      }
-    }
+    const { bars, wheels } = shoppingCartParts(1.5, -17.2 - cart * 0.88);
+    const shown = [...bars.map((bar) => only(bar, 'left', 'right', 'up', 'down')), ...(detail === 'high' ? wheels : [])];
+    parts.trim.push(...shown.map((part) => part.rotateY(-Math.PI / 2)));
   }
 
   bench(parts, 48);

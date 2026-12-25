@@ -10,9 +10,7 @@ import { createEnvironment } from '../src/props/environments';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
-import { createMarketSite, createMarketStores } from '../src/props/marketLot';
-import { createMarketPlanting } from '../src/props/marketPlanting';
-import { createMarketSigns } from '../src/props/marketSigns';
+import { createMarket } from '../src/props/market';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 
@@ -35,13 +33,8 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
     const props = createEnvironment(spot, environment, quality.props, usesHdrChain(quality));
     world.add(props);
     if (isGoldenLevel(level)) {
-      const { meshDetail } = quality.props;
-      world.add(
-        createMarketSite(meshDetail, props),
-        createMarketPlanting(meshDetail, props, []),
-        createMarketSigns(),
-        createMarketStores(meshDetail, false),
-      );
+      const { trees = [], lamps = [] } = environment.lot ?? {};
+      world.add(...createMarket(quality.props.meshDetail, props, [...trees, ...lamps], false));
     }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));

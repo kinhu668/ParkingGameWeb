@@ -17,7 +17,7 @@ import { degToRad, ftToM } from '../core/units';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { createPaintPlane, drawRoadText, paintTexture } from './groundMarkings';
-import { LOT_CENTERS_FT, MARKET_FT as M } from './marketLot';
+import { LOT_CENTERS_FT, MARKET_FT as M } from './marketPlan';
 import { createSignMesh } from './signs';
 
 const STOP_RED = '#a8231c';
@@ -118,7 +118,7 @@ function solid(geometry: BufferGeometry, material: MeshStandardMaterial, x: numb
 
 const boxFt = (x: number, y: number, z: number): BoxGeometry => new BoxGeometry(ftToM(x), ftToM(y), ftToM(z));
 
-/** 一根方管立桿，桿頂一片牌子；牌面朝 facingDeg（heading），背面是鋁的原色。 */
+/** 一根方管立桿，桿頂一片牌子；牌面朝 +Z（要朝哪裡由呼叫端轉），背面是鋁的原色。 */
 function postSign(face: BufferGeometry, texture: Texture | undefined, color: string, metal: MeshStandardMaterial, topFt: number, faceHalfFt: number): Group {
   const sign = new Group();
   const paint = new MeshStandardMaterial({ roughness: 0.45, color: texture === undefined ? color : 0xffffff, ...(texture === undefined ? {} : { map: texture }) });
@@ -195,8 +195,8 @@ export function createMarketSigns(): Group {
     const stopSign = postSign(octagon, stop, STOP_RED, metal, 8.4, 1.35);
     stopSign.position.set(ftToM(lot - M.throatHalf - 2), 0, ftToM(53.4));
     stopSign.rotation.y = headingToRotationY(0) + Math.PI;
-    // 車頭朝西開進車格的人讀的。
     signs.add(stopSign);
+    // 無障礙車格的圖案與走道的字：車頭朝西開進車格的人讀的。
     signs.add(ground('accessPaint', lot - 15.6, -35, 270, 4, 4, symbolPaint));
     signs.add(ground('aislePaint', lot - 15.4, -44, 270, 7, 3.4, aislePaint));
     const accessSign = postSign(plate, access, ACCESS_BLUE, metal, 7.6, 1.2);

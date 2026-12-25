@@ -31,43 +31,13 @@ import {
   type ProfilePoint,
   type TraceOptions,
 } from './curbs';
+import { LOT_CENTERS_FT, MARKET_FT as M, type PointFt } from './marketPlan';
 import { box, cylinder } from './partShapes';
 import { createStorefrontRow } from './storefront';
 
-/** 三塊停車場走道中線的 x。 */
-export const LOT_CENTERS_FT = [-69, 0, 71] as const;
-/** 各部分的位置（相對走道中線，或世界座標的 z）。 */
-export const MARKET_FT = {
-  /** 停車場的半寬（走道 24 ft ＋ 兩排 18 ft 的車格）、車道開口的半寬。 */
-  lotHalf: 30,
-  throatHalf: 13,
-  /** 人行道在開口兩側往下斜的長度（6 ft 降 6 吋 = 1:12）。 */
-  dipRun: 6,
-  cornerRadius: 3,
-  storeCurbZ: -53,
-  storeFaceZ: -63,
-  /** 車格南端的花圃邊、人行道的裡側、街道路緣的正面、溝緣的外側。 */
-  bedZ: 32.5,
-  walkBackZ: 55,
-  streetCurbZ: 61.5,
-  gutterZ: 63.5,
-  /** 街道中央分隔島的兩面、對面的路緣。 */
-  medianNorthZ: 83,
-  medianSouthZ: 88,
-  farCurbZ: 108.5,
-  /** 店前坡道底的中心（相對走道中線）與半寬、兩側斜翼的寬度、坡道的長度。 */
-  rampX: -19.5,
-  rampHalf: 2.5,
-  rampFlare: 5,
-  rampRun: 6,
-  /** 街道往兩頭畫多遠；路緣的伸縮縫只畫到 streetJoints（再遠看不出來）。 */
-  streetHalf: 420,
-  streetJoints: 130,
-} as const;
 /** 太陽的陰影貼圖要蓋到的範圍：三塊停車場與整排店面，不只是車開得到的那一塊。 */
-export const MARKET_SHADOW_FT: LevelBoundsFt = { minXFt: -88, maxXFt: 88, minZFt: MARKET_FT.storeCurbZ, maxZFt: MARKET_FT.medianNorthZ };
+export const MARKET_SHADOW_FT: LevelBoundsFt = { minXFt: -88, maxXFt: 88, minZFt: M.storeCurbZ, maxZFt: M.medianNorthZ };
 
-const M = MARKET_FT;
 const [WEST_LOT, , EAST_LOT] = LOT_CENTERS_FT;
 
 /** 開口那裡的路緣降到幾乎與溝緣齊平。 */
@@ -223,7 +193,7 @@ function frontageHeight(x: number): number {
 /** 店前人行道的高度：坡道 1:12 往下到路緣，兩側的斜翼 1:10。 */
 function storeWalkHeight(x: number, z: number): number {
   const across = Math.min(...LOT_CENTERS_FT.map((lot) => Math.abs(x - lot - M.rampX) - M.rampHalf));
-  const back = (WALK_FRONT_Z - z) / 12;
+  const back = ((WALK_FRONT_Z - z) / M.rampRun) * CURB_HEIGHT_FT;
   return Math.min(CURB_HEIGHT_FT, Math.max(across, 0) / 10 + Math.max(back, 0) + FLUSH_FT);
 }
 
@@ -303,18 +273,12 @@ function rampBreaks(): { x: number[]; z: number[] } {
   const half = M.rampHalf + M.rampFlare;
   return {
     x: LOT_CENTERS_FT.flatMap((lot) => Array.from({ length: 2 * half + 1 }, (_, step) => lot + M.rampX - half + step)),
-    z: Array.from({ length: 7 }, (_, step) => WALK_FRONT_Z - step),
+    z: Array.from({ length: M.rampRun + 1 }, (_, step) => WALK_FRONT_Z - step),
   };
 }
 
-/** 燈桿的位置（英尺）。 */
-interface LampFoot {
-  readonly x: number;
-  readonly z: number;
-}
-
 /** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
-function dressLamps(environment: Object3D): LampFoot[] {
+function dressLamps(environment: Object3D): PointFt[] {
   const posts = environment.getObjectByName('lampPosts');
   if (!(posts instanceof InstancedMesh)) {
     return [];
@@ -352,7 +316,7 @@ function paintedCurbParts(): BufferGeometry[] {
 }
 
 /** 燈桿的水泥墩、沒漆的路緣、溝緣、人行道、步道、V 溝。 */
-function concreteParts(lamps: readonly LampFoot[]): BufferGeometry[] {
+function concreteParts(lamps: readonly PointFt[]): BufferGeometry[] {
   const { streetHalf, streetCurbZ, walkBackZ, storeCurbZ, storeFaceZ, dipRun, throatHalf, lotHalf } = M;
   const parts: BufferGeometry[] = [];
 
@@ -364,7 +328,7 @@ function concreteParts(lamps: readonly LampFoot[]): BufferGeometry[] {
   // 街邊：curb 與 24 吋的 gutter 一起澆，連續通過開口。
   const dips = LOT_CENTERS_FT.flatMap((lot) => [lot - throatHalf - dipRun, lot - throatHalf, lot + throatHalf, lot + throatHalf + dipRun]);
   const gutter = [
-    { inFt: -2, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
+    { inFt: M.streetCurbZ - M.gutterZ, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
     { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
     { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
   ];
@@ -517,7 +481,7 @@ function paintParts(): BufferGeometry[] {
 // ── 小東西 ──────────────────────────────────────────────
 
 /** 防撞柱、集水井的格柵、坡道的黃色警示磚。 */
-function fittingParts(detail: 'low' | 'high', lamps: readonly LampFoot[]): BufferGeometry[] {
+function fittingParts(detail: 'low' | 'high', lamps: readonly PointFt[]): BufferGeometry[] {
   const parts: BufferGeometry[] = [];
   // 燈桿的鋼底板與四根錨栓，鎖在水泥墩上。
   for (const { x, z } of lamps) {

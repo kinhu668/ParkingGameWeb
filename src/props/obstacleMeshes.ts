@@ -104,11 +104,12 @@ export const WALL_STYLES: Readonly<Record<LevelEnvironment, { heightFt: number; 
 
 // ── 各種障礙物的零件（本地 X = 橫向、−Z = 前方，與車的模型相同）─────────────
 
-/** 購物車：鐵絲籃（上寬下窄、前面斜）、底架、四個輪子、青綠色的把手。把手在後方（+Z）。 */
-export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
+/** 購物車：鐵絲籃（上寬下窄、前面斜）、底架、四個輪子、青綠色的把手。把手在後方（+Z）。鐵絲、管子與底板都是方條，輪子另外給。 */
+export function shoppingCartParts(offsetX = 0, offsetZ = 0): { readonly bars: BufferGeometry[]; readonly wheels: BufferGeometry[] } {
   const metal = 0xc4cad0;
   const wire = 0.07;
-  const parts: BufferGeometry[] = [];
+  const bars: BufferGeometry[] = [];
+  const wheels: BufferGeometry[] = [];
   const at = (x: number, y: number, z: number): Point => [x + offsetX, y, z + offsetZ];
   const bottomY = 1.4;
   const topY = 2.9;
@@ -117,17 +118,17 @@ export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
   const top = { halfX: 0.96, frontZ: -1.52, rearZ: 1.45 };
   for (const side of [-1, 1]) {
     for (const z of [-1.3, 1.3]) {
-      parts.push(roller(0.2, 0.12, side * 0.78 + offsetX, 0.2, z + offsetZ, 0x232527));
-      parts.push(bar(at(side * 0.78, 0.2, z), at(side * 0.78, 0.5, z), 0.08, metal));
+      wheels.push(roller(0.2, 0.12, side * 0.78 + offsetX, 0.2, z + offsetZ, 0x232527));
+      bars.push(bar(at(side * 0.78, 0.2, z), at(side * 0.78, 0.5, z), 0.08, metal));
     }
     // 底架與後方撐起把手的立桿。
-    parts.push(bar(at(side * 0.78, 0.5, -1.4), at(side * 0.78, 0.5, 1.4), 0.1, metal));
-    parts.push(bar(at(side * 0.78, 0.5, 1.4), at(side * 0.92, 3.3, 1.5), 0.09, metal));
+    bars.push(bar(at(side * 0.78, 0.5, -1.4), at(side * 0.78, 0.5, 1.4), 0.1, metal));
+    bars.push(bar(at(side * 0.78, 0.5, 1.4), at(side * 0.92, 3.3, 1.5), 0.09, metal));
     // 籃子側面：上下兩圈、中間一圈、直條。
     for (const t of [0, 0.5, 1]) {
       const y = lerp(bottomY, topY, t);
       const halfX = lerp(bottom.halfX, top.halfX, t);
-      parts.push(
+      bars.push(
         bar(
           at(side * halfX, y, lerp(bottom.frontZ, top.frontZ, t)),
           at(side * halfX, y, lerp(bottom.rearZ, top.rearZ, t)),
@@ -138,7 +139,7 @@ export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
     }
     for (let slat = 0; slat <= 6; slat += 1) {
       const t = slat / 6;
-      parts.push(
+      bars.push(
         bar(
           at(side * bottom.halfX, bottomY, lerp(bottom.frontZ, bottom.rearZ, t)),
           at(side * top.halfX, topY, lerp(top.frontZ, top.rearZ, t)),
@@ -154,11 +155,11 @@ export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
       const y = lerp(bottomY, topY, t);
       const halfX = lerp(bottom.halfX, top.halfX, t);
       const z = lerp(bottom[end], top[end], t);
-      parts.push(bar(at(-halfX, y, z), at(halfX, y, z), wire, metal));
+      bars.push(bar(at(-halfX, y, z), at(halfX, y, z), wire, metal));
     }
     for (let slat = 1; slat <= 3; slat += 1) {
       const t = slat / 4;
-      parts.push(
+      bars.push(
         bar(
           at(lerp(-bottom.halfX, bottom.halfX, t), bottomY, bottom[end]),
           at(lerp(-top.halfX, top.halfX, t), topY, top[end]),
@@ -168,10 +169,10 @@ export function shoppingCartParts(offsetX = 0, offsetZ = 0): BufferGeometry[] {
       );
     }
   }
-  parts.push(box(1.6, 0.05, 2.6, offsetX, bottomY - 0.02, 0.1 + offsetZ, 0x9aa1a8));
+  bars.push(box(1.6, 0.05, 2.6, offsetX, bottomY - 0.02, 0.1 + offsetZ, 0x9aa1a8));
   // 把手。
-  parts.push(bar(at(-0.96, 3.3, 1.5), at(0.96, 3.3, 1.5), 0.14, 0x1f8f8a));
-  return parts;
+  bars.push(bar(at(-0.96, 3.3, 1.5), at(0.96, 3.3, 1.5), 0.14, 0x1f8f8a));
+  return { bars, wheels };
 }
 
 /** 推車回收架：兩側欄杆、封閉的前端、門形的招牌架，裡面套著幾台推車。開口在後方（+Z）。 */
@@ -201,7 +202,8 @@ function cartCorralParts(): BufferGeometry[] {
     [1.3, -5.4],
     [1.3, -4.2],
   ] as const) {
-    parts.push(...shoppingCartParts(x, z));
+    const { bars, wheels } = shoppingCartParts(x, z);
+    parts.push(...bars, ...wheels);
   }
   return parts;
 }
@@ -349,8 +351,10 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createTrafficConeGeometry();
     case 'trash_bin':
       return createBinGeometry();
-    case 'shopping_cart':
-      return assemble(shoppingCartParts());
+    case 'shopping_cart': {
+      const { bars, wheels } = shoppingCartParts();
+      return assemble([...bars, ...wheels]);
+    }
     case 'cart_corral':
       return assemble(cartCorralParts());
     case 'dumpster':

@@ -76,9 +76,8 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
-import { MARKET_SHADOW_FT, createMarketSite, createMarketStores, marketRaisedRects } from '../props/marketLot';
-import { createMarketPlanting } from '../props/marketPlanting';
-import { createMarketSigns } from '../props/marketSigns';
+import { createMarket } from '../props/market';
+import { MARKET_SHADOW_FT, marketRaisedRects } from '../props/marketLot';
 import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
@@ -832,13 +831,7 @@ export function createGameScene(
     onGround.add(environment);
     if (golden) {
       const { trees, lamps } = environmentLayout.lot;
-      const keepClear = [...trees, ...lamps].map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
-      onGround.add(
-        createMarketSite(quality.props.meshDetail, environment),
-        createMarketPlanting(quality.props.meshDetail, environment, keepClear),
-        createMarketSigns(),
-        createMarketStores(quality.props.meshDetail, preset.lampsOn),
-      );
+      onGround.add(...createMarket(quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn));
     }
     if (split !== undefined) {
       liftInstances(environment, split.ground);

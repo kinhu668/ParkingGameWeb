@@ -1,6 +1,6 @@
 // 樣板關 1-1 的基地：畫出來的路緣就是撞得到的邊（圓角最多差 1.3 ft）、花圃貼著路緣與人行道、
 // 高起來的東西都在車開不到的地方，貼地的水泥與漆不會浮起來。不開 WebGL。
-import { Box3, Group, InstancedMesh, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D } from 'three';
+import { Box3, Group, InstancedMesh, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { isGoldenLevel } from '../src/level/goldenLevel';
@@ -8,8 +8,10 @@ import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
-import { MARKET_FT, bedOutlines, createMarketSite, lotCurbLines, marketRaisedRects } from '../src/props/marketLot';
+import { bedOutlines, createMarketSite, lotCurbLines, marketRaisedRects } from '../src/props/marketLot';
+import { MARKET_FT } from '../src/props/marketPlan';
 import { createMarketPlanting } from '../src/props/marketPlanting';
+import { createMarketSigns } from '../src/props/marketSigns';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 
@@ -166,6 +168,24 @@ describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
     }
   });
 
+  test('標示：三塊停車場各有停車再開、無障礙車格與禁停的地面字；立牌都在車開不到的地方', () => {
+    const signs = createMarketSigns();
+    signs.updateMatrixWorld(true);
+    for (const name of ['stopPaint', 'accessPaint', 'aislePaint']) {
+      expect(signs.children.filter((sign) => sign.name === name), name).toHaveLength(3);
+    }
+    const at = new Vector3();
+    for (const mesh of meshesOf(signs)) {
+      const position = mesh.geometry.getAttribute('position');
+      for (let index = 0; index < position.count; index += 1) {
+        mesh.localToWorld(at.fromBufferAttribute(position, index));
+        if (mToFt(at.y) > 0.05) {
+          expect(freeFt(mToFt(at.x), mToFt(at.z)), `${mesh.name} (${mToFt(at.x)}, ${mToFt(at.z)})`).toBeLessThan(0);
+        }
+      }
+    }
+  });
+
   test('灌木都種在路緣後面，離燈桿與樹幹留一點空', () => {
     const shrubs = meshesOf(planting).find((mesh) => mesh.name === 'shrubs');
     expect(shrubs).toBeInstanceOf(InstancedMesh);
@@ -232,7 +252,7 @@ describe('擺設', () => {
     expect(beside).toHaveLength(4);
     for (const car of beside) {
       expect(Math.abs(mToFt(car.x)) - mToFt(car.sizeZ) / 2).toBeGreaterThan(MARKET_FT.lotHalf);
-      expect(Math.abs(mToFt(car.x)) - mToFt(car.sizeZ) / 2).toBeLessThan(MARKET_FT.lotHalf + 4);
+      expect(Math.abs(mToFt(car.x)) - mToFt(car.sizeZ) / 2).toBeLessThan(MARKET_FT.lotHalf + 0.5);
     }
     // 樹幹、燈桿都在花圃裡：車開不到的地方，離路緣的正面至少 2 ft。
     for (const { x, z } of [...(lot?.trees ?? []), ...(lot?.lamps ?? [])]) {

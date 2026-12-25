@@ -19,7 +19,7 @@ import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import { FINE_LEAVES, addLeafDepthPass, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrubCluster, dressTrees } from './foliage';
-import { LOT_CENTERS_FT, MARKET_FT as M } from './marketLot';
+import { LOT_CENTERS_FT, MARKET_FT as M, type PointFt } from './marketPlan';
 
 const PLANTING_SEED = 0x5eed;
 const SHRUB_SEED = 0x5b4b;
@@ -43,15 +43,11 @@ const WOODS_HAZE = new Color(0x5a7078);
 /** 停車場的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
 const YOUNG_GIRTH = 0.5;
 
-/** 不種灌木的地方：燈桿、樹幹，與入口的店名矮牌（一整條）。 */
-interface Point {
-  readonly x: number;
-  readonly z: number;
-}
-const MONUMENT_SIGN: readonly Point[] = [18.4, 20.4, 22.4, 24.4, 26.4].map((x) => ({ x, z: 51.6 }));
+/** 入口的店名矮牌占的地方（一整條）：不種灌木。 */
+const MONUMENT_SIGN: readonly PointFt[] = [18.4, 20.4, 22.4, 24.4, 26.4].map((x) => ({ x, z: 51.6 }));
 
 /** 一排灌木：沿著直線，每隔 step 一叢，隨意歪一點、缺幾叢。 */
-function hedge(rng: Rng, from: readonly [number, number], to: readonly [number, number], step: number, size: number, keepClear: readonly Point[]): Plant[] {
+function hedge(rng: Rng, from: readonly [number, number], to: readonly [number, number], step: number, size: number, keepClear: readonly PointFt[]): Plant[] {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const count = Math.max(1, Math.round(length / step));
   const plants: Plant[] = [];
@@ -71,7 +67,7 @@ function hedge(rng: Rng, from: readonly [number, number], to: readonly [number, 
 }
 
 /** 花圃裡全部的灌木。離停著的車頭至少 2 ft，離路緣背面至少 1.2 ft。 */
-function shrubs(rng: Rng, keepClear: readonly Point[]): Plant[] {
+function shrubs(rng: Rng, keepClear: readonly PointFt[]): Plant[] {
   const rows: Plant[] = [];
   const row = (x0: number, z0: number, x1: number, z1: number, step: number, size: number): void => {
     rows.push(...hedge(rng, [x0, z0], [x1, z1], step, size, keepClear));
@@ -184,7 +180,7 @@ function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves:
  * @param environment 擺設佈局建好的東西（lotProps）
  * @param keepClear 花圃裡的樹與燈桿：旁邊不種灌木
  */
-export function createMarketPlanting(detail: 'low' | 'high', environment: Object3D, keepClear: readonly Point[]): Group {
+export function createMarketPlanting(detail: 'low' | 'high', environment: Object3D, keepClear: readonly PointFt[]): Group {
   const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
   dressMarketTrees(environment, detail, leaves);
   const group = new Group();

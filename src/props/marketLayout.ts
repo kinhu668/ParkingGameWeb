@@ -1,23 +1,19 @@
 // 樣板關 1-1 基地上的擺設：鄰居停車場與街上的車、樹、燈桿。位置照基地平面圖排好，不用亂數
 // （路緣、鋪面、標線在 marketLot.ts）。單位是英尺，輸出是公尺（EnvironmentLayout 的約定）。
-import { degToRad, ftToM } from '../core/units';
+import { degToRad, ftToM, mToFt } from '../core/units';
 import type { PropsQualitySettings } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
 import type { EnvironmentLayout } from './environmentLayout';
 import type { ParkedCar, PropPlacement } from './lotLayout';
+import { MARKET_FT, type PointFt } from './marketPlan';
 
-interface Spot {
-  readonly x: number;
-  readonly z: number;
-}
-
-function placed(at: Spot, size: { readonly x: number; readonly y: number; readonly z: number }, headingDeg = 0, variant = 0): PropPlacement {
+function placed(at: PointFt, size: { readonly x: number; readonly y: number; readonly z: number }, headingDeg = 0, variant = 0): PropPlacement {
   return { x: ftToM(at.x), z: ftToM(at.z), y: 0, headingRad: degToRad(headingDeg), sizeX: size.x, sizeY: size.y, sizeZ: size.z, variant };
 }
 
 /** 停著的一台車。variant 決定車色。 */
-function car(at: Spot, headingDeg: number, model: CarModelId, variant: number): ParkedCar {
+function car(at: PointFt, headingDeg: number, model: CarModelId, variant: number): ParkedCar {
   const dims = carModelDimsM(model);
   return { ...placed(at, { x: dims.widthM, y: dims.heightM, z: dims.lengthM }, headingDeg, variant), model };
 }
@@ -28,13 +24,15 @@ const EVERYDAY: readonly CarModelId[] = ['midsize', 'crossover', 'hatchback', 'p
 const LANE_Z = 76.5;
 const CURBSIDE_Z = 67;
 
-/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，看得到界線在哪裡。每一級畫質都有。 */
+/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，保險桿就在界線外 0.3 ft。每一級畫質都有。 */
 function boundaryCars(): ParkedCar[] {
+  const beside = (side: 1 | -1, z: number, model: CarModelId, variant: number): ParkedCar =>
+    car({ x: side * (MARKET_FT.lotHalf + 0.3 + mToFt(carModelDimsM(model).lengthM) / 2), z }, 270, model, variant);
   return [
-    car({ x: -39.5, z: LANE_Z }, 270, 'midsize', 0.12),
-    car({ x: 39.5, z: LANE_Z }, 270, 'crossover', 0.5),
-    car({ x: -39.5, z: CURBSIDE_Z }, 270, 'pickup', 0.25),
-    car({ x: 40, z: CURBSIDE_Z }, 270, 'hatchback', 0.8),
+    beside(-1, LANE_Z, 'midsize', 0.12),
+    beside(1, LANE_Z, 'crossover', 0.5),
+    beside(-1, CURBSIDE_Z, 'pickup', 0.25),
+    beside(1, CURBSIDE_Z, 'hatchback', 0.8),
   ];
 }
 
@@ -84,7 +82,7 @@ function neighborCars(rows: typeof NEIGHBOR_ROWS): ParkedCar[] {
  * 樹：樹冠直徑、樹高。都種在路緣後面的花圃裡；最近的排前面（低畫質只取前幾棵）。
  * 目標車位旁邊的綠帶空出一段，過關鏡頭（goldenLook.ts）從那裡看得到車與店面。
  */
-const TREES: readonly (Spot & { readonly crown: number; readonly height: number })[] = [
+const TREES: readonly (PointFt & { readonly crown: number; readonly height: number })[] = [
   { x: -34.5, z: 26, crown: 14, height: 19 },
   { x: -34.5, z: -30, crown: 15, height: 20 },
   { x: 38.5, z: -16, crown: 13, height: 18 },
@@ -99,7 +97,7 @@ const TREES: readonly (Spot & { readonly crown: number; readonly height: number 
   { x: 94, z: 44, crown: 14, height: 19 },
 ];
 
-const LAMPS: readonly (Spot & { readonly headingDeg: number })[] = [
+const LAMPS: readonly (PointFt & { readonly headingDeg: number })[] = [
   { x: -34.5, z: -10, headingDeg: 90 },
   { x: 38.5, z: -1, headingDeg: 270 },
   { x: -22, z: 45, headingDeg: 45 },

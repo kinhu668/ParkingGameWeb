@@ -146,7 +146,7 @@ export interface PropsQualitySettings {
   readonly detailFraction: number;
   /** 小細節與圍欄要不要投影。 */
   readonly detailShadows: boolean;
-  /** 擺設的細分：low 的背景車輪圈只是一片圓盤、樹冠面數少（軟體算圖跑得動），high 的背景車有輪輻、樹冠較圓。 */
+  /** 擺設的細分：low 的面數少（背景車的輪子、樹冠；軟體算圖跑得動），high 較圓、較細。 */
   readonly meshDetail: VehicleDetail;
 }
 
