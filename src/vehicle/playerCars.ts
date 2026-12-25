@@ -115,7 +115,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
   softtop: {
     lengthFt: 13.57,
     widthFt: 6,
-    heightFt: 4.22,
+    heightFt: 4.08,
     wheelbaseFt: 7.87,
     frontAxleFt: 4.13,
     trackFt: 4.92,
