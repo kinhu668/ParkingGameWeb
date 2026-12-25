@@ -174,15 +174,15 @@ export function createLiftbackMirrors(
       0.006,
     );
     skin.plate(body.of('trim'), SIDE_VIEW, sail, 0.002);
-    // 從駕駛座看得到的背面。
-    skin.fill(body.of('trim'), SIDE_VIEW, sail, [], 0, 0.02, { inward: true });
+    // 從駕駛座看得到的背面：比窗柱的飾板靠外，疊到的地方由飾板蓋住。
+    skin.fill(body.of('trim'), SIDE_VIEW, sail, [], 0, 0.016, { inward: true });
   });
   const halfWidthM = 0.078;
   return createDoorMirrors(
     {
       at: [car.widthM / 2 - halfWidthM, 0.908, -0.525],
       half: [halfWidthM, 0.057, 0.06],
-      foot: [0.7, 0.88, -0.535],
+      foot: [0.714, 0.88, -0.525],
       stemM: [0.07, 0.058],
     },
     shell,
