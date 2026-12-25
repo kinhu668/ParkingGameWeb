@@ -1,7 +1,7 @@
 // 三門掀背車的車頭：跳燈（蓋著或升起來）、轉角燈、水箱罩，以及保險桿上的開口、方向燈、霧燈。右半邊。
 import { Matrix4, Vector3 } from 'three';
 import type { PlayerCar } from '../playerCars';
-import type { Bucket, Buckets, Point } from './bucket';
+import { Bucket, type Buckets, type Point } from './bucket';
 import type { HeroPart } from './finish';
 import { bowl, housing, lamp, SHALLOW_PRISMS } from './fittings';
 import { BONNET_WRAP, GAP_M, NOSE_WALL, type LiftbackLines } from './liftbackPanels';
@@ -111,11 +111,16 @@ export function buildLiftbackNose(
 /** 蓋子與它前面的黑色面板；升起來的時候還看得到底面。 */
 function buildLid(skin: Skin, lines: LiftbackLines, body: Buckets<HeroPart>, raised: boolean): void {
   const dark = body.of('dark');
-  skin.panel(body.of('paint'), dark, BONNET_WRAP, lines.lid, [], GAP_M);
-  skin.panel(body.of('gloss'), dark, FRONT_VIEW, lines.podFace, [], GAP_M);
-  if (raised) {
-    skin.fill(dark, BONNET_WRAP, lines.lid, [], 0.002, 0.012, { inward: true });
-    skin.fill(dark, FRONT_VIEW, lines.podFace, [], 0.002, 0.012, { inward: true });
+  for (const [part, chart, loop] of [
+    ['paint', BONNET_WRAP, lines.lid],
+    ['gloss', FRONT_VIEW, lines.podFace],
+  ] as const) {
+    skin.panel(body.of(part), raised ? new Bucket() : dark, chart, loop, [], GAP_M);
+    if (raised) {
+      // 升起來的蓋子旁邊沒有板子，擋光的那一片會露在外面。
+      skin.seam(dark, loop, GAP_M, { flange: false });
+      skin.fill(dark, chart, loop, [], 0.002, 0.012, { inward: true });
+    }
   }
 }
 

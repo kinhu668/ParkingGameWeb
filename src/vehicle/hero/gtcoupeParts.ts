@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { Bucket, type Point } from './bucket';
 import {
   around,
+  PAINTED_EDGE_M,
   Skin,
   type FlatKnot,
   type Loop,
@@ -52,11 +53,6 @@ export function upward(loop: Loop): SurfaceLine {
   return edge[0]!.y < edge.at(-1)!.y ? edge : edge.reverse();
 }
 
-/** 縫的尺寸和 Skin.panel 的一樣：漆面折進去多少、黑牆到多深、往隔壁底下伸多少。 */
-const PAINTED_EDGE_M = 0.004;
-const DARK_WALL_M = 0.013;
-const DARK_FLANGE_M = 0.009;
-
 /** 沒有隔壁的邊：在這幾條線上的外框，整片折邊都是漆的，折進去 returnM。 */
 interface Cuts {
   readonly lines: readonly SurfaceLine[];
@@ -77,7 +73,6 @@ export function cutPanel(
 ): void {
   skin.panel(paint, new Bucket(), chart, outline, openings, gapM, folds);
   const half = gapM / 2;
-  const top = skin.fine ? PAINTED_EDGE_M : 0;
   const edges = [
     ...stretches(outline, cuts.lines),
     ...openings
@@ -91,30 +86,13 @@ export function cutPanel(
         paint,
         edge,
         [
-          [half, top, 60],
+          [half, skin.fine ? PAINTED_EDGE_M : 0, 60],
           [half, cuts.returnM, 60],
         ],
         true,
       );
     } else {
-      skin.border(
-        dark,
-        edge,
-        [
-          [half, top, 90],
-          [half, DARK_WALL_M, 90],
-        ],
-        true,
-      );
-      skin.border(
-        dark,
-        edge,
-        [
-          [half, DARK_WALL_M, 0],
-          [-DARK_FLANGE_M, DARK_WALL_M, 0],
-        ],
-        true,
-      );
+      skin.seam(dark, edge, gapM, { open: true });
     }
   }
 }

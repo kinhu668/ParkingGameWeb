@@ -61,7 +61,7 @@ interface FillOptions {
 export const HALF_GAP_M = 0.002;
 
 /** 縫裡的板子：漆面只有邊上這麼深，再往裡是黑的，並往隔壁底下伸出一片擋光。 */
-const PAINTED_EDGE_M = 0.004;
+export const PAINTED_EDGE_M = 0.004;
 const DARK_WALL_M = 0.013;
 const DARK_FLANGE_M = 0.009;
 /** 離轉角這麼遠以外的點，退縮時碰不到平分線。 */
@@ -648,17 +648,36 @@ export class Skin {
         ]);
       }
       if (edge === 'gap') {
-        const top = bevelM > 0 ? painted : 0;
-        this.border(dark, loop, [
-          [half, top, 90],
-          [half, DARK_WALL_M, 90],
-        ]);
-        // 兩塊板子的擋光片疊在同一個面上，法線一樣，才不會閃出條紋。
-        this.border(dark, loop, [
+        this.seam(dark, loop, gapM);
+      }
+    }
+  }
+
+  /**
+   * 板縫的黑邊：漆面折進去之後的黑牆，和往隔壁底下伸出去擋光的一片（flange）。
+   * 兩塊板子的擋光片疊在同一個面上，法線一樣，才不會閃出條紋；旁邊沒有板子的就不要那一片。open 和 border 的一樣。
+   */
+  seam(dark: Bucket, loop: Loop, gapM: number, { open = false, flange = true } = {}): void {
+    const half = gapM / 2;
+    this.border(
+      dark,
+      loop,
+      [
+        [half, this.fine ? PAINTED_EDGE_M : 0, 90],
+        [half, DARK_WALL_M, 90],
+      ],
+      open,
+    );
+    if (flange) {
+      this.border(
+        dark,
+        loop,
+        [
           [half, DARK_WALL_M, 0],
           [-DARK_FLANGE_M, DARK_WALL_M, 0],
-        ]);
-      }
+        ],
+        open,
+      );
     }
   }
 }
