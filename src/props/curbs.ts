@@ -113,7 +113,10 @@ export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = 
   return jointFt === undefined ? samples : withJoints(samples, along, jointFt, closed);
 }
 
-/** 伸縮縫：等分整條路線，每一道是一小段暗的截面；縫與縫之間各是一次澆的，深淺不同。 */
+/**
+ * 伸縮縫：等分整條路線，每一道是一小段暗的截面；縫與縫之間各是一次澆的，深淺不同。
+ * 縫的兩邊各有兩個重疊的截面，深淺直接換掉、不漸層：漸層的細條在遠處不到一個像素，多重取樣會外插成黑點與白點。
+ */
 function withJoints(samples: readonly CurbSample[], length: number, jointFt: number, closed: boolean): CurbSample[] {
   const count = Math.max(1, Math.round(length / jointFt));
   const shift = closed ? 0.5 : 0;
@@ -121,8 +124,8 @@ function withJoints(samples: readonly CurbSample[], length: number, jointFt: num
   const joints: CurbSample[] = [];
   for (let index = closed ? 0 : 1; index < count; index += 1) {
     const middle = ((index + shift) * length) / count;
-    for (const [offset, shade] of [[-2, pour(index - 1)], [-1, JOINT_SHADE], [1, JOINT_SHADE], [2, pour(index)]] as const) {
-      joints.push({ ...sampleAt(samples, middle + (offset * JOINT_HALF_WIDTH_FT) / 1.5), shade });
+    for (const [side, shade] of [[-1, pour(index - 1)], [-1, JOINT_SHADE], [1, JOINT_SHADE], [1, pour(index)]] as const) {
+      joints.push({ ...sampleAt(samples, middle + side * JOINT_HALF_WIDTH_FT), shade });
     }
   }
   const poured = samples.map((sample) => ({ ...sample, shade: pour(Math.floor((sample.along / length) * count - shift)) }));
@@ -240,7 +243,7 @@ function meshOf(
   return geometry;
 }
 
-/** 路緣的斷面：微微往後傾的正面、磨圓的前緣、平的頂面、埋進土裡的背面。 */
+/** 路緣的斷面：微微往後傾的正面、磨圓的前緣、平的頂面、埋進土裡的背面。背面兩小條各自是平的（法線不漸變，理由同伸縮縫）。 */
 export function curbProfile(face: number, top = face): ProfilePoint[][] {
   const nose = Array.from({ length: 5 }, (_, index) => {
     const angle = (index / 4) * (Math.PI / 2);
@@ -252,7 +255,13 @@ export function curbProfile(face: number, top = face): ProfilePoint[][] {
       ...nose,
       { inFt: 0.3, rise: 1, color: top },
       { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color: top },
+    ],
+    [
+      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color: top },
       { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color: top },
+    ],
+    [
+      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color: face },
       { inFt: CURB_WIDTH_FT, rise: 0.4, color: face },
     ],
   ];

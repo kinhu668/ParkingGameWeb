@@ -94,6 +94,13 @@ describe('traceCurb：路線', () => {
     const poured = new Set(samples.filter(({ shade }) => shade > 0.5).map(({ shade }) => shade));
     expect(poured.size).toBeGreaterThan(2);
     expect(Math.min(...poured)).toBeGreaterThan(0.9);
+    // 深淺只在重疊的兩個截面之間換掉，一段裡面不漸層（漸層的細條在遠處會變成黑點）。
+    samples.slice(1).forEach((sample, index) => {
+      const before = samples[index];
+      if (before !== undefined && sample.along > before.along) {
+        expect(sample.shade).toBe(before.shade);
+      }
+    });
     expect(() => traceCurb([{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 5 }])).toThrow('半徑');
   });
 
