@@ -90,6 +90,9 @@ test('沒給 level：一般遊戲是關卡選擇；?cam、?bench 是原型關（
   await expect(html).not.toHaveAttribute('data-level');
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);
   await expect(page.locator('#hud')).toBeEmpty();
+  // 背景是一張圖，不建場景（畫布還是預設的大小）；「載入中」拿掉了。
+  expect(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#game-canvas')?.width)).toBe(300);
+  await expect(page.locator('#loading')).toHaveCount(0);
 
   // 原型關要明講 level=prototype。
   await page.goto('/?level=prototype&lang=zh-TW');
