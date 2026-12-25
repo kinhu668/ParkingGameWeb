@@ -34,7 +34,7 @@ test('一般遊戲只烘這一關用到的表面：比整個材質庫少，車�
   // 整個庫是 16 種；地面用自己的著色器，柏油與環氧地坪沒有物件在用。
   expect(baked.length).toBeGreaterThanOrEqual(6);
   expect(baked.length).toBeLessThan(16);
-  for (const id of ['carPaint', 'glass', 'tire', 'brick', 'concrete']) {
+  for (const id of ['carPaint', 'plastic', 'brick', 'concrete']) {
     expect(baked).toContain(id);
   }
   for (const id of ['asphaltDry', 'asphaltWet', 'epoxy']) {

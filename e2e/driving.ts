@@ -174,7 +174,8 @@ function speedKeys(speedMph: number, targetMph: number): readonly DriveKey[] {
  * 路線的閉迴路規劃：每一幀給它車的現況，回傳這一幀要掛的檔與要按住的鍵；全部走完回傳 null。
  * 純邏輯、不碰頁面（tests/e2eRoutes.test.ts 用同一份邏輯在物理模型上驗證路線）。
  *
- * 幾何（給寫路線的人）：方向盤打到底時後軸中心的轉彎半徑 R = 9 ft ÷ tan 35° ≈ 12.85 ft，車身中心在後軸前方 4.5 ft。
+ * 幾何（給寫路線的人）：方向盤打到底時後軸中心的轉彎半徑 R = 軸距 ÷ tan 35°，車身中心在後軸前方 rearAxleM（src/vehicle/playerCars.ts，每台車不同）。
+ * 路線是照那一關的車寫的：換了車（軸距不同）就要重寫。
  */
 export function createRoutePlanner(
   legs: readonly RouteLeg[],
@@ -335,45 +336,46 @@ export async function stepFrame(page: Page, frameMs: number): Promise<SessionSna
 
 /**
  * w1_l01（src/levels/w1_l01.json）：起點 (4, 55) ft 朝北，車位中心 (−21, −8) ft 在西側那一排、車位口朝東。
- * 車頭入庫：往北開到車身中心 z = 0.35（後軸在 z = 4.85 = −8 + R），左打到底轉 90° 後車身中心在 (−13.35, −8) 朝西，直線開進去。
+ * 車是 liftback（R = 11.24 ft，車身中心在後軸前方 3.67 ft）。
+ * 車頭入庫：往北開到車身中心 z = −0.3（後軸在 z ≈ −8 + R），左打到底轉 90° 後車身中心在 (−10.9, −8) 朝西，直線開進去。
  */
 export const W1_L01_HEAD_IN: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 0.35 },
+  { kind: 'straight', axis: 'z', stopAtFt: -0.3 },
   { kind: 'arc', steer: 'left', untilHeadingDeg: 270 },
   { kind: 'straight', axis: 'x', stopAtFt: -21 },
 ];
 
 /**
- * w1_l01 倒車入庫：往北開過車位，到車身中心 z = −25.35（後軸在 z = −20.85 = −8 − R），
- * 掛 R 檔左打到底倒 90°（車尾甩向西邊），車身中心在 (−4.35, −8)、車頭朝東，直線倒進去。
+ * w1_l01 倒車入庫：往北開過車位，到車身中心 z = −23.2（後軸在 z = −19.53，比 −8 − R 再往前 0.3 ft：停下來時弧還沒走滿 90°），
+ * 掛 R 檔左打到底倒 90°（車尾甩向西邊），車身中心在 (−3.6, −8)、車頭朝東，直線倒進去。
  */
 export const W1_L01_BACK_IN: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: -25.35 },
+  { kind: 'straight', axis: 'z', stopAtFt: -23.2 },
   { kind: 'arc', steer: 'left', untilHeadingDeg: 90, reverse: true },
   { kind: 'straight', axis: 'x', stopAtFt: -21, reverse: true },
 ];
 
 /**
  * w1_l03（src/levels/w1_l03.json）：起點車頭朝南停在南排的車位裡 (−18, 21) ft，兩側都有車；目標是北排的空位 (27, −21) ft。
- * 整條路都掛 R 檔：直退 10.25 ft（9.5–11 ft 都可以：太短車頭會掃到西邊的鄰車，太長第二個弧會擦到目標車位旁的車），
- * 左打到底倒到車頭朝西（車身中心 (−9.65, −6.6)），沿走道直退到 x = 9.65（後軸在目標車位中線以西 R），
+ * 車是 boxersedan（R = 11.83 ft，車身中心在後軸前方 4.19 ft）。整條路都掛 R 檔：直退 11.1 ft，
+ * 左打到底倒到車頭朝西（車身中心 (−10.4, −6.1)），沿走道直退到 x = 11.15（後軸在目標車位中線以西 R），
  * 右打到底倒到車頭朝南，直退進車位。停妥是倒車入庫，出車位時沒有碰撞（安全出車）。
  */
 export const W1_L03_BACK_OUT_AND_IN: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 10.75, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: 9.9, reverse: true },
   { kind: 'arc', steer: 'left', untilHeadingDeg: 270, reverse: true },
-  { kind: 'straight', axis: 'x', stopAtFt: 9.65, reverse: true },
+  { kind: 'straight', axis: 'x', stopAtFt: 11.15, reverse: true },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 180, reverse: true },
   { kind: 'straight', axis: 'z', stopAtFt: -21, reverse: true },
 ];
 
 /**
  * w2_l01（src/levels/w2_l01.json，8% 下坡的路邊平行位）：起點 (−52, 2) ft 朝東，車位中心 (0, 9.5) ft、路緣在右邊。
- * 開過車位，掛 R 檔右打到底倒 45°，再左打到底倒回朝東；停住後按住方向盤往右，前輪打向路緣。
+ * 車是 softtop（R = 11.24 ft）。開過車位，掛 R 檔右打到底倒 49°，再左打到底倒回朝東；停住後按住方向盤往右，前輪打向路緣。
  */
 export const W2_L01_PARALLEL: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'x', stopAtFt: 18.2 },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 45, reverse: true },
+  { kind: 'straight', axis: 'x', stopAtFt: 16.7 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 41, reverse: true },
   { kind: 'arc', steer: 'left', untilHeadingDeg: 90, reverse: true },
   { kind: 'hold', steer: 'right' },
 ];
@@ -383,33 +385,32 @@ export const W2_L01_PARALLEL: readonly RouteLeg[] = [
  * 開過坡道口，右打到底把車尾倒進坡道、車頭轉到朝北，再上坡開進車位。
  */
 export const W3_L06_RAMP_MOUTH: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'x', stopAtFt: 16.6 },
+  { kind: 'straight', axis: 'x', stopAtFt: 16.9 },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 0, reverse: true },
   { kind: 'straight', axis: 'z', stopAtFt: -37.7 },
 ];
 
 /**
  * w3_l01（src/levels/w3_l01.json，室內車庫）：起點 (−5.75, 56) ft 朝北，車位中心 (19, −6.5) ft 在東側那一排、車位口朝西，走道只有 20 ft。
- * 車頭入庫：往北開到車身中心 z = 2.75，右打到底轉 90°，直線開進去。比「剛好對正」早 0.9 ft 起轉（停進去偏北 0.9 ft，那一側的鄰格是空的）：
- * 對正才轉的話，外側車頭角會掃到南邊鄰格的車。
+ * 車是 softtop（R = 11.24 ft，車身中心在後軸前方 3.74 ft）。車頭入庫：往北開到車身中心 z = 1.05（後軸在 z ≈ −6.5 + R），右打到底轉 90°，直線開進去。
  */
 export const W3_L01_HEAD_IN: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 2.75 },
+  { kind: 'straight', axis: 'z', stopAtFt: 1.05 },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
   { kind: 'straight', axis: 'x', stopAtFt: 19 },
 ];
 
 /**
  * w4_l06（src/levels/w4_l06.json，開出去的關）：起點車頭朝南停在 8 ft 寬的小車位裡 (0, 20) ft，兩側各一台大車、
- * 對面一台車頭凸進走道；出口在走道西端。直退到車身中心 z = 4，左打到底倒到車頭方向 194°，往前直走到 z = 3 讓出車尾的空間，
- * 再左打到底倒到 206°，右打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
+ * 對面一台車頭凸進走道；出口在走道西端。車是 turbosedan：直退到車身中心 z = 3.6，左打到底倒到車頭方向 195.6°，往前直走到 z = 3.4 讓出車尾的空間，
+ * 再左打到底倒到 208.4°，右打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
  * 兩側只有 1 ft 多：10 FPS 以上不會碰到東西，再低可能擦到一下（這一關碰 6 次才失敗），照樣開得出去。
  */
 export const W4_L06_EXIT: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 4, reverse: true },
-  { kind: 'arc', steer: 'left', untilHeadingDeg: 194, reverse: true },
-  { kind: 'straight', axis: 'z', stopAtFt: 3 },
-  { kind: 'arc', steer: 'left', untilHeadingDeg: 206, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: 3.6, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 195.6, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: 3.4 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 208.4, reverse: true },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 270 },
   { kind: 'straight', axis: 'x', stopAtFt: -44 },
 ];
