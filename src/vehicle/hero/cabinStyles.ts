@@ -145,7 +145,7 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
     wheel: { radius: 0.184, grip: 0.017, spokes: [14, 166, 270], spokeHalf: 0.022, holes: false, pad: [0.064, 0.056, 2.2], arm: 0.012, rim: GRIP, spoke: look(0x2f3135, 0.4, 0.4), seam: look(0x74767a, 0.9) },
     seats: { kind: 'harness', center: look(0x2b3142, 0.95, 0, cloth), side: look(0x222429, 0.93, 0, cloth), shell: SHELL },
     trim: {
-      doors: 4, doorEndM: 0.2, door: look(0x303236, 0.64, 0, plastic), insert: look(0x2c3039, 0.94, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.2,
+      doors: 4, doorEndM: 0.29, door: look(0x303236, 0.64, 0, plastic), insert: look(0x2c3039, 0.94, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.2,
       lever: { length: 0.09, radius: 0.0235, knob: look(0x9ea1a5, 0.26, 1), boot: BLACK_LEATHER },
     },
   },

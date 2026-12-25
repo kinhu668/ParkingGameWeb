@@ -151,16 +151,14 @@ export function createHeroMaterials(
   lampsOn: boolean,
   lower?: LowerPaint,
 ): HeroMaterials {
-  const glass = createSurfaceMaterial('glass', {
-    space: 'local',
+  // 沒有指紋與灰塵的貼圖：車庫的頂燈照上去會變成一團白煙。
+  const glass = new MeshStandardMaterial({
     color: VISUAL.glassColor,
     roughness: GLOSS_ROUGHNESS,
-    parameters: {
-      transparent: true,
-      opacity: VISUAL.glassOpacity,
-      depthWrite: false,
-      side: DoubleSide,
-    },
+    transparent: true,
+    opacity: VISUAL.glassOpacity,
+    depthWrite: false,
+    side: DoubleSide,
   });
   const gloss = new MeshStandardMaterial({ color: 0x060708, roughness: GLOSS_ROUGHNESS });
   const chrome = createSurfaceMaterial('chrome', {
