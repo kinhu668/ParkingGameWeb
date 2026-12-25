@@ -1,0 +1,9 @@
+{
+  "level": "w2_l01",
+  "segments": [
+    {"type": "path", "gear": "forward", "speed_mph": 8, "points": [[-52, 2], [18.17, 2]]},
+    {"type": "arc", "gear": "reverse", "steer": 1, "distance_ft": 10.11, "speed_mph": 3},
+    {"type": "arc", "gear": "reverse", "steer": -1, "distance_ft": 10.11, "speed_mph": 3}
+  ],
+  "final_steer": 1
+}

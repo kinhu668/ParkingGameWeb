@@ -7,6 +7,7 @@ import {
   W1_L01_BACK_IN,
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
+  W2_L01_PARALLEL,
   W3_L01_HEAD_IN,
   STEPPED_FRAME_MS,
   W4_L06_EXIT,
@@ -82,6 +83,13 @@ describe('e2e 的鍵盤路線', () => {
       expect(earned.includes('clean_exit')).toBe(levelId === 'w1_l03');
     });
   }
+
+  it.each(framesSteps)('w2_l01 坡上路邊停車：每幀 %i 步物理都停妥、零碰撞、輪子打向路緣', (stepsPerFrame) => {
+    const session = drive('w2_l01', W2_L01_PARALLEL, stepsPerFrame);
+    expect(session.status).toBe('parked');
+    expect(session.collisions).toBe(0);
+    expect(sessionChallenges(session, CHALLENGE_TIME_S)).toContain('curb_wheels');
+  });
 
   // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」；
   // 10 FPS 以上零碰撞，再低最多擦到一下。4 步是 e2e 的節拍（e2e/driving.ts 的 STEPPED_FRAME_MS），e2e/tightSqueeze.spec.ts 斷言零碰撞、三項挑戰全拿。

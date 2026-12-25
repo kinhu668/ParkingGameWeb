@@ -20,6 +20,7 @@ const CARD_COUNT = 10;
 /** 第 3 世界做好的關數（w3_l01–w3_l04，室內車庫的平面關）；其餘的格子是「即將推出」。 */
 const WORLD_3_LEVELS = 4;
 /** 第 4 世界做好的關數（w4_l01–w4_l08）；其餘的格子是「即將推出」。 */
+const WORLD_2_LEVELS = 4;
 const WORLD_4_LEVELS = 8;
 /** 交付用 JPG 的品質：這個畫面大半是壓暗的背景，80 只有 73／88 KB；92 才落在要求的 100–250 KB。 */
 const DELIVERY_JPEG_QUALITY = 92;
@@ -179,14 +180,15 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   // 螢幕報讀唸到的分頁名稱：第幾世界、世界名稱、還差幾顆星。
   await expect(tab(page, 2)).toHaveAccessibleName('第 2 世界 路邊停車 再拿 12 顆星解鎖');
 
-  // 點第 2 個分頁：還鎖著也打得開。卡片上方寫還差幾顆星，10 格都是「即將推出」、不能點；網址的 world 跟著換，lang 還在。
+  // 點第 2 個分頁：還鎖著也打得開。卡片上方寫還差幾顆星，做好的 4 關上鎖、其餘「即將推出」，都不能點；網址的 world 跟著換，lang 還在。
   await tab(page, 2).click();
   await expectWorldShown(page, 2);
   await expect(worldNote(page)).toHaveText('再拿 12 顆星解鎖');
   await expect(worldNote(page)).toBeVisible();
-  await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(CARD_COUNT);
+  await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(CARD_COUNT - WORLD_2_LEVELS);
+  await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(WORLD_2_LEVELS);
   await expect(page.locator('.level-card:disabled')).toHaveCount(CARD_COUNT);
-  await expect(page.locator('.level-card-name').first()).toHaveText('即將推出');
+  await expect(page.locator('.level-card-name').last()).toHaveText('即將推出');
   await expectWorldParam(page, '2');
   expect(new URL(page.url()).searchParams.get('lang')).toBe('zh-TW');
 
@@ -262,7 +264,7 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   await page.keyboard.up('ArrowRight');
   await expectWorldShown(page, 2);
   await expect(tab(page, 2)).toBeFocused();
-  // 第 2 世界沒有可以點的卡：再按 Tab 停在卡片區本身（報讀讀得到「還差幾顆星」），Shift+Tab 回分頁。
+  // 第 2 世界還鎖著，沒有可以點的卡：再按 Tab 停在卡片區本身（報讀讀得到「還差幾顆星」），Shift+Tab 回分頁。
   await page.keyboard.press('Tab');
   await expect(panel(page)).toBeFocused();
   await page.keyboard.press('Shift+Tab');
@@ -359,9 +361,8 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 10 顆、�
         await expect(worldNote(page), label).toHaveCount(0);
         await expect(tab(page, world), label).toHaveAccessibleName(`World ${world} ${WORLD_NAMES.en[world - 1]}`);
       }
-      // 第 2 世界還沒有關卡：解鎖與否，10 格都是「即將推出」。
-      // 第 3 世界有 4 關、第 4 世界有 8 關：世界還鎖著時做好的都上鎖；解鎖後第 1 關能點，後面的照「上一關拿到星」的規則鎖著。
-      const built = world === 4 ? WORLD_4_LEVELS : world === 3 ? WORLD_3_LEVELS : 0;
+      // 第 2、第 3 世界有 4 關、第 4 世界有 8 關：世界還鎖著時做好的都上鎖；解鎖後第 1 關能點，後面的照「上一關拿到星」的規則鎖著。
+      const built = world === 4 ? WORLD_4_LEVELS : world === 3 ? WORLD_3_LEVELS : WORLD_2_LEVELS;
       await expect(page.locator('.level-card[data-state="soon"]'), label).toHaveCount(CARD_COUNT - built);
       if (built > 0) {
         await expect(page.locator('.level-card[data-state="unlocked"]'), label).toHaveCount(needed > 0 ? 0 : 1);

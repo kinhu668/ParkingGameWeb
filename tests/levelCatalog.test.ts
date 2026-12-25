@@ -41,6 +41,7 @@ const WORLD_1_IDS = [
 ];
 
 /** 第 3 世界（立體停車場）目前做好的關，依關卡順序。 */
+const WORLD_2_IDS = ['w2_l01', 'w2_l02', 'w2_l03', 'w2_l04'];
 const WORLD_3_IDS = ['w3_l01', 'w3_l02', 'w3_l03', 'w3_l04'];
 
 /** 第 4 世界（窄位脫困）目前做好的關，依關卡順序。 */
@@ -72,8 +73,8 @@ function facingTargetFt(level: LevelDefinition): number {
 }
 
 describe('關卡目錄', () => {
-  test('原型關、第 1 世界的 10 關與第 4 世界的關都載得進來，依 id 排序', () => {
-    expect(LEVEL_IDS).toEqual(['prototype', ...WORLD_1_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS]);
+  test('原型關、四個世界的關都載得進來，依 id 排序', () => {
+    expect(LEVEL_IDS).toEqual(['prototype', ...WORLD_1_IDS, ...WORLD_2_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS]);
     expect(LEVELS.map((level) => level.id)).toEqual(LEVEL_IDS);
   });
 
@@ -81,15 +82,22 @@ describe('關卡目錄', () => {
     const fileIds = Object.keys(RAW_FILES)
       .map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.json$/, ''))
       .sort();
-    expect(fileIds).toHaveLength(1 + WORLD_1_IDS.length + WORLD_3_IDS.length + WORLD_4_IDS.length);
+    expect(fileIds).toHaveLength(1 + WORLD_1_IDS.length + WORLD_2_IDS.length + WORLD_3_IDS.length + WORLD_4_IDS.length);
     expect([...LEVEL_IDS].sort()).toEqual(fileIds);
     expect(new Set(LEVEL_IDS).size).toBe(LEVEL_IDS.length);
   });
 
+  /** 地形是函式，兩次解析的不會相等：換成它的坡度向量再比。 */
+  const comparable = (level: LevelDefinition | undefined): unknown =>
+    level && {
+      ...level,
+      layout: { ...level.layout, terrain: level.layout.terrain?.gradientAt(0, 0) },
+    };
+
   test('目錄裡的內容就是那份 JSON 解析的結果', () => {
     for (const [path, raw] of Object.entries(RAW_FILES)) {
       const level = parseLevel(raw, path);
-      expect(levelById(level.id), path).toEqual(level);
+      expect(comparable(levelById(level.id)), path).toEqual(comparable(level));
     }
   });
 
@@ -126,7 +134,7 @@ describe('關卡目錄', () => {
   test('worldLevels：第 1 世界依關卡順序；world 0 只有原型關', () => {
     expect(worldLevels(1).map((level) => level.id)).toEqual(WORLD_1_IDS);
     expect(worldLevels(0).map((level) => level.id)).toEqual(['prototype']);
-    expect(worldLevels(2)).toEqual([]);
+    expect(worldLevels(2).map((level) => level.id)).toEqual(WORLD_2_IDS);
     expect(worldLevels(3).map((level) => level.id)).toEqual(WORLD_3_IDS);
     expect(worldLevels(4).map((level) => level.id)).toEqual(WORLD_4_IDS);
   });
@@ -204,11 +212,11 @@ describe('resolveLevelRequest：網址要求的關卡', () => {
     expect(resolveLevelRequest(undefined)).toEqual({ kind: 'level', level: PROTOTYPE_LEVEL });
   });
 
-  test.each(['prototype', ...WORLD_1_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS])('%s → 那一關', (id) => {
+  test.each(['prototype', ...WORLD_1_IDS, ...WORLD_2_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS])('%s → 那一關', (id) => {
     expect(resolveLevelRequest(id)).toEqual({ kind: 'level', level: mustFind(id) });
   });
 
-  test.each(['w1_l11', 'w2_l01', 'nope', 'W1_L03', 'toString', 'w1_l03.json'])(
+  test.each(['w1_l11', 'w2_l05', 'nope', 'W1_L03', 'toString', 'w1_l03.json'])(
     '不認得的 id %j → unknown（明確錯誤，不悄悄退回原型關）',
     (id) => {
       expect(resolveLevelRequest(id)).toEqual({ kind: 'unknown', id });
@@ -651,6 +659,10 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w1_l08', 0],
     ['w1_l09', null],
     ['w1_l10', 0],
+    ['w2_l01', null],
+    ['w2_l02', null],
+    ['w2_l03', 180],
+    ['w2_l04', null],
     ['w3_l01', 90],
     ['w3_l02', 0],
     ['w3_l03', 90],

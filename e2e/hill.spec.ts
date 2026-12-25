@@ -1,0 +1,93 @@
+// 第 2 世界（坡道）的 e2e：w2_l02 放開剎車往後溜、踩住就停；w2_l01 照路線路邊停車，
+// 進車位時提示方向盤要往哪邊，按住再停妥就拿到「輪子打向路緣」。
+// 遊戲的時間由測試一幀一幀推進（tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線）。
+import type { Page } from '@playwright/test';
+import {
+  driveRoute,
+  installSteppedFrames,
+  nextSnapshot,
+  stepFrame,
+  STEPPED_FRAME_MS,
+  W2_L01_PARALLEL,
+} from './driving';
+import { expect, OUTPUT_DIR, test } from './fixtures';
+
+const DRIVE_VIEWPORT = { width: 480, height: 270 };
+const FULL_VIEWPORT = { width: 1280, height: 720 };
+/** 2 秒的遊戲時間（每幀 1/15 秒）。 */
+const TWO_SECONDS_FRAMES = 30;
+
+async function open(page: Page, levelId: string): Promise<void> {
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
+  await page.setViewportSize(DRIVE_VIEWPORT);
+  await page.goto(`/?level=${levelId}&lang=zh-TW&touch=off&quality=low`);
+  await nextSnapshot(page);
+  await freeze(page, true);
+}
+
+async function freeze(page: Page, frozen: boolean): Promise<void> {
+  await page.evaluate((value) => {
+    if (window.__frames !== undefined) {
+      window.__frames.frozen = value;
+    }
+  }, frozen);
+}
+
+test('w2_l02：第一個輸入之前不動，放開剎車往後溜，踩住就停', async ({ page }) => {
+  await open(page, 'w2_l02');
+  const run = async (frames: number) => {
+    let snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+    for (let frame = 1; frame < frames; frame += 1) {
+      snapshot = await stepFrame(page, STEPPED_FRAME_MS);
+    }
+    return snapshot;
+  };
+  const waiting = await run(TWO_SECONDS_FRAMES);
+  expect(waiting).toMatchObject({ xFt: -50, status: 'ready', elapsedS: 0 });
+  await expect(page.locator('#hud-grade')).toHaveText('↑ 18%');
+  await expect(page.locator('#hud-grade')).toHaveAttribute('data-rolls', 'true');
+
+  await page.keyboard.down('Period');
+  await run(2);
+  await page.keyboard.up('Period');
+  const rolled = await run(TWO_SECONDS_FRAMES);
+  expect(rolled.xFt).toBeLessThan(-52);
+  expect(rolled.speedMph).toBeLessThan(-1);
+
+  await page.keyboard.down('Period');
+  const stopped = await run(10);
+  expect(stopped.speedMph).toBeCloseTo(0, 9);
+  expect((await run(TWO_SECONDS_FRAMES)).xFt).toBe(stopped.xFt);
+  await page.keyboard.up('Period');
+});
+
+test('w2_l01：路邊停車，照提示按住方向盤停妥，拿到「輪子打向路緣」', async ({ page }) => {
+  test.slow();
+  await open(page, 'w2_l01');
+  await expect(page.locator('#hud-grade')).toHaveText('↓ 8%');
+  await expect(page.locator('#hud-grade')).toHaveAttribute('data-rolls', 'false');
+  const hint = page.locator('#hud-curb-hint');
+  await expect(hint).toBeHidden();
+  let hintSeen = false;
+  const parked = await driveRoute(page, W2_L01_PARALLEL, async (target) => {
+    const snapshot = await stepFrame(target, STEPPED_FRAME_MS);
+    if (!hintSeen && snapshot.status === 'driving' && (await hint.isVisible())) {
+      hintSeen = true;
+      await expect(hint).toHaveText('停妥時按住方向盤往右 ▶');
+      await expect(hint).toHaveAttribute('data-turned', 'false');
+      await page.setViewportSize(FULL_VIEWPORT);
+      await page.screenshot({ path: `${OUTPUT_DIR}/w2-l01-curb-hint-zh.png` });
+      await page.setViewportSize(DRIVE_VIEWPORT);
+    }
+    return snapshot;
+  });
+  expect(hintSeen).toBe(true);
+  expect(parked).toMatchObject({ status: 'parked', collisions: 0 });
+  await freeze(page, false);
+  await page.setViewportSize(FULL_VIEWPORT);
+  await nextSnapshot(page);
+  await expect(hint).toBeHidden();
+  await expect(page.locator('#hud-status')).toHaveAttribute('data-status', 'parked');
+  await expect(page.locator('[data-challenge="curb_wheels"]')).toHaveAttribute('data-state', 'earned');
+  await page.screenshot({ path: `${OUTPUT_DIR}/w2-l01-result-zh.png` });
+});

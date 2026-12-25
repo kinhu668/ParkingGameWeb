@@ -152,7 +152,9 @@ export type RouteLeg =
   /** 直線開到車身中心的 x 或 z（ft）等於 stopAtFt 的地方停下；最後一段停下後踩著剎車等判定。 */
   | { readonly kind: 'straight'; readonly axis: 'x' | 'z'; readonly stopAtFt: number; readonly reverse?: boolean }
   /** 原地把方向盤往 steer 打到底，再開到車頭方向等於 untilHeadingDeg 停下，放開方向盤等它回正。 */
-  | { readonly kind: 'arc'; readonly steer: 'left' | 'right'; readonly untilHeadingDeg: number; readonly reverse?: boolean };
+  | { readonly kind: 'arc'; readonly steer: 'left' | 'right'; readonly untilHeadingDeg: number; readonly reverse?: boolean }
+  /** 踩著剎車、按住方向盤等停妥（坡上把輪子打向路緣）；只能是最後一段。 */
+  | { readonly kind: 'hold'; readonly steer: 'left' | 'right' };
 
 /** 這一幀要掛的檔與要按住的鍵。 */
 export interface RoutePlan {
@@ -187,6 +189,9 @@ export function createRoutePlanner(
       const leg = legs[index];
       if (leg === undefined) {
         return null;
+      }
+      if (leg.kind === 'hold') {
+        return { reverse: false, keys: [leg.steer === 'left' ? STEER_LEFT_KEY : STEER_RIGHT_KEY, BRAKE_KEY] };
       }
       const reverse = leg.reverse === true;
       const speedMph = Math.abs(snapshot.speedMph);
@@ -346,6 +351,17 @@ export const W1_L03_BACK_OUT_AND_IN: readonly RouteLeg[] = [
   { kind: 'straight', axis: 'x', stopAtFt: 9.65, reverse: true },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 180, reverse: true },
   { kind: 'straight', axis: 'z', stopAtFt: -21, reverse: true },
+];
+
+/**
+ * w2_l01（src/levels/w2_l01.json，8% 下坡的路邊平行位）：起點 (−52, 2) ft 朝東，車位中心 (0, 9.5) ft、路緣在右邊。
+ * 開過車位，掛 R 檔右打到底倒 45°，再左打到底倒回朝東；停住後按住方向盤往右，前輪打向路緣。
+ */
+export const W2_L01_PARALLEL: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'x', stopAtFt: 18.2 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 45, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 90, reverse: true },
+  { kind: 'hold', steer: 'right' },
 ];
 
 /**
