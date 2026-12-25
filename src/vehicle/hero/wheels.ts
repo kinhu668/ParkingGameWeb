@@ -15,8 +15,8 @@ export type { RimStyleId } from './rims';
 
 /** 輪圈外緣比胎壁最鼓的地方凹進去多少。 */
 const LIP_INSET_M = 0.008;
-/** 桶身多深（胎寬的比例）。 */
-const BARREL_SHARE = 0.84;
+/** 內側的胎唇比外側的多縮進多少；桶身一路做到這道胎唇，從車底看不到縫。 */
+const INNER_BEAD_M = 0.012;
 
 interface Brake {
   /** 碟盤外側那一面離輪圈外緣多深（輪圈半徑的比例）。 */
@@ -52,7 +52,7 @@ function createTire(car: PlayerCar, detail: VehicleDetail): BufferGeometry {
   const outline: readonly (readonly [number, number])[] =
     detail === 'high'
       ? [
-          [0.012 - lip, rim - 0.004],
+          [INNER_BEAD_M - lip, rim - 0.004],
           [-half, rim + 0.4 * wall],
           [0.006 - half, outer - 0.022],
           [0.022 - half, outer - 0.005],
@@ -71,7 +71,7 @@ function createTire(car: PlayerCar, detail: VehicleDetail): BufferGeometry {
           [lip - 0.01, rim - 0.004],
         ]
       : [
-          [0.012 - lip, rim - 0.004],
+          [INNER_BEAD_M - lip, rim - 0.004],
           [-half, rim + 0.5 * wall],
           [0.02 - half, outer],
           [half - 0.02, outer],
@@ -221,7 +221,7 @@ export function createHeroWheels(
   addStreetReflection(metal);
   const tireGeometry = createTire(car, detail);
   const rimMesh = new PartMesh();
-  addRim(rimMesh, style, rim, faceX, BARREL_SHARE * car.tireWidthM, detail);
+  addRim(rimMesh, style, rim, faceX, 2 * faceX - INNER_BEAD_M, detail);
   addDisc(rimMesh, rim, discX, slotted, detail);
   const rimGeometry = rimMesh.build();
   const caliperGeometry = createCaliper(rim, discX, caliper, detail);

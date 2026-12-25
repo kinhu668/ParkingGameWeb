@@ -141,7 +141,7 @@ totalEmissiveRadiance *= 0.3 + 0.7 * facing * facing;`,
 }
 
 /** 燈罩本身的顏色：沒開燈時是深的寶石紅與琥珀色；尾燈只剩一點點透出來的光。 */
-const TAILLIGHT_COLOR = 0x620408;
+const TAILLIGHT_COLOR = 0x78070c;
 const INDICATOR_COLOR = 0xcf6a08;
 const TAILLIGHT_OFF_INTENSITY = 0.04;
 

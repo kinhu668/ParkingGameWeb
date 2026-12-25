@@ -585,11 +585,11 @@ export function addRim(
           [-0.36, throat - 0.01, paint, 0.5],
           [-0.4, 0.84, paint, 0.45],
           [back + 0.12, 0.85, paint, 0.25],
-          [back, 0.92, paint, 0.15],
+          [back, 0.985, paint, 0.15],
         ]
       : [
           [-0.05, throat, paint, 0.75],
-          [back, 0.88, paint, 0.2],
+          [back, 0.985, paint, 0.2],
         ],
     turn(high ? 32 : 14),
   );
