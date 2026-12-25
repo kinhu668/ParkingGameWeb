@@ -4,7 +4,6 @@
 import { InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM } from '../src/core/units';
-import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS } from '../src/level/levelCatalog';
 import { INDOOR_ENVIRONMENT, type LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
@@ -14,11 +13,12 @@ import { createCameraGeometry, createPayStationGeometry } from '../src/props/lot
 import { createPresetCamera } from '../src/render/followCamera';
 import { QUALITY_LEVELS, usesHdrChain, type QualityLevel } from '../src/render/quality';
 import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { sitePlanOf } from '../src/sites';
 
 const BOUNDED = LEVELS.filter((level) => level.boundsFt !== undefined);
-/** 停車場類的環境：四周是假車位、背景車與路燈。樣板關有自己的基地（marketLot.test.ts）。 */
+/** 停車場類的環境：四周是假車位、背景車與路燈。有基地資料的關不算（sites.test.ts）。 */
 const LOT_LEVELS = BOUNDED.filter(
-  (level) => ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment) && !isGoldenLevel(level),
+  (level) => ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment) && sitePlanOf(level) === undefined,
 );
 /** 跟著 detailFraction 走的小東西。 */
 const DETAILS: readonly PropCategory[] = [

@@ -5,6 +5,8 @@ import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from 'thr
 
 /** 標準路緣：高 6 吋、頂寬 6 吋。 */
 export const CURB_HEIGHT_FT = 0.5;
+/** 車道開口與坡道底那裡，路緣降到幾乎與地面齊平。 */
+export const CURB_FLUSH_FT = 0.02;
 const CURB_WIDTH_FT = 0.5;
 /** 紅色路緣 = 禁止停車：面向車道的那一側漆紅，貼著車格的維持素的水泥。 */
 export const CURB_RED = 0x9c3531;

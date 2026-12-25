@@ -19,7 +19,6 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt, ObbFt } from '../level/collision';
 import type { CarModelId } from '../vehicle/carModels';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
-import { isGoldenLevel } from '../level/goldenLevel';
 import { INDOOR_ENVIRONMENT, type LevelEnvironment } from '../level/levelSchema';
 import type { Terrain } from '../level/terrain';
 import {
@@ -32,6 +31,7 @@ import { SURFACE_SPECS, type SurfaceId } from '../materials/surfaces';
 import type { VehicleDetail } from '../render/quality';
 import { seatOn, standOn } from '../render/terrainView';
 import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
+import { sitePlanOf } from '../sites';
 import { createBinGeometry, createTrafficConeGeometry, tinted } from './lotProps';
 import {
   occluderBox,
@@ -770,11 +770,11 @@ export function createObstacleMeshes(
     return obstacle;
   };
 
-  // 樣板關的花圃、人行道與路緣是一整片基地（marketLot.ts），不是一個個障礙物的模型。
-  const golden = isGoldenLevel(source);
+  // 有基地資料的關，花圃、人行道與路緣是一整片基地（siteGround.ts），不是一個個障礙物的模型。
+  const hasSite = sitePlanOf(source) !== undefined;
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
-    if (indices === undefined || (golden && type === 'lamp_island')) {
+    if (indices === undefined || (hasSite && type === 'lamp_island')) {
       continue;
     }
     if (type === 'parked_car') {
@@ -902,7 +902,7 @@ export function createObstacleMeshes(
     }
   }
 
-  if (source.boundsFt !== undefined && !golden) {
+  if (source.boundsFt !== undefined && !hasSite) {
     const style = BOUNDS_STYLES[environment];
     const geometry = createObstacleGeometry('wall');
     const boxes = boundsVisualBoxesFt(source.boundsFt, style.depthFt);

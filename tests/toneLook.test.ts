@@ -43,8 +43,8 @@ describe('色調映射的著色器 toneLookShader', () => {
   });
 });
 
-/** 2d02a04（改成每種天氣一套之前）的黃昏著色器：基準畫面的顏色一個字都不能變。 */
-const DUSK_BASELINE_SHADER = `vec3 CustomToneMapping( vec3 color ) {
+/** 展示台（沒有天氣）的著色器：車與材質的定裝照用它拍，一個字都不能變。 */
+const SHOWCASE_SHADER = `vec3 CustomToneMapping( vec3 color ) {
 	color = AgXToneMapping( color );
 	const vec3 lumaWeights = vec3( 0.2126, 0.7152, 0.0722 );
 	float luma = dot( color, lumaWeights );
@@ -59,17 +59,22 @@ const DUSK_BASELINE_SHADER = `vec3 CustomToneMapping( vec3 color ) {
 }`;
 
 describe('每種天氣的色調分級', () => {
-  test('黃昏（基準畫面）的著色器與改之前逐字相同，也是沒指定天氣時的預設', () => {
-    expect(weatherPreset('dusk').look).toBe(TONE_LOOK_CONFIG);
-    expect(toneLookShader(weatherPreset('dusk').look)).toBe(DUSK_BASELINE_SHADER);
-    expect(toneLookShader()).toBe(DUSK_BASELINE_SHADER);
+  test('沒指定天氣（展示台）的著色器逐字不變', () => {
+    expect(toneLookShader()).toBe(SHOWCASE_SHADER);
   });
 
-  test('六種天氣的著色器只差數值：結構與黃昏相同', () => {
+  test('黃昏比展示台自然：顏色淡一點、亮部沒那麼黃、暗部沒那麼藍', () => {
+    const dusk = weatherPreset('dusk').look;
+    expect(dusk.saturation).toBeLessThan(TONE_LOOK_CONFIG.saturation);
+    expect(dusk.highlightTint.b).toBeGreaterThan(TONE_LOOK_CONFIG.highlightTint.b);
+    expect(dusk.shadowLift.b).toBeLessThan(TONE_LOOK_CONFIG.shadowLift.b);
+  });
+
+  test('每種天氣的著色器只差數值：結構與展示台相同', () => {
     const shape = (shader: string): string => shader.replace(/\d+\.\d{5}/g, '#');
     for (const weather of WEATHER_IDS) {
       expect(shape(toneLookShader(weatherPreset(weather).look)), weather).toBe(
-        shape(DUSK_BASELINE_SHADER),
+        shape(SHOWCASE_SHADER),
       );
     }
   });
@@ -115,15 +120,15 @@ describe('每種天氣的色調分級', () => {
     const count = (text: string): number =>
       ShaderChunk.tonemapping_pars_fragment.split(text).length - 1;
     installToneLook();
-    expect(count(DUSK_BASELINE_SHADER)).toBe(1);
+    expect(count(SHOWCASE_SHADER)).toBe(1);
     const night = toneLookShader(weatherPreset('night').look);
     installToneLook(weatherPreset('night').look);
     expect(count(night)).toBe(1);
-    expect(count(DUSK_BASELINE_SHADER)).toBe(0);
+    expect(count(SHOWCASE_SHADER)).toBe(0);
     installToneLook(weatherPreset('night').look);
     expect(count(night)).toBe(1);
     installToneLook();
-    expect(count(DUSK_BASELINE_SHADER)).toBe(1);
+    expect(count(SHOWCASE_SHADER)).toBe(1);
     expect(count('vec3 CustomToneMapping(')).toBe(1);
   });
 });

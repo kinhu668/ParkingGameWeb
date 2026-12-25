@@ -9,7 +9,6 @@ import { createRng, type Rng } from '../core/rng';
 import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt, ObbFt } from '../level/collision';
 import { signText } from '../level/environmentSigns';
-import { isGoldenLevel } from '../level/goldenLevel';
 import type { LevelEnvironment } from '../level/levelSchema';
 import type { ObstacleType } from '../level/obstacleTypes';
 import type { Terrain } from '../level/terrain';
@@ -21,6 +20,7 @@ import {
   WHEEL_STOP_CONFIG,
 } from '../render/renderConfig';
 import type { SurfaceId } from '../materials/surfaces';
+import { sitePlanOf } from '../sites';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import {
   PROP_CATEGORIES,
@@ -30,7 +30,7 @@ import {
   type PropCategory,
   type PropPlacement,
 } from './lotLayout';
-import { createMarketLayout } from './marketLayout';
+import { createSiteLayout } from './siteLayout';
 import type { SignPlacement, SignStyleId } from './signs';
 
 /** 算環境佈局要用到的關卡資料。LevelDefinition 本身就符合這個形狀。 */
@@ -1419,8 +1419,9 @@ export function createEnvironmentLayout(
   if (bounds === undefined) {
     return undefined;
   }
-  if (isGoldenLevel(source)) {
-    return createMarketLayout(props);
+  const site = sitePlanOf(source);
+  if (site !== undefined) {
+    return createSiteLayout(site, props);
   }
   const builder = new Builder();
   const rng = createRng(seed + 104729);

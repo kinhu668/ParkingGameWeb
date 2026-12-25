@@ -20,7 +20,7 @@ import type { ParkingSpot } from '../src/level/parkingJudge';
 import { startSession, stepSession } from '../src/level/session';
 import { collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera, targetView, type GameCamera } from '../src/render/gameCamera';
-import { chaseFarFor } from '../src/render/goldenLook';
+import { chaseFarFor } from '../src/render/siteCamera';
 import type { SightBox } from '../src/render/occlusionFade';
 import { QUALITY_PRESETS, SPOT_GLOW_CONFIG } from '../src/render/renderConfig';
 import { spotHintVisible, targetPointerReadout } from '../src/ui/hud';

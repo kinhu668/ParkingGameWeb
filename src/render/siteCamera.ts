@@ -1,14 +1,13 @@
-// 樣板關 1-1 的鏡頭：開場的遠距離跟車與過關鏡頭（docs/web-golden-plan.md §3）。
+// 有基地的關，開場的遠距離跟車（docs/web-golden-plan.md §3）。過關鏡頭在基地資料裡（SitePlan.resultShot）。
 import { MathUtils } from 'three';
 import type { GroundVector } from '../core/heading';
 import { ftToM } from '../core/units';
-import { isGoldenLevel } from '../level/goldenLevel';
 import type { LevelDefinition } from '../level/levelSchema';
+import { sitePlanOf } from '../sites';
 import type { ChaseRig } from './gameCamera';
 import { GAME_CAMERA_CONFIG } from './renderConfig';
-import type { ResultShot } from './resultCamera';
 
-/** 開場的遠距離跟車：比一般的低而近、鏡頭長一點，看得到整排店面與天空，地面不再佔掉大半個畫面。 */
+/** 開場的遠距離跟車：比一般的低而近、鏡頭長一點，看得到整排建築與天空，地面不再佔掉大半個畫面。 */
 const ARRIVAL: ChaseRig = {
   fovDeg: 42,
   nearM: ftToM(2),
@@ -23,7 +22,7 @@ const APPROACH = { farM: ftToM(58), nearM: ftToM(30) };
 
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
 export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => ChaseRig) | undefined {
-  if (!isGoldenLevel(level)) {
+  if (sitePlanOf(level) === undefined) {
     return undefined;
   }
   const { spot } = level.layout;
@@ -42,10 +41,3 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => Cha
     };
   };
 }
-
-/** 過關鏡頭：停在車位西南的綠帶上，店面的招牌在車的後面。 */
-export const GOLDEN_RESULT_SHOT: ResultShot = {
-  eyeFt: [-42, 9, 17],
-  landscape: { carX: 0.24, carY: -0.3, fovDeg: 40 },
-  portrait: { carX: 0, carY: 0.3, fovDeg: 62 },
-};

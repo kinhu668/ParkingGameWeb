@@ -26,7 +26,6 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
-import { isGoldenLevel } from '../level/goldenLevel';
 import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { PiecewiseSurface, Terrain } from '../level/terrain';
@@ -75,12 +74,12 @@ import {
 } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createHillStreet } from '../props/hillStreet';
-import { createMarket } from '../props/market';
-import { MARKET_SHADOW_FT, marketRaisedRects } from '../props/marketLot';
+import { createSite, raisedRectsM } from '../props/site';
 import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
+import { sitePlanOf } from '../sites';
 import type { VehiclePlacement, VehiclePose } from '../vehicle/bicycleModel';
 import { createCarHeadlights } from '../vehicle/carHeadlights';
 import {
@@ -376,8 +375,9 @@ export function lotGroundEdgeBoxes(
 
 /** 邊界的矮路緣落在地面上的影子（由地面著色器直接算）；高牆（巷子）不算，回傳空的。 */
 function boundsEdgeBoxes(bounds: BoundsFt, level: ObstacleSource): GroundEdgeBox[] {
-  if (isGoldenLevel(level)) {
-    return marketRaisedRects().map((rect) => ({ ...rect, heightM: ftToM(CURB_HEIGHT_FT) }));
+  const site = sitePlanOf(level);
+  if (site !== undefined) {
+    return raisedRectsM(site).map((rect) => ({ ...rect, heightM: ftToM(CURB_HEIGHT_FT) }));
   }
   const style = BOUNDS_STYLES[level.environment ?? 'open_lot'];
   if (style.heightFt > 2) {
@@ -469,8 +469,9 @@ export function raisedBoxesOf(
       }
     }
   }
-  if (isGoldenLevel(level)) {
-    return marketRaisedRects().map((rect) => raisedBoxFromRect(rect, ftToM(CURB_HEIGHT_FT)));
+  const site = sitePlanOf(level);
+  if (site !== undefined) {
+    return raisedRectsM(site).map((rect) => raisedBoxFromRect(rect, ftToM(CURB_HEIGHT_FT)));
   }
   const bounds = level?.boundsFt;
   if (bounds !== undefined && level !== undefined) {
@@ -623,7 +624,7 @@ export function createGameScene(
   terrain?: Terrain,
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
-  const golden = isGoldenLevel(level);
+  const site = sitePlanOf(level);
   const preset = weatherPreset(weather);
   const split = terrain?.split;
   const sunDirection = directionToSun(
@@ -686,7 +687,7 @@ export function createGameScene(
   const shadowBox =
     bounds === undefined
       ? lotShadowBox(spot, sunDirection)
-      : boundsShadowBox(golden ? MARKET_SHADOW_FT : bounds, sunDirection, terrain);
+      : boundsShadowBox(site?.shadow ?? bounds, sunDirection, terrain);
   const lights = addLights(
     scene,
     sunDirection,
@@ -821,9 +822,9 @@ export function createGameScene(
       preset.post.lampLightScale,
     );
     onGround.add(environment);
-    if (golden) {
+    if (site !== undefined) {
       const { trees, lamps } = environmentLayout.lot;
-      onGround.add(...createMarket(quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn));
+      onGround.add(...createSite(site, quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn));
     }
     if (split !== undefined) {
       liftInstances(environment, split.ground);

@@ -199,7 +199,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualitySettings>> = 
 };
 
 /**
- * 黃昏的色調分級，接在 AgX 色調映射之後（數值在顯示線性空間，也就是轉 sRGB 之前）。
+ * 展示台的色調分級（每種天氣各有自己的一套，見 weatherPresets.ts），接在 AgX 色調映射之後（數值在顯示線性空間，也就是轉 sRGB 之前）。
  * 併在色調映射的函式裡，所以直接畫到畫面上（low、medium）與走後製鏈（high、ultra）的顏色是同一套。
  */
 export const TONE_LOOK_CONFIG = {

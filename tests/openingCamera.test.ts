@@ -17,7 +17,7 @@ import type { LevelDefinition } from '../src/level/levelSchema';
 import { startSession, stepSession } from '../src/level/session';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
-import { chaseFarFor } from '../src/render/goldenLook';
+import { chaseFarFor } from '../src/render/siteCamera';
 import { pointInBox, sightTargets, type SightBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';

@@ -65,7 +65,6 @@ import {
   type SwaySnapshot,
 } from './level/hitSway';
 import { DEMO_ROUTE_STEPS, demoVehicleAfterSteps } from './level/demoRoute';
-import { isGoldenLevel } from './level/goldenLevel';
 import {
   LEVEL_IDS,
   entryWorld,
@@ -103,7 +102,7 @@ import {
   targetView,
   type CameraSnapshot,
 } from './render/gameCamera';
-import { GOLDEN_RESULT_SHOT, chaseFarFor } from './render/goldenLook';
+import { chaseFarFor } from './render/siteCamera';
 import { motionSubjectAt } from './render/motionBlur';
 import { adaptsResolution, resolveQuality } from './render/quality';
 import {
@@ -116,6 +115,7 @@ import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
+import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
 import { showChoicesNotice } from './ui/notice';
@@ -406,8 +406,9 @@ function runGame(
   /** 畫面中央的「撞到 +N」；減少動態效果時照樣顯示，只是不放大、不淡出。 */
   let hitWarning: HitWarning | null = null;
   let director = DIRECTOR_START;
-  /** 過關後鏡頭移到車的斜前方，結算面板讓到旁邊（樣板關）。 */
-  const resultCamera = isGoldenLevel(level) ? createResultCamera(GOLDEN_RESULT_SHOT) : undefined;
+  /** 過關後鏡頭移到車的斜前方，結算面板讓到旁邊（有基地資料的關）。 */
+  const resultShot = sitePlanOf(level)?.resultShot;
+  const resultCamera = resultShot === undefined ? undefined : createResultCamera(resultShot);
   if (resultCamera !== undefined) {
     hudRoot.dataset.results = 'side';
   }

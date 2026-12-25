@@ -1,5 +1,5 @@
-// 樣板關 1-1 的標示：出口的停車再開（地面字與八角牌）、無障礙車格的圖案與立牌、入口的店名矮牌。
-// 地面字的畫法與別關相同（groundMarkings.ts），招牌用同一張文字表。位置是英尺，照基地平面圖。
+// 基地的標示：出口的停車再開（地面字與八角牌）、無障礙車格的圖案與立牌、入口的店名矮牌。地面字的畫法與別關相同
+// （groundMarkings.ts），招牌用同一張文字表。位置來自基地資料（src/sites/），單位是英尺。
 import {
   BoxGeometry,
   CanvasTexture,
@@ -12,12 +12,11 @@ import {
   type BufferGeometry,
   type Texture,
 } from 'three';
-import { headingToRotationY } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
-import { PROP_SIGNS, signText } from '../level/environmentSigns';
+import { PROP_SIGNS } from '../level/environmentSigns';
 import { createScenerySurface } from '../materials/surfaceMaterial';
+import type { MonumentPlan, SitePlan } from '../sites/sitePlan';
 import { createPaintPlane, drawRoadText, paintTexture } from './groundMarkings';
-import { LOT_CENTERS_FT, MARKET_FT as M } from './marketPlan';
 import { createSignMesh } from './signs';
 
 const STOP_RED = '#a8231c';
@@ -129,8 +128,8 @@ function postSign(face: BufferGeometry, texture: Texture | undefined, color: str
   return sign;
 }
 
-/** 入口的店名矮牌：石材的底座、深色的牌箱、兩面都有字。牌面朝街道（南）。 */
-function monumentSign(centerX: number, z: number): Group {
+/** 入口的店名矮牌：石材的底座、深色的牌箱、兩面都有字。 */
+function monumentSign({ x: centerX, z, rows }: MonumentPlan): Group {
   const sign = new Group();
   sign.name = 'monumentSign';
   const stone = createScenerySurface('brick', { color: 0xa08a72, roughness: 0.92, metalness: 0 });
@@ -141,10 +140,6 @@ function monumentSign(centerX: number, z: number): Group {
     solid(boxFt(9.8, 0.25, 2.2), cap, centerX, 2.27, z),
     solid(boxFt(8.6, 2.9, 1.1), cabinet, centerX, 3.85, z),
   );
-  const rows = [
-    { text: signText('open_lot', 'MAPLE HOLLOW MARKET'), style: 'clubMinor', y: 4.55, height: 1.25 },
-    { text: signText('open_lot', "HANK'S HARDWARE"), style: 'shopA', y: 3.1, height: 0.95 },
-  ] as const;
   for (const { text, style, y, height } of rows) {
     for (const facing of [0, 1]) {
       const out = facing === 0 ? 0.57 : -0.57;
@@ -166,44 +161,56 @@ function monumentSign(centerX: number, z: number): Group {
   return sign;
 }
 
-export function createMarketSigns(): Group {
+export function createSiteSigns(plan: SitePlan): Group {
   const signs = new Group();
-  signs.name = 'marketSigns';
+  signs.name = 'siteSigns';
   const metal = new MeshStandardMaterial({ color: 0x9da3a6, roughness: 0.5, metalness: 0.7 });
-  const octagon = new CircleGeometry(ftToM(1.35), 8, Math.PI / 8);
-  const plate = new PlaneGeometry(ftToM(1.2), ftToM(2.4));
-  const stop = stopTexture();
-  const access = accessPlateTexture();
-  const stopPaint = paintTexture(6, 8, (context, width, height) => {
-    drawRoadText(context, PROP_SIGNS.stop, width / 2, height * 0.98, width * 0.96, height * 0.96);
-  });
-  const symbolPaint = paintTexture(4, 4, (context, width) => {
-    context.strokeStyle = context.fillStyle;
-    drawAccessSymbol(context, width * 0.06, width * 0.02, width * 0.9);
-  });
-  const aislePaint = paintTexture(7, 3.4, (context, width, height) => {
-    const [no = '', parking = ''] = PROP_SIGNS.noParking.split(' ');
-    drawRoadText(context, no, width / 2, height * 0.42, width * 0.3, height * 0.36);
-    drawRoadText(context, parking, width / 2, height * 0.94, width * 0.94, height * 0.36);
-  });
-  const ground = (name: string, x: number, z: number, headingDeg: number, width: number, length: number, texture: Texture | undefined): Mesh =>
-    createPaintPlane(name, ftToM(x), ftToM(z), degToRad(headingDeg), ftToM(width), ftToM(length), texture);
-
-  for (const lot of LOT_CENTERS_FT) {
-    // 出場的車道（車頭朝南的人讀的）。
-    signs.add(ground('stopPaint', lot - 7, 44.5, 180, 6, 8, stopPaint));
-    const stopSign = postSign(octagon, stop, STOP_RED, metal, 8.4, 1.35);
-    stopSign.position.set(ftToM(lot - M.throatHalf - 2), 0, ftToM(53.4));
-    stopSign.rotation.y = headingToRotationY(0) + Math.PI;
-    signs.add(stopSign);
-    // 無障礙車格的圖案與走道的字：車頭朝西開進車格的人讀的。
-    signs.add(ground('accessPaint', lot - 15.6, -35, 270, 4, 4, symbolPaint));
-    signs.add(ground('aislePaint', lot - 15.4, -44, 270, 7, 3.4, aislePaint));
-    const accessSign = postSign(plate, access, ACCESS_BLUE, metal, 7.6, 1.2);
-    accessSign.position.set(ftToM(lot - M.lotHalf - 1.2), 0, ftToM(-35));
-    accessSign.rotation.y = Math.PI / 2;
-    signs.add(accessSign);
+  // 地面字：名字、寬、長（英尺）、貼圖。
+  const paint = {
+    stop: {
+      name: 'stopPaint',
+      width: 6,
+      length: 8,
+      texture: paintTexture(6, 8, (context, width, height) => {
+        drawRoadText(context, PROP_SIGNS.stop, width / 2, height * 0.98, width * 0.96, height * 0.96);
+      }),
+    },
+    access: {
+      name: 'accessPaint',
+      width: 4,
+      length: 4,
+      texture: paintTexture(4, 4, (context, width) => {
+        context.strokeStyle = context.fillStyle;
+        drawAccessSymbol(context, width * 0.06, width * 0.02, width * 0.9);
+      }),
+    },
+    noParking: {
+      name: 'aislePaint',
+      width: 7,
+      length: 3.4,
+      texture: paintTexture(7, 3.4, (context, width, height) => {
+        const [no = '', parking = ''] = PROP_SIGNS.noParking.split(' ');
+        drawRoadText(context, no, width / 2, height * 0.42, width * 0.3, height * 0.36);
+        drawRoadText(context, parking, width / 2, height * 0.94, width * 0.94, height * 0.36);
+      }),
+    },
+  };
+  for (const { kind, x, z, headingDeg } of plan.marks) {
+    const { name, width, length, texture } = paint[kind];
+    signs.add(createPaintPlane(name, ftToM(x), ftToM(z), degToRad(headingDeg), ftToM(width), ftToM(length), texture));
   }
-  signs.add(monumentSign(22.4, 51.6));
+
+  const stop = { face: new CircleGeometry(ftToM(1.35), 8, Math.PI / 8), texture: stopTexture(), color: STOP_RED, topFt: 8.4, faceHalfFt: 1.35 };
+  const access = { face: new PlaneGeometry(ftToM(1.2), ftToM(2.4)), texture: accessPlateTexture(), color: ACCESS_BLUE, topFt: 7.6, faceHalfFt: 1.2 };
+  for (const { kind, x, z, headingDeg } of plan.posts) {
+    const { face, texture, color, topFt, faceHalfFt } = kind === 'stop' ? stop : access;
+    const post = postSign(face, texture, color, metal, topFt, faceHalfFt);
+    post.position.set(ftToM(x), 0, ftToM(z));
+    post.rotation.y = Math.PI - degToRad(headingDeg);
+    signs.add(post);
+  }
+  if (plan.monument !== null) {
+    signs.add(monumentSign(plan.monument));
+  }
   return signs;
 }

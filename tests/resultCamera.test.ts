@@ -1,121 +1,125 @@
-// 樣板關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去，到位時車在說好的位置、整台在畫面裡，
+// 有基地資料的關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去，到位時車在說好的位置、整台在畫面裡，
 // 沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
-import { LEVELS, levelById } from '../src/level/levelCatalog';
+import { LEVELS } from '../src/level/levelCatalog';
+import type { ParkingSpot } from '../src/level/parkingJudge';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
-import { GOLDEN_RESULT_SHOT, chaseFarFor } from '../src/render/goldenLook';
 import { pointInBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { createResultCamera } from '../src/render/resultCamera';
+import { chaseFarFor } from '../src/render/siteCamera';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 import { buildLevelWorld } from './levelWorld';
+import { SITE_LEVELS } from './siteLevels';
 
-const level = levelById('w1_l01');
-if (level === undefined) {
-  throw new Error('找不到 w1_l01');
-}
-const { spot } = level.layout;
-
-function gameCamera(aspect: number): PerspectiveCamera {
+function gameCamera(aspect: number, spot: ParkingSpot): PerspectiveCamera {
   const camera = new PerspectiveCamera(42, aspect, 0.5, 400);
   camera.position.set(0, 4, 10);
   camera.lookAt(spot.x, 1, spot.z);
   return camera;
 }
 
-test('遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種；別關不變', () => {
-  const rigAt = chaseFarFor(level);
-  const { startState } = level.layout;
-  const heights = Array.from({ length: 41 }, (_, step) => {
-    const along = step / 40;
-    const x = startState.x + (spot.x - startState.x) * along;
-    return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }).heightM ?? NaN;
+test('沒有基地資料的關：遠距離跟車不變', () => {
+  expect(LEVELS.filter((level) => chaseFarFor(level) !== undefined).map(({ id }) => id)).toEqual(SITE_LEVELS.map(({ id }) => id));
+});
+
+describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
+  const { spot } = level.layout;
+  const shot = plan.resultShot;
+
+  test('遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種', () => {
+    const rigAt = chaseFarFor(level);
+    const { startState } = level.layout;
+    const heights = Array.from({ length: 41 }, (_, step) => {
+      const along = step / 40;
+      const x = startState.x + (spot.x - startState.x) * along;
+      return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }).heightM ?? NaN;
+    });
+    expect(heights[0]).toBeCloseTo(ftToM(14.5), 6);
+    heights.slice(1).forEach((height, index) => {
+      expect(height).toBeGreaterThanOrEqual(heights[index] ?? NaN);
+      expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(0.8));
+    });
+    expect(rigAt?.(spot)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
   });
-  expect(heights[0]).toBeCloseTo(ftToM(14.5), 6);
-  heights.slice(1).forEach((height, index) => {
-    expect(height).toBeGreaterThanOrEqual(heights[index] ?? NaN);
-    expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(0.8));
+
+  test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
+    const game = gameCamera(16 / 9, spot);
+    const before = game.clone();
+    const result = createResultCamera(shot);
+    expect(result.update(game, false, spot, 1, false)).toBe(game);
+    expect(result.update(game, true, spot, 0.5, false)).not.toBe(game);
+    expect(result.update(game, false, spot, 0.5, false)).toBe(game);
+    expect(game.position).toEqual(before.position);
+    expect(game.quaternion.angleTo(before.quaternion)).toBe(0);
+    expect(game.fov).toBe(before.fov);
   });
-  expect(rigAt?.(spot)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
-  expect(LEVELS.filter((other) => chaseFarFor(other) !== undefined)).toEqual([level]);
-});
 
-test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
-  const game = gameCamera(16 / 9);
-  const before = game.clone();
-  const result = createResultCamera(GOLDEN_RESULT_SHOT);
-  expect(result.update(game, false, spot, 1, false)).toBe(game);
-  expect(result.update(game, true, spot, 0.5, false)).not.toBe(game);
-  expect(result.update(game, false, spot, 0.5, false)).toBe(game);
-  expect(game.position).toEqual(before.position);
-  expect(game.quaternion.angleTo(before.quaternion)).toBe(0);
-  expect(game.fov).toBe(before.fov);
-});
+  test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；減少動態效果、鏡頭本來在車上時直接到位', () => {
+    const game = gameCamera(16 / 9, spot);
+    const goal = createResultCamera(shot).update(game, true, spot, 1 / 60, true).position.clone();
+    expect(goal.distanceTo(new Vector3(...shot.eyeFt.map(ftToM)))).toBeLessThan(1e-9);
+    const result = createResultCamera(shot);
+    let last = game.position.clone();
+    const whole = last.distanceTo(goal);
+    for (let frame = 0; frame < 120; frame += 1) {
+      const now = result.update(game, true, spot, 1 / 60, false).position.clone();
+      expect(now.distanceTo(last)).toBeLessThan(whole * 0.03);
+      last = now;
+    }
+    expect(last.distanceTo(goal)).toBeLessThan(1e-9);
+  });
 
-test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；減少動態效果、鏡頭本來在車上時直接到位', () => {
-  const game = gameCamera(16 / 9);
-  const goal = createResultCamera(GOLDEN_RESULT_SHOT).update(game, true, spot, 1 / 60, true).position.clone();
-  expect(goal.distanceTo(new Vector3(...GOLDEN_RESULT_SHOT.eyeFt.map(ftToM)))).toBeLessThan(1e-9);
-  const result = createResultCamera(GOLDEN_RESULT_SHOT);
-  let last = game.position.clone();
-  const whole = last.distanceTo(goal);
-  for (let frame = 0; frame < 120; frame += 1) {
-    const now = result.update(game, true, spot, 1 / 60, false).position.clone();
-    expect(now.distanceTo(last)).toBeLessThan(whole * 0.03);
-    last = now;
-  }
-  expect(last.distanceTo(goal)).toBeLessThan(1e-9);
-});
-
-describe.each([
-  ['橫式', 16 / 9, GOLDEN_RESULT_SHOT.landscape],
-  ['寬螢幕 21:9', 21 / 9, GOLDEN_RESULT_SHOT.landscape],
-  ['平板橫式 4:3', 4 / 3, GOLDEN_RESULT_SHOT.landscape],
-  ['手機橫式', 844 / 390, GOLDEN_RESULT_SHOT.landscape],
-  ['手機直式', 390 / 844, GOLDEN_RESULT_SHOT.portrait],
-])('%s', (_, aspect, framing) => {
-  test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
-    const camera = createResultCamera(GOLDEN_RESULT_SHOT).update(gameCamera(aspect), true, spot, 1, true);
-    camera.updateMatrixWorld(true);
-    const middle = new Vector3(spot.x, 0.7, spot.z).project(camera);
-    expect(middle.x).toBeCloseTo(framing.carX, 1);
-    expect(middle.y).toBeCloseTo(framing.carY, 1);
-    const heading = spot.headingRad + (turnDeg * Math.PI) / 180;
-    const ahead = forward(heading);
-    const side = right(heading);
-    for (const along of [-0.5, 0.5]) {
-      for (const across of [-0.5, 0.5]) {
-        for (const y of [0, VEHICLE_CONFIG_SI.heightM]) {
-          const corner = new Vector3(
-            spot.x + ahead.x * along * VEHICLE_CONFIG_SI.lengthM + side.x * across * VEHICLE_CONFIG_SI.widthM,
-            y,
-            spot.z + ahead.z * along * VEHICLE_CONFIG_SI.lengthM + side.z * across * VEHICLE_CONFIG_SI.widthM,
-          ).project(camera);
-          expect(Math.abs(corner.y)).toBeLessThan(0.95);
-          expect(corner.x).toBeLessThan(0.95);
-          // 橫式的面板在左邊三成、直式的在下面。
-          if (aspect > 1) {
-            expect(corner.x).toBeGreaterThan(-0.4);
-          } else {
-            expect(corner.x).toBeGreaterThan(-0.95);
-            expect(corner.y).toBeGreaterThan(-0.05);
+  describe.each([
+    ['橫式', 16 / 9, shot.landscape],
+    ['寬螢幕 21:9', 21 / 9, shot.landscape],
+    ['平板橫式 4:3', 4 / 3, shot.landscape],
+    ['手機橫式', 844 / 390, shot.landscape],
+    ['手機直式', 390 / 844, shot.portrait],
+  ])('%s', (_, aspect, framing) => {
+    test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
+      const camera = createResultCamera(shot).update(gameCamera(aspect, spot), true, spot, 1, true);
+      camera.updateMatrixWorld(true);
+      const middle = new Vector3(spot.x, 0.7, spot.z).project(camera);
+      expect(middle.x).toBeCloseTo(framing.carX, 1);
+      expect(middle.y).toBeCloseTo(framing.carY, 1);
+      const heading = spot.headingRad + (turnDeg * Math.PI) / 180;
+      const ahead = forward(heading);
+      const side = right(heading);
+      for (const along of [-0.5, 0.5]) {
+        for (const across of [-0.5, 0.5]) {
+          for (const y of [0, VEHICLE_CONFIG_SI.heightM]) {
+            const corner = new Vector3(
+              spot.x + ahead.x * along * VEHICLE_CONFIG_SI.lengthM + side.x * across * VEHICLE_CONFIG_SI.widthM,
+              y,
+              spot.z + ahead.z * along * VEHICLE_CONFIG_SI.lengthM + side.z * across * VEHICLE_CONFIG_SI.widthM,
+            ).project(camera);
+            expect(Math.abs(corner.y)).toBeLessThan(0.95);
+            expect(corner.x).toBeLessThan(0.95);
+            // 橫式的面板在左邊三成、直式的在下面。
+            if (aspect > 1) {
+              expect(corner.x).toBeGreaterThan(-0.4);
+            } else {
+              expect(corner.x).toBeGreaterThan(-0.95);
+              expect(corner.y).toBeGreaterThan(-0.05);
+            }
           }
         }
       }
+    });
+  });
+
+  test.each(QUALITY_LEVELS)('%s：鏡頭不在實心的東西裡，看得到停好的車', (quality) => {
+    const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS[quality]));
+    const [x, y, z] = shot.eyeFt.map(ftToM) as [number, number, number];
+    const eye = new Vector3(x, y, z);
+    expect(blockers.some((box) => pointInBox(eye, box, ftToM(1)))).toBe(false);
+    for (const height of [0.4, 1.2]) {
+      expect(clearFraction({ x: spot.x, y: height, z: spot.z }, eye, blockers, 0.1)).toBe(1);
     }
   });
-});
-
-test.each(QUALITY_LEVELS)('%s：鏡頭不在實心的東西裡，看得到停好的車', (quality) => {
-  const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS[quality]));
-  const [x, y, z] = GOLDEN_RESULT_SHOT.eyeFt.map(ftToM) as [number, number, number];
-  const eye = new Vector3(x, y, z);
-  expect(blockers.some((box) => pointInBox(eye, box, ftToM(1)))).toBe(false);
-  for (const height of [0.4, 1.2]) {
-    expect(clearFraction({ x: spot.x, y: height, z: spot.z }, eye, blockers, 0.1)).toBe(1);
-  }
 });

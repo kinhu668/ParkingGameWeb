@@ -3,16 +3,16 @@
 // 地面、天空、車位標線、特效不在裡面：它們擋不住鏡頭。
 import { Group, Mesh, Raycaster, type Material, type Object3D, type Vector3 } from 'three';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
-import { isGoldenLevel } from '../src/level/goldenLevel';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
-import { createMarket } from '../src/props/market';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
+import { createSite } from '../src/props/site';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
+import { sitePlanOf } from '../src/sites';
 
 /** 這一關的擺設、環境、障礙物與邊界（世界矩陣已更新）。 */
 export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings): Group {
@@ -32,9 +32,10 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
   } else {
     const props = createEnvironment(spot, environment, quality.props, usesHdrChain(quality));
     world.add(props);
-    if (isGoldenLevel(level)) {
+    const site = sitePlanOf(level);
+    if (site !== undefined) {
       const { trees = [], lamps = [] } = environment.lot ?? {};
-      world.add(...createMarket(quality.props.meshDetail, props, [...trees, ...lamps], false));
+      world.add(...createSite(site, quality.props.meshDetail, props, [...trees, ...lamps], false));
     }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));

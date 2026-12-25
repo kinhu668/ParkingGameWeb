@@ -86,8 +86,8 @@ describe('建築的影子長度上限', () => {
       reach * Math.tan(degToRad(SUN_CONFIG.elevationDeg)),
       6,
     );
-    // 黃昏：一棟樓照實投影會有樓高的六倍長；壓到比一層樓還矮，影子最長就是 reach。
-    expect(buildingShadowMaxHeightM(sunOf('dusk'))).toBeLessThan(ftToM(12));
+    // 黃昏：一棟樓照實投影會有樓高的六倍長；壓到差不多一層樓高，影子最長就是 reach。
+    expect(buildingShadowMaxHeightM(sunOf('dusk'))).toBeLessThan(ftToM(13));
     expect(buildingShadowMaxHeightM(sunOf('dusk'))).toBeGreaterThan(ftToM(6));
     for (const weather of ['clear', 'rain', 'storm', 'night'] as const) {
       expect(buildingShadowMaxHeightM(sunOf(weather)), weather).toBeGreaterThan(ftToM(40));

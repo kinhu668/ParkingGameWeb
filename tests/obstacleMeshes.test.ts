@@ -6,7 +6,6 @@ import { forward, right } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
-import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { OBSTACLE_DEFAULT_SIZE_FT, OBSTACLE_TYPES } from '../src/level/obstacleTypes';
@@ -24,6 +23,7 @@ import { GARAGE_CUT } from '../src/props/garageColumn';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { GARAGE_CONFIG } from '../src/render/renderConfig';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
+import { sitePlanOf } from '../src/sites';
 import { CAR_MODEL_DIMS_FT } from '../src/vehicle/carModels';
 
 function requireLevel(id: string): LevelDefinition {
@@ -141,7 +141,7 @@ describe('各種障礙物的模型', () => {
   });
 
   test('關卡裡的安全島：heading 的左手邊貼著車格，其餘三邊面向車道', () => {
-    const levels = LEVELS.filter((level) => !isGoldenLevel(level));
+    const levels = LEVELS.filter((level) => sitePlanOf(level) === undefined);
     const islands = levels.flatMap(({ id, stallsFt, obstaclesFt }) =>
       obstaclesFt.filter(({ type }) => type === 'lamp_island').map((island) => ({ id, stalls: stallsFt.map(obbFromFt), island })),
     );
@@ -193,9 +193,9 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
     const seen = modelIndices(group);
-    // 樣板關的花圃與人行道是一整片基地（marketLot.test.ts）。
+    // 有基地資料的關，花圃與人行道是一整片基地（sites.test.ts）。
     const modelled = level.obstaclesFt.flatMap(({ type }, index) =>
-      isGoldenLevel(level) && type === 'lamp_island' ? [] : [index],
+      sitePlanOf(level) !== undefined && type === 'lamp_island' ? [] : [index],
     );
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
@@ -310,7 +310,7 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('邊界：四面，內緣貼齊可行駛範圍', () => {
     const bounds = group.children.find((child) => child.name === 'bounds');
-    if (level.boundsFt === undefined || isGoldenLevel(level)) {
+    if (level.boundsFt === undefined || sitePlanOf(level) !== undefined) {
       expect(bounds).toBeUndefined();
       return;
     }

@@ -3,7 +3,6 @@
 import { InstancedMesh } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
-import { isGoldenLevel } from '../src/level/goldenLevel';
 import { ENVIRONMENT_SIGNS, signText, signTextsFor } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import {
@@ -21,6 +20,7 @@ import {
 import { SIGN_STYLES, SIGN_TEXTURE_MAX_PX, createSignMesh, signTextureSize } from '../src/props/signs';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
+import { sitePlanOf } from '../src/sites';
 
 const ULTRA = QUALITY_PRESETS.ultra.props;
 const BOUNDED = LEVELS.filter((level) => level.boundsFt !== undefined);
@@ -91,8 +91,8 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
         if (['lamps', 'cameras', 'trees'].includes(category) && onIsland(placement)) {
           continue;
         }
-        // 樣板關的樹種在車頭前面的花圃裡，樹冠從車頂上方蓋過車格：只看樹幹。
-        const overhead = category === 'trees' && isGoldenLevel(level);
+        // 有基地資料的關，樹種在花圃裡，樹冠從車頂上方蓋過車格：只看樹幹。
+        const overhead = category === 'trees' && sitePlanOf(level) !== undefined;
         for (const point of overhead ? [placement] : placementFootprint(placement)) {
           expect(inside(point.x, point.z), `${category} @ ${placement.x}, ${placement.z}`).toBe(false);
         }
