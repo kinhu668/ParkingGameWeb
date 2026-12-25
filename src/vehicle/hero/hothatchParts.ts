@@ -2,17 +2,10 @@
 import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
 import { shadowMesh } from './assemble';
-import { Buckets, type Bucket } from './bucket';
+import { Buckets, type Bucket, type Point } from './bucket';
 import type { Loop, Skin } from './panels';
-import {
-  cast,
-  settle,
-  softMax,
-  type Chart,
-  type Field,
-  type Ray,
-  type SurfacePoint,
-} from './surface';
+import { pod } from './parts';
+import { softMax, type Chart, type Field } from './surface';
 
 /** 一片自己站著的飾板：邊緣磨圓、往裡折 foldM；上緣靠著車身的板子，縫由那塊板子留。 */
 export function apron(skin: Skin, bucket: Bucket, chart: Chart, outline: Loop, foldM: number): void {
@@ -52,14 +45,14 @@ interface PodShape {
   readonly halfHeightM: number;
 }
 
-/** 鏡殼的射線繞著前後軸轉一圈；每一條再從殼的後緣往前倒幾次，倒到正前方為止（1）。彎的是前面的圓頭，圈數集中在那裡。 */
-const POD_FINE = {
-  turns: 36,
-  rows: [0.04, 0.35, 0.6, 0.72, 0.79, 0.84, 0.88, 0.915, 0.945, 0.975, 1],
-} as const;
-const POD_COARSE = { turns: 12, rows: [0.1, 0.72, 0.87, 1] } as const;
 /** 鏡面佔殼後面的幾成，外面那一圈是鏡框。 */
 const PANE_SHARE = 0.87;
+/** 鏡殼的格子（pod）：彎的是前面的圓頭，圈數集中在那裡。 */
+const POD_FINE = {
+  turns: 36,
+  rings: [PANE_SHARE, 0.96, 1, 1.04, 1.35, 1.6, 1.72, 1.79, 1.84, 1.88, 1.915, 1.945, 1.975, 2],
+} as const;
+const POD_COARSE = { turns: 12, rings: [PANE_SHARE, 0.96, 1, 1.1, 1.72, 1.87, 2] } as const;
 
 /** 兩邊的後視鏡，各自一個群組：後面是平的鏡面，前面往靠車窗的前端收成圓頭，到車身（car）的表面為止。 */
 export function createPodMirrors(
@@ -77,29 +70,8 @@ export function createPodMirrors(
     return softMax(softMax(pod, inner, 0.07), z, 0.014);
   };
   const middleXM = (innerXM + outerXM) / 2;
-  const { turns, rows } = fine ? POD_FINE : POD_COARSE;
-  const ray: Ray = new Float64Array(6);
-  /** 從前後軸上的 (middleXM, 0, z) 往外打，碰到殼為止；tilt 0 是正後方、π 是正前方。 */
-  const hit = (z: number, turn: number, tilt: number): SurfacePoint => {
-    const flat = Math.sin(tilt);
-    ray.set([middleXM, 0, z, flat * Math.cos(turn), flat * Math.sin(turn), Math.cos(tilt)]);
-    const reach = cast(field, ray, halfHeightM);
-    return settle(field, middleXM + reach * ray[3]!, reach * ray[4]!, z + reach * ray[5]!);
-  };
-  const hubZM = -0.35 * noseM;
-  const rays = Array.from({ length: turns + 1 }, (_, i) => {
-    const turn = (2 * Math.PI * i) / turns;
-    // 殼的後緣在哪個角度：網格剛好有一圈落在上面，邊才不會鋸齒。
-    const edge = hit(-0.004, turn, Math.PI / 2);
-    const rim = Math.atan2(Math.hypot(edge.x - middleXM, edge.y), edge.z - hubZM);
-    return {
-      pane: [0, PANE_SHARE].map((share) => hit(hubZM, turn, rim * share)),
-      shell: [
-        ...[PANE_SHARE, 0.96, 1].map((share) => rim * share),
-        ...rows.map((share) => rim + (Math.PI - rim) * share),
-      ].map((tilt) => hit(hubZM, turn, tilt)),
-    };
-  });
+  const { turns, rings } = fine ? POD_FINE : POD_COARSE;
+  const hub: Point = [middleXM, 0, -0.35 * noseM];
   const glass = new MeshStandardMaterial({
     color: VISUAL.mirrorGlassColor,
     roughness: VISUAL.minGlossRoughness,
@@ -111,18 +83,8 @@ export function createPodMirrors(
       .makeScale(side, 1, 1)
       .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
     body.moved(placement, () => {
-      for (const part of ['shell', 'pane'] as const) {
-        const bucket = body.of(part);
-        const grid = rays.map((each) =>
-          each[part].map((p) => bucket.vertex(p.x, p.y, p.z, p.nx, p.ny, p.nz)),
-        );
-        for (let i = 0; i < turns; i += 1) {
-          const [here, next] = [grid[i]!, grid[i + 1]!];
-          for (let k = 0; k + 1 < here.length; k += 1) {
-            bucket.quad(here[k]!, here[k + 1]!, next[k + 1]!, next[k]!);
-          }
-        }
-      }
+      pod(body.of('shell'), field, hub, -0.004, turns, rings);
+      pod(body.of('pane'), field, hub, -0.004, turns, [0, PANE_SHARE]);
     });
     const parts = body.build();
     const mirror = new Group();

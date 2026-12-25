@@ -19,8 +19,8 @@ import { exhaustPipe, numberPlate, wiper } from './fittings';
 import { BOOT_WRAP, GIRTH, type GtcoupeLines } from './gtcoupeLines';
 import { Skin, type FlatKnot, type Loop } from './panels';
 import {
-  blob,
   pathOf,
+  pod,
   section,
   slab,
   stud,
@@ -301,10 +301,10 @@ const MIRROR = {
   backM: 0.04,
   straightM: 0.055,
   noseM: 0.1,
-  /** 支臂從車門到鏡殼底下。 */
+  /** 支臂從車門到鏡殼底下：先正正地往外長（斜的根部會有一角戳進車裡），再往後彎。 */
   arm: [
-    [0.752, 0.932, -0.505],
-    [0.785, 0.934, -0.475],
+    [0.7605, 0.932, -0.5],
+    [0.79, 0.934, -0.5],
     [0.84, 0.937, -0.435],
   ],
 } as const;
@@ -382,8 +382,11 @@ export function createGtcoupeMirrors(
       .makeScale(side, 1, 1)
       .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
     parts.moved(placement, () => {
-      const centre: Point = [middleXM, 0, 0];
-      blob(parts.of('shell'), field, centre, [halfXM, halfYM, 0.08], fine ? 16 : 4);
+      const around = fine
+        ? [0.7, 0.9, 1, 1.05, 1.15, 1.3, 1.45, 1.6, 1.75, 1.88, 2]
+        : [0.7, 1, 1.1, 1.5, 1.75, 2];
+      const hub: Point = [middleXM, 0, backM - straightM];
+      pod(parts.of('shell'), field, hub, backM - 0.006, fine ? 48 : 16, around);
       const stem = slab(0.08, 0.026, 0.01, fine ? 2 : 0);
       const path = arm.map(([x, y, z]): Point => [x, y - heightM, z - zM]);
       sweep(parts.of('shell'), pathOf(path, [0, 1, 0]), () => stem);

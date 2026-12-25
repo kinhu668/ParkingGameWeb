@@ -1,7 +1,7 @@
 // 不貼在車身上的零件：沿一條路掃出來的條狀物（輪弧、雨刷、排氣管），以及圓潤的一塊（後視鏡、霧燈殼）。
 import { ShapeUtils, Vector2, Vector3 } from 'three';
 import type { Bucket, Point } from './bucket';
-import { cast, settle, softMax, type Field, type SurfacePoint } from './surface';
+import { cast, settle, softMax, type Field, type Ray, type SurfacePoint } from './surface';
 
 /** 掃掠路上的一站：位置與斷面的兩個軸（單位長、互相垂直）；a × b 朝路的前方。 */
 export interface Station {
@@ -250,6 +250,48 @@ export function blob(
           bucket.quad(grid[i]![j]!, grid[i + 1]![j]!, grid[i + 1]![j + 1]!, grid[i]![j + 1]!);
         }
       }
+    }
+  }
+}
+
+/**
+ * 後面是平的、前面凸的殼（後視鏡）：從殼裡的 hub 往外打射線，繞著前後軸轉 turns 條，每一條停在 rings 那幾圈：
+ * 0 是正後方、1 是後緣（z = edgeZM，落在那裡的圓角上）、2 是正前方。剛好有一圈順著後緣走，稜線的反光才不會變成鋸齒。
+ */
+export function pod(
+  bucket: Bucket,
+  field: Field,
+  hub: Point,
+  edgeZM: number,
+  turns: number,
+  rings: readonly number[],
+): void {
+  const ray: Ray = new Float64Array(6);
+  const hit = (z: number, turn: number, tilt: number): SurfacePoint => {
+    const flat = Math.sin(tilt);
+    ray.set([hub[0], hub[1], z, flat * Math.cos(turn), flat * Math.sin(turn), Math.cos(tilt)]);
+    const reach = cast(field, ray, 0.05);
+    return settle(
+      field,
+      hub[0] + reach * ray[3]!,
+      hub[1] + reach * ray[4]!,
+      z + reach * ray[5]!,
+    );
+  };
+  const grid = Array.from({ length: turns + 1 }, (_, i) => {
+    const turn = (2 * Math.PI * i) / turns;
+    const edge = hit(edgeZM, turn, Math.PI / 2);
+    const rim = Math.atan2(Math.hypot(edge.x - hub[0], edge.y - hub[1]), edge.z - hub[2]);
+    return rings.map((ring) => {
+      const tilt = ring < 1 ? rim * ring : rim + (Math.PI - rim) * (ring - 1);
+      const p = hit(hub[2], turn, tilt);
+      return bucket.vertex(p.x, p.y, p.z, p.nx, p.ny, p.nz);
+    });
+  });
+  for (let i = 0; i < turns; i += 1) {
+    const [here, next] = [grid[i]!, grid[i + 1]!];
+    for (let k = 0; k + 1 < rings.length; k += 1) {
+      bucket.quad(here[k]!, here[k + 1]!, next[k + 1]!, next[k]!);
     }
   }
 }

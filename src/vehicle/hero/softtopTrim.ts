@@ -9,7 +9,7 @@ import type { HeroPart } from './finish';
 import { shadowMesh } from './assemble';
 import { numberPlate, wiper } from './fittings';
 import { COARSE_GRAIN, FINE_GRAIN, Skin, type FlatKnot } from './panels';
-import { blob, boxField, cap, circle, pathOf, slab, stud, sweep } from './parts';
+import { blob, boxField, cap, circle, pathOf, pod, slab, stud, sweep } from './parts';
 import { TAIL_WALL } from './softtopPanels';
 import { loft, oval } from './softtopParts';
 import { windscreenZ } from './softtopShape';
@@ -159,7 +159,10 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
   return [-1, 1].map((side) => {
     const parts = new Buckets<'shell' | 'glass'>();
     parts.moved(new Matrix4().makeScale(side, 1, 1), () => {
-      blob(parts.of('shell'), field, [0, 0, -0.012], [outM, upM, foreM], fine ? 12 : 6);
+      const around = fine
+        ? [0.7, 0.9, 1, 1.03, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85, 2]
+        : [0.7, 1, 1.1, 1.4, 1.7, 2];
+      pod(parts.of('shell'), field, [0, 0, -0.35 * foreM], -0.004, fine ? 48 : 16, around);
       loft(parts.of('shell'), rings);
     });
     parts.moved(new Matrix4().makeScale(side, 1, 1).setPosition(-side * middleXM, 0, 0), () => {
