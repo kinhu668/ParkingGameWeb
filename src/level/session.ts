@@ -44,6 +44,11 @@ export interface SessionLayout {
   readonly startStall?: Obb;
   /** 「幾把內完成」（few_moves 挑戰）的門檻：過關時的把數不超過它就拿到。不填 = 這一關沒有這項挑戰。 */
   readonly maxMoves?: number;
+  /**
+   * 坡上的路邊車位：停妥時前輪該打向哪一邊（curb_wheels 挑戰；1 = 右、−1 = 左）。
+   * 車頭朝下坡打向路緣、朝上坡打離路緣，煞車鬆了車會被路緣擋住。不填 = 這一關沒有這項挑戰。
+   */
+  readonly curbSteer?: 1 | -1;
   /** 地形；不填 = 平地。只影響車速（重力沿車頭方向的分量），碰撞與判定都在平面圖上算。 */
   readonly terrain?: Terrain;
 }
@@ -206,7 +211,14 @@ export function stepSession(session: Session, input: DriveInput): Session {
   const { x, z, headingRad } = session.vehicle;
   const slopeAccel =
     layout.terrain === undefined ? 0 : slopeAccelMps2(layout.terrain, x, z, headingRad);
-  const moved = stepVehicle(session.vehicle, input, FIXED_STEP_SECONDS, slopeAccel);
+  // 坡上等第一個駕駛輸入的時候踩著剎車：計時還沒開始，車也不溜走。
+  const waiting = session.status === 'ready' && !hasDriveInput(input);
+  const moved = stepVehicle(
+    session.vehicle,
+    waiting ? { ...input, brake: true } : input,
+    FIXED_STEP_SECONDS,
+    slopeAccel,
+  );
   const obstacles = layout.obstacles ?? NO_OBSTACLES;
   const hits = vehicleHits(moved, obstacles);
   const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : moved;

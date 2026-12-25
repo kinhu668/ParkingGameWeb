@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { FIXED_STEP_SECONDS, PHYSICS_HZ } from '../src/core/gameConfig';
 import { degToRad, mToFt, mphPerSToMps2, mphToMps, mpsToMph } from '../src/core/units';
+import { obbFromFt } from '../src/level/collision';
 import { resolveLevelRequest, LEVEL_IDS, levelById } from '../src/level/levelCatalog';
 import { startSession, stepSession } from '../src/level/session';
 import { SLOPE_TEST_LEVEL_ID, slopeTestLevel } from '../src/level/slopeTestLevel';
@@ -29,6 +30,8 @@ function run(percent: number, headingDeg: number, input: DriveInput, seconds: nu
     startState,
     ...(percent === 0 ? {} : { terrain: slopedPlane(degToRad(DOWNHILL_DEG), percent) }),
   });
+  // 第一個駕駛輸入之前車不會溜：先點一下剎車再開始量。
+  session = stepSession(session, BRAKE);
   for (let step = 0; step < Math.round(seconds * PHYSICS_HZ); step += 1) {
     session = stepSession(session, input);
   }
@@ -88,11 +91,10 @@ describe('從靜止溜車', () => {
   // 量測表（docs/web-c3-plan.md §6）：坡度、放開踏板 2 秒與 5 秒溜多遠（ft）、5 秒時的車速（mph）。
   // 車頭朝上坡時往後溜的數字相同（25% 到 4 秒左右碰到倒車的最高車速 9 mph 為止）。
   test.each([
-    [14, 0.12, 0.76, 0.21],
-    [15, 0.75, 4.67, 1.27],
-    [18, 2.62, 16.29, 4.43],
-    [20, 3.85, 23.94, 6.51],
-    [25, 6.86, 42.67, 11.6],
+    [15, 0.75, 4.65, 1.27],
+    [18, 2.61, 16.28, 4.43],
+    [20, 3.85, 23.93, 6.51],
+    [25, 6.86, 42.66, 11.6],
   ])('%d%%：2 秒溜 %d ft、5 秒溜 %d ft、%d mph', (percent, after2Ft, after5Ft, mphAt5) => {
     expect(run(percent, DOWNHILL_DEG, NO_PEDALS, 2).aheadFt).toBeCloseTo(after2Ft, 2);
     const later = run(percent, DOWNHILL_DEG, NO_PEDALS, 5);
@@ -100,7 +102,7 @@ describe('從靜止溜車', () => {
     expect(later.speedMph).toBeCloseTo(mphAt5, 2);
   });
 
-  test.each([0, 8, 12, 13])('%d%%：完全不動', (percent) => {
+  test.each([0, 8, 12, 13, 14])('%d%%：完全不動', (percent) => {
     expect(run(percent, DOWNHILL_DEG, NO_PEDALS, 5)).toEqual({ aheadFt: 0, speedMph: 0 });
   });
 
@@ -132,6 +134,27 @@ describe('從靜止溜車', () => {
   });
 });
 
+describe('溜車頂著障礙物', () => {
+  test('放開踏板溜到停著的車上：只計一次碰撞，之後一直頂著也不再計', () => {
+    let session = startSession({
+      spot: slopeTestLevel().layout.spot,
+      startState: { x: 0, z: 0, headingRad: degToRad(DOWNHILL_DEG), speedMps: 0, steerRad: 0 },
+      terrain: slopedPlane(degToRad(DOWNHILL_DEG), 20),
+      obstacles: [
+        obbFromFt({ centerXFt: 20, centerZFt: 0, headingDeg: 90, widthFt: 6, lengthFt: 15 }),
+      ],
+    });
+    session = stepSession(session, BRAKE);
+    for (let step = 0; step < 30 * PHYSICS_HZ; step += 1) {
+      session = stepSession(session, NO_PEDALS);
+    }
+    expect(session.collisions).toBe(1);
+    // 停在障礙物前面，沒有被彈走也沒有穿過去。
+    expect(mToFt(session.vehicle.x)).toBeGreaterThan(4);
+    expect(mToFt(session.vehicle.x)).toBeLessThanOrEqual(5);
+  });
+});
+
 describe('斜坡試作關', () => {
   test('只能用網址進去：不在關卡目錄裡，坡度可以指定', () => {
     expect(LEVEL_IDS).not.toContain(SLOPE_TEST_LEVEL_ID);
@@ -149,6 +172,13 @@ describe('斜坡試作關', () => {
   test('20%：放開踏板往下坡溜，踩剎車停住', () => {
     let session = startSession(slopeTestLevel(20).layout);
     const startX = session.vehicle.x;
+    for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
+      session = stepSession(session, NO_PEDALS);
+    }
+    // 還沒有駕駛輸入：車停著、計時沒開始。
+    expect(session.vehicle.x).toBe(startX);
+    expect(session).toMatchObject({ status: 'ready', elapsedSteps: 0 });
+    session = stepSession(session, BRAKE);
     for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
       session = stepSession(session, NO_PEDALS);
     }

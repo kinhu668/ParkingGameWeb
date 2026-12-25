@@ -2,6 +2,7 @@
 // 不 import three、不碰 DOM。JSON 的欄位名是規格的 snake_case；解析後一律 camelCase、單位寫在名字上。
 // 座標約定（規格第 6 節）：pos 是 [x, y, z]（英尺），heading 0 朝 −Z、從上方看順時針為正（度）。
 import { PARKING_RULES, SLOPE_RULES } from '../core/gameConfig';
+import { forward } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import {
   CAR_MODEL_DIMS_FT,
@@ -576,6 +577,33 @@ function readGrade(value: unknown, at: Cursor): Terrain | undefined {
   return gradePercent === 0 ? undefined : slopedPlane(downhillRad, gradePercent);
 }
 
+/**
+ * `curb`：`{ "side": "left" | "right" }`，路緣在目標車位 heading 的哪一側。回傳停妥時前輪該打向哪一邊：
+ * 車頭朝下坡 = 路緣那一側，朝上坡 = 另一側。只能用在坡上的路邊車位（朝向只有一個，所以在這裡就能決定）。
+ */
+function readCurbSteer(
+  value: unknown,
+  at: Cursor,
+  parking: LevelParking | undefined,
+  spotHeadingDeg: number,
+  terrain: Terrain | undefined,
+): 1 | -1 {
+  const fields = fieldsOf(value, at);
+  const side = fields.required('side');
+  fields.done();
+  const curb = readOneOf(side.value, side.at, ['left', 'right'] as const) === 'right' ? 1 : -1;
+  if (parking !== 'parallel') {
+    fail(at, '只能用在 parking 是 parallel 的關');
+  }
+  const ahead = forward(degToRad(spotHeadingDeg));
+  const gradient = terrain?.gradientAt(0, 0) ?? { x: 0, z: 0 };
+  const climb = gradient.x * ahead.x + gradient.z * ahead.z;
+  if (Math.abs(climb) * 100 < SLOPE_RULES.curbMinGradePercent) {
+    fail(at, `沿車位方向的坡度至少要 ${SLOPE_RULES.curbMinGradePercent}%`);
+  }
+  return climb < 0 ? curb : curb === 1 ? -1 : 1;
+}
+
 function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   const fields = fieldsOf(value, at);
   const typeField = fields.required('type');
@@ -696,6 +724,7 @@ function layoutOf(
   goal: LevelGoal,
   maxMoves: number | undefined,
   terrain: Terrain | undefined,
+  curbSteer: 1 | -1 | undefined,
 ): SessionLayout {
   const wallsFt = boundsFt === undefined ? [] : boundsWallsFt(boundsFt);
   return {
@@ -712,6 +741,7 @@ function layoutOf(
     rules,
     ...(startStallFt === undefined ? {} : { startStall: obbFromFt(startStallFt) }),
     ...(maxMoves === undefined ? {} : { maxMoves }),
+    ...(curbSteer === undefined ? {} : { curbSteer }),
     ...(terrain === undefined ? {} : { terrain }),
   };
 }
@@ -740,6 +770,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const parkingField = fields.optional('parking');
   const headInHeading = fields.optional('head_in_heading');
   const grade = fields.optional('grade');
+  const curb = fields.optional('curb');
   const bounds = fields.optional('bounds');
   const start = fields.required('start');
   const target = fields.required('target');
@@ -817,6 +848,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const stallsFt: readonly LevelStallFt[] = rowStalls.map(({ backedIn: _backedIn, ...stall }) => stall);
   const startStallFt = startParked ? startStallOf(startFt, stallsFt, start.at) : undefined;
 
+  const terrain = grade === undefined ? undefined : readGrade(grade.value, grade.at);
   const environmentId = readOneOf(environment.value, environment.at, LEVEL_ENVIRONMENTS);
   const weatherId =
     weather === undefined
@@ -865,7 +897,10 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
       startStallFt,
       goal,
       maxMoves,
-      grade === undefined ? undefined : readGrade(grade.value, grade.at),
+      terrain,
+      curb === undefined
+        ? undefined
+        : readCurbSteer(curb.value, curb.at, parking, spotFt.headingDeg, terrain),
     ),
   };
 }

@@ -212,6 +212,32 @@ body {
   color: #ffb24a;
 }
 
+.hud-stat-value[data-rolls='true'] {
+  color: #ffb24a;
+}
+
+/* 坡上路邊停車的提示：停妥時方向盤要按住哪一邊。放在車的下方、按鈕上方：倒車時上面是倒車輔助的小畫面。 */
+.hud-curb-hint {
+  position: absolute;
+  bottom: calc(max(var(--ui-gap), env(safe-area-inset-bottom)) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #ffd76a;
+  pointer-events: none;
+}
+
+.hud-curb-hint[data-turned='true'] {
+  color: #7dff9b;
+}
+
+.hud-curb-hint[hidden] {
+  display: none;
+}
+
 .hud-stat-value[data-gear='reverse'] {
   color: #ffd76a;
 }
@@ -1532,6 +1558,10 @@ body {
    鏡頭名稱往上讓，不壓在暫停／重來／鏡頭鍵上。 */
 #hud[data-touch='on'] .hud-controls {
   display: none;
+}
+
+#hud[data-touch='on'] .hud-curb-hint {
+  bottom: calc(var(--touch-clear-bottom, 80px) + 48px);
 }
 
 #hud[data-touch='on'] .hud-camera {

@@ -24,6 +24,7 @@ const CHALLENGE_LABELS: Readonly<Record<ChallengeId, TranslationKey>> = {
   back_in: 'challenge.backIn',
   clean_exit: 'challenge.cleanExit',
   few_moves: 'challenge.fewMoves',
+  curb_wheels: 'challenge.curbWheels',
 };
 
 /**

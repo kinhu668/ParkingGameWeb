@@ -1,7 +1,8 @@
 // 過關挑戰：結算畫面星星下面那一排打鉤。純函式，不 import three、不碰 DOM。
 // 由停妥當下的狀態判定（車姿、車位、成績時間、碰撞次數），加上這一局出車時的碰撞次數；失敗的一局沒有挑戰。
+import { SLOPE_RULES } from '../core/gameConfig';
 import { forward, right } from '../core/heading';
-import { ftToM } from '../core/units';
+import { degToRad, ftToM } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
 import { parkFacing, type ParkingSpot } from './parkingJudge';
 import { secondsToSteps } from './scoring';
@@ -16,6 +17,7 @@ export const CHALLENGE_IDS = [
   'back_in',
   'clean_exit',
   'few_moves',
+  'curb_wheels',
 ] as const;
 
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
@@ -54,6 +56,10 @@ const CHALLENGE_TIME_S: ReadonlyMap<string, number> = new Map([
   ['w1_l08', 32],
   ['w1_l09', 28],
   ['w1_l10', 38],
+  ['w2_l01', 28],
+  ['w2_l02', 31],
+  ['w2_l03', 31],
+  ['w2_l04', 39],
   ['w3_l01', 21],
   ['w3_l02', 35],
   ['w3_l03', 42],
@@ -80,13 +86,14 @@ export function challengeTimeS(levelId: string): number {
 /**
  * 這一關有哪些挑戰（顯示順序）。一般車位有車頭入庫／倒車入庫，路邊平行停車只接受單一朝向所以沒有；
  * 起點停在車位裡的關卡多一項「安全出車」。開出去的關只有 EXIT_CHALLENGES。
- * 有把數門檻（`maxMoves`）的關，不論哪一種，最後多一項「幾把內完成」。
+ * 有把數門檻（`maxMoves`）的關，不論哪一種，多一項「幾把內完成」；坡上的路邊車位（`curbSteer`）最後多一項「輪子打向路緣」。
  */
 export function challengesForLayout(layout: {
   readonly goal?: SessionGoal;
   readonly spot: ParkingSpot;
   readonly startStall?: SessionLayout['startStall'];
   readonly maxMoves?: number;
+  readonly curbSteer?: SessionLayout['curbSteer'];
 }): readonly ChallengeId[] {
   const moves: readonly ChallengeId[] = layout.maxMoves === undefined ? [] : ['few_moves'];
   if (layout.goal === 'exit') {
@@ -94,7 +101,8 @@ export function challengesForLayout(layout: {
   }
   const facing: readonly ChallengeId[] = layout.spot.headInHeadingRad === null ? [] : ['head_in', 'back_in'];
   const exit: readonly ChallengeId[] = layout.startStall === undefined ? [] : ['clean_exit'];
-  return [...COMMON_CHALLENGES, ...facing, ...exit, ...moves];
+  const curb: readonly ChallengeId[] = layout.curbSteer === undefined ? [] : ['curb_wheels'];
+  return [...COMMON_CHALLENGES, ...facing, ...exit, ...moves, ...curb];
 }
 
 /** 過關那一刻的狀態。 */
@@ -104,7 +112,7 @@ export interface ChallengeInput {
   /** 目標車位；開出去的關是出口帶。 */
   readonly spot: ParkingSpot;
   /** 停妥的車姿。 */
-  readonly vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>;
+  readonly vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad' | 'steerRad'>;
   /** 成績時間（步），含判定的 1 秒。 */
   readonly timeSteps: number;
   readonly collisions: number;
@@ -118,6 +126,8 @@ export interface ChallengeInput {
   readonly moves: number;
   /** 「幾把內完成」的門檻；這一關沒有這項挑戰就不填。 */
   readonly maxMoves?: number;
+  /** 停妥時前輪該打向哪一邊；這一關沒有「輪子打向路緣」就不填。 */
+  readonly curbSteer?: SessionLayout['curbSteer'];
 }
 
 /** 車中心在車位本地座標的偏移（橫向、縱向）是否都在 CENTERED_MAX_OFFSET_FT 以內。 */
@@ -136,7 +146,7 @@ function isCentered(vehicle: Pick<VehicleState, 'x' | 'z'>, spot: ParkingSpot): 
 /**
  * 這一局拿到哪些挑戰（依顯示順序）。只在停妥之後呼叫。
  * 時間剛好等於 N 秒算過；車頭入庫與倒車入庫看停妥的車頭朝向，同一局只會有一個；
- * 「安全出車」= 車身完全離開起始車位之前沒有碰撞；「幾把內完成」= 把數不超過這一關的門檻（剛好等於算過）。
+ * 「安全出車」= 車身完全離開起始車位之前沒有碰撞；「幾把內完成」= 把數不超過這一關的門檻（剛好等於算過）；「輪子打向路緣」看停妥那一刻的前輪轉角。
  */
 export function earnedChallenges(input: ChallengeInput): readonly ChallengeId[] {
   const { spot, vehicle } = input;
@@ -149,6 +159,9 @@ export function earnedChallenges(input: ChallengeInput): readonly ChallengeId[] 
     back_in: facing === 'back_in',
     clean_exit: input.exitCollisions === 0,
     few_moves: input.maxMoves !== undefined && input.moves <= input.maxMoves,
+    curb_wheels:
+      input.curbSteer !== undefined &&
+      vehicle.steerRad * input.curbSteer >= degToRad(SLOPE_RULES.curbMinSteerDeg),
   };
   return challengesForLayout(input).filter((id) => earned[id]);
 }
@@ -170,5 +183,6 @@ export function sessionChallenges(session: Session, timeS: number): readonly Cha
     exitCollisions: session.exitCollisions,
     moves: session.moves,
     ...(session.layout.maxMoves === undefined ? {} : { maxMoves: session.layout.maxMoves }),
+    ...(session.layout.curbSteer === undefined ? {} : { curbSteer: session.layout.curbSteer }),
   });
 }

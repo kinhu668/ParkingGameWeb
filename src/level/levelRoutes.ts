@@ -121,7 +121,8 @@ function readSegment(value: unknown, source: string, where: string): RouteSegmen
 }
 
 /**
- * 驗證一份路線 JSON（已經 JSON.parse 過的值）：`{ "level": "<id>", "segments": [ … ] }`。
+ * 驗證一份路線 JSON（已經 JSON.parse 過的值）：`{ "level": "<id>", "segments": [ … ] }`，
+ * 選填 `final_steer`：跑完之後等停妥時的方向盤（−1 到 1）。
  * @param source 寫進錯誤訊息的來源，通常是檔名
  * @returns 路線與它所屬的關卡 id
  */
@@ -136,7 +137,14 @@ export function parseRoute(raw: unknown, source: string): { readonly levelId: st
   if (segments.length === 0) {
     throw new RouteFormatError(source, 'segments 至少要一段');
   }
-  return { levelId: record.level, route: { segments } };
+  if (record.final_steer === undefined) {
+    return { levelId: record.level, route: { segments } };
+  }
+  const finalSteer = numberOf(record.final_steer, source, 'final_steer');
+  if (finalSteer < -1 || finalSteer > 1) {
+    throw new RouteFormatError(source, `final_steer 必須在 −1 到 1 之間，拿到 ${finalSteer}`);
+  }
+  return { levelId: record.level, route: { segments, finalSteer } };
 }
 
 function loadRoutes(): ReadonlyMap<string, Route> {

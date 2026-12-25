@@ -1,8 +1,8 @@
-// 過關挑戰：七種規則、門檻邊界、每關的「N 秒內」門檻與官方路線實測。
+// 過關挑戰：八種規則、門檻邊界、每關的「N 秒內」門檻與官方路線實測。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { forward, right } from '../src/core/heading';
-import { degToRad, ftToM } from '../src/core/units';
+import { degToRad, ftToM, radToDeg } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
 import { obbFromFt } from '../src/level/collision';
 import {
@@ -16,7 +16,8 @@ import {
 } from '../src/level/challenges';
 import { LEVELS, levelById, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
-import type { LevelDefinition } from '../src/level/levelSchema';
+import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
+import slopeJson from '../src/levels/dev/c3_slope.json';
 import { parkingSpotFromFt, type ParkingSpot } from '../src/level/parkingJudge';
 import { secondsToSteps } from '../src/level/scoring';
 import { startSession, stepSession, type Session } from '../src/level/session';
@@ -46,6 +47,7 @@ function carAt(spot: ParkingSpot, headingDeg: number, lateralFt = 0, longitudina
     x: spot.x + spotRight.x * ftToM(lateralFt) + spotForward.x * ftToM(longitudinalFt),
     z: spot.z + spotRight.z * ftToM(lateralFt) + spotForward.z * ftToM(longitudinalFt),
     headingRad: degToRad(headingDeg),
+    steerRad: 0,
   };
 }
 
@@ -76,6 +78,7 @@ describe('每個車位有哪些挑戰', () => {
       'back_in',
       'clean_exit',
       'few_moves',
+      'curb_wheels',
     ]);
   });
 
@@ -93,8 +96,10 @@ describe('每個車位有哪些挑戰', () => {
       'back_in',
       'clean_exit',
     ]);
-    // 再加上把數門檻就是全部七項。
-    expect(challengesForLayout({ spot: BAY, startStall: START_STALL, maxMoves: 4 })).toEqual(CHALLENGE_IDS);
+    // 再加上把數門檻與坡上的路緣就是全部八項。
+    expect(
+      challengesForLayout({ spot: BAY, startStall: START_STALL, maxMoves: 4, curbSteer: 1 }),
+    ).toEqual(CHALLENGE_IDS);
     expect(challengesForLayout({ spot: PARALLEL, startStall: START_STALL })).toEqual([
       'time',
       'no_collisions',
@@ -114,7 +119,9 @@ describe('每個車位有哪些挑戰', () => {
     }
     const parallel = level.parking === 'parallel';
     const parkedStart = level.startStallFt !== undefined;
-    expect(list).toHaveLength(3 + (parallel ? 0 : 2) + (parkedStart ? 1 : 0) + fewMoves);
+    const curb = level.layout.curbSteer === undefined ? 0 : 1;
+    expect(list).toHaveLength(3 + (parallel ? 0 : 2) + (parkedStart ? 1 : 0) + fewMoves + curb);
+    expect(list.includes('curb_wheels')).toBe(curb === 1);
     expect(list.includes('head_in')).toBe(!parallel);
     expect(list.includes('back_in')).toBe(!parallel);
     expect(list.includes('clean_exit')).toBe(parkedStart);
@@ -388,6 +395,10 @@ describe('每關的「N 秒內」門檻', () => {
     ['w1_l08', 32],
     ['w1_l09', 28],
     ['w1_l10', 38],
+    ['w2_l01', 28],
+    ['w2_l02', 31],
+    ['w2_l03', 31],
+    ['w2_l04', 39],
     ['w3_l01', 21],
     ['w3_l02', 35],
     ['w3_l03', 42],
@@ -457,5 +468,45 @@ describe('每關的「N 秒內」門檻', () => {
       expect(earned).toContain('centered');
       expect(earned.filter((challenge) => challenge === 'head_in' || challenge === 'back_in')).toHaveLength(1);
     }
+  });
+});
+
+describe('輪子打向路緣', () => {
+  const earned = (steerDeg: number, curbSteer?: 1 | -1): boolean =>
+    earnedChallenges(
+      perfect({
+        spot: PARALLEL,
+        vehicle: { ...carAt(PARALLEL, radToDeg(PARALLEL.headingRad)), steerRad: degToRad(steerDeg) },
+        ...(curbSteer === undefined ? {} : { curbSteer }),
+      }),
+    ).includes('curb_wheels');
+
+  test('前輪往指定的那一邊至少 20° 才算；平地的關沒有這一項', () => {
+    expect(earned(20, 1)).toBe(true);
+    expect(earned(19.9, 1)).toBe(false);
+    expect(earned(-35, 1)).toBe(false);
+    expect(earned(-20, -1)).toBe(true);
+    expect(earned(35, -1)).toBe(false);
+    expect(earned(35)).toBe(false);
+  });
+
+  /** 車位朝 90°；downhill 是下坡方向。 */
+  const curbLevel = (changes: Record<string, unknown>): LevelDefinition =>
+    parseLevel({ ...slopeJson, curb: { side: 'right' }, ...changes }, 'curb');
+
+  test('車頭朝下坡打向路緣，朝上坡打離路緣', () => {
+    const steer = (downhill: number, side: string): number | undefined =>
+      curbLevel({ grade: { downhill, percent: 12 }, curb: { side } }).layout.curbSteer;
+    expect(steer(90, 'right')).toBe(1);
+    expect(steer(90, 'left')).toBe(-1);
+    expect(steer(270, 'right')).toBe(-1);
+    expect(steer(270, 'left')).toBe(1);
+  });
+
+  test('curb 只能用在坡上的路邊車位', () => {
+    expect(() => curbLevel({ grade: { downhill: 90, percent: 2 } })).toThrow(/坡度/);
+    expect(() => curbLevel({ grade: { downhill: 0, percent: 20 } })).toThrow(/坡度/);
+    expect(() => curbLevel({ curb: { side: 'up' } })).toThrow(/curb\.side/);
+    expect(() => curbLevel({ parking: 'bay', head_in_heading: 90 })).toThrow(/parallel/);
   });
 });

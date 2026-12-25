@@ -315,7 +315,7 @@ function runGame(
         updateSave(storage, (save) => withAudio(save, next));
       },
     },
-    level.goal,
+    level.layout,
   );
   function setPaused(next: boolean): void {
     paused = next;

@@ -41,6 +41,8 @@ export type RouteSegment = PathSegment | ArcSegment;
 /** 一條參考路線。 */
 export interface Route {
   readonly segments: readonly RouteSegment[];
+  /** 跑完之後踩著剎車等停妥時的方向盤輸入（坡上把輪子打向路緣）；不填 = 放開。 */
+  readonly finalSteer?: number;
 }
 
 /** 腳本駕駛的進度。不可變；每次決策回傳新的值。 */
@@ -258,7 +260,7 @@ export function autoDrive(
   for (;;) {
     const segment = route.segments[current.segmentIndex];
     if (segment === undefined) {
-      return { input: HOLD_INPUT, state: current };
+      return { input: { ...HOLD_INPUT, steer: route.finalSteer ?? 0 }, state: current };
     }
     const step =
       segment.kind === 'path'

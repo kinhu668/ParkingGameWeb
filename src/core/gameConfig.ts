@@ -64,11 +64,14 @@ export const SLOPE_RULES = {
   gravityFtPerS2: 32.17,
   /** 關卡格式允許的最大坡度（%）；約 28% 以上全油門就爬不上去了。 */
   maxGradePercent: 25,
+  /** 「輪子打向路緣」：沿車位方向的坡度至少要這麼多（%），停妥時前輪至少要打這麼多度。 */
+  curbMinGradePercent: 3,
+  curbMinSteerDeg: 20,
   /**
-   * 靜止的車放開所有踏板時撐得住的力（mph/s）。與滑行阻力（coastDecelMphPerS）相同時約撐得住 13.8% 的坡；
+   * 靜止的車放開所有踏板時撐得住的力（mph/s）。3.1 剛好撐得住 14% 的坡；
    * 調高 = 更陡才會開始溜。不要低於滑行阻力（溜起來之後又會被滑行阻力停住）。
    */
-  holdingMphPerS: 3,
+  holdingMphPerS: 3.1,
 } as const;
 
 /**

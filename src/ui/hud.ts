@@ -13,11 +13,14 @@ import {
   type TargetPointer,
   type TargetView,
 } from '../core/targetPointer';
-import { mpsToMph, radToDeg } from '../core/units';
+import { SLOPE_RULES } from '../core/gameConfig';
+import { forward, right } from '../core/heading';
+import { degToRad, mphPerSToMps2, mpsToMph, radToDeg } from '../core/units';
 import type { HitWarning, HitWarningLook } from '../level/hitWarning';
 import { angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
-import type { Session, SessionGoal } from '../level/session';
+import type { Session, SessionLayout } from '../level/session';
+import { slopeAccelMps2 } from '../level/terrain';
 import type { Gear } from '../vehicle/gearbox';
 import { createControlsPanel, keyText, keysText, type ControlsAccess } from './controlsPanel';
 import { createUiBuilder } from './dom';
@@ -127,6 +130,51 @@ export function hudReadout(session: Session): HudReadout {
   };
 }
 
+/** HUD 的坡度那一格。 */
+export interface GradeReadout {
+  /** 沿車頭方向的坡度：`↑ 18%` 上坡、`↓ 8%` 下坡、`0%` 車身橫在坡上。 */
+  readonly text: string;
+  /** 放開踏板會不會溜。 */
+  readonly rolls: boolean;
+}
+
+/** 車現在這個方向的坡度；平地的關沒有，是 null。 */
+export function gradeReadout(session: Session): GradeReadout | null {
+  const { terrain } = session.layout;
+  if (terrain === undefined) {
+    return null;
+  }
+  const { x, z, headingRad } = session.vehicle;
+  const ahead = forward(headingRad);
+  const gradient = terrain.gradientAt(x, z);
+  const percent = Math.round((gradient.x * ahead.x + gradient.z * ahead.z) * 100);
+  const arrow = percent === 0 ? '' : percent > 0 ? '↑ ' : '↓ ';
+  return {
+    text: `${arrow}${Math.abs(percent)}%`,
+    rolls:
+      Math.abs(slopeAccelMps2(terrain, x, z, headingRad)) >
+      mphPerSToMps2(SLOPE_RULES.holdingMphPerS),
+  };
+}
+
+/**
+ * 坡上路邊停車的提示（停妥時方向盤要按住哪一邊）：車身中心進了車位才顯示。
+ * 回傳前輪是不是已經打夠了；不顯示是 null。
+ */
+export function curbHint(session: Session): { readonly turned: boolean } | null {
+  const { curbSteer, spot } = session.layout;
+  const { x, z, steerRad } = session.vehicle;
+  if (curbSteer === undefined || (session.status !== 'ready' && session.status !== 'driving')) {
+    return null;
+  }
+  const ahead = forward(spot.headingRad);
+  const across = right(spot.headingRad);
+  const inside =
+    Math.abs((x - spot.x) * ahead.x + (z - spot.z) * ahead.z) <= spot.lengthM / 2 &&
+    Math.abs((x - spot.x) * across.x + (z - spot.z) * across.z) <= spot.widthM / 2;
+  return inside ? { turned: steerRad * curbSteer >= degToRad(SLOPE_RULES.curbMinSteerDeg) } : null;
+}
+
 /**
  * 「車位在後方」的提示要不要顯示：這一局還在進行、掛著前進檔，而且車位在車的後方（core/spotHint.ts）。
  * @param shown 上一幀有沒有在顯示（方位在門檻附近時維持原狀）
@@ -190,7 +238,7 @@ export interface Hud {
  * @param controls 按鍵綁定的存取（操作說明、提示文字、按鍵設定面板都用它）
  * @param challenges 這一關「N 秒內」的門檻與存檔裡拿過的挑戰（結算的打鉤用）
  * @param audio 音量與靜音的存取（右上角的靜音鈕與暫停面板的音效列共用）
- * @param goal 這一關的過關條件：exit 關沒有角度那一格，提示與指標說的是「出口」
+ * @param layout 這一關的配置：exit 關沒有角度那一格，提示與指標說的是「出口」；有坡的關多一格坡度
  */
 export function createHud(
   root: HTMLElement,
@@ -199,7 +247,7 @@ export function createHud(
   controls: ControlsAccess,
   challenges: ChallengeContext,
   audio: AudioAccess,
-  goal: SessionGoal,
+  layout: SessionLayout,
 ): Hud {
   const ui = createUiBuilder();
   const { element, translatedElement } = ui;
@@ -212,7 +260,7 @@ export function createHud(
   translatedElement('span', 'hud-speed-unit', speedPanel, 'hud.speedUnit');
 
   // 行車資訊：上方置中一排。倒數、碰撞次數、檔位、角度誤差。
-  const exiting = goal === 'exit';
+  const exiting = layout.goal === 'exit';
   const statsPanel = element('div', 'hud-panel hud-stats', root);
   function stat(id: string, label: TranslationKey): HTMLElement {
     const cell = element('div', 'hud-stat', statsPanel);
@@ -233,6 +281,23 @@ export function createHud(
     translatedElement('span', 'hud-goal-text', goalValue, 'hud.driveOut');
   }
   let goalArrowDeg: number | undefined;
+  const gradeValue = layout.terrain === undefined ? null : stat('hud-grade', 'hud.grade');
+
+  // 坡上路邊停車：車進了車位就提示停妥時方向盤要按住哪一邊；打夠了變綠。
+  const curbPanel =
+    layout.curbSteer === undefined
+      ? null
+      : translatedElement(
+          'div',
+          'hud-panel hud-curb-hint',
+          root,
+          layout.curbSteer === 1 ? 'hud.curbRight' : 'hud.curbLeft',
+        );
+  if (curbPanel !== null) {
+    curbPanel.id = 'hud-curb-hint';
+    curbPanel.setAttribute('role', 'status');
+    curbPanel.hidden = true;
+  }
 
   // 「車位在後方」：行車資訊下面一行低調的提示。車位在車後方、掛著前進檔（朝前看不到車位）時才顯示；
   // 掛倒檔時倒車輔助層已經在看後面了，不顯示。
@@ -423,6 +488,22 @@ export function createHud(
           goalArrowDeg = degrees;
           goalArrow.style.transform = `rotate(${degrees}deg)`;
           goalValue.dataset.angle = String(degrees);
+        }
+      }
+      const grade = gradeReadout(session);
+      if (gradeValue !== null && grade !== null && grade.text !== gradeValue.textContent) {
+        gradeValue.textContent = grade.text;
+        gradeValue.dataset.rolls = String(grade.rolls);
+      }
+      if (curbPanel !== null) {
+        const curb = curbHint(session);
+        const hidden = curb === null;
+        if (hidden !== curbPanel.hidden) {
+          curbPanel.hidden = hidden;
+        }
+        const turned = String(curb?.turned ?? false);
+        if (turned !== curbPanel.dataset.turned) {
+          curbPanel.dataset.turned = turned;
         }
       }
       const hintNow = spotHintVisible(session, gear, spotHintShown);
