@@ -37,7 +37,7 @@ function frameStation([x, y]: Point, along: Vector3): { inward: Vector3; out: Ve
 
 function buildWindscreen(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
-  const pieces = fine ? 4 : 1;
+  const pieces = fine ? 4 : 3;
   const front = smoothPoints(
     bothSides(FRAME.front.map(([x, y]): Point => [x, y, windscreenZ(x, y)])),
     pieces,

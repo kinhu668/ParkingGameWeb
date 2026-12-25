@@ -8,7 +8,7 @@ import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCar } from '../src/vehicle/play
 const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
 const CASES = IDS.flatMap((id) => (['high', 'low'] as const).map((detail) => [id, detail] as const));
 /** 整台車（含輪子與車艙）的三角形上限。 */
-const MAX_TRIANGLES = { high: 160_000, low: 27_000 } as const;
+const MAX_TRIANGLES = { high: 160_000, low: 25_000 } as const;
 /** 每台車都有的零件；車身的一種材質一個網格。 */
 const PARTS = [
   'body:paint',

@@ -142,7 +142,7 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
     .map(([ringYM, size]) => {
       const rise = (ringYM - 0.781) / 0.109;
       const [cx, cz] = [footXM + (topXM - footXM) * rise, -0.212 + 0.05 * rise - zM];
-      const count = fine ? 20 : 8;
+      const count = fine ? 20 : 12;
       return Array.from({ length: count + 1 }, (_, i): Point => {
         // 接縫轉到靠車身那一側。
         const angle = Math.PI - (2 * Math.PI * i) / count;
@@ -159,7 +159,7 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
   return [-1, 1].map((side) => {
     const parts = new Buckets<'shell' | 'glass'>();
     parts.moved(new Matrix4().makeScale(side, 1, 1), () => {
-      blob(parts.of('shell'), field, [0, 0, -0.012], [outM, upM, foreM], fine ? 12 : 4);
+      blob(parts.of('shell'), field, [0, 0, -0.012], [outM, upM, foreM], fine ? 12 : 6);
       loft(parts.of('shell'), rings);
     });
     parts.moved(new Matrix4().makeScale(side, 1, 1).setPosition(-side * middleXM, 0, 0), () => {

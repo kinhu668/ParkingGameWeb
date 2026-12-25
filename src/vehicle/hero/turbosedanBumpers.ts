@@ -308,9 +308,9 @@ const lipFold = (skin: Skin, height: (z: number) => number, byM: number): Surfac
     ...[1.95, 1.85, 1.75, 1.67].map((z) => around(0.845, z, height(z) + byM)),
     skin.spot(SIDE_VIEW, 1.584, height(1.584) + byM),
   ]);
-/** 下緣往車底翻的那一段：開始、中間、快到底各一條。 */
+/** 下緣往車底翻的那一段：開始、中間、快到底各一條；低細節只留中間那條。 */
 const lipRoll = (skin: Skin): SurfaceLine[] =>
-  [0.044, 0.026, 0.012].map((byM) => lipFold(skin, rearLipLow, byM));
+  (skin.fine ? [0.044, 0.026, 0.012] : [0.026]).map((byM) => lipFold(skin, rearLipLow, byM));
 
 /** 帶子和下面那塊的分界：平平地繞過車角，到車輪前斜斜地收到下緣。兩件各自照自己的曲面走。 */
 function lipGroove(skin: Skin): readonly [along: SurfaceLine, end: SurfaceLine] {
@@ -357,7 +357,7 @@ function buildRearBand(skin: Skin, body: Buckets<HeroPart>): void {
     ],
     [0, 0, 0.02, 0, 0.022, 0],
   );
-  const crest = [-0.007, 0.002].map((byM) => lipFold(skin, rearLipTop, byM));
+  const crest = (skin.fine ? [-0.007, 0.002] : [-0.002]).map((byM) => lipFold(skin, rearLipTop, byM));
   shell(skin, body.of('paint'), TAIL_WALL, outline, [], [...crest, ...lipRoll(skin)]);
 }
 

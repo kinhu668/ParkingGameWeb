@@ -250,7 +250,7 @@ function addHood(mesh: PartMesh, bay: Bay, endY: number): void {
   const half = HOOD_HALF_M;
   /** 一圈：沿 z 的位置、往內縮多少、上半截壓低成幾分之幾、罩緣上面比下面多伸出來多少。 */
   const ring = (z: number, inset: number, squash: number, lean: number): Point3[] =>
-    outline(halfWidth - inset, half - inset, power, high ? 32 : 14).map(([x, y]) => [
+    outline(halfWidth - inset, half - inset, power, high ? 32 : 18).map(([x, y]) => [
       eye[0] + x,
       center[1] + (y > 0 ? y * squash : y),
       z + (lean * y) / half,
@@ -296,7 +296,7 @@ function addDial(solid: PartMesh, glow: PartMesh, at: Matrix4, bay: Bay, dial: B
   const { face, ink, needle, ring } = bay.style.gauges;
   const { radius: r, marks, step } = dial;
   const here = at.clone().multiply(place([dial.at[0], dial.at[1], 0]));
-  const sides = bay.high ? 32 : 12;
+  const sides = bay.high ? 32 : 20;
   solid.append(
     lathe(
       [

@@ -16,7 +16,7 @@ export function createSteeringWheel(style: CabinStyle['wheel'], high: boolean): 
   const { radius, grip, spokes, spokeHalf, holes, pad, arm, rim, spoke, seam } = style;
   const mesh = new PartMesh();
   // 握把：10 點與 2 點的地方略粗，拇指靠得住。
-  const [segments, sides] = high ? [56, 10] : [20, 5];
+  const [segments, sides] = high ? [56, 10] : [36, 6];
   const sizeAt = (angle: number): number =>
     grip * (1 + 0.14 * Math.max(0, 1 - (Math.abs(Math.abs(angle - Math.PI / 2) - 1.05) / 0.22) ** 2));
   mesh.grid(
@@ -73,7 +73,7 @@ export function createSteeringWheel(style: CabinStyle['wheel'], high: boolean): 
   // 中央的軟蓋：外框往每根輪輻伸出去一截；邊緣內側一圈細溝。
   const [halfWidth, halfHeight, power] = pad;
   const core = Math.min(halfWidth, halfHeight);
-  const frame = turn(high ? 48 : 14).map((angle) => {
+  const frame = turn(high ? 48 : 22).map((angle) => {
     const reach = (Math.abs(Math.cos(angle) / halfWidth) ** power + Math.abs(Math.sin(angle) / halfHeight) ** power) ** (-1 / power);
     const toward = angles.reduce((sum, at) => sum + Math.exp(-((Math.atan2(Math.sin(angle - at), Math.cos(angle - at)) / 0.42) ** 2)), 0);
     return [angle, reach + arm * toward] as const;
