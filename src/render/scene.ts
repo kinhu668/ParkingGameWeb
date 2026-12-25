@@ -124,6 +124,7 @@ import { captureLocalReflection } from './localReflection';
 import { collectCameraBlockers } from './cameraBlockers';
 import { createOcclusionFade, type Point3, type SightBox } from './occlusionFade';
 import { fitShadowBox, type ShadowBox } from './shadowArea';
+import { keepStaticShadow } from './staticShadow';
 import {
   SUN_DIRECTION,
   createSkyEnvironment,
@@ -242,8 +243,12 @@ export interface GameScene {
 
 /** 場景的燈光：半球補光 + 會投影的太陽。 */
 export interface SceneLights {
-  /** 讓太陽照向 (x, z)（groundYM 是那裡的地面高度，不給 = 0）：光線方向不變，陰影貼圖的範圍跟著移到這一點附近。 */
-  aimAt(x: number, z: number, groundYM?: number): void;
+  readonly sun: DirectionalLight;
+  /**
+   * 讓太陽照向 (x, z)（groundYM 是那裡的地面高度，不給 = 0）：光線方向不變，陰影貼圖的範圍跟著移到這一點附近。
+   * 回傳範圍有沒有移動。
+   */
+  aimAt(x: number, z: number, groundYM?: number): boolean;
   /** 半球補光的強度乘上 scale（閃電的閃光用；1 = 原本的強度）。 */
   scaleFill(scale: number): void;
 }
@@ -546,12 +551,16 @@ export function addLights(
   );
   scene.add(sun, sun.target);
 
-  const aimAt = (x: number, z: number, groundYM = 0): void => {
-    sun.target.position.set(x, groundYM, z);
-    sun.position.copy(sun.target.position).add(sunOffset);
+  const aimAt = (x: number, z: number, groundYM = 0): boolean => {
+    const { position } = sun.target;
+    const moved = position.x !== x || position.y !== groundYM || position.z !== z;
+    position.set(x, groundYM, z);
+    sun.position.copy(position).add(sunOffset);
+    return moved;
   };
   aimAt(shadowBox.targetX, shadowBox.targetZ);
   return {
+    sun,
     aimAt,
     scaleFill(scale) {
       fill.intensity = hemisphere.intensity * scale;
@@ -982,12 +991,14 @@ export function createGameScene(
     scene.add(onGround);
   }
   const occlusion = ambientFx ? createOcclusionFade(scene) : undefined;
+  const staticShadow = keepStaticShadow(scene, lights.sun, carSeat ?? car.root);
   // 被撞的車晃動：實例的矩陣經過遮擋半透明改（正淡著的車動的是替身）。`?fx=off` 不晃，也就不建立。
   const swayMeshes =
     occlusion === undefined || obstacles === undefined || level === undefined
       ? undefined
       : createSwayMeshes(obstacles, level, occlusion, (index, matrix) => {
           beacons?.move(index, matrix);
+          staticShadow.redraw();
         }, terrain);
 
   // 場景裡的東西都建好了：只烘這一關實際用到的表面（每一關大約用到庫的一半到三分之二）。
@@ -1092,9 +1103,12 @@ export function createGameScene(
       showLightning();
 
       // 車在場地裡時陰影範圍不動；開出去多遠，範圍就跟著平移多遠。
-      const sunX = shadowBox.targetX + pose.x - Math.min(Math.max(pose.x, lotMinX), lotMaxX);
-      const sunZ = shadowBox.targetZ + pose.z - Math.min(Math.max(pose.z, lotMinZ), lotMaxZ);
-      lights.aimAt(sunX, sunZ, terrain?.heightAt(sunX, sunZ));
+      // 先算「開出去多遠」再加：在場地裡剛好是 0，沒有捨入誤差，靜物的影子才不會白白重畫。
+      const sunX = shadowBox.targetX + (pose.x - Math.min(Math.max(pose.x, lotMinX), lotMaxX));
+      const sunZ = shadowBox.targetZ + (pose.z - Math.min(Math.max(pose.z, lotMinZ), lotMaxZ));
+      if (lights.aimAt(sunX, sunZ, terrain?.heightAt(sunX, sunZ))) {
+        staticShadow.redraw();
+      }
 
       // 地面跟著車走，車怎麼開都開不到邊緣。柏油的紋路是著色器用世界座標算的，
       // 網格平移時紋路留在原地，不會跟著滑動或跳格。
