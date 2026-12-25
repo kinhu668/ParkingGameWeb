@@ -52,7 +52,7 @@ export type HeroMaterials = Readonly<Record<HeroPart, Material>> & {
 
 /**
  * 車漆：洗得很乾淨的車，只有街道倒影，不加路塵（黑色的下半沾一點灰就像一塊一塊的污漬）。
- * 金屬漆才有亮片的貼圖，素色漆是平的。
+ * 金屬漆才有亮片的貼圖，素色漆是平的；亮片的起伏收小，不然駕駛旁邊的後視鏡看起來像結了霜。
  * 上下兩色的分界在著色器裡畫：線是直的，跨過每一塊板子都對得齊，三角形不必為它切開。
  */
 function createPaint(paint: CarPaint, lower?: LowerPaint): MeshStandardMaterial {
@@ -63,7 +63,7 @@ function createPaint(paint: CarPaint, lower?: LowerPaint): MeshStandardMaterial 
   };
   const material =
     paint.metalness > 0
-      ? createSurfaceMaterial('carPaint', { space: 'local', ...coat })
+      ? createSurfaceMaterial('carPaint', { space: 'local', normalScale: 0.3, ...coat })
       : new MeshPhysicalMaterial(coat);
   addStreetReflection(material);
   addRadianceLimit(material);
