@@ -49,6 +49,7 @@ import {
   createShrub,
   createTreeCrown,
   finishLeaves,
+  leanCrownShadow,
 } from './foliage';
 import { createSpotFrame, createWheelStopGeometry, createWheelStopMaterial } from './lotEdges';
 import type { LotLayout, PropPlacement } from './lotLayout';
@@ -543,6 +544,9 @@ function addPlants(
       finishLeaves(mesh);
       group.add(mesh);
     }
+  }
+  if (foliage !== undefined && detail === 'low') {
+    leanCrownShadow(foliage);
   }
   // 擋到跟車鏡頭時整棵一起淡：樹幹一塊、樹冠一塊（樹冠是橢球，方塊取小一點，角落的空氣不算）。灌木很矮，不淡。
   registerOccluders(

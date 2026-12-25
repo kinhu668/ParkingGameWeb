@@ -1,5 +1,5 @@
 // 有葉子的樹與灌木：貼圖可重現、遠處不變稀，樹冠大致填滿單位球。
-import { EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { createRng } from '../src/core/rng';
 import {
@@ -9,6 +9,7 @@ import {
   createShrubCluster,
   createTreeCrown,
   finishLeaves,
+  leanCrownShadow,
   leafMipmaps,
 } from '../src/props/foliage';
 import { createLotProps } from '../src/props/lotProps';
@@ -95,6 +96,28 @@ test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮�
   expect(occlusion.map).toBe((foliage.material as MeshStandardMaterial).map);
   expect(occlusion.allowOverride).toBe(false);
   expect(createOcclusionFade(environment).count).toBeGreaterThanOrEqual(trunks.count);
+});
+
+test('低細節的樹影只畫一半的葉片，畫完就還原；每一團葉子都還有影子', () => {
+  const crowns = new InstancedMesh(createTreeCrown('low'), createLeafMaterial(), 1);
+  const { geometry } = crowns;
+  const all = geometry.index?.count ?? 0;
+  leanCrownShadow(crowns);
+  // three 只在畫陰影貼圖的前後呼叫這兩個；引數用不到。
+  const shadowPass = [undefined, crowns, undefined, undefined, geometry, undefined, null] as unknown as Parameters<InstancedMesh['onBeforeShadow']>;
+  crowns.onBeforeShadow(...shadowPass);
+  expect(geometry.drawRange).toEqual({ start: 0, count: all / 2 });
+  crowns.onAfterShadow(...shadowPass);
+  expect(geometry.drawRange).toEqual({ start: 0, count: Infinity });
+
+  const at = geometry.getAttribute('position');
+  const box = (from: number, to: number): Box3 =>
+    new Box3().setFromPoints(Array.from({ length: to - from }, (_, index) => new Vector3().fromBufferAttribute(at, from + index)));
+  const half = box(0, at.count / 2);
+  const whole = box(0, at.count);
+  for (const axis of ['x', 'y', 'z'] as const) {
+    expect(half.max[axis] - half.min[axis]).toBeGreaterThan(0.9 * (whole.max[axis] - whole.min[axis]));
+  }
 });
 
 test('分兩遍畫的葉子：先寫深度再上色，兩遍共用實例的矩陣；淡掉的那一棵改用自己寫深度的替身', () => {

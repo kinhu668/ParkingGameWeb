@@ -11,6 +11,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   MeshBasicMaterial,
+  MeshDepthMaterial,
   MeshStandardMaterial,
   RGBAFormat,
   SRGBColorSpace,
@@ -234,6 +235,27 @@ export function finishLeaves(mesh: InstancedMesh<BufferGeometry, MeshStandardMat
   if (!mesh.material.depthWrite) {
     addDepthPass(mesh, mesh.material);
   }
+}
+
+/** 低細節的樹冠投影：只畫前一半的葉片（葉片依葉團輪流排，所以平均分在整棵上），每一片遮得寬一點，影子一樣濃。 */
+const LEAN_SHADOW = { share: 0.5, alphaCutoff: 0.4 };
+
+/** 樹冠的影子少畫一些葉片：全部都畫的話，一棵樹在陰影貼圖裡疊十幾層，手機與內建顯示卡的影子時間大半花在這裡。 */
+export function leanCrownShadow(crowns: InstancedMesh): void {
+  const { geometry } = crowns;
+  const depth = new MeshDepthMaterial();
+  depth.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `if ( diffuseColor.a < ${LEAN_SHADOW.alphaCutoff} ) discard;`);
+  };
+  depth.customProgramCacheKey = () => 'leanCrownShadow';
+  crowns.customDepthMaterial = depth;
+  const count = Math.round(((geometry.index?.count ?? 0) / 6) * LEAN_SHADOW.share) * 6;
+  crowns.onBeforeShadow = () => {
+    geometry.setDrawRange(0, count);
+  };
+  crowns.onAfterShadow = () => {
+    geometry.setDrawRange(0, Infinity);
+  };
 }
 
 export interface LeafClusterOptions {
