@@ -17,7 +17,7 @@ interface FootprintPoint {
 
 /** 轎車模型每一個頂點（車在原點、車頭朝 −Z），標出是不是後視鏡的。 */
 function footprint(detail: 'low' | 'high'): FootprintPoint[] {
-  const car = createCarMesh(detail);
+  const car = createCarMesh('sedan', detail);
   car.root.updateMatrixWorld(true);
   const points: FootprintPoint[] = [];
   const vertex = new Vector3();

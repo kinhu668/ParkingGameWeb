@@ -316,7 +316,7 @@ describe('畫質級別 → 材質細節', () => {
 
 describe('場景裡的物件換成了庫材質', () => {
   test('玩家車：烤漆（清漆）、玻璃（透明）、塑膠、鉻、輪胎都是庫材質，用物件座標', () => {
-    const car = createCarMesh('high');
+    const car = createCarMesh('sedan', 'high');
     const surfaces = surfacesIn(car.root);
     for (const id of ['carPaint', 'glass', 'plastic', 'chrome', 'tire'] as const) {
       expect(surfaces, id).toContain(id);

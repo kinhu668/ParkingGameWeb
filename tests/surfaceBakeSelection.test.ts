@@ -67,7 +67,7 @@ describe('場景用到哪些表面 surfacesUsedIn', () => {
     }
     const scene = new Group();
     scene.add(
-      createCarMesh('high').root,
+      createCarMesh('sedan', 'high').root,
       createEnvironment(level.layout.spot, layout, props, true),
       createObstacleMeshes(level, 'high'),
     );

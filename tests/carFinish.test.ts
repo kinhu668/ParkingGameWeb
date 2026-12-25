@@ -57,7 +57,7 @@ describe('著色器', () => {
     expect(rest.vertexShader).toContain('vFluteAxis =');
     expect(rest.fragmentShader).toContain('seeCabin( diffuseColor.rgb, carThrough );');
     expect(rest.fragmentShader).toContain('getIBLRadiance( geometryViewDir');
-    const own = compiled(createCarMesh('low').body.material as Material);
+    const own = compiled(createCarMesh('sedan', 'low').body.material as Material);
     expect(own.vertexShader).not.toContain('#define PARKED_CAR');
     expect(own.fragmentShader).toContain('float dust = carDust();');
   });
@@ -121,7 +121,7 @@ describe('玩家車的重量', () => {
   const weigh = (detail: 'low' | 'high'): { meshes: number; triangles: number } => {
     let meshes = 0;
     let triangles = 0;
-    createCarMesh(detail).root.traverse((object) => {
+    createCarMesh('sedan', detail).root.traverse((object) => {
       if (object instanceof Mesh) {
         meshes += 1;
         const geometry = (object as Mesh<Mesh['geometry'], MeshStandardMaterial>).geometry;

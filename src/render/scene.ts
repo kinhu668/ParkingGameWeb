@@ -119,7 +119,6 @@ import {
 } from './groundReflection';
 import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import {
-  GOLDEN_CAR_PAINT,
   GOLDEN_CLEAR,
   GOLDEN_GLOW_STRENGTH,
   GOLDEN_GROUND,
@@ -894,7 +893,7 @@ export function createGameScene(
   const glow = createSpotGlow(spot, ambientFx, golden ? GOLDEN_GLOW_STRENGTH : 1);
   targetDeck.add(glow.root, glow.veil);
 
-  const car = createCarMesh(quality.vehicleDetail, golden ? GOLDEN_CAR_PAINT : undefined);
+  const car = createCarMesh('sedan', quality.vehicleDetail);
   setCarIndoorGlass(car, garage !== undefined);
   // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
   const carSeat = terrain === undefined ? undefined : new Group();

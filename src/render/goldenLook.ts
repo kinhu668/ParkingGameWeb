@@ -6,7 +6,6 @@ import { ftToM } from '../core/units';
 import { isGoldenLevel } from '../level/goldenLevel';
 import type { LevelDefinition } from '../level/levelSchema';
 import type { GroundLook } from '../props/ground';
-import type { CarPaint } from '../vehicle/carMesh';
 import type { ChaseRig } from './gameCamera';
 import type { QualitySettings } from './quality';
 import { GAME_CAMERA_CONFIG } from './renderConfig';
@@ -35,9 +34,6 @@ export const GOLDEN_GROUND: GroundLook = { baseColor: 0x4b4843, aged: true };
 
 /** 拍四周當環境光時天空的顏色：藍色收一點，陰影裡才不會藍得像打了色光。 */
 export const GOLDEN_SKY_BOUNCE = [1.1, 1, 0.74] as const;
-
-/** 玩家的車：深一點的金屬藍，映得出天空與四周；白天鮮豔的淺藍看起來像塑膠。 */
-export const GOLDEN_CAR_PAINT: CarPaint = { color: 0x15406f, roughness: 0.26, metalness: 0.65 };
 
 /** 目標車位的發光標記在白天淡一點，看得到底下的柏油與標線。 */
 export const GOLDEN_GLOW_STRENGTH = 0.6;

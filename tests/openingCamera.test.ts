@@ -293,7 +293,7 @@ describe.each(['w1_l07', 'w1_l10'])('%s：擋在正前方那一格的交通錐�
   }
   const world = worldOf(level, 'medium');
   const pose = level.layout.startState;
-  const car = createCarMesh(QUALITY_PRESETS.medium.vehicleDetail);
+  const car = createCarMesh('sedan', QUALITY_PRESETS.medium.vehicleDetail);
   updateCarMesh(car, pose);
   car.root.updateMatrixWorld(true);
   // 自己的車身（玻璃是透明的，不算）加上場景裡實心的東西；交通錐自己不算擋住自己。

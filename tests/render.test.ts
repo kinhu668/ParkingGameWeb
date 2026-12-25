@@ -102,7 +102,7 @@ describe('車輛模型 carMesh', () => {
   }
 
   test('模型車頭朝本地 −Z：擺到各個 heading 後，本地 −Z 的世界方向等於 forward(heading)', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     for (const headingDeg of [0, 30, 90, 180, 270, 359]) {
       const headingRad = degToRad(headingDeg);
       updateCarMesh(car, { x: 3, z: -7, headingRad, steerRad: 0 });
@@ -117,7 +117,7 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('前輪樞軸在車身中心前方半個軸距、左右對稱；向右打時 rotation.y 為負', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const steerRad = degToRad(20);
     updateCarMesh(car, { x: 0, z: 0, headingRad: 0, steerRad });
     const [left, right] = car.frontWheelPivots;
@@ -132,7 +132,7 @@ describe('車輛模型 carMesh', () => {
   test.each(['low', 'high'] as const)(
     '%s 細分：模型的外框等於 VehicleConfig 的長寬高（15 × 6 × 4.6 ft），底部貼地',
     (detail) => {
-      const car = createCarMesh(detail);
+      const car = createCarMesh('sedan', detail);
       car.root.updateMatrixWorld(true);
       const min = new Vector3(Infinity, Infinity, Infinity);
       const max = new Vector3(-Infinity, -Infinity, -Infinity);
@@ -162,7 +162,7 @@ describe('車輛模型 carMesh', () => {
   );
 
   test('後軸在車身中心後方半個軸距；四個輪子的最外緣不超出鈑金', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     car.root.updateMatrixWorld(true);
     const pivots = car.wheelSpinners.map((spinner) => spinner.parent);
     expect(pivots.length).toBe(4);
@@ -177,8 +177,8 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('不是方塊車：車殼是一張細分的曲面，烤漆有清漆層，玻璃半透明、不寫深度', () => {
-    const low = createCarMesh('low');
-    const high = createCarMesh('high');
+    const low = createCarMesh('sedan', 'low');
+    const high = createCarMesh('sedan', 'high');
     const vertexCount = (car: CarMesh): number => car.body.geometry.getAttribute('position').count;
     // 一個 BoxGeometry 只有 24 個頂點。
     expect(vertexCount(low)).toBeGreaterThan(500);
@@ -195,7 +195,7 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('沒有過於光滑的材質：太陽的高光不會超出半浮點緩衝區（否則走後製鏈時整個畫面變黑）', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     let checked = 0;
     car.root.traverse((object) => {
       if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) {
@@ -214,7 +214,7 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('車殼的法線朝外：車頂朝上、車頭朝前、車尾朝後、右側朝右', () => {
-    const { body } = createCarMesh();
+    const { body } = createCarMesh('sedan');
     const positions = body.geometry.getAttribute('position');
     const normals = body.geometry.getAttribute('normal');
     const index = body.geometry.getIndex();
@@ -242,7 +242,7 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('輪子隨行駛距離滾動：前進時頂端往前，倒車反向；第一次擺放與原地轉向不滾', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const spins = (): number[] => car.wheelSpinners.map((spinner) => spinner.rotation.x);
     updateCarMesh(car, { x: 5, z: 5, headingRad: 0, steerRad: 0 });
     expect(spins()).toEqual([0, 0, 0, 0]);
@@ -271,7 +271,7 @@ describe('車輛模型 carMesh', () => {
   });
 
   test('方向盤跟著轉向角轉：向右打是順時針（繞朝向駕駛的軸負轉）', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     updateCarMesh(car, { x: 0, z: 0, headingRad: 0, steerRad: degToRad(10) });
     expect(car.steeringWheel.rotation.z).toBeCloseTo(
       -degToRad(10) * CAR_VISUAL_CONFIG.steeringRatio,
@@ -317,7 +317,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
   });
 
   test('配件併進車身的材質分區：玩家車的網格用名稱與 userData.fittings 查得到', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const fittingsOf = (part: string): string[] => {
       const mesh = car.root.getObjectByName(`body:${part}`);
       expect(mesh).toBeInstanceOf(Mesh);
@@ -595,7 +595,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
   });
 
   test('雨刷：兩支（刷片 + 刷臂）停在前擋下緣，低於駕駛的眼睛、不投影到別處去', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const wipers = car.root.getObjectByName('wipers');
     expect(wipers).toBeDefined();
     const blades = wipers?.children.filter((child) => child.name === 'wiper:blade') ?? [];
@@ -617,7 +617,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
   });
 
   test('後視鏡有鏡框：車內後視鏡是黑框 + 鏡面 + 支桿，車外後視鏡也有框', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     car.root.updateMatrixWorld(true);
     const frame = car.root.getObjectByName('rearViewMirror:frame');
     const glass = car.root.getObjectByName('rearViewMirror:glass');
@@ -706,7 +706,7 @@ describe('燈號 carLightsFor / setCarLights', () => {
   });
 
   test('頭燈常亮；尾燈平常微亮、煞車時加亮；倒車燈平常不亮', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const emissiveIntensities = new Map<number, number>();
     car.root.traverse((object) => {
       if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {

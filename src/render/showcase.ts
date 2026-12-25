@@ -29,8 +29,9 @@ import { createObstacleShowcase } from '../props/obstacleMeshes';
 import { createParkedCars } from '../props/parkedCars';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { showChoicesNotice } from '../ui/notice';
-import { createCarMesh } from '../vehicle/carMesh';
+import { CAR_BUILDERS, createCarMesh } from '../vehicle/carMesh';
 import { CAR_MODEL_IDS } from '../vehicle/carModels';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../vehicle/playerCars';
 import { createCamera } from './followCamera';
 import { usesHdrChain, type VehicleDetail } from './quality';
 import { SHOWCASE_CONFIG } from './renderConfig';
@@ -82,7 +83,16 @@ function createSurfaceGrid(): Group {
 
 /** 展示登錄表：id → 建立物件（擺在原點、車頭／車位前方朝 −Z）。用 Map，`toString` 之類的 id 才不會誤中。 */
 const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D> = new Map([
-  ['car_sedan', (detail: VehicleDetail): Object3D => createCarMesh(detail).root],
+  // 玩家開的車：`car_<id>` 是第一種漆色；其他漆色是 `car_<id>_<漆色>`，大燈開著（跳燈升起來）。
+  ...PLAYER_CAR_IDS.filter((id) => id in CAR_BUILDERS).flatMap((id) =>
+    PLAYER_CARS[id].paints.map(
+      (paint, index) =>
+        [
+          index === 0 ? `car_${id}` : `car_${id}_${paint}`,
+          (detail: VehicleDetail): Object3D => createCarMesh(id, detail, { paint, lampsOn: index > 0 }).root,
+        ] as const,
+    ),
+  ),
   // 停放用的車款（`car_rally`、`car_widebody`…）：一台停著的車，用這款車配色表的第一組顏色。
   ...CAR_MODEL_IDS.filter((model) => model !== 'sedan').map(
     (model) =>

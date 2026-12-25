@@ -360,7 +360,7 @@ describe('引擎蓋鏡頭 hood', () => {
 
   test('沒有埋進車殼：往上、沿視線都打不到車身，正下方就是烤漆的引擎蓋', () => {
     const pose = poseAt(5, 5, 0);
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     updateCarMesh(car, pose);
     const { camera } = createGameCamera('hood', pose);
     const meshes = visibleMeshes(car);
@@ -442,8 +442,13 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
     );
   }
 
+  /** 車艙內襯的上半部：頂篷與 A／B／C 柱內飾。 */
+  function headlinerOf(car: CarMesh): Mesh {
+    return car.root.getObjectByName('body:headliner') as Mesh;
+  }
+
   function cockpitCar(): { car: CarMesh; eye: Vector3; camera: PerspectiveCamera } {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     updateCarMesh(car, pose);
     const { camera } = createGameCamera('cockpit', pose);
     return { car, eye: camera.position, camera };
@@ -457,7 +462,7 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
     setCarInteriorView(car, true);
     expect(meshes.filter((mesh) => !mesh.visible)).toEqual([car.glass]);
     expect(car.body.visible).toBe(true);
-    expect(car.headliner.visible).toBe(true);
+    expect(headlinerOf(car).visible).toBe(true);
 
     setCarInteriorView(car, false);
     expect(meshes.every((mesh) => mesh.visible)).toBe(true);
@@ -506,7 +511,7 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
     const topEdgeDeg = camera.fov / 2 - radToDeg(GAME_CAMERA_CONFIG.cockpit.pitchDownRad);
     let headerDeg = topEdgeDeg;
     for (let elevationDeg = 0; elevationDeg <= topEdgeDeg; elevationDeg += 0.5) {
-      if (firstHit(meshes, eye, lookDirection(0, elevationDeg))?.object === car.headliner) {
+      if (firstHit(meshes, eye, lookDirection(0, elevationDeg))?.object === headlinerOf(car)) {
         headerDeg = elevationDeg;
         break;
       }
@@ -518,9 +523,9 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
     const { car, eye } = cockpitCar();
     setCarInteriorView(car, true);
     const above = firstHit(visibleMeshes(car), eye, new Vector3(0, 1, 0));
-    expect(above?.object).toBe(car.headliner);
+    expect(above?.object).toBe(headlinerOf(car));
     expect(above?.distance).toBeLessThan(ftToM(1));
-    const material = car.headliner.material as MeshStandardMaterial;
+    const material = headlinerOf(car).material as MeshStandardMaterial;
     expect(material.color.getHSL({ h: 0, s: 0, l: 0 }).l).toBeGreaterThan(0.25);
     expect(material.emissiveIntensity).toBeGreaterThan(0);
     expect(material.emissive.getHex()).not.toBe(0);
@@ -560,7 +565,7 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
     /** 水平視線上被頂篷／柱內飾擋住的方位角（度）。 */
     const blocked: number[] = [];
     for (let azimuthDeg = -75; azimuthDeg <= 75; azimuthDeg += 0.5) {
-      if (firstHit(meshes, eye, lookDirection(azimuthDeg, 0))?.object === car.headliner) {
+      if (firstHit(meshes, eye, lookDirection(azimuthDeg, 0))?.object === headlinerOf(car)) {
         blocked.push(azimuthDeg);
       }
     }
@@ -651,7 +656,7 @@ describe('駕駛座視角的車身 setCarInteriorView', () => {
 
 describe('引擎蓋視角的烤漆 setCarHoodView', () => {
   test('開啟時烤漆的掠射反光收斂（清漆變淡變霧、底漆反光與環境反射降低），關閉後完全恢復', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const paint = car.body.material;
     if (!(paint instanceof MeshPhysicalMaterial)) {
       throw new Error('烤漆不是 MeshPhysicalMaterial');
@@ -785,7 +790,7 @@ describe('切換模式 setView', () => {
 
 describe('室內玻璃 setCarIndoorGlass', () => {
   test('開啟時玻璃變粗（頂燈不在後窗上打出亮斑），關閉後恢復', () => {
-    const car = createCarMesh();
+    const car = createCarMesh('sedan');
     const glass = car.glass.material as MeshStandardMaterial;
     const outdoor = glass.roughness;
     setCarIndoorGlass(car, true);
