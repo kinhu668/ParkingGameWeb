@@ -400,14 +400,34 @@ Surf pavement(vec2 uv) {
   float fine = fbm(uv, 112, 3, 191u);
   float broom = vnoise2(uv, ivec2(9, 210), 192u);
   vec3 grit = cells(uv, 150, 193u);
-  float sand = smoothstep(0.34, 0.1, grit.x) * step(0.84, grit.y);
+  float sand = smoothstep(0.34, 0.1, grit.x) * step(0.88, grit.y);
   vec3 spot = cells(uv, 8, 195u);
   float gum = smoothstep(0.1, 0.06, spot.x + 0.05 * (vnoise(uv, 60, 196u) - 0.5)) * step(0.86, spot.y);
   float stain = smoothstep(0.5, 0.78, fbm(uv, 4, 5, 194u));
-  s.tint = 0.95 + 0.24 * (mott - 0.5) + 0.16 * (fine - 0.5) + 0.1 * (broom - 0.5) - 0.14 * sand - 0.17 * gum - 0.13 * stain;
+  s.tint = 0.95 + 0.24 * (mott - 0.5) + 0.16 * (fine - 0.5) + 0.1 * (broom - 0.5) - 0.08 * sand - 0.17 * gum - 0.13 * stain;
   s.h = 0.0009 * fine + 0.0005 * broom - 0.0008 * sand;
-  s.ao = 1.0 - 0.15 * sand;
+  s.ao = 1.0 - 0.08 * sand;
   s.rough = 1.0 + 0.1 * (fine - 0.5) - 0.06 * stain;
+  return s;
+}
+
+// 路面標線與路緣的漆：薄薄一層，跟著底下的骨材起伏，凸出來的砂粒頂先磨穿，磨得多的地方連成一片；
+// 裂紋是底下的裂紋透上來的，彎彎曲曲、斷斷續續。
+Surf roadPaint(vec2 uv) {
+  Surf s = blank();
+  float traffic = fbm(uv, 3, 5, 210u);
+  vec3 stone = cells(uv, 170, 211u);
+  float fine = fbm(uv, 120, 3, 212u);
+  float wear = smoothstep(0.4, 0.74, traffic + 0.22 * (fbm(uv, 26, 3, 213u) - 0.5));
+  float bare = step(stone.y, 0.03 + 0.9 * wear * wear) * smoothstep(0.52, 0.3, stone.x + 0.25 * (fine - 0.5));
+  vec2 bend = uv + 0.045 * (vec2(fbm(uv, 9, 4, 214u), fbm(uv, 9, 4, 215u)) - 0.5);
+  float crack = smoothstep(0.02, 0.006, cells(bend, 3, 216u).z) * smoothstep(0.5, 0.58, fbm(uv, 5, 3, 217u));
+  s.over = vec3(0.1, 0.098, 0.094) * (0.75 + 0.5 * stone.y);
+  s.cov = max(bare * 0.9, crack * 0.85);
+  s.tint = 0.95 + 0.14 * (fine - 0.5) - 0.16 * wear - 0.1 * smoothstep(0.5, 0.75, fbm(uv, 6, 4, 218u));
+  s.h = 0.0007 * fine + 0.0005 * (1.0 - bare) - 0.0012 * crack;
+  s.rough = 1.0 + 0.15 * s.cov;
+  s.ao = 1.0 - 0.25 * crack;
   return s;
 }
 
@@ -468,6 +488,7 @@ const SURFACE_CALLS: Readonly<Record<SurfaceId, string>> = {
   shingle: 'shingle(uv)',
   pavement: 'pavement(uv)',
   mulch: 'mulch(uv)',
+  roadPaint: 'roadPaint(uv)',
 };
 
 /**

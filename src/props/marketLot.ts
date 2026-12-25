@@ -341,7 +341,16 @@ function streetCurb(
   return [line([-end, -near]), line([-near, ...turns, near], { jointFt: 10 }), line([near, end])];
 }
 
-/** 燈桿的水泥墩、路緣、溝緣、人行道、步道、V 溝。 */
+/** 三塊停車場的路緣裡漆成黃色與紅色的那幾段。 */
+function paintedCurbParts(): BufferGeometry[] {
+  return LOT_CENTERS_FT.flatMap((lot) =>
+    lotCurbLines(lot)
+      .filter(({ paint }) => paint !== 'plain')
+      .map(({ paint, points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_COLORS[paint]))),
+  );
+}
+
+/** 燈桿的水泥墩、沒漆的路緣、溝緣、人行道、步道、V 溝。 */
 function concreteParts(lamps: readonly LampFoot[]): BufferGeometry[] {
   const { streetHalf, streetCurbZ, walkBackZ, storeCurbZ, storeFaceZ, dipRun, throatHalf, lotHalf } = M;
   const parts: BufferGeometry[] = [];
@@ -371,8 +380,8 @@ function concreteParts(lamps: readonly LampFoot[]): BufferGeometry[] {
 
   // 三塊停車場的路緣、走道中間的 V 溝。
   for (const lot of LOT_CENTERS_FT) {
-    for (const { paint, points } of lotCurbLines(lot)) {
-      parts.push(sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_COLORS[paint])));
+    for (const { points } of lotCurbLines(lot).filter(({ paint }) => paint === 'plain')) {
+      parts.push(sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_COLORS.plain)));
     }
     parts.push(
       sweepProfile(traceCurb([{ x: lot, z: -46 }, { x: lot, z: 47.6 }], { jointFt: 10 }), [
@@ -639,13 +648,15 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
     site.add(mesh);
     return mesh;
   };
-  const surface = (id: SurfaceId, roughness: number, metalness = 0): MeshStandardMaterial =>
-    createScenerySurface(id, { color: 0xffffff, roughness, metalness, parameters: { vertexColors: true } });
+  /** overlayTint：漆掉的地方露出來的底有多亮（1 = 柏油）。 */
+  const surface = (id: SurfaceId, roughness: number, metalness = 0, overlayTint = 1): MeshStandardMaterial =>
+    createScenerySurface(id, { color: 0xffffff, roughness, metalness, overlayTint, parameters: { vertexColors: true } });
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（marketRaisedRects），只有高畫質再畫進陰影貼圖。
   const lamps = dressLamps(environment);
   add('sitePavement', concreteParts(lamps), surface('pavement', 0.9), detail === 'high');
+  add('sitePaintedCurbs', paintedCurbParts(), surface('roadPaint', 0.75, 0, 4), detail === 'high');
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
-  add('sitePaint', paintParts(), surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
+  add('sitePaint', paintParts(), surface('roadPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', groundCoverParts(), surface('mulch', 0.97), false);
   add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true);
