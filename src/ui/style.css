@@ -264,7 +264,7 @@ body {
   color: #ffc45c;
 }
 
-/* 右上角的按鈕：語言、關卡選擇，由上往下排。 */
+/* 右上角的按鈕：語言、關卡選擇、靜音，由上往下排（手機橫拿時排成兩列，見下面）。 */
 .hud-corner {
   grid-column: 2;
   grid-row: 1;
@@ -307,6 +307,18 @@ body {
 
   #hud-level-select {
     grid-area: 2 / 1 / auto / span 2;
+  }
+}
+
+/* 小一號的手機橫拿：第一列最寬的組合（英文的 Unmute）也不碰到行車資訊。 */
+@media (max-height: 480px) and (min-width: 601px) and (max-width: 720px) {
+  .hud-corner {
+    gap: 6px 4px;
+  }
+
+  .hud-corner .hud-button {
+    padding: 9px 6px;
+    font-size: 12px;
   }
 }
 
@@ -1600,4 +1612,16 @@ body {
 
 #hud[data-touch='on'] .hud-camera {
   bottom: var(--touch-clear-bottom, 80px);
+}
+
+/* 最窄的手機直拿：右上角三顆鈕再縮一點，靜音中的英文（Unmute）才不會超出畫面。 */
+@media (max-width: 400px) {
+  .hud-corner {
+    gap: 4px;
+  }
+
+  .hud-corner .hud-button {
+    padding: 11px 5px;
+    font-size: 12px;
+  }
 }

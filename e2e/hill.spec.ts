@@ -92,18 +92,22 @@ test('w2_l01：路邊停車，照提示按住方向盤停妥，拿到「輪子�
   await page.screenshot({ path: `${OUTPUT_DIR}/w2-l01-result-zh.png` });
 });
 
-for (const viewport of [
+for (const { size: viewport, lang } of [
+  { width: 602, height: 340 },
   { width: 667, height: 375 },
   { width: 740, height: 360 },
   { width: 915, height: 412 },
   { width: 360, height: 740 },
-]) {
-  test(`手機 ${viewport.width}×${viewport.height}：五格行車資訊、右上角的鈕、右後視鏡互不重疊`, async ({ page }) => {
+].flatMap((size) => (['en', 'zh-TW'] as const).map((lang) => ({ size, lang })))) {
+  test(`手機 ${viewport.width}×${viewport.height}（${lang}，靜音中）：五格行車資訊、右上角的鈕、右後視鏡互不重疊`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/?level=w2_l02&lang=en&touch=on&quality=low');
+    await page.goto(`/?level=w2_l02&lang=${lang}&touch=on&quality=low`);
     await nextSnapshot(page);
+    // 靜音中的字最長（Unmute／取消靜音）。
+    await page.locator('#hud-mute').click();
+    await expect(page.locator('#hud-mute')).toHaveAttribute('data-muted', 'true');
     await page.locator('#touch-gear').click();
-    await expect(page.locator('#hud-gear')).toHaveText('R Reverse');
+    await expect(page.locator('#hud-gear')).toHaveAttribute('data-gear', 'reverse');
     const stats = await page.locator('.hud-stats').boundingBox();
     const speed = await page.locator('.hud-speed').boundingBox();
     if (stats === null || speed === null) {
@@ -130,6 +134,7 @@ for (const viewport of [
           box.y >= other.y + other.height ||
           other.y >= box.y + box.height;
         expect(apart, JSON.stringify({ box, other })).toBe(true);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
       }
     }
     const cells = await page.locator('.hud-stat').evaluateAll((items) =>

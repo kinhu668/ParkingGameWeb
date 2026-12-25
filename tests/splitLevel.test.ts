@@ -78,6 +78,19 @@ describe('關卡格式', () => {
     }
   });
 
+  test('矮牆站在低的那一側（坡道外側、擋土牆腳下）不收；坡道超出 bounds 不收', () => {
+    const { obstacles } = raw('w3_l05');
+    const moved = (from: readonly number[], to: readonly number[]): RawLevel['obstacles'] =>
+      obstacles.map((obstacle) =>
+        obstacle.type === 'garage_parapet' && obstacle.pos.every((value, index) => value === from[index])
+          ? { ...obstacle, pos: to }
+          : obstacle,
+      );
+    expect(broken('w3_l05', { obstacles: moved([5.85, 0, 0], [7, 0, 0]) })).toThrow(/garage_parapet/);
+    expect(broken('w3_l05', { obstacles: moved([16.25, 0, -14.35], [16.25, 0, -13.2]) })).toThrow(/garage_parapet/);
+    expect(broken('w3_l05', { bounds: { min: [-27, -61], max: [27, 10] } })).toThrow(/bounds/);
+  });
+
   test('起點、目標、障礙物不能在坡道上或跨過落差', () => {
     expect(broken('w3_l05', { start: { pos: [0, 0, 10], heading: 0 } })).toThrow(/起點/);
     expect(broken('w3_l05', { target: { pos: [-18, 0, -14], heading: 270, size: [9, 18] } })).toThrow(/目標車位/);

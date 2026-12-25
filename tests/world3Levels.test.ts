@@ -1,5 +1,5 @@
 // 第 3 世界（立體停車場，室內：前 4 關是平面，第 5、6 關有上下兩層與坡道）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
-// 室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 18–20 ft、起點後面留得下近距離跟車鏡頭），
+// 室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 14–20 ft、起點後面留得下近距離跟車鏡頭），
 // 以及各關「一把停不進去」的掃描（比照第 4 世界，附拿掉擋路東西的對照組）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
@@ -147,6 +147,9 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
   /** w3_l04 的目標在起點前方 38 ft 的轉角。 */
   const CORNER_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 10 + index);
 
+  /** w3_l05 的目標在上半層，起點前方 70 ft。 */
+  const UPPER_DECK_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 45 + index);
+
   /** w3_l06 的目標在起點前方 16 ft，正對坡道口。 */
   const RAMP_MOUTH_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => index);
 
@@ -177,6 +180,13 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
       '拿掉入口那一角的柱子',
       (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.pos[0] !== 20) }),
       CORNER_STRAIGHTS_FT,
+    ],
+    // 坡道在起點的左前方：直走會撞上坡道旁的矮牆，要先靠過去對正才上得了坡。
+    [
+      'w3_l05',
+      '起點就對正坡道',
+      (raw) => ({ ...raw, start: { ...raw.start, pos: [0, 0, raw.start.pos[2]] } }),
+      UPPER_DECK_STRAIGHTS_FT,
     ],
     // 坡道口對面的車位：14 ft 的走道太窄，車頭一把轉進去一定掃到入口那一角的柱子；要借坡道調頭。
     [

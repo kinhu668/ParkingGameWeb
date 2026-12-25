@@ -608,9 +608,10 @@ function readRamp(value: unknown, at: Cursor): Terrain {
   });
 }
 
-/** 高低落差的邊緣每隔這麼遠檢查一次有沒有矮牆；矮牆離邊緣最多這麼遠（英尺）。 */
+/** 高低落差的邊緣每隔這麼遠檢查一次：往高的那一側縮這麼多的點要壓在矮牆底下（英尺）；牆與牆的接縫容許一點誤差。 */
 const LEDGE_STEP_FT = 0.5;
-const LEDGE_REACH_FT = 0.5;
+const LEDGE_INSET_FT = 0.1;
+const LEDGE_SEAM_FT = 0.05;
 
 /** 錯層的車庫：box 整個在同一層的平地上（沒有碰到坡道，也沒有跨過高低落差）。 */
 function onFlatDeck(box: Obb, split: SplitLevel): boolean {
@@ -626,18 +627,20 @@ function onFlatDeck(box: Obb, split: SplitLevel): boolean {
   return !obbsOverlap(box, ramp) && Math.max(...heights) === Math.min(...heights);
 }
 
-/** 高低落差的邊緣（坡道兩側、坡道頂那條線的其餘部分）上，第一個沒有矮牆擋住的點；全部擋住了就是 undefined。 */
+/** 高低落差的邊緣（坡道兩側、坡道頂那條線的其餘部分）上，第一個沒有矮牆擋住的點；全部擋住了就是 undefined。
+ * 矮牆要站在高的那一側、外側面到邊緣：站在低的那一側，上面的車輪會先懸空。 */
 function openLedge(
   { ramp }: SplitLevel,
   bounds: LevelBoundsFt,
   obstacles: readonly LevelObstacleFt[],
 ): GroundVector | undefined {
-  const reachM = ftToM(LEDGE_REACH_FT);
+  const insetM = ftToM(LEDGE_INSET_FT);
+  const seamM = ftToM(LEDGE_SEAM_FT);
   const parapets = obstacles
     .filter((obstacle) => obstacle.type === 'garage_parapet')
     .map(obbFromFt)
-    .map((box) => ({ ...box, halfWidthM: box.halfWidthM + reachM, halfLengthM: box.halfLengthM + reachM }));
-  const topZ = ramp.up < 0 ? ramp.minZ : ramp.maxZ;
+    .map((box) => ({ ...box, halfWidthM: box.halfWidthM + seamM, halfLengthM: box.halfLengthM + seamM }));
+  const topZ = ramp.up < 0 ? ramp.minZ - insetM : ramp.maxZ + insetM;
   const line = (from: GroundVector, to: GroundVector): GroundVector[] => {
     const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ftToM(LEDGE_STEP_FT));
     return Array.from({ length: steps + 1 }, (_, step) => ({
@@ -646,7 +649,7 @@ function openLedge(
     }));
   };
   const ledges = [
-    ...[ramp.minX, ramp.maxX].flatMap((x) => line({ x, z: ramp.minZ }, { x, z: ramp.maxZ })),
+    ...[ramp.minX + insetM, ramp.maxX - insetM].flatMap((x) => line({ x, z: ramp.minZ }, { x, z: ramp.maxZ })),
     ...line({ x: ftToM(bounds.minXFt), z: topZ }, { x: ramp.minX, z: topZ }),
     ...line({ x: ramp.maxX, z: topZ }, { x: ftToM(bounds.maxXFt), z: topZ }),
   ];
@@ -667,6 +670,15 @@ function checkSplitLevel(
   },
 ): void {
   const { startFt, spotFt, stallsFt, obstaclesFt, boundsFt } = level;
+  const { minX, maxX, minZ, maxZ } = split.ramp;
+  if (
+    minX < ftToM(boundsFt.minXFt) ||
+    maxX > ftToM(boundsFt.maxXFt) ||
+    minZ < ftToM(boundsFt.minZFt) ||
+    maxZ > ftToM(boundsFt.maxZFt)
+  ) {
+    fail(at, '坡道必須整條在 bounds 內');
+  }
   if (!onFlatDeck(obbFromFt({ ...PLAYER_HITBOX_FT, centerXFt: startFt.xFt, centerZFt: startFt.zFt, headingDeg: startFt.headingDeg }), split)) {
     fail(at, '起點必須整個在平的地方');
   }
