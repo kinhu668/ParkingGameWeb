@@ -5,7 +5,7 @@ import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Bucket, Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { createDoorMirrors, exhaustPipe, numberPlate, wiper } from './fittings';
+import { createDoorMirrors, exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
 import { openEdge, Skin, type FlatKnot, type ProfilePoint } from './panels';
 import { blob, boxField, loft, stud } from './parts';
 import { REAR_VIEW, SIDE_VIEW, TOP_VIEW } from './surface';
@@ -93,11 +93,7 @@ function buildMirrorArm(skin: Skin, paint: Bucket): void {
 /** 左右不對稱、或只有一個的零件。 */
 export function buildTurbosedanSingles(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
-  /** 上面 (x, z) 那一點；左邊照右邊鏡射。 */
-  const onTop = (x: number, z: number, byM = 0): Point => {
-    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
-    return [x, y + byM, at];
-  };
+  const onTop = topPoints(skin);
   // 左駕：兩支雨刷的軸都偏左，刷片往右倒。
   const glass = -0.006;
   const screenUp: Point = [0, 0.866, -0.5];

@@ -13,7 +13,7 @@ import {
   type Loop,
 } from './panels';
 import { blob, cap, circle, pathOf, slab, stud, sweep } from './parts';
-import { acrossWay, softMax, wallChart, type Chart, type Field } from './surface';
+import { acrossWay, softMax, TOP_VIEW, wallChart, type Chart, type Field } from './surface';
 
 /** 玻璃比鈑金低多少；內裝的襯離外皮多遠。 */
 const GLASS_DEPTH_M = 0.007;
@@ -220,6 +220,14 @@ export function deck(
     }
     bucket.flat(...corners);
   }
+}
+
+/** 車身上面 (x, z) 那一點，再抬高 byM；左邊照右邊鏡射。 */
+export function topPoints(skin: Skin): (x: number, z: number, byM?: number) => Point {
+  return (x, z, byM = 0) => {
+    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
+    return [x, y + byM, at];
+  };
 }
 
 /** 一支雨刷：軸、搖臂、刷片。arm、blade 是玻璃上的點（表面），up 是那裡大概的法線。 */

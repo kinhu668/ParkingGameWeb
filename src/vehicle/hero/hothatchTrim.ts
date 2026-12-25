@@ -5,7 +5,7 @@ import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { bowl, exhaustPipe, numberPlate, wiper } from './fittings';
+import { bowl, exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
 import { hothatchDishField, hothatchSillField } from './hothatchAddons';
 import { GIRTH, HANDLE_EDGE_M, type HothatchLines } from './hothatchPanels';
 import { apron, bead, createPodMirrors } from './hothatchParts';
@@ -160,11 +160,7 @@ function buildSill(skin: Skin, { sill }: HothatchLines, body: Buckets<HeroPart>)
 /** 左右不對稱、或只有一個的零件。 */
 export function buildHothatchSingles(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
-  /** 上面 (x, z) 那一點；左邊照右邊鏡射。 */
-  const onTop = (x: number, z: number, byM = 0): Point => {
-    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
-    return [x, y + byM, at];
-  };
+  const onTop = topPoints(skin);
   // 雨刷停在前擋的下緣，大半藏在引擎蓋的後緣後面。
   const glass = -0.006;
   const screenUp: Point = [0, 0.86, -0.51];

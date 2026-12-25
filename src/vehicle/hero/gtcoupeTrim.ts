@@ -6,7 +6,7 @@ import type { PlayerCar } from '../playerCars';
 import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
 import type { HeroPart } from './finish';
-import { exhaustPipe, numberPlate, wiper } from './fittings';
+import { exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
 import { BOOT_WRAP, GIRTH, type GtcoupeLines } from './gtcoupeLines';
 import { Skin, type FlatKnot, type Loop } from './panels';
 import {
@@ -238,11 +238,7 @@ function topOf(z: number): number {
 export function buildGtcoupeSingles(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
-  /** 上面 (x, z) 那一點；左邊照右邊鏡射。 */
-  const onTop = (x: number, z: number, byM = 0): Point => {
-    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
-    return [x, y + byM, at];
-  };
+  const onTop = topPoints(skin);
   const glass = -0.006;
   const screenUp: Point = [0, 0.88, -0.47];
   wiper(

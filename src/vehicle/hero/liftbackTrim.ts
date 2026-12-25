@@ -5,7 +5,7 @@ import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { createDoorMirrors, exhaustPipe, numberPlate, wiper } from './fittings';
+import { createDoorMirrors, exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
 import type { LiftbackLines } from './liftbackPanels';
 import { RECESS_DEPTH_M } from './liftbackTail';
 import { openEdge, type FlatKnot, type ProfilePoint, type Skin } from './panels';
@@ -104,11 +104,7 @@ export function buildLiftbackTrim(
 export function buildLiftbackSingles(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
-  /** 上面 (x, z) 那一點；左邊照右邊鏡射。 */
-  const onTop = (x: number, z: number, byM = 0): Point => {
-    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
-    return [x, y + byM, at];
-  };
+  const onTop = topPoints(skin);
   const glass = -0.006;
   // 前雨刷停在前擋下緣，兩支同一個方向；後雨刷的軸在尾門左邊。
   const screenUp: Point = [0, 0.84, -0.54];

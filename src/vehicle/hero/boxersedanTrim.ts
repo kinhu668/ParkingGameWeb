@@ -5,10 +5,10 @@ import type { BoxersedanLines } from './boxersedanLines';
 import { HANDLES, POCKET } from './boxersedanPanels';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { exhaustPipe, numberPlate, wiper } from './fittings';
+import { exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
 import { openEdge, type FlatKnot, type ProfilePoint, type Skin } from './panels';
 import { stud } from './parts';
-import { REAR_VIEW, SIDE_VIEW, TOP_VIEW } from './surface';
+import { REAR_VIEW, SIDE_VIEW } from './surface';
 
 /** 車頂兩側黑色飾條的斷面：寬 16 公釐、微凸。 */
 const DRIP: readonly ProfilePoint[] = [
@@ -74,11 +74,7 @@ export function buildBoxersedanTrim(
 export function buildBoxersedanSingles(skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
-  /** 上面 (x, z) 那一點；左邊照右邊鏡射。 */
-  const onTop = (x: number, z: number, byM = 0): Point => {
-    const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
-    return [x, y + byM, at];
-  };
+  const onTop = topPoints(skin);
   // 左駕：兩支雨刷的軸都偏左，刷片往右倒。
   const glass = -0.005;
   const screenUp: Point = [0, 0.87, -0.49];
