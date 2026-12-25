@@ -124,7 +124,9 @@ test('倒車雷達：越靠近後面的車嗶得越快，不到 1 ft 變成長�
     await page.keyboard.up('KeyW');
     state = await brakeToStop(page);
     const { rearDistanceFt, beepIntervalS } = state.audio;
-    if (rearDistanceFt !== null && beepIntervalS !== null && !state.audio.continuousBeep) {
+    // 不到 nearFt、但最後一短聲還沒響完的那幾幀還不是長音：下一圈就是了，不讀。
+    const single = !state.audio.continuousBeep && (rearDistanceFt ?? 0) >= SENSOR.nearFt;
+    if (rearDistanceFt !== null && beepIntervalS !== null && single) {
       readings.push({
         distanceFt: rearDistanceFt,
         intervalS: beepIntervalS,
