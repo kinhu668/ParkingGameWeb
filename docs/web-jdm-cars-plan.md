@@ -44,7 +44,7 @@
 
 | | |
 |---|---|
-| 第 1 世界 | 1-1 `liftback` 黑白、1-2 `softtop` 黃、1-3 `boxersedan` 藍、1-4 `turbosedan` 紅、1-5 `hothatch` 白、1-6 `gtcoupe` 紫、1-7 `liftback` 紅、1-8 `gtcoupe` 藍、1-9 `turbosedan` 白、1-10 `hothatch` 黃 |
+| 第 1 世界 | 1-1 `liftback` 黑白、1-2 `softtop` 黃、1-3 `boxersedan` 藍、1-4 `turbosedan` 紅、1-5 `hothatch` 白、1-6 `gtcoupe` 銀、1-7 `liftback` 紅、1-8 `gtcoupe` 藍、1-9 `turbosedan` 白、1-10 `hothatch` 黃 |
 | 第 2 世界 | 2-1 `softtop` 銀、2-2 `liftback` 紅、2-3 `hothatch` 黑、2-4 `gtcoupe` 銀 |
 | 第 3 世界 | 3-1 `softtop` 紅、3-2 `liftback` 黑白、3-3 `boxersedan` 白、3-4 `gtcoupe` 藍、3-5 `turbosedan` 白、3-6 `hothatch` 黃 |
 | 第 4 世界 | 4-1 `boxersedan` 黑、4-2 `turbosedan` 紅、4-3 `hothatch` 白、4-4 `gtcoupe` 紫、4-5 `softtop` 黃、4-6 `turbosedan` 藍、4-7 `liftback` 黑白、4-8 `boxersedan` 藍 |
