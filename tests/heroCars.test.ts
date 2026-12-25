@@ -6,9 +6,14 @@ import { createCarMesh } from '../src/vehicle/carMesh';
 import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCar } from '../src/vehicle/playerCars';
 
 const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
-const CASES = IDS.flatMap((id) => (['high', 'low'] as const).map((detail) => [id, detail] as const));
+const DETAILS = ['high', 'low'] as const;
+/** 每台車高、低兩種細分；跳燈會升起來的那台再加開大燈的樣子。 */
+const CASES = [
+  ...IDS.flatMap((id) => DETAILS.map((detail) => [id, detail, false] as const)),
+  ...DETAILS.map((detail) => ['liftback', detail, true] as const),
+];
 /** 整台車（含輪子與車艙）的三角形上限。 */
-const MAX_TRIANGLES = { high: 160_000, low: 25_000 } as const;
+const MAX_TRIANGLES = { high: 165_000, low: 25_000 } as const;
 /** 每台車都有的零件；車身的一種材質一個網格。 */
 const PARTS = [
   'body:paint',
@@ -84,9 +89,10 @@ function turnedArea(geometry: BufferGeometry): number {
   return area;
 }
 
-describe.each(CASES)('玩家的跑車 %s（%s）', (id, detail) => {
+describe.each(CASES)('玩家的跑車 %s（%s，開大燈：%s）', (id, detail, lampsOn) => {
   const car = PLAYER_CARS[id];
-  const mesh = createCarMesh(id, detail);
+  const look = { paint: car.paints[0], lampsOn };
+  const mesh = createCarMesh(id, detail, look);
   const pieces = piecesOf(mesh.root);
 
   test('外框（含後視鏡與輪胎）就是車款表的長寬高', () => {
@@ -180,7 +186,7 @@ describe.each(CASES)('玩家的跑車 %s（%s）', (id, detail) => {
   });
 
   test('同樣的參數做兩次，每個頂點都一樣', () => {
-    const again = piecesOf(createCarMesh(id, detail).root);
+    const again = piecesOf(createCarMesh(id, detail, look).root);
     expect(again.map(({ mesh: piece }) => piece.name)).toEqual(pieces.map(({ mesh: piece }) => piece.name));
     again.forEach(({ mesh: piece }, i) => {
       const own = (pieces[i]?.mesh.geometry as BufferGeometry).getAttribute('position').array;
