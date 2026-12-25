@@ -34,8 +34,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   test('遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種', () => {
     const rigAt = chaseFarFor(level);
     const { startState } = level.layout;
-    const heights = Array.from({ length: 41 }, (_, step) => {
-      const along = step / 40;
+    // 每 1.7 ft 看一次。
+    const steps = Math.round(Math.hypot(spot.x - startState.x, spot.z - startState.z) / ftToM(1.7));
+    const heights = Array.from({ length: steps + 1 }, (_, step) => {
+      const along = step / steps;
       const x = startState.x + (spot.x - startState.x) * along;
       return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }).heightM ?? NaN;
     });

@@ -244,7 +244,7 @@ describe('parseRoute：路線 JSON 的驗證', () => {
 });
 
 describe('vehicleOnRouteAt：?cam 定格用的車輛狀態', () => {
-  const level = levelById('w1_l06');
+  const level = levelById('w1_l02');
   const prototype = levelById('prototype');
   if (level === undefined || prototype === undefined) {
     throw new Error('找不到關卡');

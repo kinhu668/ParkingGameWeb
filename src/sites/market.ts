@@ -2,8 +2,8 @@
 // 前面是街道。中間那一塊是可以開的範圍，左右兩塊是同一套平移。
 import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { signText } from '../level/environmentSigns';
-import { accessAisle, besideBound, parkedRows, stallLines, stripe } from './pieces';
-import type { CurbRun, SiteCar, SitePlan } from './sitePlan';
+import { accessAisle, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { STREET_FT, type CurbRun, type SiteCar, type SitePlan, type StreetPlan } from './sitePlan';
 
 /** 三塊停車場走道中線的 x。 */
 const LOTS = [-69, 0, 71] as const;
@@ -13,16 +13,19 @@ const [WEST, , EAST] = LOTS;
 const LOT_HALF = 30;
 const THROAT_HALF = 13;
 const CORNER = 3;
-/** 人行道在開口兩側往下斜的長度。 */
-const DIP_RUN = 6;
 const STORE_CURB_Z = -53;
 const STORE_FACE_Z = -63;
 /** 店前人行道從路緣的背面開始。 */
 const WALK_FRONT_Z = STORE_CURB_Z - 0.45;
-/** 車格南端的花圃邊、街邊人行道的裡側、街道的路緣。 */
+/** 車格南端的花圃邊、街邊人行道的裡側。 */
 const BED_Z = 32.5;
 const WALK_BACK_Z = 55;
-const STREET_CURB_Z = 61.5;
+const STREET: StreetPlan = {
+  side: 'south',
+  curb: 61.5,
+  driveways: LOTS.map((lot) => [lot - THROAT_HALF, lot + THROAT_HALF] as const),
+};
+
 /** 從街道到店門口的步道：緊貼中間停車場的東側。 */
 const PATH_EAST = LOT_HALF + 6;
 /** 店前的無障礙坡道：中心（相對走道中線）與半寬。 */
@@ -71,17 +74,9 @@ function lotCurbs(lot: number): CurbRun[] {
 
 const round = (x: number, z: number): CurbPoint => ({ x, z, radius: CORNER });
 const square = (x: number, z: number): CurbPoint => ({ x, z, radius: 0 });
-/** 花圃在開口東側（花圃的西南角）與西側（東南角）的轉角：跟著人行道斜下去。 */
-const eastOfThroat = (lot: number): CurbPoint[] => [
-  { x: lot + THROAT_HALF, z: WALK_BACK_Z - 3 },
-  { ...square(lot + THROAT_HALF, WALK_BACK_Z), height: CURB_FLUSH_FT },
-  { x: lot + THROAT_HALF + DIP_RUN, z: WALK_BACK_Z },
-];
-const westOfThroat = (lot: number): CurbPoint[] => [
-  { x: lot - THROAT_HALF - DIP_RUN, z: WALK_BACK_Z },
-  { ...square(lot - THROAT_HALF, WALK_BACK_Z), height: CURB_FLUSH_FT },
-  { x: lot - THROAT_HALF, z: WALK_BACK_Z - 3 },
-];
+/** 花圃在開口東側（花圃的西南角）與西側（東南角）的轉角。 */
+const eastOfThroat = (lot: number): CurbPoint[] => throatCorner(STREET, lot + THROAT_HALF, 1);
+const westOfThroat = (lot: number): CurbPoint[] => throatCorner(STREET, lot - THROAT_HALF, -1);
 
 const BEDS: readonly (readonly CurbPoint[])[] = [
   // 最西邊。
@@ -132,27 +127,16 @@ const STALL_EDGES_Z = Array.from({ length: 9 }, (_, index) => BED_Z - (index + 1
 const VAN_STALL_NORTH = -39.5;
 const AISLE_NORTH = -48.5;
 
-const LANE_Z = 76.5;
-const CURBSIDE_Z = 67;
-
-/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車。每一級畫質都有。 */
-const BOUNDARY_CARS: readonly SiteCar[] = [
-  { x: besideBound(-LOT_HALF, -1, 'midsize'), z: LANE_Z, headingDeg: 270, model: 'midsize', variant: 0.12 },
-  { x: besideBound(LOT_HALF, 1, 'crossover'), z: LANE_Z, headingDeg: 270, model: 'crossover', variant: 0.5 },
-  { x: besideBound(-LOT_HALF, -1, 'pickup'), z: CURBSIDE_Z, headingDeg: 270, model: 'pickup', variant: 0.25 },
-  { x: besideBound(LOT_HALF, 1, 'hatchback'), z: CURBSIDE_Z, headingDeg: 270, model: 'hatchback', variant: 0.8 },
-];
-
 const STREET_CARS: readonly SiteCar[] = [
-  { x: -60, z: LANE_Z + 0.3, headingDeg: 270, model: 'crossover', variant: 0.7 },
-  { x: 61, z: LANE_Z - 0.3, headingDeg: 270, model: 'pickup', variant: 0.6 },
-  { x: 20, z: 95, headingDeg: 90, model: 'midsize', variant: 0.2 },
-  { x: -34, z: 104.2, headingDeg: 90, model: 'pickup', variant: 0.9 },
-  { x: 58, z: 104.3, headingDeg: 90, model: 'crossover', variant: 0.05 },
+  streetCar(STREET, -60, 'near', 'crossover', 0.7),
+  streetCar(STREET, 61, 'near', 'pickup', 0.6),
+  streetCar(STREET, 20, 'far', 'midsize', 0.2),
+  streetCar(STREET, -34, 'farCurbside', 'pickup', 0.9),
+  streetCar(STREET, 58, 'farCurbside', 'crossover', 0.05),
 ];
 
 export const MARKET: SitePlan = {
-  street: { side: 'south', curb: STREET_CURB_Z, driveways: LOTS.map((lot) => [lot - THROAT_HALF, lot + THROAT_HALF] as const) },
+  street: STREET,
   curbs: LOTS.flatMap(lotCurbs),
   beds: BEDS,
   walks: [
@@ -228,7 +212,7 @@ export const MARKET: SitePlan = {
   ],
   // 左右兩塊停車場的四排，由近到遠。
   cars: [
-    ...BOUNDARY_CARS,
+    ...boundaryCars(STREET, -LOT_HALF, LOT_HALF),
     ...parkedRows([{ x: -48, noseDeg: 90, stalls: 'cc-crccc-' }, { x: 50, noseDeg: 270, stalls: 'crc-ccc--' }], 28),
     ...STREET_CARS,
     ...parkedRows([{ x: -90, noseDeg: 270, stalls: 'c-ccrc---' }, { x: 92, noseDeg: 90, stalls: '-cc-crc-c' }], 28, 10),
@@ -284,8 +268,8 @@ export const MARKET: SitePlan = {
     [-LOT_HALF - 9, STORE_CURB_Z + CORNER, -LOT_HALF, BED_Z - CORNER],
     [LOT_HALF, STORE_CURB_Z + CORNER, LOT_HALF + 11, BED_Z - CORNER],
     [-12, STORE_FACE_Z, LOT_HALF - CORNER, STORE_CURB_Z],
-    [-50, WALK_BACK_Z, -THROAT_HALF - DIP_RUN, STREET_CURB_Z],
-    [THROAT_HALF + DIP_RUN, WALK_BACK_Z, 52, STREET_CURB_Z],
+    [-50, WALK_BACK_Z, -THROAT_HALF - STREET_FT.dipRun, STREET.curb],
+    [THROAT_HALF + STREET_FT.dipRun, WALK_BACK_Z, 52, STREET.curb],
   ],
   shadow: { minXFt: -88, maxXFt: 88, minZFt: STORE_CURB_Z, maxZFt: 83 },
   // 停在車位西南的綠帶上，店面的招牌在車的後面。

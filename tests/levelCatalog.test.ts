@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
-import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
+import { obbCorners, obbDistanceM, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
   LEVEL_IDS,
@@ -29,7 +29,7 @@ import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   0: ['prototype'],
   // 停車場入門。
-  1: ['w1_l01', 'w1_l02', 'w1_l06', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l07', 'w1_l10'],
+  1: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l07', 'w1_l10'],
   // 路邊停車：郵局的斜車格、市區平地、三種坡度。
   2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l02', 'w2_l04'],
   // 立體停車場。
@@ -268,6 +268,61 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
       expect(['clear', 'dusk', 'night', 'garage'], level.id).toContain(level.weather);
     }
     expect(mustFind('w1_l01')).toMatchObject({ vehicle: 'liftback', paint: 'panda' });
+  });
+});
+
+/**
+ * 從起點開得到的地方：車身不管怎麼轉，中間都含著一個半個車寬的圓，圓過不去的縫車一定過不去。
+ * 每半呎一格，圓縮小半格的對角線，所以只會多算、不會漏掉開得過去的縫。
+ * @param closed 另外封起來的地方
+ */
+function reaches(level: LevelDefinition, target: { x: number; z: number }, closed: (x: number, z: number) => boolean): boolean {
+  const { boundsFt } = level;
+  if (boundsFt === undefined) {
+    throw new Error(`${level.id} 沒有 bounds`);
+  }
+  const { minXFt, maxXFt, minZFt, maxZFt } = boundsFt;
+  const radiusFt = mToFt(PLAYER_CARS[level.vehicle].bodyWidthM) / 2 - Math.SQRT1_2 / 2;
+  const boxes = level.obstaclesFt.map(obbFromFt);
+  const free = (x: number, z: number): boolean =>
+    Math.min(x - minXFt, maxXFt - x, z - minZFt, maxZFt - z) >= radiusFt &&
+    !closed(x, z) &&
+    boxes.every((box) => obbDistanceM({ x: ftToM(x), z: ftToM(z), halfWidthM: 0, halfLengthM: 0, headingRad: 0 }, box) >= ftToM(radiusFt));
+  const queue = [{ x: level.startFt.xFt, z: level.startFt.zFt }];
+  const seen = new Set<string>();
+  for (const { x, z } of queue) {
+    if (Math.hypot(x - target.x, z - target.z) < 1) {
+      return true;
+    }
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
+      const next = { x: x + dx / 2, z: z + dz / 2 };
+      const key = `${next.x},${next.z}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        if (free(next.x, next.z)) {
+          queue.push(next);
+        }
+      }
+    }
+  }
+  return false;
+}
+
+describe('w1_l02（餐車日）', () => {
+  const level = mustFind('w1_l02');
+  const target = { x: level.spotFt.centerXFt, z: level.spotFt.centerZFt };
+
+  test('餐車與拒馬把西邊的走道封死：只能繞東邊的走道，沒有捷徑', () => {
+    expect(reaches(level, target, () => false)).toBe(true);
+    expect(reaches(level, target, (x, z) => x > 48 && Math.abs(z) < 3)).toBe(false);
+  });
+
+  test('目標在西邊走道的北半段、雙排車格的西排：左右兩格都停著車，對面那一格也是', () => {
+    expect(level.spotFt).toMatchObject({ centerXFt: 21, centerZFt: -4.5, widthFt: 9, lengthFt: 18, headingDeg: 90 });
+    const parked = level.obstaclesFt.filter(({ type }) => type === 'parked_car');
+    for (const [x, z] of [[21, 4.5], [21, -13.5], [39, -4.5]] as const) {
+      expect(parked.some((car) => Math.hypot(car.centerXFt - x, car.centerZFt - z) < 0.5), `(${x}, ${z})`).toBe(true);
+    }
   });
 });
 
@@ -576,11 +631,10 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
   /** id、環境、天氣、起點是不是停在車位裡、這一關少不了的障礙物類型。 */
   const PLAN: readonly (readonly [string, string, string, boolean, readonly string[]])[] = [
     ['w1_l01', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'cart_corral']],
-    ['w1_l02', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'shopping_cart']],
+    ['w1_l02', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'food_truck', 'barrier', 'pineapple_standee', 'umbrella_table']],
     ['w1_l03', 'warehouse_club', 'dusk', true, ['parked_car', 'cart_corral']],
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'shopping_cart', 'cart_corral']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'mailbox']],
-    ['w1_l06', 'open_lot', 'dusk', false, ['parked_car', 'food_truck', 'cone', 'pineapple_standee', 'lamp_island']],
     ['w1_l07', 'warehouse_club', 'storm', true, ['parked_car', 'pillar', 'surf_suv', 'cone']],
     ['w1_l08', 'narrow_alley', 'rain', false, ['wall', 'dumpster', 'pallet', 'pallet_stack', 'trash_bin']],
     ['w1_l09', 'city_street', 'night', false, ['parked_car', 'ambulance', 'cone', 'planter', 'fire_hydrant']],
@@ -680,11 +734,10 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
   const HEAD_IN_DEG: ReadonlyArray<readonly [string, number | null]> = [
     ['prototype', 0],
     ['w1_l01', 270],
-    ['w1_l02', 270],
+    ['w1_l02', 90],
     ['w1_l03', 0],
     ['w1_l04', 90],
     ['w1_l05', 45],
-    ['w1_l06', 90],
     ['w1_l07', 0],
     ['w1_l08', 0],
     ['w1_l09', null],

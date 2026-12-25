@@ -14,9 +14,9 @@ export const SAVE_VERSION = 1;
 /**
  * 關卡內容的版次。重做關卡（同一個 id 換成完全不同的場地）時加 1，並把重做的 id 列進 REDESIGNED_LEVELS：
  * 舊場地拿到的星數、時間與挑戰不該掛在新場地上。換景物、左右對調而距離與角度不變的（樣板關 1-1）不算重做。
- * 1 = 最初的 10 關（存檔裡沒有這個欄位）；2 = 2026-11 第 1 世界 10 關全部重做。
+ * 1 = 最初的 10 關（存檔裡沒有這個欄位）；2 = 2026-11 第 1 世界 10 關全部重做；3 = 2026-12 照真的基地重做的關。
  */
-export const LEVELS_REVISION = 2;
+export const LEVELS_REVISION = 3;
 
 /** 每一次重做：存檔的版次比 revision 舊，就清掉 ids 這幾關的紀錄。 */
 const REDESIGNED_LEVELS: readonly { readonly revision: number; readonly ids: readonly string[] }[] = [
@@ -24,6 +24,7 @@ const REDESIGNED_LEVELS: readonly { readonly revision: number; readonly ids: rea
     revision: 2,
     ids: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l05', 'w1_l06', 'w1_l07', 'w1_l08', 'w1_l09', 'w1_l10'],
   },
+  { revision: 3, ids: ['w1_l02'] },
 ];
 
 /** 只用到讀與寫；測試可以注入同樣形狀的物件，不必碰全域 localStorage。 */

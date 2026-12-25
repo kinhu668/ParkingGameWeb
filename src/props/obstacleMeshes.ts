@@ -55,6 +55,7 @@ import { createPillarGeometry } from './pillar';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
+import { createUmbrellaTableGeometry } from './umbrellaTable';
 
 /** 要畫的東西：關卡的障礙物、（選填的）可行駛範圍與環境。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
@@ -386,6 +387,8 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createSurfSuvGeometry();
     case 'pineapple_standee':
       return createPineappleStandeeGeometry();
+    case 'umbrella_table':
+      return createUmbrellaTableGeometry();
     case 'fire_hydrant':
       return createFireHydrantGeometry();
     case 'railing':
@@ -428,6 +431,7 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   ambulance: 'carPaint',
   surf_suv: 'carPaint',
   pineapple_standee: 'plastic',
+  umbrella_table: 'plastic',
   fire_hydrant: 'paintedMetal',
   railing: 'galvanized',
   garage_column: 'concrete',

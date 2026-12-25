@@ -145,7 +145,7 @@ describe('各種障礙物的模型', () => {
     const islands = levels.flatMap(({ id, stallsFt, obstaclesFt }) =>
       obstaclesFt.filter(({ type }) => type === 'lamp_island').map((island) => ({ id, stalls: stallsFt.map(obbFromFt), island })),
     );
-    expect(islands).toHaveLength(6);
+    expect(islands).toHaveLength(2);
     for (const { id, stalls, island } of islands) {
       /** 貼著這一邊外側、寬 1 ft 的一條，碰到幾格車格。 */
       const stallsBeside = (sideFt: number, aheadFt: number, widthFt: number, lengthFt: number): number => {
@@ -506,7 +506,7 @@ describe('柱列頂上的橫樑', () => {
   test('隔太遠的柱子（超過 14 ft）、單獨一根柱子、沒有柱子的關卡：沒有樑', () => {
     expect(beamsOf({ obstaclesFt: [pillarAt(0, 0), pillarAt(20, 0)] })).toEqual([]);
     expect(beamsOf({ obstaclesFt: [pillarAt(0, 0)] })).toEqual([]);
-    expect(beamsOf(requireLevel('w1_l06'))).toEqual([]);
+    expect(beamsOf(requireLevel('w1_l05'))).toEqual([]);
   });
 });
 

@@ -1,7 +1,8 @@
-// 各基地共用的小塊：車格線、無障礙通道的斜線、擋在界線外的車、一排排停著的鄰車。單位與方向同 sitePlan.ts。
+// 各基地共用的小塊：車格線、無障礙通道的斜線、車道開口旁的花圃轉角、街上的車、一排排停著的鄰車。單位與方向同 sitePlan.ts。
 import { mToFt } from '../core/units';
+import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
-import type { LineFt, RectFt, SiteCar, StripePlan } from './sitePlan';
+import { STREET_FT, type LineFt, type PointFt, type RectFt, type SiteCar, type StreetPlan, type StripePlan } from './sitePlan';
 
 const LINE_WIDTH_FT = 0.33;
 
@@ -34,9 +35,45 @@ export function accessAisle([x0, z0, x1, z1]: RectFt, laneEdge: LineFt): StripeP
   return lines;
 }
 
-/** 停在界線外的車：保險桿離界線 0.3 ft，回傳車身中心沿車長方向的座標（side：在界線的哪一側）。 */
-export function besideBound(bound: number, side: 1 | -1, model: CarModelId): number {
-  return bound + side * (0.3 + mToFt(carModelDimsM(model).lengthM) / 2);
+/** 沿街的座標（沿著街、離原點多遠）換成世界座標：街在南邊的樣子整組轉到街在的那一邊。 */
+const onStreet = ({ side }: StreetPlan, along: number, out: number): PointFt =>
+  side === 'south' ? { x: along, z: out } : { x: -out, z: along };
+
+/** 花圃在車道開口旁邊的轉角：跟著人行道斜到平。side：花圃在開口的哪一側（沿街的座標大的那一側 = 1）；照花圃逆時針的走法排。 */
+export function throatCorner(street: StreetPlan, edge: number, side: 1 | -1): CurbPoint[] {
+  const back = street.curb - STREET_FT.walk;
+  const corner = [
+    onStreet(street, edge, back - 3),
+    { ...onStreet(street, edge, back), radius: 0, height: CURB_FLUSH_FT },
+    onStreet(street, edge + side * STREET_FT.dipRun, back),
+  ];
+  return side === 1 ? corner : corner.reverse();
+}
+
+/** 街上的四個位置：離停車場這一側的路緣多遠、車頭的方向（街在南邊時；靠右行駛）。 */
+const LANES = {
+  curbside: { out: 5.5, headingDeg: 270 },
+  near: { out: 15, headingDeg: 270 },
+  far: { out: 33.5, headingDeg: 90 },
+  farCurbside: { out: 42.7, headingDeg: 90 },
+} as const;
+
+/** 街上的一台車；along 是車身中心沿街的座標。 */
+export function streetCar(street: StreetPlan, along: number, lane: keyof typeof LANES, model: CarModelId, variant: number): SiteCar {
+  const { out, headingDeg } = LANES[lane];
+  return { ...onStreet(street, along, street.curb + out), headingDeg: (headingDeg + (street.side === 'west' ? 90 : 0)) % 360, model, variant };
+}
+
+/** 可以開的範圍在街上的兩頭（沿街的座標 from、to）：各一台等紅燈的車與一台路邊停的車，保險桿離界線 0.3 ft。每一級畫質都有。 */
+export function boundaryCars(street: StreetPlan, from: number, to: number): SiteCar[] {
+  const beside = (side: 1 | -1, lane: 'near' | 'curbside', model: CarModelId, variant: number): SiteCar =>
+    streetCar(street, (side === 1 ? to : from) + side * (0.3 + mToFt(carModelDimsM(model).lengthM) / 2), lane, model, variant);
+  return [
+    beside(-1, 'near', 'midsize', 0.12),
+    beside(1, 'near', 'crossover', 0.5),
+    beside(-1, 'curbside', 'pickup', 0.25),
+    beside(1, 'curbside', 'hatchback', 0.8),
+  ];
 }
 
 /** 一排停著的車：每一格空著（-）、停一台（c）或倒車停（r）。noseDeg 是車頭朝裡停的方向。 */

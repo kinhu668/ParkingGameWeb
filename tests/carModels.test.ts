@@ -105,7 +105,7 @@ describe('車款組合（carModelMix）', () => {
   });
 
   test('不同的 key 是不同的順序', () => {
-    const keys = ['w1_l03', 'w1_l04', 'w1_l06', 'w1_l07', 'w1_l08', 'w1_l09', 'w1_l03:lot', 'lot:1'];
+    const keys = ['w1_l03', 'w1_l04', 'w1_l05', 'w1_l07', 'w1_l08', 'w1_l09', 'w1_l03:lot', 'lot:1'];
     const mixes = new Set(keys.map((key) => carModelMix(key, 10).join(',')));
     expect(mixes.size).toBeGreaterThanOrEqual(keys.length - 1);
   });

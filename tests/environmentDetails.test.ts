@@ -15,11 +15,10 @@ import { QUALITY_LEVELS, usesHdrChain, type QualityLevel } from '../src/render/q
 import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { sitePlanOf } from '../src/sites';
 
-const BOUNDED = LEVELS.filter((level) => level.boundsFt !== undefined);
-/** 停車場類的環境：四周是假車位、背景車與路燈。有基地資料的關不算（sites.test.ts）。 */
-const LOT_LEVELS = BOUNDED.filter(
-  (level) => ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment) && sitePlanOf(level) === undefined,
-);
+/** 四周照環境排的關；有基地資料的不算（sites.test.ts）。 */
+const BOUNDED = LEVELS.filter((level) => level.boundsFt !== undefined && sitePlanOf(level) === undefined);
+/** 停車場類的環境：四周是假車位、背景車與路燈。 */
+const LOT_LEVELS = BOUNDED.filter((level) => ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment));
 /** 跟著 detailFraction 走的小東西。 */
 const DETAILS: readonly PropCategory[] = [
   'wheelStops',

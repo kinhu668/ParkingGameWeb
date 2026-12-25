@@ -386,11 +386,10 @@ describe('每關的「N 秒內」門檻', () => {
   const EXPECTED: ReadonlyArray<readonly [string, number]> = [
     ['prototype', 21],
     ['w1_l01', 13],
-    ['w1_l02', 24],
+    ['w1_l02', 31],
     ['w1_l03', 25],
     ['w1_l04', 27],
     ['w1_l05', 17],
-    ['w1_l06', 29],
     ['w1_l07', 36],
     ['w1_l08', 32],
     ['w1_l09', 28],

@@ -237,7 +237,7 @@ describe('四個環境各自認得出來', () => {
   });
 
   test('空地：沒有招牌，四周是假車位與背景車', () => {
-    const layout = layoutOf('w1_l02');
+    const layout = layoutOf('w4_l01');
     expect(layout.signs).toHaveLength(0);
     expect(layout.lot.parkedCars.length).toBeGreaterThan(5);
   });
@@ -288,9 +288,9 @@ describe('招牌', () => {
 });
 
 describe('場內車排（rows）的車位線', () => {
-  const found = levelById('w1_l02');
+  const found = levelById('w1_l07');
   if (found === undefined) {
-    throw new Error('沒有 w1_l02');
+    throw new Error('沒有 w1_l07');
   }
   /** 拿掉這一關自己的車排，只看測試給的那幾格。 */
   const base = { ...found, stallsFt: [] };
@@ -373,9 +373,9 @@ describe('場內車排（rows）的車位線', () => {
 });
 
 describe('場內的安全島（lamp_island）上的路燈', () => {
-  const level = levelById('w1_l02');
+  const level = levelById('w1_l07');
   if (level === undefined) {
-    throw new Error('沒有 w1_l02');
+    throw new Error('沒有 w1_l07');
   }
   const island = {
     type: 'lamp_island' as const,

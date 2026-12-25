@@ -52,7 +52,6 @@ const PLANNED_KEYS = [
   'level.w1_l03.name',
   'level.w1_l04.name',
   'level.w1_l05.name',
-  'level.w1_l06.name',
   'level.w1_l07.name',
   'level.w1_l08.name',
   'level.w1_l09.name',

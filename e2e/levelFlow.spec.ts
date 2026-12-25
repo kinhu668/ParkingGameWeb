@@ -23,7 +23,7 @@ import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
 /** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
 const SAVE_KEY = 'parkinggame.save.v1';
 /** 現在的關卡版次（src/core/save.ts 的 LEVELS_REVISION）；存檔一寫就帶著它。 */
-const LEVELS_REVISION = 2;
+const LEVELS_REVISION = 3;
 /** 第 1 關：車從 (4, 55) ft 朝北出發，直行後左轉進西側那一排的空位（e2e/driving.ts 的 W1_L01_HEAD_IN）。 */
 const FIRST_LEVEL_ID = 'w1_l01';
 const FIRST_LEVEL_START_Z_FT = 55;
