@@ -68,12 +68,12 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
       lever: { length: 0.045, radius: 0.021, knob: look(0xb5b7ba, 0.22, 1), boot: BLACK_LEATHER },
     },
   },
-  // 大氣的 GT：深色儀表板、中控台頂上一塊螢幕、三個圓錶、灰色大運動椅。
+  // 大氣的 GT：深灰的車艙、中控台頂上一塊螢幕、三個圓錶、比儀表板淺一點的大運動椅。
   gtcoupe: {
     open: false,
     dash: {
       ahead: 0.63, drop: 0.222, round: 0.04, height: 0.21, tuck: 0.055, wrap: 0.04,
-      pad: look(0x3c3e41, 0.62, 0, plastic), lower: LOWER, accent: GREY_METAL, sideVent: 'round', airbag: true,
+      pad: look(0x2a2c2f, 0.62, 0, plastic), lower: look(0x292b2e, 0.68, 0, plastic), accent: GREY_METAL, sideVent: 'round', airbag: true,
     },
     hood: { ahead: 0.6, drop: 0.177, halfWidth: 0.205, power: 3.2, length: 0.3, overhang: 0.022 },
     gauges: {
@@ -85,13 +85,13 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
       bars: false, ...BLACK_FACE, ring: GREY_METAL, glow: [0.12, 0.5],
     },
     stack: {
-      halfWidth: 0.13, raise: 0.034, lean: 0.07, panel: look(0x303236, 0.55, 0, plastic),
+      halfWidth: 0.13, raise: 0.034, lean: 0.07, panel: look(0x232528, 0.55, 0, plastic),
       items: [['display', 0.09], ['vents', 0.05], ['knobs', 0.046], ['radio', 0.05], ['buttons', 0.016]],
     },
-    wheel: { radius: 0.186, grip: 0.0165, spokes: [10, 170, 270], spokeHalf: 0.023, holes: false, pad: [0.074, 0.058, 2.6], arm: 0.014, rim: GRIP, spoke: look(0x4a4d52, 0.4, 0.6), seam: GREY_SEAM },
-    seats: { kind: 'sport', center: look(0x6b6a68, 0.94, 0, cloth), side: look(0x46494f, 0.93, 0, cloth), shell: BLACK_CLOTH },
+    wheel: { radius: 0.186, grip: 0.0165, spokes: [10, 170, 270], spokeHalf: 0.023, holes: false, pad: [0.074, 0.058, 2.6], arm: 0.014, rim: GRIP, spoke: look(0x33363a, 0.42, 0.5), seam: GREY_SEAM },
+    seats: { kind: 'sport', center: look(0x434447, 0.94, 0, cloth), side: look(0x323438, 0.93, 0, cloth), shell: BLACK_CLOTH },
     trim: {
-      doors: 2, doorEndM: 0.53, door: look(0x2f3135, 0.62, 0, plastic), insert: look(0x585857, 0.93, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.24,
+      doors: 2, doorEndM: 0.567, door: look(0x25272a, 0.62, 0, plastic), insert: look(0x3a3b3e, 0.93, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.24,
       lever: { length: 0.085, radius: 0.0225, knob: look(0x232427, 0.4, 0, leather), boot: BLACK_LEATHER },
     },
   },

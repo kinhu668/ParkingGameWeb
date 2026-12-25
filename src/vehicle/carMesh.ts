@@ -7,6 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { DriveInput, VehiclePose } from './bicycleModel';
 import type { Gear } from './gearbox';
+import { createGtcoupe } from './hero/gtcoupe';
 import { createHothatch } from './hero/hothatch';
 import { createLiftback } from './hero/liftback';
 import { createTurbosedan } from './hero/turbosedan';
@@ -70,6 +71,7 @@ export type CarBuilder = (detail: VehicleDetail, look: CarLook) => CarMesh;
 export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = {
   sedan: createSedanMesh,
   liftback: createLiftback,
+  gtcoupe: createGtcoupe,
   hothatch: createHothatch,
   turbosedan: createTurbosedan,
 };
