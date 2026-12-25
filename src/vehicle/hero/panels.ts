@@ -631,11 +631,12 @@ export class Skin {
       const painted = edge === 'gap' ? PAINTED_EDGE_M : edge;
       if (bevelM > 0) {
         const soft = bevelM * (1 - Math.SQRT1_2);
+        // 折進去的那一面，法線只轉 60°：轉滿 90° 會映出地平線，逆光時沿著板縫亮成一串白點。
         this.border(paint, loop, [
           [half + bevelM, 0, 0],
           [half + soft, soft, 45],
-          [half, bevelM, 90],
-          [half, painted, 90],
+          [half, bevelM, 60],
+          [half, painted, 60],
         ]);
       }
       if (edge === 'gap') {
