@@ -44,6 +44,8 @@ export interface CarMesh {
   /** 尾燈與倒車燈的材質；亮度由 setCarLights 設定。 */
   readonly taillightMaterial: MeshStandardMaterial;
   readonly reverseLightMaterial: MeshStandardMaterial;
+  /** 沒踩煞車時尾燈的亮度：開著大燈的天氣亮著，白天幾乎不亮。 */
+  readonly tailGlow: number;
   /** 上一次擺放的位置，用來算輪子滾了多遠；還沒擺過是 undefined。 */
   lastPlacement: { readonly x: number; readonly z: number } | undefined;
 }
@@ -124,7 +126,7 @@ export function carLightsFor(input: DriveInput, speedMps: number, gear: Gear): C
 export function setCarLights(car: CarMesh, lights: CarLights): void {
   car.taillightMaterial.emissiveIntensity = lights.braking
     ? VISUAL.brakeLightEmissiveIntensity
-    : VISUAL.taillightEmissiveIntensity;
+    : car.tailGlow;
   car.reverseLightMaterial.emissiveIntensity = lights.reversing
     ? VISUAL.reverseLightEmissiveIntensity
     : 0;

@@ -297,6 +297,7 @@ export function createSedanMesh(detail: VehicleDetail): CarMesh {
     paint: PAINT,
     glass: glassMesh,
     taillightMaterial,
+    tailGlow: VISUAL.taillightEmissiveIntensity,
     reverseLightMaterial,
     lastPlacement: undefined,
   };
