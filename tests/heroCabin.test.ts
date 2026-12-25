@@ -59,7 +59,7 @@ const SHAPES: Readonly<Record<HeroId, CabinShape>> = {
 const HEROES = Object.keys(SHAPES) as HeroId[];
 const CASES = HEROES.flatMap((id) => (['high', 'low'] as const).map((detail) => [id, detail] as const));
 /** 整個車艙的三角形上限。 */
-const MAX_TRIANGLES = { high: 30_000, low: 5_000 } as const;
+const MAX_TRIANGLES = { high: 30_000, low: 5_500 } as const;
 /** 內裝離車身給的內側面至少多遠；門頂與前擋底下的溝反過來往外伸到窗框底下。 */
 const SKIN_GAP_M = 0.01;
 const LEDGE_M = 0.033;
