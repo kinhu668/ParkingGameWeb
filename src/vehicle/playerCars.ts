@@ -29,6 +29,10 @@ interface PlayerCarFt {
   readonly frontAxleFt: number;
   /** 左右輪胎中線的距離。 */
   readonly trackFt: number;
+  /** 輪胎的半徑與寬、輪圈的半徑。 */
+  readonly tireRadiusFt: number;
+  readonly tireWidthFt: number;
+  readonly rimRadiusFt: number;
   /** 碰撞外形是車身（不含後視鏡）的圓角矩形：寬、四個角的半徑；長就是 lengthFt。 */
   readonly bodyWidthFt: number;
   readonly cornerRadiusFt: number;
@@ -54,6 +58,9 @@ export interface PlayerCar {
   readonly frontAxleM: number;
   readonly rearAxleM: number;
   readonly trackM: number;
+  readonly tireRadiusM: number;
+  readonly tireWidthM: number;
+  readonly rimRadiusM: number;
   readonly bodyWidthM: number;
   readonly cornerRadiusM: number;
   readonly eyeM: Offset;
@@ -72,6 +79,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: VEHICLE_CONFIG_US.wheelbaseFt,
     frontAxleFt: VEHICLE_CONFIG_US.wheelbaseFt / 2,
     trackFt: 4.63,
+    tireRadiusFt: 1.1,
+    tireWidthFt: 0.75,
+    rimRadiusFt: 0.72,
     bodyWidthFt: 5.53,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.3, 3.8, -0.8],
@@ -87,6 +97,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 7.87,
     frontAxleFt: 4.41,
     trackFt: 4.5,
+    tireRadiusFt: 0.95,
+    tireWidthFt: 0.61,
+    rimRadiusFt: 0.62,
     bodyWidthFt: 5.34,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.1, 3.55, -0.35],
@@ -102,6 +115,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 7.87,
     frontAxleFt: 4.13,
     trackFt: 4.92,
+    tireRadiusFt: 1.04,
+    tireWidthFt: 0.7,
+    rimRadiusFt: 0.71,
     bodyWidthFt: 5.75,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.15, 3.45, -1.35],
@@ -117,6 +133,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 8.74,
     frontAxleFt: 4.58,
     trackFt: 4.9,
+    tireRadiusFt: 1.07,
+    tireWidthFt: 0.8,
+    rimRadiusFt: 0.79,
     bodyWidthFt: 5.86,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.2, 3.65, -0.6],
@@ -132,6 +151,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 8.6,
     frontAxleFt: 4.09,
     trackFt: 4.86,
+    tireRadiusFt: 0.98,
+    tireWidthFt: 0.64,
+    rimRadiusFt: 0.67,
     bodyWidthFt: 5.57,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.15, 3.65, -0.1],
@@ -147,6 +169,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 8.23,
     frontAxleFt: 4.31,
     trackFt: 4.95,
+    tireRadiusFt: 1.04,
+    tireWidthFt: 0.74,
+    rimRadiusFt: 0.75,
     bodyWidthFt: 5.81,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.15, 3.75, -0.2],
@@ -162,6 +187,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     wheelbaseFt: 8.28,
     frontAxleFt: 4.09,
     trackFt: 4.88,
+    tireRadiusFt: 1.04,
+    tireWidthFt: 0.74,
+    rimRadiusFt: 0.75,
     bodyWidthFt: 5.71,
     cornerRadiusFt: 0.6,
     eyeFt: [-1.2, 3.75, -0.3],
@@ -186,6 +214,9 @@ function toSi(id: PlayerCarId, car: PlayerCarFt): PlayerCar {
     frontAxleM: ftToM(car.frontAxleFt),
     rearAxleM: ftToM(car.wheelbaseFt - car.frontAxleFt),
     trackM: ftToM(car.trackFt),
+    tireRadiusM: ftToM(car.tireRadiusFt),
+    tireWidthM: ftToM(car.tireWidthFt),
+    rimRadiusM: ftToM(car.rimRadiusFt),
     bodyWidthM: ftToM(car.bodyWidthFt),
     cornerRadiusM: ftToM(car.cornerRadiusFt),
     eyeM: offsetM(car.eyeFt),
