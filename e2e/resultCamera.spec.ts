@@ -1,4 +1,4 @@
-// 樣板關的過關畫面：從駕駛座停好，鏡頭切到車外（結算面板靠邊）。切換鏡頭鍵這時不作用；
+// 有基地資料的關（1-1）的過關畫面：從駕駛座停好，鏡頭切到車外（結算面板靠邊）。切換鏡頭鍵這時不作用；
 // 桌面、手機直向與橫向，面板和每一個按鈕都整個在畫面裡。
 import { STEPPED_FRAME_MS, W1_L01_HEAD_IN, driveSteppedRoute, installSteppedFrames } from './driving';
 import { expect, test } from './fixtures';

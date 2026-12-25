@@ -586,7 +586,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 過關鏡頭把車移到畫面右邊（樣板關，data-results="side"）：結算面板靠左、文字靠左，挑戰一項一行；
+/* 過關鏡頭把車移到畫面右邊（有基地資料的關，data-results="side"）：結算面板靠左、文字靠左，挑戰一項一行；
    直式畫面放在下面。開車用的資訊都收起來。 */
 [data-results='side']:has(#hud-status:not([hidden])) :is(.hud-speed, .hud-stats, .hud-controls, .hud-camera) {
   display: none;
