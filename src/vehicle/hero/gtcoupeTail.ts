@@ -115,9 +115,7 @@ export function buildGtcoupeTail(skin: Skin, lines: GtcoupeLines, body: Buckets<
     dish(body.of('lens'), rim, axis, COVER);
   }
 
-  // 低細節的格子寬到在中線上看不見檯面那一階：這一塊切密一點。
-  const bumper = new Skin(gtcoupeField, { ...skin.grain, edgeM: Math.min(skin.grain.edgeM, 0.15) });
-  cutPanel(bumper, paint, dark, TAIL_WALL, lines.rearBumper, [], GAP_M, {
+  cutPanel(skin, paint, dark, TAIL_WALL, lines.rearBumper, [], GAP_M, {
     lines: lines.cuts.lines,
     returnM: INNER_M + 0.003,
   });

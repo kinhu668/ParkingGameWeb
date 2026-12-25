@@ -475,13 +475,15 @@ export class Skin {
       const line = [from];
       const refine = (t0: number, start: SurfacePoint, t1: number, end: SurfacePoint): void => {
         const length = apart(start, end);
-        if (
-          length > 2 * this.grain.finestM &&
-          (length > this.grain.edgeM || between(start, end) > this.grain.turnRad)
-        ) {
-          const t = (t0 + t1) / 2;
-          chart.ray(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, this.ray);
-          const middle = { ...this.hit(chart.reachM), x: 0, nx: 0 };
+        if (length <= 2 * this.grain.finestM) {
+          return;
+        }
+        const t = (t0 + t1) / 2;
+        chart.ray(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, this.ray);
+        const middle = { ...this.hit(chart.reachM), x: 0, nx: 0 };
+        // 也跟中點比：一階的兩頭可以朝同一個方向。
+        const turn = Math.max(between(start, end), between(start, middle), between(middle, end));
+        if (length > this.grain.edgeM || turn > this.grain.turnRad) {
           refine(t0, start, t, middle);
           line.push(middle);
           refine(t, middle, t1, end);
