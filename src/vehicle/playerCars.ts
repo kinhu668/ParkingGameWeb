@@ -153,7 +153,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     widthFt: 5.9,
     heightFt: 4.46,
     wheelbaseFt: 8.6,
-    frontAxleFt: 4.09,
+    frontAxleFt: 3.99,
     trackFt: 4.86,
     tireRadiusFt: 0.98,
     tireWidthFt: 0.64,
