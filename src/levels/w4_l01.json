@@ -5,7 +5,7 @@
   "environment": "open_lot",
   "weather": "clear",
   "vehicle": "boxersedan",
-  "paint": "black",
+  "paint": "white",
   "goal": "exit",
   "max_moves": 4,
   "time_limit": 120,

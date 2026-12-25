@@ -5,7 +5,7 @@
   "environment": "city_street",
   "weather": "clear",
   "vehicle": "gtcoupe",
-  "paint": "silver",
+  "paint": "blue",
   "time_limit": 150,
   "target_time": 55,
   "max_collisions": 3,

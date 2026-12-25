@@ -22,7 +22,6 @@ import { cast } from './surface';
 const PAINTS: Readonly<Record<string, CarPaint>> = {
   blue: { color: 0x0b2f9e, roughness: 0.42, metalness: 0.35 },
   white: { color: 0xeceae4, roughness: 0.5, metalness: 0 },
-  black: { color: 0x0b0c0e, roughness: 0.4, metalness: 0.2 },
 };
 
 /** 頭燈的燈殼：霧面的銀，不像鍍鉻那樣照出整片黑的車庫。 */
