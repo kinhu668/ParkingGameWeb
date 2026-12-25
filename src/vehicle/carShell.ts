@@ -32,28 +32,34 @@ export function spline(knots: Knots): (at: number) => number {
     }
     return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
   });
+  // 每一段的兩端先排好：建一台車要查上百萬次。
+  const segments = knots.flatMap(([fromAt, fromValue], index) => {
+    const [toAt, toValue] = knots[index + 1] ?? [fromAt, fromValue];
+    const [fromTangent = 0, toTangent = 0] = [tangents[index], tangents[index + 1]];
+    return toAt > fromAt ? [{ fromAt, fromValue, fromTangent, toAt, toValue, toTangent }] : [];
+  });
+  const [firstAt, firstValue] = knots[0] ?? [0, 0];
+  const [lastAt, lastValue] = knots[knots.length - 1] ?? [0, 0];
   return (at: number): number => {
-    const [firstAt, firstValue] = knots[0] ?? [0, 0];
-    const [lastAt, lastValue] = knots[knots.length - 1] ?? [0, 0];
     if (at <= firstAt) {
       return firstValue;
     }
     if (at >= lastAt) {
       return lastValue;
     }
-    const index = knots.findIndex(
-      ([fromAt], segment) => at >= fromAt && at <= (knots[segment + 1]?.[0] ?? fromAt) && slope(segment) !== undefined,
-    );
-    const [fromAt, fromValue] = knots[index] ?? [0, 0];
-    const [toAt, toValue] = knots[index + 1] ?? [0, 0];
-    const span = toAt - fromAt;
-    const t = (at - fromAt) / span;
-    return (
-      (2 * t ** 3 - 3 * t ** 2 + 1) * fromValue +
-      (t ** 3 - 2 * t ** 2 + t) * span * (tangents[index] ?? 0) +
-      (-2 * t ** 3 + 3 * t ** 2) * toValue +
-      (t ** 3 - t ** 2) * span * (tangents[index + 1] ?? 0)
-    );
+    for (const { fromAt, fromValue, fromTangent, toAt, toValue, toTangent } of segments) {
+      if (at <= toAt) {
+        const span = toAt - fromAt;
+        const t = (at - fromAt) / span;
+        return (
+          (2 * t ** 3 - 3 * t ** 2 + 1) * fromValue +
+          (t ** 3 - 2 * t ** 2 + t) * span * fromTangent +
+          (-2 * t ** 3 + 3 * t ** 2) * toValue +
+          (t ** 3 - t ** 2) * span * toTangent
+        );
+      }
+    }
+    return lastValue;
   };
 }
 
