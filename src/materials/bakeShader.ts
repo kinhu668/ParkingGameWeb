@@ -393,16 +393,18 @@ Surf shingle(vec2 uv) {
   return s;
 }
 
-// 鋪面水泥（路緣、溝緣、人行道）：掃帚紋的砂面、露出來的砂粒、水漬。沒有伸縮縫：縫由模型自己畫。
+// 鋪面水泥（路緣、溝緣、人行道）：掃帚紋的砂面、零星露出來的砂粒、踩扁的口香糖、水漬。沒有伸縮縫：縫由模型自己畫。
 Surf pavement(vec2 uv) {
   Surf s = blank();
   float mott = fbm(uv, 3, 5, 190u);
   float fine = fbm(uv, 112, 3, 191u);
   float broom = vnoise2(uv, ivec2(9, 210), 192u);
-  vec3 grit = cells(uv, 96, 193u);
-  float sand = smoothstep(0.3, 0.12, grit.x) * step(0.7, grit.y);
+  vec3 grit = cells(uv, 150, 193u);
+  float sand = smoothstep(0.34, 0.1, grit.x) * step(0.84, grit.y);
+  vec3 spot = cells(uv, 8, 195u);
+  float gum = smoothstep(0.1, 0.06, spot.x + 0.05 * (vnoise(uv, 60, 196u) - 0.5)) * step(0.86, spot.y);
   float stain = smoothstep(0.5, 0.78, fbm(uv, 4, 5, 194u));
-  s.tint = 0.95 + 0.22 * (mott - 0.5) + 0.14 * (fine - 0.5) + 0.07 * (broom - 0.5) - 0.18 * sand - 0.13 * stain;
+  s.tint = 0.95 + 0.24 * (mott - 0.5) + 0.16 * (fine - 0.5) + 0.1 * (broom - 0.5) - 0.14 * sand - 0.17 * gum - 0.13 * stain;
   s.h = 0.0009 * fine + 0.0005 * broom - 0.0008 * sand;
   s.ao = 1.0 - 0.15 * sand;
   s.rough = 1.0 + 0.1 * (fine - 0.5) - 0.06 * stain;

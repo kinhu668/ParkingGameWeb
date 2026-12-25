@@ -306,8 +306,14 @@ function rampBreaks(): { x: number[]; z: number[] } {
   };
 }
 
+/** 燈桿的位置（英尺）。 */
+interface LampFoot {
+  readonly x: number;
+  readonly z: number;
+}
+
 /** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
-function dressLamps(environment: Object3D): { readonly x: number; readonly z: number }[] {
+function dressLamps(environment: Object3D): LampFoot[] {
   const posts = environment.getObjectByName('lampPosts');
   if (!(posts instanceof InstancedMesh)) {
     return [];
@@ -336,14 +342,13 @@ function streetCurb(
 }
 
 /** 燈桿的水泥墩、路緣、溝緣、人行道、步道、V 溝。 */
-function concreteParts(lamps: readonly { readonly x: number; readonly z: number }[]): BufferGeometry[] {
+function concreteParts(lamps: readonly LampFoot[]): BufferGeometry[] {
   const { streetHalf, streetCurbZ, walkBackZ, storeCurbZ, storeFaceZ, dipRun, throatHalf, lotHalf } = M;
   const parts: BufferGeometry[] = [];
 
-  // 燈桿的水泥墩：露出地面 2 ft 多，免得被車撞到；上面一塊鋼底板。
+  // 燈桿的水泥墩：露出地面 2 ft 多，免得被車撞到。
   for (const { x, z } of lamps) {
     parts.push(cylinder(1, 1, 2.4, x, 0, z, CONCRETE, 24), cylinder(0.92, 1, 0.08, x, 2.4, z, CONCRETE, 24));
-    parts.push(box(1.25, 0.1, 1.25, x, 2.48, z, 0x8c8f8d));
   }
 
   // 街邊：curb 與 24 吋的 gutter 一起澆，連續通過開口。
@@ -502,8 +507,15 @@ function paintParts(): BufferGeometry[] {
 // ── 小東西 ──────────────────────────────────────────────
 
 /** 防撞柱、集水井的格柵、坡道的黃色警示磚。 */
-function fittingParts(detail: 'low' | 'high'): BufferGeometry[] {
+function fittingParts(detail: 'low' | 'high', lamps: readonly LampFoot[]): BufferGeometry[] {
   const parts: BufferGeometry[] = [];
+  // 燈桿的鋼底板與四根錨栓，鎖在水泥墩上。
+  for (const { x, z } of lamps) {
+    parts.push(box(1.2, 0.08, 1.2, x, 2.48, z, 0x8c8f8d));
+    for (const [sideX, sideZ] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
+      parts.push(cylinder(0.05, 0.05, 0.2, x + sideX * 0.47, 2.56, z + sideZ * 0.47, 0x6f7274, 6));
+    }
+  }
   for (const lot of LOT_CENTERS_FT) {
     for (const x of [3, 8, 13, 18]) {
       parts.push(cylinder(0.3, 0.3, 3.2, lot + x, CURB_HEIGHT_FT, -54.4, CURB_YELLOW, 16));
@@ -630,10 +642,11 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   const surface = (id: SurfaceId, roughness: number, metalness = 0): MeshStandardMaterial =>
     createScenerySurface(id, { color: 0xffffff, roughness, metalness, parameters: { vertexColors: true } });
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（marketRaisedRects），只有高畫質再畫進陰影貼圖。
-  add('sitePavement', concreteParts(dressLamps(environment)), surface('pavement', 0.9), detail === 'high');
+  const lamps = dressLamps(environment);
+  add('sitePavement', concreteParts(lamps), surface('pavement', 0.9), detail === 'high');
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
   add('sitePaint', paintParts(), surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
-  add('siteFittings', fittingParts(detail), surface('paintedMetal', 0.6, 0.1), true);
+  add('siteFittings', fittingParts(detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', groundCoverParts(), surface('mulch', 0.97), false);
   add('siteBackdrop', backdropParts(), surface('plaster', 0.92), true);
   return site;
