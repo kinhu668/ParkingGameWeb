@@ -1,5 +1,5 @@
 // 開場鏡頭體檢的拍圖腳本：每一關 × 每個遊戲鏡頭，在開場（車在起點、還沒動）拍一張。
-// 幾何上的判定（車在不在畫面裡、有沒有被場景擋住）由 tests/openingCamera.test.ts 自動檢查；這裡是給人看的圖。
+// 幾何上的判定（車在不在畫面裡、有沒有被場景擋住）由 tests/openingCamera*.test.ts 自動檢查；這裡是給人看的圖。
 //
 // 用法（先 `npm run build`，再 `npx vite preview --port 4173 --strictPort` 把 dist/ 架起來）：
 //   node scripts/camera-audit/shoot.mjs                      # 全部拍到 e2e/output/camera-audit/
