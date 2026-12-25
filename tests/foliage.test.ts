@@ -2,7 +2,7 @@
 import { BoxGeometry, Group, InstancedMesh, MeshBasicMaterial } from 'three';
 import { expect, test } from 'vitest';
 import { createRng } from '../src/core/rng';
-import { createLeafCanopy, createLeafCluster, dressTrees, leafMipmaps } from '../src/props/foliage';
+import { createLeafCanopy, createLeafCluster, createShrubCluster, dressTrees, leafMipmaps } from '../src/props/foliage';
 import { createLotProps } from '../src/props/lotProps';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../src/render/ambientOcclusionFlag';
@@ -37,6 +37,23 @@ test('同一個種子長出同一叢，換種子就不同', () => {
     [...createLeafCluster(createRng(seed), { cards: 8, cardSize: 0.5, clumps: 1 }).getAttribute('position').array];
   expect(at(3)).toEqual(at(3));
   expect(at(3)).not.toEqual(at(4));
+});
+
+test('灌木：同一個種子長出同一叢，大致填滿半徑 1 的球；越裡面的葉子越暗', () => {
+  const shrub = createShrubCluster(createRng(5), 200, 0.36);
+  const position = shrub.getAttribute('position');
+  expect([...createShrubCluster(createRng(5), 200, 0.36).getAttribute('position').array]).toEqual([...position.array]);
+  const color = shrub.getAttribute('color');
+  const lights: { readonly outward: number; readonly light: number }[] = [];
+  for (let index = 0; index < position.count; index += 1) {
+    lights.push({ outward: Math.hypot(position.getX(index), position.getY(index), position.getZ(index)), light: color.getY(index) });
+  }
+  lights.sort((a, b) => a.outward - b.outward);
+  expect(lights.at(-1)?.outward).toBeGreaterThan(0.95);
+  expect(lights.at(-1)?.outward).toBeLessThan(1.35);
+  const mean = (part: typeof lights): number => part.reduce((sum, { light }) => sum + light, 0) / part.length;
+  const half = lights.length / 2;
+  expect(mean(lights.slice(0, half))).toBeLessThan(0.8 * mean(lights.slice(half)));
 });
 
 test('換成有葉子的樹：實例的數量與位置不變，仍然登記在遮擋淡出裡；別的實例不動', () => {

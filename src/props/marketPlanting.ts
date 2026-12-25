@@ -17,7 +17,7 @@ import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import { FINE_LEAVES, createBranchedTrunk, createLeafCluster, createLeafMaterial, dressTrees } from './foliage';
+import { FINE_LEAVES, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrubCluster, dressTrees } from './foliage';
 import { LOT_CENTERS_FT, MARKET_FT as M } from './marketLot';
 
 const PLANTING_SEED = 0x5eed;
@@ -33,8 +33,8 @@ interface Plant {
   readonly color: Color;
 }
 
-/** 灌木的三種葉色：深綠、橄欖、偏黃的嫩葉。 */
-const SHRUB_COLORS = [0x55722f, 0x667c38, 0x7d8f42, 0x4b682e];
+/** 灌木的葉色：深綠為主，間雜一點橄欖。 */
+const SHRUB_COLORS = [0x3d5528, 0x4a602c, 0x5a6b32, 0x355026];
 const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
 /** 停車場的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
 const YOUNG_GIRTH = 0.5;
@@ -55,7 +55,7 @@ function hedge(rng: Rng, from: readonly [number, number], to: readonly [number, 
     const t = index / count;
     const x = from[0] + (to[0] - from[0]) * t + (rng() - 0.5) * 0.7;
     const z = from[1] + (to[1] - from[1]) * t + (rng() - 0.5) * 0.7;
-    const width = size * (0.82 + 0.4 * rng());
+    const width = size * (0.95 + 0.27 * rng());
     const height = width * (0.7 + 0.2 * rng());
     const color = new Color(SHRUB_COLORS[Math.floor(rng() * SHRUB_COLORS.length)] ?? 0x4c6a30);
     const grows = rng() > 0.12;
@@ -108,7 +108,8 @@ function backdropTrees(rng: Rng): Plant[] {
         z: z0 + (z1 - z0) * t + (rng() - 0.5) * 7,
         width: width * scale,
         height: height * scale,
-        color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30),
+        // 遠的樹隔著空氣看，比近處的暗而沉。
+        color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).multiplyScalar(0.72),
       });
     }
   };
@@ -171,23 +172,23 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   const trees = backdropTrees(rng);
 
   const bush = instances(
-    createLeafCluster(createRng(SHRUB_SEED), detail === 'high' ? { cards: 190, cardSize: 0.44, clumps: 6 } : { cards: 60, cardSize: 0.75, clumps: 5 }),
+    detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66),
     leaves,
     bushes,
     'shrubs',
     (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4),
   );
   const crowns = instances(
-    createLeafCluster(createRng(CROWN_SEED + 1), { cards: 210, cardSize: 0.44, clumps: 10 }),
+    createLeafCluster(createRng(CROWN_SEED + 1), detail === 'high' ? { cards: 620, cardSize: 0.27, clumps: 14 } : { cards: 210, cardSize: 0.44, clumps: 10 }),
     leaves,
     trees,
     'backdropCrowns',
     (plant, turn) => standing(plant, turn, 0.62, 0.42, 0),
   );
-  for (const [mesh, plants] of [[bush, bushes], [crowns, trees]] as const) {
+  for (const [mesh, plants, solidRadius] of [[bush, bushes, 0.6], [crowns, trees, 0.78]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
-    // 環境光遮蔽那一遍用實心的球，葉片的透明處才不會變成一塊塊黑。
-    mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(0.78, 8, 6);
+    // 環境光遮蔽那一遍用包在葉子裡的實心球，葉片的透明處才不會變成一塊塊黑。
+    mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
   }
   const trunksMesh = instances(
     createBranchedTrunk(),

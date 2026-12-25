@@ -20,15 +20,16 @@ import { createRng, type Rng } from '../core/rng';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 
 const TEXTURE_PX = 256;
-/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例。 */
+/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率。 */
 export interface LeafStyle {
   readonly count: number;
   readonly halfLengths: readonly [number, number];
   readonly reach: number;
+  readonly sheen: number;
 }
-const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 0.36 };
-/** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。 */
-export const FINE_LEAVES: LeafStyle = { count: 130, halfLengths: [0.036, 0.054], reach: 0.44 };
+const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 0.36, sheen: 1 };
+/** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。反光要收：法線是樹冠的、不是葉片的，縫裡背對鏡頭的葉子會整片映著天空。 */
+export const FINE_LEAVES: LeafStyle = { count: 130, halfLengths: [0.036, 0.054], reach: 0.44, sheen: 0.25 };
 const LEAF_SEED = 0x1eaf;
 const CANOPY_SEED = 0x7ee5;
 /** 葉片透明度的門檻：貼圖每一層 mipmap 都調到「過門檻的面積」與最大那一層相同，遠處的樹才不會變稀。 */
@@ -143,6 +144,8 @@ const TRANSLUCENCY = /* glsl */ `
 #endif
 `;
 
+const LEAF_SHEEN = ['specularColor', 'specularColorBlended', 'specularF90'];
+
 /** 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。 */
 export function createLeafMaterial(style = BROAD_LEAVES): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
@@ -158,9 +161,10 @@ export function createLeafMaterial(style = BROAD_LEAVES): MeshStandardMaterial {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );')
       // 擋到鏡頭而淡掉時 alpha 已經乘上不透明度，門檻也要跟著乘，葉子才不會整片消失。
       .replace('#include <alphatest_fragment>', 'if ( diffuseColor.a < alphaTest * opacity ) discard;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${LEAF_SHEEN.map((term) => `material.${term} *= ${style.sheen.toFixed(2)};`).join('')}`)
       .replace('#include <lights_fragment_begin>', TRANSLUCENCY);
   };
-  material.customProgramCacheKey = () => 'leaves';
+  material.customProgramCacheKey = () => `leaves ${style.sheen}`;
   return material;
 }
 
@@ -193,13 +197,8 @@ export function createLeafCluster(rng: Rng, options: LeafClusterOptions): Buffer
       radius: 0.36 + 0.12 * rng(),
     };
   });
-  const positions = new Float32Array(cards * 12);
-  const normals = new Float32Array(cards * 12);
-  const colors = new Float32Array(cards * 12);
-  const uvs = new Float32Array(cards * 8);
-  const indices: number[] = [];
+  const placed: LeafCard[] = [];
   const direction = new Vector3();
-  const corner = new Vector3();
   for (let card = 0; card < cards; card += 1) {
     const clump = centers[card % clumps];
     if (clump === undefined) {
@@ -220,10 +219,77 @@ export function createLeafCluster(rng: Rng, options: LeafClusterOptions): Buffer
     const outward = Math.min(middle.length(), 1);
     const light = 0.62 + 0.42 * (middle.y * 0.5 + 0.5) + 0.4 * outward * outward + 0.14 * (rng() - 0.5);
     const warm = 0.06 + (rng() - 0.4) * 0.26;
+    placed.push({ middle, across: across.multiplyScalar(half), up: up.multiplyScalar(half), normal, light: () => light, warm });
+  }
+  return cardGeometry(placed);
+}
+
+/** 修剪過的灌木頂多鼓起幾處；最外面冒出來的小枝比葉面再高這麼多。 */
+const SHRUB = { bumps: 9, bumpRise: 0.17, sprigShare: 0.4, sprigRise: 0.1 };
+
+/**
+ * 一叢密實的灌木（大致在半徑 1 的球裡，沒有特別往下長）：葉面一片片貼著鼓鼓的外形，中間插著朝外長的小枝，
+ * 輪廓才是毛的。明暗逐角計算：越靠裡面、越靠下面越暗，枝梢最亮。
+ */
+export function createShrubCluster(rng: Rng, cards: number, cardSize: number): BufferGeometry {
+  const randomDirection = (lowest: number): Vector3 => {
+    const y = lowest + (1 - lowest) * rng();
+    const around = rng() * Math.PI * 2;
+    const flat = Math.sqrt(1 - y * y);
+    return new Vector3(Math.cos(around) * flat, y, Math.sin(around) * flat);
+  };
+  const bumps = Array.from({ length: SHRUB.bumps }, () => ({ toward: randomDirection(-0.1), rise: SHRUB.bumpRise * (0.4 + 0.6 * rng()) }));
+  const reachAt = (direction: Vector3): number =>
+    bumps.reduce((reach, { toward, rise }) => reach + rise * Math.max(0, direction.dot(toward)) ** 8, 0.72);
+  const light = (corner: Vector3): number => {
+    const depth = Math.min(corner.length() / reachAt(corner.clone().normalize()), 1.15);
+    return (0.12 + 1.03 * depth ** 4) * (0.5 + 0.5 * Math.min(1, corner.y + 0.5));
+  };
+  return cardGeometry(
+    Array.from({ length: cards }, (_, index) => {
+      const outward = randomDirection(-0.55);
+      const sprig = index < cards * SHRUB.sprigShare;
+      const middle = outward.clone().multiplyScalar(reachAt(outward) * (sprig ? 1 + SHRUB.sprigRise * rng() : 0.86 + 0.14 * rng()));
+      const askew = new Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5);
+      const half = (cardSize * (0.75 + 0.5 * rng())) / 2;
+      // 葉面：法線朝外、歪一點；小枝：從中心往外長，葉片夾著它。
+      const up = sprig ? outward.clone().addScaledVector(askew, 0.7).normalize() : outward.clone().addScaledVector(askew, 1.1).cross(askew).normalize();
+      const across = up.clone().cross(sprig ? askew : outward).normalize();
+      return {
+        middle,
+        across: across.multiplyScalar(half),
+        up: up.multiplyScalar(half),
+        normal: outward.clone().addScaledVector(askew, 0.9).normalize(),
+        light,
+        warm: 0.05 + (rng() - 0.45) * 0.24,
+      };
+    }),
+  );
+}
+
+/** 一片葉子：中心、兩個方向（長度是半個邊長）、法線、每個角的明暗、偏黃多少。 */
+interface LeafCard {
+  readonly middle: Vector3;
+  readonly across: Vector3;
+  readonly up: Vector3;
+  readonly normal: Vector3;
+  readonly light: (corner: Vector3) => number;
+  readonly warm: number;
+}
+
+function cardGeometry(cards: readonly LeafCard[]): BufferGeometry {
+  const positions = new Float32Array(cards.length * 12);
+  const normals = new Float32Array(cards.length * 12);
+  const colors = new Float32Array(cards.length * 12);
+  const uvs = new Float32Array(cards.length * 8);
+  const indices: number[] = [];
+  const corner = new Vector3();
+  cards.forEach(({ middle, across, up, normal, light: lightAt, warm }, card) => {
     for (let index = 0; index < 4; index += 1) {
       const u = index === 1 || index === 2 ? 1 : 0;
       const v = index >= 2 ? 1 : 0;
-      corner.copy(middle).addScaledVector(across, (u * 2 - 1) * half).addScaledVector(up, (v * 2 - 1) * half);
+      corner.copy(middle).addScaledVector(across, u * 2 - 1).addScaledVector(up, v * 2 - 1);
+      const light = lightAt(corner);
       const vertex = card * 4 + index;
       positions.set([corner.x, corner.y, corner.z], vertex * 3);
       normals.set([normal.x, normal.y, normal.z], vertex * 3);
@@ -232,7 +298,7 @@ export function createLeafCluster(rng: Rng, options: LeafClusterOptions): Buffer
     }
     const first = card * 4;
     indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
-  }
+  });
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
