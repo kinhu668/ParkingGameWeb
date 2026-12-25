@@ -989,7 +989,7 @@ body {
   line-height: 1.5;
 }
 
-/* 關卡選擇（首頁）：蓋在定格的場景上，整片壓暗；內容置中，視窗太矮時可以捲動。 */
+/* 關卡選擇（首頁）：背景是一張用遊戲自己的畫面算好的圖，整片壓暗；內容置中，視窗太矮時可以捲動。 */
 .level-select {
   position: fixed;
   inset: 0;
@@ -999,7 +999,9 @@ body {
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background: linear-gradient(rgb(8 11 16 / 0.62), rgb(8 11 16 / 0.84));
+  background:
+    linear-gradient(rgb(8 11 16 / 0.62), rgb(8 11 16 / 0.84)),
+    url('./home.jpg') center / cover;
   color: var(--ui-text);
   font-family: var(--ui-font);
   font-size: 15px;

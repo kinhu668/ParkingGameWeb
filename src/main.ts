@@ -72,7 +72,6 @@ import {
   levelById,
   nextLevelId,
   resolveLevelRequest,
-  worldLevels,
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
@@ -165,9 +164,6 @@ declare global {
 
 /** 沒有車在晃、這一幀也沒有車被撞（絕大多數的幀）：共用的空清單，不必每幀配置。 */
 const NO_KICKS: readonly SwayKick[] = [];
-
-/** 關卡選擇畫面的背景用哪個世界的第 1 關（切世界分頁時背景不換）。 */
-const SELECT_BACKDROP_WORLD = 1;
 
 /**
  * 記住鏡頭、存檔與按鍵綁定用的 localStorage；瀏覽器停用儲存時連讀 `window.localStorage` 都會丟例外，那就當作沒有。
@@ -706,23 +702,10 @@ function runCameraShot(
 }
 
 /**
- * 關卡選擇（首頁）：背景是第 1 關場景的固定鏡頭定格（CSS 壓暗），上面是世界分頁與選到的那個世界的關卡卡片。
+ * 關卡選擇（首頁）：世界分頁與選到的那個世界的關卡卡片。背景是一張先算好的圖（ui/home.jpg），不建場景，打開就有。
  * 點已解鎖的卡就換網址進關。`?unlock=all` 讓每個世界、每一關都可以點，但不寫入存檔；`?world=N` 開在第 N 個世界。
  */
-function runLevelSelect({ renderer, quality, pipeline }: RenderContext): void {
-  const backdrop = worldLevels(SELECT_BACKDROP_WORLD)[0] ?? PROTOTYPE_LEVEL;
-  const { spot, startState } = backdrop.layout;
-  const gameScene = createLevelScene(renderer, quality, backdrop);
-  gameScene.update(startState);
-  const camera = createPresetCamera('spot_low', startState.x, startState.z, spot);
-  const draw = (): void => {
-    pipeline.render(gameScene.scene, camera);
-  };
-  // 與 ?cam 相同：先畫一次，後製的非同步資源載入後再畫一次；視窗大小變了用同一個狀態重畫。
-  draw();
-  window.addEventListener('resize', draw);
-  void pipeline.ready.then(draw);
-
+function runLevelSelect(): void {
   // 這個畫面只有背景音樂（沒有音效、沒有環境聲）：一樣第一個手勢才建立、才開始下載；分頁切到背景就停住。
   // 進關是換頁，音樂在那一頁的第一個手勢之後重新開始。
   const audio = createAudioEngine(
@@ -786,15 +769,16 @@ const resolvedQuality = resolveQuality(window.location.search, qualityHints);
 document.documentElement.dataset.quality = resolvedQuality.settings.level;
 document.documentElement.dataset.qualitySource = resolvedQuality.source;
 const mode = parseUrlMode(window.location.search);
-// 換關是換頁，所以整頁只會畫一關；關卡選擇的背景是第 1 關。
-const pageLevelId =
-  parseLevelParam(window.location.search) ??
-  (mode.kind === 'game' ? worldLevels(SELECT_BACKDROP_WORLD)[0]?.id : undefined);
-const renderContext = createRenderContext(
-  canvas,
-  isGoldenLevel({ id: pageLevelId }) ? goldenQuality(resolvedQuality.settings) : resolvedQuality.settings,
-  adaptsResolution(window.location.search, qualityHints),
-);
+
+/** 算圖環境：要畫場景的模式才建立。換關是換頁，所以整頁只會畫一關。 */
+function pageRenderContext(target: HTMLCanvasElement): RenderContext {
+  const { settings } = resolvedQuality;
+  return createRenderContext(
+    target,
+    isGoldenLevel({ id: parseLevelParam(window.location.search) }) ? goldenQuality(settings) : settings,
+    adaptsResolution(window.location.search, qualityHints),
+  );
+}
 
 /**
  * 需要關卡的模式（一般遊戲、?cam、?bench）共用：`?level=<id>` 指定關卡，沒給就進原型關
@@ -816,25 +800,29 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
 
 switch (mode.kind) {
   case 'show':
-    runShowcase(renderContext, mode.id, parseShowAngles(window.location.search));
+    runShowcase(pageRenderContext(canvas), mode.id, parseShowAngles(window.location.search));
     break;
   case 'cam':
     startWithLevel((level) => {
-      runCameraShot(renderContext, level, mode.preset, mode.timeSeconds);
+      runCameraShot(pageRenderContext(canvas), level, mode.preset, mode.timeSeconds);
     });
     break;
   case 'bench':
     startWithLevel((level) => {
-      runBench(renderContext, level);
+      runBench(pageRenderContext(canvas), level);
     });
     break;
   case 'game':
     if (parseLevelParam(window.location.search) === undefined) {
-      runLevelSelect(renderContext);
+      runLevelSelect();
     } else {
       startWithLevel((level) => {
-        runGame(renderContext, level);
+        runGame(pageRenderContext(canvas), level);
       });
     }
     break;
 }
+// 第一幀畫出來之後拿掉 index.html 的「載入中」。
+requestAnimationFrame(() => {
+  document.querySelector('#loading')?.remove();
+});
