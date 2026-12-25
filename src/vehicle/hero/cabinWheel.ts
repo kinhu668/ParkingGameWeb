@@ -73,7 +73,7 @@ export function createSteeringWheel(style: CabinStyle['wheel'], high: boolean): 
   // 中央的軟蓋：外框往每根輪輻伸出去一截；邊緣內側一圈細溝。
   const [halfWidth, halfHeight, power] = pad;
   const core = Math.min(halfWidth, halfHeight);
-  const frame = turn(high ? 48 : 22).map((angle) => {
+  const frame = turn(high ? 48 : 20).map((angle) => {
     const reach = (Math.abs(Math.cos(angle) / halfWidth) ** power + Math.abs(Math.sin(angle) / halfHeight) ** power) ** (-1 / power);
     const toward = angles.reduce((sum, at) => sum + Math.exp(-((Math.atan2(Math.sin(angle - at), Math.cos(angle - at)) / 0.42) ** 2)), 0);
     return [angle, reach + arm * toward] as const;

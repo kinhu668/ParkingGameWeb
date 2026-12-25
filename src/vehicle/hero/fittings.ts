@@ -261,6 +261,8 @@ export function wiper(
 
 /** 日本車牌比遊戲共用的牌面窄而高（33 × 16.5 cm）。 */
 const PLATE_SCALE = new Vector3(0.92, 1.43, 1);
+/** 牌子後面的黑底框（縮放前的半寬、半高、比牌面低多少）：四邊各露出 6 mm，白車上才看得出牌子的邊。 */
+const PLATE_FRAME = { halfWidthM: 0.1865, halfHeightM: 0.0617, behindM: 0.003 } as const;
 
 /** 車牌：遊戲共用的牌面與字，搬到車身上並往後仰 leanRad；towards 是朝哪邊（1 車尾、−1 車頭）。 */
 export function numberPlate(
@@ -273,7 +275,10 @@ export function numberPlate(
   const { plate, text: glyphs } = createPlate(text, 0, 0, towards);
   const placement = new Matrix4().makeRotationX(leanRad).scale(PLATE_SCALE).setPosition(x, y, z);
   body.of('plate').add(plate, placement);
-  body.of('trim').add(glyphs, placement);
+  const trim = body.of('trim');
+  trim.add(glyphs, placement);
+  const [w, h, back] = [towards * PLATE_FRAME.halfWidthM, PLATE_FRAME.halfHeightM, -towards * PLATE_FRAME.behindM];
+  body.moved(placement, () => trim.flat([-w, -h, back], [w, -h, back], [w, h, back], [-w, h, back]));
 }
 
 /** 排氣管：沿 points 走，管口是空的，裡面黑。 */
