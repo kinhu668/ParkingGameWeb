@@ -82,7 +82,7 @@ describe('路緣＝碰撞', () => {
 
   test('五段漆色首尾相接，左右兩塊停車場是同一套路緣平移', () => {
     const lines = lotCurbLines(0);
-    expect(lines.map(({ paint }) => paint)).toEqual(['yellow', 'plain', 'red', 'plain', 'yellow']);
+    expect(lines.map(({ paint }) => paint)).toEqual(['red', 'plain', 'red', 'plain', 'red']);
     lines.slice(1).forEach((line, index) => {
       const end = lines[index]?.points.at(-1);
       expect(line.points[0]).toMatchObject({ x: end?.x, z: end?.z });

@@ -6,6 +6,8 @@ import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from 'thr
 /** 標準路緣：高 6 吋、頂寬 6 吋。 */
 export const CURB_HEIGHT_FT = 0.5;
 const CURB_WIDTH_FT = 0.5;
+/** 紅色路緣 = 禁止停車：面向車道的那一側漆紅，貼著車格的維持素的水泥。 */
+export const CURB_RED = 0x9c3531;
 
 /** 路線上的一個點。 */
 export interface CurbPoint {
@@ -244,25 +246,25 @@ function meshOf(
 }
 
 /** 路緣的斷面：微微往後傾的正面、磨圓的前緣、平的頂面、埋進土裡的背面。背面兩小條各自是平的（法線不漸變，理由同伸縮縫）。 */
-export function curbProfile(face: number, top = face): ProfilePoint[][] {
+export function curbProfile(color: number): ProfilePoint[][] {
   const nose = Array.from({ length: 5 }, (_, index) => {
     const angle = (index / 4) * (Math.PI / 2);
-    return { inFt: 0.15 - 0.1 * Math.cos(angle), rise: 0.8 + 0.2 * Math.sin(angle), color: index < 2 ? face : top };
+    return { inFt: 0.15 - 0.1 * Math.cos(angle), rise: 0.8 + 0.2 * Math.sin(angle), color };
   });
   return [
     [
-      { inFt: 0, rise: 0, color: face },
+      { inFt: 0, rise: 0, color },
       ...nose,
-      { inFt: 0.3, rise: 1, color: top },
-      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color: top },
+      { inFt: 0.3, rise: 1, color },
+      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color },
     ],
     [
-      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color: top },
-      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color: top },
+      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color },
+      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color },
     ],
     [
-      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color: face },
-      { inFt: CURB_WIDTH_FT, rise: 0.4, color: face },
+      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color },
+      { inFt: CURB_WIDTH_FT, rise: 0.4, color },
     ],
   ];
 }

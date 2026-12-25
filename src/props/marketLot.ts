@@ -22,6 +22,7 @@ import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import {
   CURB_HEIGHT_FT,
+  CURB_RED,
   curbProfile,
   fillOutline,
   insetLine,
@@ -50,8 +51,7 @@ const CONCRETE = 0xbdb6a7;
 const CONCRETE_GUTTER = 0xb0a99a;
 const FLOW_LINE = 0x8d8679;
 const JOINT = 0x6d675c;
-const CURB_YELLOW = 0xd8a62a;
-const CURB_RED = 0xa5342b;
+const BOLLARD_YELLOW = 0xd8a62a;
 const DOME_YELLOW = 0xe0a81c;
 const MULCH = 0xffffff;
 const GROUND_COVER = 0x6f7050;
@@ -59,21 +59,20 @@ const PAINT_WHITE = 0xe6e3d8;
 const PAINT_BLUE = 0x2f62a8;
 const PAINT_YELLOW = 0xd9a531;
 
-type CurbPaint = 'plain' | 'yellow' | 'red';
-const CURB_COLORS: Readonly<Record<CurbPaint, number>> = { plain: CONCRETE, yellow: CURB_YELLOW, red: CURB_RED };
-
 /**
- * 一塊停車場的路緣：從街道進來、繞一圈、回到街道。照漆色分段（開口與轉角黃、走道盡頭紅），段與段接在直線上。
+ * 一塊停車場的路緣：從街道進來、繞一圈、回到街道。面向車道的（開口兩側、走道盡頭）漆紅，貼著車格的是素的水泥；
+ * 段與段接在直線上。
  */
-export function lotCurbLines(centerX: number): { readonly paint: CurbPaint; readonly points: readonly CurbPoint[] }[] {
+export function lotCurbLines(centerX: number): { readonly paint: 'plain' | 'red'; readonly points: readonly CurbPoint[] }[] {
   const at = (x: number, z: number, rest: Partial<CurbPoint> = {}): CurbPoint => ({ x: centerX + x, z, ...rest });
   const corner = { radius: M.cornerRadius };
   const flush = { height: FLUSH_FT };
-  const paintEnd = M.throatHalf + 6;
+  // 紅漆收在轉角的圓弧之後：再過去是第一格車格的長邊。
+  const paintEnd = M.throatHalf + M.cornerRadius + 0.5;
   const ramp = { from: M.rampX - M.rampHalf, to: M.rampX + M.rampHalf };
   return [
     {
-      paint: 'yellow',
+      paint: 'red',
       points: [
         at(-M.throatHalf, M.walkBackZ, flush),
         at(-M.throatHalf, M.walkBackZ - 3),
@@ -104,7 +103,7 @@ export function lotCurbLines(centerX: number): { readonly paint: CurbPaint; read
       ],
     },
     {
-      paint: 'yellow',
+      paint: 'red',
       points: [
         at(paintEnd, M.bedZ),
         at(M.throatHalf, M.bedZ, corner),
@@ -306,13 +305,18 @@ function streetCurb(
   return [line([-end, -near]), line([-near, ...turns, near], { jointFt: 10 }), line([near, end])];
 }
 
-/** 三塊停車場的路緣裡漆成黃色與紅色的那幾段。 */
-function paintedCurbParts(): BufferGeometry[] {
-  return LOT_CENTERS_FT.flatMap((lot) =>
-    lotCurbLines(lot)
-      .filter(({ paint }) => paint !== 'plain')
-      .map(({ paint, points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_COLORS[paint]))),
-  );
+/** 漆紅的路緣：三塊停車場面向車道的那幾段、街道中央分隔島的兩側。 */
+function redCurbParts(): BufferGeometry[] {
+  const red = curbProfile(CURB_RED);
+  return [
+    ...LOT_CENTERS_FT.flatMap((lot) =>
+      lotCurbLines(lot)
+        .filter(({ paint }) => paint === 'red')
+        .map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), red)),
+    ),
+    ...streetCurb(M.medianNorthZ, -1, red),
+    ...streetCurb(M.medianSouthZ, 1, red),
+  ];
 }
 
 /** 燈桿的水泥墩、沒漆的路緣、溝緣、人行道、步道、V 溝。 */
@@ -336,17 +340,15 @@ function concreteParts(lamps: readonly PointFt[]): BufferGeometry[] {
   parts.push(
     ...streetCurb(streetCurbZ, 1, [gutter, ...curb], frontageHeight, dips),
     pave(-streetHalf, walkBackZ - 0.1, streetHalf, streetCurbZ - 0.5, { heightAt: frontageHeight, jointX: 5, breaksX: dips }),
-    // 對面的路緣、溝緣與人行道；中央分隔島兩側的路緣。
+    // 對面的路緣、溝緣與人行道。
     ...streetCurb(M.farCurbZ, -1, [gutter, ...curb]),
     pave(-streetHalf, M.farCurbZ + 0.5, streetHalf, M.farCurbZ + 6.5, { jointX: 5 }),
-    ...streetCurb(M.medianNorthZ, -1, curb),
-    ...streetCurb(M.medianSouthZ, 1, curb),
   );
 
   // 三塊停車場的路緣、走道中間的 V 溝。
   for (const lot of LOT_CENTERS_FT) {
     for (const { points } of lotCurbLines(lot).filter(({ paint }) => paint === 'plain')) {
-      parts.push(sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_COLORS.plain)));
+      parts.push(sweepProfile(traceCurb(points, { jointFt: 10 }), curb));
     }
     parts.push(
       sweepProfile(traceCurb([{ x: lot, z: -46 }, { x: lot, z: 47.6 }], { jointFt: 10 }), [
@@ -492,8 +494,8 @@ function fittingParts(detail: 'low' | 'high', lamps: readonly PointFt[]): Buffer
   }
   for (const lot of LOT_CENTERS_FT) {
     for (const x of [3, 8, 13, 18]) {
-      parts.push(cylinder(0.3, 0.3, 3.2, lot + x, CURB_HEIGHT_FT, -54.4, CURB_YELLOW, 16));
-      parts.push(cylinder(0.05, 0.3, 0.16, lot + x, CURB_HEIGHT_FT + 3.2, -54.4, CURB_YELLOW, 16));
+      parts.push(cylinder(0.3, 0.3, 3.2, lot + x, CURB_HEIGHT_FT, -54.4, BOLLARD_YELLOW, 16));
+      parts.push(cylinder(0.05, 0.3, 0.16, lot + x, CURB_HEIGHT_FT + 3.2, -54.4, BOLLARD_YELLOW, 16));
     }
     // 格柵：深色的井口，上面一排鐵條。
     parts.push(box(3, 0.004, 3, lot, SLAB_LIFT_FT, 49.2, 0x0c0d0e));
@@ -620,7 +622,7 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（marketRaisedRects），只有高畫質再畫進陰影貼圖。
   const lamps = dressLamps(environment);
   add('sitePavement', concreteParts(lamps), surface('pavement', 0.9), detail === 'high');
-  add('sitePaintedCurbs', paintedCurbParts(), surface('roadPaint', 0.75, 0, 4), detail === 'high');
+  add('siteRedCurbs', redCurbParts(), surface('roadPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
   add('sitePaint', paintParts(), surface('roadPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail, lamps), surface('paintedMetal', 0.6, 0.1), true);

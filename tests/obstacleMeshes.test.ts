@@ -2,8 +2,9 @@
 // 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
 import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { ftToM, mToFt } from '../src/core/units';
-import { obbCorners, type Obb } from '../src/level/collision';
+import { forward, right } from '../src/core/heading';
+import { degToRad, ftToM, mToFt } from '../src/core/units';
+import { obbCorners, obbFromFt, obbsOverlap, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
 import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
@@ -117,6 +118,54 @@ describe('各種障礙物的模型', () => {
     expect(mToFt(extent.z)).toBeCloseTo(0.5, 4);
     expect(mToFt(extent.y)).toBeCloseTo(3.6, 4);
     expect(OBSTACLE_DEFAULT_SIZE_FT.railing).toEqual({ widthFt: 8, lengthFt: 0.5 });
+  });
+
+  test('安全島：貼著車格的那一條長邊（−X）是素的水泥，面向車道的三邊漆紅', () => {
+    const geometry = createObstacleGeometry('lamp_island');
+    const position = geometry.getAttribute('position');
+    const color = geometry.getAttribute('color');
+    const { widthFt, lengthFt } = OBSTACLE_DEFAULT_SIZE_FT.lamp_island;
+    const sides = { stall: new Set<boolean>(), aisle: new Set<boolean>() };
+    for (let vertex = 0; vertex < position.count; vertex += 1) {
+      const x = mToFt(position.getX(vertex));
+      const z = Math.abs(mToFt(position.getZ(vertex)));
+      const red = color.getX(vertex) > 3 * color.getY(vertex);
+      // 路緣正面的底：剛好在外框上。圓弧上的點離外框遠一點，不算。
+      if (Math.abs(Math.abs(x) - widthFt / 2) < 1e-4 || Math.abs(z - lengthFt / 2) < 1e-4) {
+        sides[x < 0 && z < lengthFt / 2 - 3.5 ? 'stall' : 'aisle'].add(red);
+      }
+    }
+    // 兩段接在同一點上，所以貼著車格的那一邊兩種顏色都有。
+    expect(sides.stall).toContain(false);
+    expect([...sides.aisle]).toEqual([true]);
+  });
+
+  test('關卡裡的安全島：heading 的左手邊貼著車格，其餘三邊面向車道', () => {
+    const levels = LEVELS.filter((level) => !isGoldenLevel(level));
+    const islands = levels.flatMap(({ id, stallsFt, obstaclesFt }) =>
+      obstaclesFt.filter(({ type }) => type === 'lamp_island').map((island) => ({ id, stalls: stallsFt.map(obbFromFt), island })),
+    );
+    expect(islands).toHaveLength(6);
+    for (const { id, stalls, island } of islands) {
+      /** 貼著這一邊外側、寬 1 ft 的一條，碰到幾格車格。 */
+      const stallsBeside = (sideFt: number, aheadFt: number, widthFt: number, lengthFt: number): number => {
+        const turn = degToRad(island.headingDeg);
+        const strip = obbFromFt({
+          centerXFt: island.centerXFt + right(turn).x * sideFt + forward(turn).x * aheadFt,
+          centerZFt: island.centerZFt + right(turn).z * sideFt + forward(turn).z * aheadFt,
+          headingDeg: island.headingDeg,
+          widthFt,
+          lengthFt,
+        });
+        return stalls.filter((stall) => obbsOverlap(strip, stall)).length;
+      };
+      const side = island.widthFt / 2 + 0.6;
+      const end = island.lengthFt / 2 + 0.6;
+      expect(stallsBeside(-side, 0, 1, island.lengthFt - 1), `${id} 左手邊`).toBe(2);
+      expect(stallsBeside(side, 0, 1, island.lengthFt), `${id} 右手邊`).toBe(0);
+      expect(stallsBeside(0, end, island.widthFt - 1, 1), `${id} 前面`).toBe(0);
+      expect(stallsBeside(0, -end, island.widthFt - 1, 1), `${id} 後面`).toBe(0);
+    }
   });
 
   test('`?show=obstacle_<type>` 每一種都登錄了，建得出東西', () => {

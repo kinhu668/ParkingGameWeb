@@ -25,7 +25,7 @@
     { "type": "cone", "pos": [40, 0, -4] },
     { "type": "cone", "pos": [36.5, 0, -4] },
     { "type": "pineapple_standee", "pos": [42.5, 0, 0.4], "heading": 250 },
-    { "type": "lamp_island", "pos": [-40.5, 0, 21], "heading": 0, "size": [9, 36] },
+    { "type": "lamp_island", "pos": [-40.5, 0, 21], "heading": 180, "size": [9, 36] },
     { "type": "lamp_island", "pos": [40.5, 0, 21], "heading": 0, "size": [9, 36] },
     { "type": "cart_corral", "pos": [4.5, 0, 12], "heading": 0 },
     { "type": "shopping_cart", "pos": [-4, 0, 57.5], "heading": 90 },
