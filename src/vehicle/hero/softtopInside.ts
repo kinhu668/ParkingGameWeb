@@ -5,7 +5,6 @@ import type { HeroPart } from './finish';
 import { deck, FLOOR_Y_M, LINING_DEPTH_M, wheelWell } from './fittings';
 import { LINING_GRAIN, Skin } from './panels';
 import { GIRTH } from './softtopPanels';
-import { loft } from './softtopParts';
 import { ARCH, RIM, softtopField } from './softtopShape';
 import { SIDE_VIEW, TOP_VIEW } from './surface';
 
@@ -66,11 +65,6 @@ export function buildSofttopInside(car: PlayerCar, skin: Skin, body: Buckets<Her
     ...tail(0.345),
   ];
   deck(dark, stations, 'down');
-  // 後保險桿的皮後面再立一圈朝車頭的牆，上到車底：太陽在車尾那一側的時候也不漏光。
-  loft(
-    dark,
-    [0.28, 0.345].map((y) => tail(y).map(([z, , x]): Point => [x, y, z])),
-  );
   // 窗柱的腳和儀表板前角之間：隔著玻璃看下去是黑的，不是座椅。
   dark.flat([0.5, 0.828, -0.25], [0.69, 0.828, -0.25], [0.66, 0.828, -0.5], [0.5, 0.828, -0.5]);
 }
