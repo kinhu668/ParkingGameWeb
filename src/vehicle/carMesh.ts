@@ -70,7 +70,7 @@ export interface CarLook {
 export type CarBuilder = (detail: VehicleDetail, look: CarLook) => CarMesh;
 
 /** 每台車的建模函式。 */
-export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = {
+const CAR_BUILDERS: Readonly<Record<PlayerCarId, CarBuilder>> = {
   sedan: createSedanMesh,
   liftback: createLiftback,
   softtop: createSofttop,
@@ -82,11 +82,7 @@ export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = 
 
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */
 export function createCarMesh(id: PlayerCarId, detail: VehicleDetail = 'high', look?: CarLook): CarMesh {
-  const build = CAR_BUILDERS[id];
-  if (build === undefined) {
-    throw new Error(`還沒有這台車的模型：${id}`);
-  }
-  return build(detail, look ?? { paint: PLAYER_CARS[id].paints[0], lampsOn: false });
+  return CAR_BUILDERS[id](detail, look ?? { paint: PLAYER_CARS[id].paints[0], lampsOn: false });
 }
 
 /**

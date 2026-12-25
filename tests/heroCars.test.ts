@@ -2,10 +2,10 @@
 import { Box3, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM } from '../src/core/units';
-import { CAR_BUILDERS, createCarMesh } from '../src/vehicle/carMesh';
-import { PLAYER_CARS, type PlayerCar, type PlayerCarId } from '../src/vehicle/playerCars';
+import { createCarMesh } from '../src/vehicle/carMesh';
+import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCar } from '../src/vehicle/playerCars';
 
-const IDS = (Object.keys(CAR_BUILDERS) as PlayerCarId[]).filter((id) => id !== 'sedan');
+const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
 const CASES = IDS.flatMap((id) => (['high', 'low'] as const).map((detail) => [id, detail] as const));
 /** 整台車（含輪子與車艙）的三角形上限。 */
 const MAX_TRIANGLES = { high: 160_000, low: 27_000 } as const;

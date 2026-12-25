@@ -29,7 +29,7 @@ import { createObstacleShowcase } from '../props/obstacleMeshes';
 import { createParkedCars } from '../props/parkedCars';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { showChoicesNotice } from '../ui/notice';
-import { CAR_BUILDERS, createCarMesh } from '../vehicle/carMesh';
+import { createCarMesh } from '../vehicle/carMesh';
 import { CAR_MODEL_IDS } from '../vehicle/carModels';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../vehicle/playerCars';
 import { createCamera } from './followCamera';
@@ -84,7 +84,7 @@ function createSurfaceGrid(): Group {
 /** 展示登錄表：id → 建立物件（擺在原點、車頭／車位前方朝 −Z）。用 Map，`toString` 之類的 id 才不會誤中。 */
 const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D> = new Map([
   // 玩家開的車：`car_<id>` 是第一種漆色；其他漆色是 `car_<id>_<漆色>`，大燈開著（跳燈升起來）。
-  ...PLAYER_CAR_IDS.filter((id) => id in CAR_BUILDERS).flatMap((id) =>
+  ...PLAYER_CAR_IDS.flatMap((id) =>
     PLAYER_CARS[id].paints.map(
       (paint, index) =>
         [
