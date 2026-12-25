@@ -36,6 +36,9 @@ interface Plant {
 /** 灌木的葉色：深綠為主，間雜一點橄欖。 */
 const SHRUB_COLORS = [0x3d5528, 0x4a602c, 0x5a6b32, 0x355026];
 const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
+/** 外圍的樹比近處的暗而沉；天邊的樹隔著一層空氣，偏藍、偏灰。 */
+const FAR_GREEN = new Color(0x35502c);
+const WOODS_HAZE = new Color(0x5a7078);
 /** 停車場的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
 const YOUNG_GIRTH = 0.5;
 
@@ -108,8 +111,7 @@ function backdropTrees(rng: Rng): Plant[] {
         z: z0 + (z1 - z0) * t + (rng() - 0.5) * 7,
         width: width * scale,
         height: height * scale,
-        // 遠的樹隔著空氣看，比近處的暗而沉。
-        color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).multiplyScalar(0.72),
+        color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).lerp(FAR_GREEN, 0.45),
       });
     }
   };
@@ -120,6 +122,21 @@ function backdropTrees(rng: Rng): Plant[] {
   line(-190, 121, 190, 121, 13, 20, 24);
   line(-120, -128, 120, -128, 9, 27, 41);
   return trees;
+}
+
+/** 天邊的樹林：繞基地一圈，一棵挨著一棵，枝葉垂到地上；地平線才不是空的。 */
+function farWoods(rng: Rng): Plant[] {
+  return Array.from({ length: 92 }, (_, index) => {
+    const angle = ((index + 0.6 * rng()) / 92) * 2 * Math.PI;
+    const away = 0.93 + 0.14 * rng();
+    return {
+      x: 345 * away * Math.sin(angle),
+      z: 300 * away * Math.cos(angle),
+      width: 34 + 16 * rng(),
+      height: 27 + 17 * rng(),
+      color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).multiplyScalar(0.55).lerp(WOODS_HAZE, 0.3),
+    };
+  });
 }
 
 function instances(geometry: BufferGeometry, material: Material, plants: readonly Plant[], name: string, matrix: (plant: Plant, turn: number) => Matrix4): InstancedMesh {
@@ -170,6 +187,7 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   const rng = createRng(PLANTING_SEED);
   const bushes = shrubs(rng, [...MONUMENT_SIGN, ...keepClear]).filter((_, index) => detail === 'high' || index % 2 === 0);
   const trees = backdropTrees(rng);
+  const woods = farWoods(rng);
 
   const bush = instances(
     detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66),
@@ -185,7 +203,14 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
     'backdropCrowns',
     (plant, turn) => standing(plant, turn, 0.62, 0.42, 0),
   );
-  for (const [mesh, plants, solidRadius] of [[bush, bushes, 0.6], [crowns, trees, 0.78]] as const) {
+  const horizon = instances(
+    createLeafCluster(createRng(CROWN_SEED + 2), detail === 'high' ? { cards: 300, cardSize: 0.36, clumps: 14 } : { cards: 90, cardSize: 0.6, clumps: 8 }),
+    leaves,
+    woods,
+    'farWoods',
+    (plant, turn) => standing(plant, turn, 0.46, 0.56, 0),
+  );
+  for (const [mesh, plants, solidRadius] of [[bush, bushes, 0.6], [crowns, trees, 0.78], [horizon, woods, 0.78]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
     // 環境光遮蔽那一遍用包在葉子裡的實心球，葉片的透明處才不會變成一塊塊黑。
     mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
@@ -205,6 +230,7 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
   // 遠樹都在陰影貼圖的範圍外。
   crowns.castShadow = false;
   trunksMesh.castShadow = false;
-  group.add(bush, crowns, trunksMesh);
+  horizon.castShadow = false;
+  group.add(bush, crowns, trunksMesh, horizon);
   return group;
 }
