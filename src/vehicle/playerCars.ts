@@ -198,8 +198,8 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     cornerRadiusFt: 1.1,
     eyeFt: [-1.2, 3.75, -0.65],
     hoodEyeFt: [0, 3.65, 3.8],
-    lampOffsetFt: 2.05,
-    lampHeightFt: 2.25,
+    lampOffsetFt: 1.8,
+    lampHeightFt: 2.07,
     paints: ['blue', 'white', 'black'],
   },
 };

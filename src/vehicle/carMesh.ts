@@ -7,6 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { DriveInput, VehiclePose } from './bicycleModel';
 import type { Gear } from './gearbox';
+import { createBoxersedan } from './hero/boxersedan';
 import { createGtcoupe } from './hero/gtcoupe';
 import { createHothatch } from './hero/hothatch';
 import { createLiftback } from './hero/liftback';
@@ -74,6 +75,7 @@ export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = 
   gtcoupe: createGtcoupe,
   hothatch: createHothatch,
   turbosedan: createTurbosedan,
+  boxersedan: createBoxersedan,
 };
 
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */
