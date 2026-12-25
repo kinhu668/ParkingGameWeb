@@ -33,7 +33,7 @@ function glslVec3(color: { readonly r: number; readonly g: number; readonly b: n
 /**
  * 自訂色調映射的 GLSL：先做 three 內建的 AgX（含曝光），再做色調分級。純函式，方便測試。
  * 輸入是場景線性亮度，輸出是顯示線性空間（之後 three 才轉成 sRGB）。
- * @param look 色調分級的數值；不給 = 黃昏（基準畫面，TONE_LOOK_CONFIG）
+ * @param look 色調分級的數值；不給 = 展示台的（TONE_LOOK_CONFIG）
  */
 export function toneLookShader(look: ToneLookPreset = TONE_LOOK_CONFIG): string {
   return /* glsl */ `vec3 CustomToneMapping( vec3 color ) {

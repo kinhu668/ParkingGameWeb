@@ -240,7 +240,7 @@ export function groundEdgeLight(shadows: GroundEdgeShadows, x: number, z: number
 
 /** 濕地與積水的倒影在這個場景裡怎麼做（看天氣、畫質級別與裝置；scene.ts 決定）。 */
 export type GroundMirrorMode =
-  /** 沒有：乾的天氣、基準的黃昏，或沒有潮濕著色器的級別。著色器與原本一模一樣。 */
+  /** 沒有：乾的天氣、黃昏，或沒有潮濕著色器的級別。著色器與原本一模一樣。 */
   | 'none'
   /** 只映天空：濕與積水的地方用提高的反射率映出環境貼圖，不多畫一遍場景。 */
   | 'sky'

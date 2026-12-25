@@ -1,16 +1,15 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
 // 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。室內車庫的日光燈（garage）也是其中一筆。
-// `dusk` 是基準畫面：直接引用既有的 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG／GROUND_CONFIG，
-// 一個數字都不改（tests/weather.test.ts 釘住）。其他天氣只是換數值；只有「有沒有貼地霧氣」會換霧的著色器片段
-// （render/heightFog.ts：雨、雷雨、夜晚才換，晴天、黃昏、雨後用 three 原本的）。
+// 晴天、黃昏、雨後照樣板關 1-1 的做法調過（surroundings、weatherQuality）；雨、雷雨、夜晚、車庫等到它們那一批
+// （docs/web-rollout-plan.md §4）。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
+// 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨、夜晚才換，其餘用 three 原本的）。
 import type { Scene } from 'three';
 import type { WeatherId } from '../core/weather';
 import { ftToM } from '../core/units';
-import type { BloomSettings, QualityLevel } from './quality';
+import type { BloomSettings, QualityLevel, QualitySettings } from './quality';
 import {
   FOG_CONFIG,
   GROUND_CONFIG,
-  HEMISPHERE_LIGHT_CONFIG,
   SKY_CONFIG,
   SUN_CONFIG,
   TONE_LOOK_CONFIG,
@@ -76,11 +75,11 @@ export interface GroundWetnessPreset {
   readonly puddleRoughness: number;
   /**
    * 沒有潮濕著色器的畫質級別（low）用的替代：整片地面的底色乘上 colorScale、粗糙度換成 roughness。
-   * null = 不動（乾的天氣，以及基準的 dusk）。
+   * null = 不動（乾的天氣，以及黃昏）。
    */
   readonly fallback: { readonly colorScale: number; readonly roughness: number } | null;
   /**
-   * 濕地與積水的倒影強度（0–1）：0 = 沒有（乾的天氣與基準的 dusk：地面的著色器一個字都不變，也不多畫倒影那一遍）；
+   * 濕地與積水的倒影強度（0–1）：0 = 沒有（乾的天氣與黃昏：地面的著色器一個字都不變，也不多畫倒影那一遍）；
    * 大於 0 = 濕與積水的地方依 GROUND_REFLECTION_CONFIG 的反射率映出天空，畫質夠的級別再映出車、燈與建築。
    */
   readonly reflection: number;
@@ -95,7 +94,7 @@ export interface AirPreset {
   readonly mistDensityPerM: number;
   /** 霧氣濃度每升高這麼多就剩下 1/e：越小越貼地。 */
   readonly mistHeightM: number;
-  /** 路燈光錐的亮度倍率（1 = 黃昏的基準）。雨裡散射強，光錐比乾的夜晚明顯。 */
+  /** 路燈光錐的亮度倍率（1 = 黃昏的亮度）。雨裡散射強，光錐比乾的夜晚明顯。 */
   readonly lampShaft: number;
   /** 頭燈光柱的亮度倍率；0 = 不畫（乾淨的空氣裡看不到車燈的光柱）。 */
   readonly headlightShaft: number;
@@ -142,6 +141,14 @@ export interface PostPreset {
   readonly sunFlare: number;
 }
 
+/** 四周的反光：站在場地裡拍一次真的店面、樹與地面當環境光（render/localReflection.ts），陰影裡的補光就來自它們。 */
+export interface SurroundingsPreset {
+  /** 拍的時候天空的顏色先乘上這個（線性 RGB）：藍色收一點，陰影裡才不會藍得像打了色光。 */
+  readonly skyTint: readonly [number, number, number];
+  /** 半球補光剩下的比例。 */
+  readonly fill: number;
+}
+
 /** 一種天氣的全部數值。 */
 export interface WeatherPreset {
   readonly sky: SkyPreset;
@@ -165,6 +172,10 @@ export interface WeatherPreset {
   readonly post: PostPreset;
   /** 這種天氣的色調分級。 */
   readonly look: ToneLookPreset;
+  /** 目標車位發光標記的濃度：白天淡一點，看得到底下的柏油與標線。 */
+  readonly spotGlow: number;
+  /** null = 還沒照 1-1 調過的天氣：環境光只有天空，後製也照畫質級別原本的（weatherQuality）。 */
+  readonly surroundings: SurroundingsPreset | null;
 }
 
 /** 乾淨的空氣：沒有貼地霧氣、沒有頭燈光柱；路燈光錐是基準亮度。 */
@@ -191,10 +202,13 @@ const DAYLIGHT_POST: PostPreset = {
   sunFlare: 1,
 };
 
-/** 白天（晴天）：比黃昏中性，亮部只留一點暖色，藍天與車漆的顏色不被染黃。 */
+/** 白天（晴天）：比黃昏中性，亮部只留一點暖色，暗部不染色，飽和度低一點、對比高一點。 */
 const DAYLIGHT_LOOK: ToneLookPreset = {
-  ...TONE_LOOK_CONFIG,
-  highlightTint: { r: 1.0, g: 0.985, b: 0.95 },
+  shadowLift: { r: 0, g: 0, b: 0 },
+  highlightTint: { r: 1, g: 0.975, b: 0.93 },
+  saturation: 1.16,
+  contrast: 1.16,
+  contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
 };
 
 /**
@@ -209,12 +223,24 @@ const RAIN_LOOK: ToneLookPreset = {
   contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
 };
 
-/** 黃昏：基準畫面，天空、太陽、霧、補光、地面、色調分級全部引用既有設定。 */
+/** 黃昏：太陽很低、金黃，影子長；天空從地平線的蜜桃色往上變成淡藍，陰影裡靠天光補得到細節；路燈剛亮。 */
 const DUSK: WeatherPreset = {
-  sky: { ...SKY_CONFIG, overcast: 0 },
-  sun: SUN_CONFIG,
-  fog: FOG_CONFIG,
-  hemisphere: HEMISPHERE_LIGHT_CONFIG,
+  sky: {
+    ...SKY_CONFIG,
+    turbidity: 2,
+    rayleigh: 2.2,
+    // 太陽四周的光暈收得很小：太陽在畫面裡時不會洗白半片天。
+    mieCoefficient: 0.0012,
+    mieDirectionalG: 0.955,
+    cloudCoverage: 0.45,
+    fineClouds: true,
+    sunDiscIntensity: 0.002,
+    environmentIntensity: 0.6,
+    overcast: 0,
+  },
+  sun: { color: 0xffb37c, intensity: 4.4, azimuthDeg: SUN_CONFIG.azimuthDeg, elevationDeg: 12 },
+  fog: { ...FOG_CONFIG, color: 0xd0a790 },
+  hemisphere: { skyColor: 0xc4c2cc, groundColor: 0x8a705c, intensity: 0.45 },
   ground: { ...GROUND_CONFIG, fallback: null, reflection: 0 },
   rain: 0,
   lightning: false,
@@ -222,7 +248,7 @@ const DUSK: WeatherPreset = {
   surfaceWetness: 0,
   air: CLEAR_AIR,
   assistView: NO_ASSIST_GAIN,
-  // 太陽強度 8：受光的白車漆約 2.6，門檻放在它與燈殼（HDR 亮度約 4.6）之間；路燈只開一半。
+  // 門檻放在受光的白車漆與燈殼（HDR 亮度約 4.6）之間；路燈只開一半。
   post: {
     bloomThresholdScale: 2,
     bloomStrengthScale: 0.9,
@@ -230,7 +256,16 @@ const DUSK: WeatherPreset = {
     lampFlare: 0,
     sunFlare: 1,
   },
-  look: TONE_LOOK_CONFIG,
+  look: {
+    shadowLift: { r: 0, g: 0.001, b: 0.003 },
+    highlightTint: { r: 1, g: 0.965, b: 0.9 },
+    saturation: 1.16,
+    contrast: 1.12,
+    contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
+  },
+  spotGlow: 0.75,
+  // 天光比畫面上看到的天空亮：陰影裡的柏油才不會黑成一片。
+  surroundings: { skyTint: [1.95, 1.8, 1.55], fill: 0.3 },
 };
 
 /** 門檻放在噪聲值域（0–1）之外：整片都不濕。 */
@@ -269,24 +304,22 @@ const RAIN_SKY: SkyPreset = {
 };
 
 export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
-  // 晴天：白色的太陽、藍天、少雲、遠而淡的霧、乾地、路燈不亮。
-  // 仰角 42°（下午）：一層樓高的建築影子比樓高略長，蓋過人行道、落到路面上，看得出是影子。
+  // 晴天：強而暖的下午太陽、弱而中性的天光、藍天、細絲般的雲、遠而淡的霧、乾地、路燈不亮。
   clear: {
     sky: {
       ...SKY_CONFIG,
       turbidity: 2,
       rayleigh: 1.1,
       cloudCoverage: 0.22,
+      fineClouds: true,
       sunDiscIntensity: 0.002,
       intensity: 0.3,
-      environmentIntensity: 0.34,
+      environmentIntensity: 0.26,
       overcast: 0,
     },
-    // 強度 3.45：仰角從 52° 降到 42° 之後受光的地面暗了約 15%（sin 42° ÷ sin 52°），補回大約一半；
-    // 仰角不動，樓的影子長度不變。
-    sun: { color: 0xfff3dc, intensity: 3.45, azimuthDeg: -38, elevationDeg: 42 },
+    sun: { color: 0xffe9c6, intensity: 4.7, azimuthDeg: -38, elevationDeg: 36 },
     fog: { color: 0xa9bfd6, nearM: ftToM(260), farM: ftToM(1400), groundColor: 0x4a4744 },
-    hemisphere: { skyColor: 0xbcd4ff, groundColor: 0x6e675f, intensity: 0.53 },
+    hemisphere: { skyColor: 0xe6e4e0, groundColor: 0x8d7f6c, intensity: 0.36 },
     ground: DRY_GROUND,
     rain: 0,
     lightning: false,
@@ -296,6 +329,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     assistView: NO_ASSIST_GAIN,
     post: DAYLIGHT_POST,
     look: DAYLIGHT_LOOK,
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1.1, 1, 0.74], fill: 0.25 },
   },
   dusk: DUSK,
   // 雨天：灰雲蓋滿、太陽很弱偏冷、近而灰的霧、全面潮濕＋積水、雨絲、路燈亮。
@@ -314,30 +349,35 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     assistView: { darkGain: 1.5, kneeLuma: 0.3 },
     post: LAMP_LIT_POST,
     look: RAIN_LOOK,
+    spotGlow: 1,
+    surroundings: null,
   },
-  // 雨後：雲散了一半、低角度的暖陽、大片潮濕與積水（粗糙度低，逆光看反光明顯）、路燈不亮。
+  // 雨後：雲散了一半、斜而暖的太陽、大片潮濕的柏油與積水（映出天空、車與店面）、路燈不亮。
   wet: {
     sky: {
       ...SKY_CONFIG,
-      turbidity: 4,
-      rayleigh: 1.6,
-      cloudCoverage: 0.55,
-      cloudDensity: 0.6,
+      turbidity: 2.5,
+      rayleigh: 1.5,
+      mieCoefficient: 0.0015,
+      mieDirectionalG: 0.94,
+      cloudCoverage: 0.68,
+      cloudDensity: 0.85,
+      fineClouds: true,
       sunDiscIntensity: 0.003,
       intensity: 0.3,
-      environmentIntensity: 0.5,
-      overcast: 0.18,
+      environmentIntensity: 0.42,
+      overcast: 0.05,
     },
-    sun: { color: 0xffe2bd, intensity: 4.6, azimuthDeg: -32, elevationDeg: 22 },
+    sun: { color: 0xffdcae, intensity: 4.6, azimuthDeg: -32, elevationDeg: 24 },
     fog: { color: 0xa8b0b6, nearM: ftToM(160), farM: ftToM(850), groundColor: 0x3a3b3d },
     hemisphere: { skyColor: 0xb7c8e2, groundColor: 0x5d5850, intensity: 0.4 },
     ground: {
-      wetStart: 0.22,
-      wetEnd: 0.5,
-      wetDarken: 0.38,
-      wetRoughness: 0.36,
-      puddleStart: 0.52,
-      puddleEnd: 0.6,
+      wetStart: 0.05,
+      wetEnd: 0.35,
+      wetDarken: 0.45,
+      wetRoughness: 0.28,
+      puddleStart: 0.47,
+      puddleEnd: 0.55,
       puddleRoughness: 0.05,
       fallback: { colorScale: 0.74, roughness: 0.5 },
       reflection: 1,
@@ -345,12 +385,13 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     rain: 0,
     lightning: false,
     lampsOn: false,
-    surfaceWetness: 0.5,
+    surfaceWetness: 0.8,
     air: CLEAR_AIR,
     assistView: NO_ASSIST_GAIN,
     post: DAYLIGHT_POST,
-    // 雨後的暖陽：亮部的暖色比黃昏輕，濕地的反光才不會一片橘。
-    look: { ...TONE_LOOK_CONFIG, highlightTint: { r: 1.0, g: 0.97, b: 0.915 } },
+    look: { ...DAYLIGHT_LOOK, contrast: 1.14 },
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1.1, 1.02, 0.86], fill: 0.3 },
   },
   // 雷雨：比雨天更暗、霧更近、雨更密，加上閃光。
   storm: {
@@ -369,6 +410,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     post: LAMP_LIT_POST,
     // 比雨天再淡一點：整張畫面靠路燈與閃電的顏色撐。
     look: { ...RAIN_LOOK, saturation: 1.12 },
+    spotGlow: 1,
+    surroundings: null,
   },
   // 夜晚：很暗的天空（白天的天空壓到很暗）、冷色的弱月光、深藍的近霧、乾地；路燈與車頭燈是主要光源。
   night: {
@@ -402,6 +445,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
       contrast: 1.14,
       contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
     },
+    spotGlow: 1,
+    surroundings: null,
   },
   // 室內車庫：沒有天空。穹頂與環境貼圖整片是深灰（overcast 1 = 整片都是霧色），車漆不會映出藍天；
   // 主光代替天花板上的一排排日光燈：幾乎從正上方往下、偏冷的白、比白天的太陽弱很多（天花板不投影）；
@@ -433,6 +478,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
       contrast: 1.08,
       contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
     },
+    spotGlow: 1,
+    surroundings: null,
   },
 };
 
@@ -469,6 +516,28 @@ export function sunAzimuthDeg(weather: WeatherId, levelId?: string, sloped = fal
 /** 這種天氣的數值。 */
 export function weatherPreset(weather: WeatherId): WeatherPreset {
   return WEATHER_PRESETS[weather];
+}
+
+/**
+ * 這種天氣實際用的畫質設定。照 1-1 調過的天氣後製收斂：不要彩邊、鬼影與景深（葉子與遠處的車要銳利），暈影減輕，
+ * 接觸陰影縮到真的貼著的地方；綠樹、乾淨的柏油上沒有枯葉與揚塵。其餘的天氣照級別原本的。
+ */
+export function weatherQuality(quality: QualitySettings, weather: WeatherId): QualitySettings {
+  if (WEATHER_PRESETS[weather].surroundings === null) {
+    return quality;
+  }
+  const { lens, ambientOcclusion } = quality;
+  return {
+    ...quality,
+    lens: lens === null ? null : { vignette: 0.22, chromaticAberration: 0 },
+    lensFlare: null,
+    particles: { dust: 0, leaves: 0 },
+    ambientOcclusion:
+      ambientOcclusion === null
+        ? null
+        : { ...ambientOcclusion, radiusM: 0.45, intensity: 0.9, denoiseSamples: Math.max(ambientOcclusion.denoiseSamples, 16) },
+    depthOfField: null,
+  };
 }
 
 const SCENE_POST = new WeakMap<Scene, PostPreset>();

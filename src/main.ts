@@ -103,7 +103,7 @@ import {
   targetView,
   type CameraSnapshot,
 } from './render/gameCamera';
-import { GOLDEN_RESULT_SHOT, chaseFarFor, goldenQuality } from './render/goldenLook';
+import { GOLDEN_RESULT_SHOT, chaseFarFor } from './render/goldenLook';
 import { motionSubjectAt } from './render/motionBlur';
 import { adaptsResolution, resolveQuality } from './render/quality';
 import {
@@ -115,7 +115,7 @@ import { createResultCamera } from './render/resultCamera';
 import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
-import { weatherPreset } from './render/weatherPresets';
+import { weatherPreset, weatherQuality } from './render/weatherPresets';
 import { createHud } from './ui/hud';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
 import { showChoicesNotice } from './ui/notice';
@@ -770,13 +770,14 @@ document.documentElement.dataset.quality = resolvedQuality.settings.level;
 document.documentElement.dataset.qualitySource = resolvedQuality.source;
 const mode = parseUrlMode(window.location.search);
 
-/** 算圖環境：要畫場景的模式才建立。換關是換頁，所以整頁只會畫一關。 */
-function pageRenderContext(target: HTMLCanvasElement): RenderContext {
+/** 算圖環境：要畫場景的模式才建立。換關是換頁，所以整頁只會畫一關；展示台不給關卡。 */
+function pageRenderContext(target: HTMLCanvasElement, level?: LevelDefinition): RenderContext {
+  const { search } = window.location;
   const { settings } = resolvedQuality;
   return createRenderContext(
     target,
-    isGoldenLevel({ id: parseLevelParam(window.location.search) }) ? goldenQuality(settings) : settings,
-    adaptsResolution(window.location.search, qualityHints),
+    level === undefined ? settings : weatherQuality(settings, resolveWeather(search, level.weather)),
+    adaptsResolution(search, qualityHints),
   );
 }
 
@@ -804,12 +805,12 @@ switch (mode.kind) {
     break;
   case 'cam':
     startWithLevel((level) => {
-      runCameraShot(pageRenderContext(canvas), level, mode.preset, mode.timeSeconds);
+      runCameraShot(pageRenderContext(canvas, level), level, mode.preset, mode.timeSeconds);
     });
     break;
   case 'bench':
     startWithLevel((level) => {
-      runBench(pageRenderContext(canvas), level);
+      runBench(pageRenderContext(canvas, level), level);
     });
     break;
   case 'game':
@@ -817,7 +818,7 @@ switch (mode.kind) {
       runLevelSelect();
     } else {
       startWithLevel((level) => {
-        runGame(pageRenderContext(canvas), level);
+        runGame(pageRenderContext(canvas, level), level);
       });
     }
     break;

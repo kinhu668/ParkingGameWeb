@@ -1,5 +1,4 @@
-// 個別關卡的太陽方位（大賣場 w1_l03、郵局 w1_l05 的樓影要落在場地上）與晴天的亮度微調。
-// 不開 WebGL：只測方位、影子的方向與天氣數值。
+// 個別關卡的太陽方位（大賣場 w1_l03、郵局 w1_l05 的樓影要落在場地上）。不開 WebGL：只測方位與影子的方向。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad } from '../src/core/units';
@@ -109,35 +108,5 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
       expect(moved.y).toBeCloseTo(base.y, 12);
       expect(Math.hypot(moved.x, moved.y, moved.z)).toBeCloseTo(1, 12);
     }
-  });
-});
-
-describe('晴天的亮度（太陽從 52° 降到 42° 之後補回一部分）', () => {
-  /** 太陽直射在水平地面上的照度（相對值）。 */
-  const direct = (intensity: number, elevationDeg: number): number =>
-    intensity * Math.sin(degToRad(elevationDeg));
-
-  test('仰角仍是 42°（樓影長度不變）；直射的地面亮度補回降太陽損失的三成到八成', () => {
-    const sun = WEATHER_PRESETS.clear.sun;
-    expect(sun.elevationDeg).toBe(42);
-    const before = direct(3.1, 52);
-    const lowered = direct(3.1, 42);
-    const now = direct(sun.intensity, sun.elevationDeg);
-    const recovered = (now - lowered) / (before - lowered);
-    expect(recovered).toBeGreaterThan(0.3);
-    expect(recovered).toBeLessThan(0.8);
-    // 補光只多一點點：陰影裡不會跟著亮到看不出影子。
-    expect(WEATHER_PRESETS.clear.hemisphere.intensity).toBeGreaterThanOrEqual(0.5);
-    expect(WEATHER_PRESETS.clear.hemisphere.intensity).toBeLessThanOrEqual(0.56);
-  });
-
-  test('其他天氣的太陽與補光沒有動', () => {
-    expect(WEATHER_PRESETS.rain.sun.intensity).toBe(0.9);
-    expect(WEATHER_PRESETS.wet.sun.intensity).toBe(4.6);
-    expect(WEATHER_PRESETS.storm.sun.intensity).toBe(0.4);
-    expect(WEATHER_PRESETS.night.sun.intensity).toBe(0.55);
-    expect(WEATHER_PRESETS.rain.hemisphere.intensity).toBe(0.75);
-    expect(WEATHER_PRESETS.storm.hemisphere.intensity).toBe(0.5);
-    expect(WEATHER_PRESETS.night.hemisphere.intensity).toBe(0.32);
   });
 });

@@ -117,11 +117,6 @@ import {
   registerGroundReflection,
 } from './groundReflection';
 import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
-import {
-  GOLDEN_CLEAR,
-  GOLDEN_GLOW_STRENGTH,
-  GOLDEN_SKY_BOUNCE,
-} from './goldenLook';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
@@ -607,7 +602,7 @@ export function cutRoofAboveCeiling(scene: Scene, roof: Object3D, terrain?: Terr
  * @param spot 要畫標線的車位
  * @param start 車的起點，以及是哪一台車；起點到車位的通路上不放擺設
  * @param level 關卡的障礙物、邊界與環境；不給就只有原型關的停車場
- * @param weather 天氣（core/weather.ts 的 resolveWeather）；不給 = 黃昏（基準畫面）
+ * @param weather 天氣（core/weather.ts 的 resolveWeather）；不給 = 黃昏
  * @param ambientFx 會自己動的環境效果（落葉、雨絲、閃電）與跟車鏡頭的遮擋半透明要不要有；`?fx=off` 傳 false
  * @param terrain 斜坡關（整關一個坡面）或錯層車庫的地形；不給 = 平地
  */
@@ -629,7 +624,7 @@ export function createGameScene(
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
   const golden = isGoldenLevel(level);
-  const preset = golden && weather === 'clear' ? GOLDEN_CLEAR : weatherPreset(weather);
+  const preset = weatherPreset(weather);
   const split = terrain?.split;
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
@@ -881,7 +876,7 @@ export function createGameScene(
 
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
-  const glow = createSpotGlow(spot, ambientFx, golden ? GOLDEN_GLOW_STRENGTH : 1);
+  const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
   targetDeck.add(glow.root, glow.veil);
 
   const car = createCarMesh(
@@ -998,15 +993,6 @@ export function createGameScene(
   // 要在第一次畫之前；沒烘的表面維持中性貼圖，之後才出現的庫材質頂多是沒有紋路的底色。
   prepareSurfaceLibrary(renderer, quality.materials, surfacesUsedIn(scene));
 
-  // 樣板關的晴天：站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
-  if (preset === GOLDEN_CLEAR && usesHdrChain(quality)) {
-    const middle = { x: (start.x + spot.x) / 2, y: 1.5, z: (start.z + spot.z) / 2 };
-    tintSkyDome(skyDome, GOLDEN_SKY_BOUNCE);
-    captureLocalReflection(renderer, scene, middle, [car.root, targetDeck, effects.root]);
-    tintSkyDome(skyDome);
-    lights.scaleFill(0.25);
-  }
-
   // 倒影那一遍不畫地面自己，也不畫貼地的標記、光斑與細小的粒子（各自標了 SKIP_GROUND_REFLECTION）。
   // 登記之後，framePipeline 每一幀畫主畫面之前會先畫倒影。
   if (reflection !== undefined) {
@@ -1021,6 +1007,15 @@ export function createGameScene(
     onGround.matrixAutoUpdate = false;
     onGround.matrix.copy(shearMatrix(terrain));
     onGround.matrixWorldNeedsUpdate = true;
+  }
+
+  // 全部就位之後，站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
+  if (preset.surroundings !== null && usesHdrChain(quality)) {
+    const [x, z] = [(start.x + spot.x) / 2, (start.z + spot.z) / 2];
+    tintSkyDome(skyDome, preset.surroundings.skyTint);
+    captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, [car.root, targetDeck, effects.root]);
+    tintSkyDome(skyDome);
+    lights.scaleFill(preset.surroundings.fill);
   }
 
   return {

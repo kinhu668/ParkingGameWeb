@@ -1,4 +1,4 @@
-// 天氣：`?weather=` 的解析與覆蓋規則、六種天氣的預設值（dusk 必須等於既有設定）、閃電的時間表與閃光曲線、
+// 天氣：`?weather=` 的解析與覆蓋規則、六種天氣的預設值、照 1-1 調過的天氣（四周的反光、收斂的後製）、閃電的時間表與閃光曲線、
 // 泛光與路燈跟著天氣的倍率。
 import { Color, LineBasicMaterial, Scene } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -12,16 +12,13 @@ import { LEVEL_WEATHERS } from '../src/level/levelSchema';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import {
-  FOG_CONFIG,
   GROUND_CONFIG,
-  HEMISPHERE_LIGHT_CONFIG,
   LOT_PROPS_CONFIG,
   POST_CONFIG,
   QUALITY_PRESETS,
-  SKY_CONFIG,
   SUN_CONFIG,
 } from '../src/render/renderConfig';
-import { SUN_DIRECTION, directionToSun, hazeOpacityAt } from '../src/render/sky';
+import { hazeOpacityAt } from '../src/render/sky';
 import {
   LIGHTNING_CONFIG,
   RAIN_CONFIG,
@@ -30,8 +27,8 @@ import {
   setScenePost,
   weatherBloom,
   weatherPreset,
+  weatherQuality,
 } from '../src/render/weatherPresets';
-import { degToRad } from '../src/core/units';
 
 describe('?weather= 的解析', () => {
   test('六種天氣', () => {
@@ -120,33 +117,36 @@ describe('天氣預設值', () => {
     expect(garage.fog.farM).toBeLessThan(weatherPreset('clear').fog.farM);
   });
 
-  test('dusk 就是既有的設定，一個數字都不改', () => {
+  test('黃昏：太陽很低而暖、影子長；乾地上沒有倒影；路燈亮著；太陽從原型關的樓讓開的方位來', () => {
     const dusk = weatherPreset('dusk');
-    expect(dusk.sun).toBe(SUN_CONFIG);
-    expect(dusk.fog).toBe(FOG_CONFIG);
-    expect(dusk.hemisphere).toBe(HEMISPHERE_LIGHT_CONFIG);
-    expect(dusk.sky).toEqual({ ...SKY_CONFIG, overcast: 0 });
-    for (const key of [
-      'wetStart',
-      'wetEnd',
-      'wetDarken',
-      'wetRoughness',
-      'puddleStart',
-      'puddleEnd',
-      'puddleRoughness',
-    ] as const) {
-      expect(dusk.ground[key], key).toBe(GROUND_CONFIG[key]);
-    }
-    expect(dusk.ground.fallback).toBeNull();
-    // 基準的黃昏沒有積水的倒影：地面的著色器與原本一模一樣，也不多畫倒影那一遍。
-    expect(dusk.ground.reflection).toBe(0);
+    expect(dusk.sun.elevationDeg).toBeLessThan(15);
+    expect(dusk.sun.azimuthDeg).toBe(SUN_CONFIG.azimuthDeg);
+    const { r, b } = new Color(dusk.sun.color);
+    expect(r).toBeGreaterThan(b * 3);
+    expect(dusk.ground).toMatchObject({ wetStart: GROUND_CONFIG.wetStart, fallback: null, reflection: 0 });
     expect(dusk.rain).toBe(0);
     expect(dusk.lightning).toBe(false);
     expect(dusk.lampsOn).toBe(true);
-    // 太陽方向與原本的常數完全相同（同一條算式）。
-    expect(
-      directionToSun(degToRad(dusk.sun.azimuthDeg), degToRad(dusk.sun.elevationDeg)),
-    ).toEqual(SUN_DIRECTION);
+  });
+
+  test('照 1-1 調過的是晴天、黃昏、雨後：拍四周當環境光、車位標記淡一點、後製收斂；其餘的天氣照級別原本的', () => {
+    const { high, low } = QUALITY_PRESETS;
+    for (const weather of ['clear', 'dusk', 'wet'] as const) {
+      expect(weatherPreset(weather).surroundings?.fill, weather).toBeLessThan(0.5);
+      expect(weatherPreset(weather).spotGlow, weather).toBeLessThan(1);
+      const calm = weatherQuality(high, weather);
+      expect(calm).toMatchObject({ lensFlare: null, depthOfField: null, particles: { dust: 0, leaves: 0 } });
+      expect(calm.lens?.chromaticAberration).toBe(0);
+      expect(calm.ambientOcclusion?.radiusM).toBeLessThan(high.ambientOcclusion?.radiusM ?? 0);
+      expect(calm.ambientOcclusion?.samples).toBe(high.ambientOcclusion?.samples);
+      // 沒有後製的級別不會多出後製。
+      expect(weatherQuality(low, weather)).toMatchObject({ lens: null, ambientOcclusion: null });
+    }
+    for (const weather of ['rain', 'storm', 'night', 'garage'] as const) {
+      expect(weatherPreset(weather).surroundings, weather).toBeNull();
+      expect(weatherPreset(weather).spotGlow, weather).toBe(1);
+      expect(weatherQuality(high, weather), weather).toBe(high);
+    }
   });
 
   test('沒有陰天雲層時，霾的不透明度與原本相同；有雲層時整片天空至少那麼厚', () => {
