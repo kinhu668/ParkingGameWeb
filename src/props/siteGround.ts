@@ -99,7 +99,7 @@ function redCurbParts(plan: SitePlan): BufferGeometry[] {
 
 /** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。 */
 const MULCH_EDGE_RISE = 0.78;
-const MULCH_TOP_FT = 0.58;
+export const MULCH_TOP_FT = 0.58;
 const MULCH_SLOPE_FT = 1.6;
 
 function mulchParts({ beds }: SitePlan): BufferGeometry[] {

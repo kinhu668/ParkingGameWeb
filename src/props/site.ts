@@ -3,9 +3,10 @@ import type { Object3D } from 'three';
 import { ftToM, mToFt } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
 import type { SitePlan } from '../sites/sitePlan';
+import { CURB_HEIGHT_FT } from './curbs';
 import type { PropPlacement } from './lotLayout';
 import { createSiteBuilding } from './siteBuildings';
-import { createSiteGround } from './siteGround';
+import { createSiteGround, MULCH_TOP_FT } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
 import { createSiteSigns } from './siteSigns';
 
@@ -30,7 +31,26 @@ export function createSite(
   ];
 }
 
-/** 路緣後面高起來的地方（公尺）：地面的影子與貼地的光斑要用。 */
-export function raisedRectsM({ raised }: SitePlan): { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number }[] {
-  return raised.map(([x0, z0, x1, z1]) => ({ minX: ftToM(x0), maxX: ftToM(x1), minZ: ftToM(z0), maxZ: ftToM(z1) }));
+export interface RaisedRect {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  /** 頂面：人行道與路緣一樣高，花圃的覆土隆起來再高一點。 */
+  readonly topM: number;
+}
+
+/** 路緣後面高起來的地方（公尺）：地面的影子與車燈的光斑要用。 */
+export function raisedRectsM({ raised, walks }: SitePlan): RaisedRect[] {
+  return raised.map(([x0, z0, x1, z1]) => {
+    const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    const paved = walks.some(({ rect: [west, north, east, south] }) => x > west && x < east && z > north && z < south);
+    return {
+      minX: ftToM(x0),
+      maxX: ftToM(x1),
+      minZ: ftToM(z0),
+      maxZ: ftToM(z1),
+      topM: ftToM(paved ? CURB_HEIGHT_FT : MULCH_TOP_FT),
+    };
+  });
 }

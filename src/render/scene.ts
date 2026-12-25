@@ -471,7 +471,7 @@ export function raisedBoxesOf(
   }
   const site = sitePlanOf(level);
   if (site !== undefined) {
-    return raisedRectsM(site).map((rect) => raisedBoxFromRect(rect, ftToM(CURB_HEIGHT_FT)));
+    return raisedRectsM(site).map((rect) => raisedBoxFromRect(rect, rect.topM));
   }
   const bounds = level?.boundsFt;
   if (bounds !== undefined && level !== undefined) {

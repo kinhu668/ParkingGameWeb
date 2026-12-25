@@ -320,6 +320,21 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       expect(outside).toBe(0);
     });
 
+    test('車燈照在花圃與人行道上的光，不會被它們自己蓋住', () => {
+      const rects = raisedRectsM(plan);
+      let inside = 0;
+      for (const { name, x, y, z } of verticesOf(ground)) {
+        // 燈桿的水泥墩更高，不算。
+        if ((name === 'siteMulch' || name === 'sitePavement') && y < 1) {
+          for (const rect of rects.filter((each) => depthIn(each, ftToM(x), ftToM(z)) > 0)) {
+            inside += 1;
+            expect(y, `${name} (${x}, ${z})`).toBeLessThanOrEqual(mToFt(rect.topM) + 1e-6);
+          }
+        }
+      }
+      expect(inside).toBeGreaterThan(100);
+    });
+
     test('地面字照資料的數量', () => {
       const signs = createSiteSigns(plan);
       for (const [kind, name] of [['stop', 'stopPaint'], ['access', 'accessPaint'], ['noParking', 'aislePaint']] as const) {
