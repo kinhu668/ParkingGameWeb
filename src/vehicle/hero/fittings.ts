@@ -74,7 +74,7 @@ interface Prisms {
 
 /** 燈罩離鈑金多深；尾燈裡面的反光稜，以及直接做在燈罩背面的細稜（方向燈）。 */
 const LENS_DEPTH_M = 0.0015;
-export const DEEP_PRISMS: Prisms = { depthM: 0.014, pitchM: 0.0075, reliefM: 0.0026 };
+const DEEP_PRISMS: Prisms = { depthM: 0.014, pitchM: 0.0075, reliefM: 0.0026 };
 export const SHALLOW_PRISMS: Prisms = { depthM: 0.0045, pitchM: 0.0065, reliefM: 0.0008 };
 
 /** 一組燈：沉進車身的黑盒子，裡面一格一格的反光稜，外面蓋一片透明的燈罩。 */

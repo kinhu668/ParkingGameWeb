@@ -118,11 +118,11 @@ export function creaseY(zM: number): number {
 }
 
 /** 輪拱的中心：[軸的 z, 高度]；輪弧外圈的半徑。 */
-export const ARCHES = [
+const ARCHES = [
   [-1.268, 0.29],
   [1.131, 0.29],
 ] as const;
-export const ARCH_FOLD_M = 0.392;
+const ARCH_FOLD_M = 0.392;
 /** 腰線下面的鈑金往外凸一階：凸多少、在多高的範圍內斜出去。 */
 const SHELF_M = 0.007;
 const SHELF_RISE_M = 0.03;

@@ -28,7 +28,7 @@ export const TAIL_WALL = wallChart(cornerWay(1, { xM: 0.5, zM: 1.6 }, 0.35), 0.4
 
 export const GAP_M = 0.004;
 /** 門檻與前後葉子板的下緣；前葉子板和門檻的縫在哪裡。 */
-export const SILL_LOW_M = 0.206;
+const SILL_LOW_M = 0.206;
 const SILL_SEAM_Z_M = -0.39;
 /** 保險桿和葉子板的縫：碰到輪拱的高度。 */
 const WING_GAP_Y_M = 0.584;

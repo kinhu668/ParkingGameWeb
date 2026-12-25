@@ -176,7 +176,7 @@ function shelf(x: number, y: number, face: number, front: boolean): number {
   return (y - edge + Math.max(slope * face, -0.07)) / Math.hypot(1, slope);
 }
 
-export const bumperBody: Field = (x, y, z) => {
+const bumperBody: Field = (x, y, z) => {
   const front = z < 0;
   const face = front ? noseFace(x, y, z) : tailFace(x, y, z);
   const rounded = softMax(face, shelf(x, y, face, front), front ? 0.0447 : 0.0714);
