@@ -106,7 +106,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     rimRadiusFt: 0.62,
     bodyWidthFt: 5.37,
     cornerRadiusFt: 0.6,
-    eyeFt: [-1.1, 3.55, -0.75],
+    eyeFt: [-1.1, 3.65, -0.75],
     hoodEyeFt: [0, 3.5, 3.6],
     lampOffsetFt: 1.66,
     lampHeightFt: 2.22,
