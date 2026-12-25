@@ -411,7 +411,7 @@ function runGame(
   let hitWarning: HitWarning | null = null;
   let director = DIRECTOR_START;
   /** 過關後鏡頭移到車的斜前方，結算面板讓到旁邊（樣板關）。 */
-  const resultCamera = isGoldenLevel(level) ? createResultCamera(GOLDEN_RESULT_SHOT, reducedMotion) : undefined;
+  const resultCamera = isGoldenLevel(level) ? createResultCamera(GOLDEN_RESULT_SHOT) : undefined;
   if (resultCamera !== undefined) {
     hudRoot.dataset.results = 'side';
   }
@@ -480,8 +480,8 @@ function runGame(
       canShift: running && !paused,
     });
 
-    // 切換鏡頭（鍵盤；螢幕上的「鏡頭」鍵在按下去的當下就切了）。
-    if (input.consumeToggleCamera()) {
+    // 切換鏡頭（鍵盤；螢幕上的「鏡頭」鍵在按下去的當下就切了）。過關鏡頭時不切：看不到換成哪一個。
+    if (input.consumeToggleCamera() && (resultCamera === undefined || session.status !== 'parked')) {
       cycleCamera();
     }
 
@@ -571,13 +571,20 @@ function runGame(
     shownPose = pose;
     gameScene.update(pose, simSeconds);
     gameCamera.update(pose, session.vehicle.speedMps, frameSeconds);
+    const view = gameCamera.view();
     const camera =
-      resultCamera?.update(gameCamera.camera, session.status === 'parked', pose, frameSeconds) ?? gameCamera.camera;
-    const fromOutside = camera !== gameCamera.camera || isChaseView(gameCamera.view());
+      resultCamera?.update(
+        gameCamera.camera,
+        session.status === 'parked',
+        pose,
+        frameSeconds,
+        reducedMotion || view === 'cockpit' || view === 'hood',
+      ) ?? gameCamera.camera;
+    const fromOutside = camera !== gameCamera.camera || isChaseView(view);
     // 駕駛座視角要藏起玻璃，其他模式恢復。
-    gameScene.setInteriorView(!fromOutside && gameCamera.view() === 'cockpit');
+    gameScene.setInteriorView(!fromOutside && view === 'cockpit');
     // 引擎蓋視角收斂烤漆的掠射反光，其他模式恢復。
-    gameScene.setHoodView(!fromOutside && gameCamera.view() === 'hood');
+    gameScene.setHoodView(!fromOutside && view === 'hood');
     gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     // 跟車與過關鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
     gameScene.fadeOccluders(camera.position, pose, fromOutside, frameSeconds);
@@ -604,7 +611,7 @@ function runGame(
       quality.depthOfField === null && quality.motionBlur === null
         ? undefined
         : {
-            focus: focusForGameView(gameCamera.view(), Math.hypot(eye.x - pose.x, eye.y - groundYM, eye.z - pose.z)),
+            focus: focusForGameView(view, Math.hypot(eye.x - pose.x, eye.y - groundYM, eye.z - pose.z)),
             motion: motionSubjectAt(pose.x, pose.z, groundYM),
           },
     );

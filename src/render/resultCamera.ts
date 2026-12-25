@@ -27,17 +27,23 @@ export interface ResultCamera {
    * 遊戲鏡頭這一幀擺好之後呼叫；回傳這一幀要用哪一台相機畫（還沒停妥就是遊戲鏡頭那一台）。
    * @param parked 這一局停妥了沒有；false 立刻回到遊戲鏡頭
    * @param car 停好的車的位置（公尺）
+   * @param cut 不移動，直接切過去：減少動態效果，或鏡頭本來在車上（慢慢移會穿過車身）
    */
-  update(game: PerspectiveCamera, parked: boolean, car: { readonly x: number; readonly z: number }, dtSeconds: number): PerspectiveCamera;
+  update(
+    game: PerspectiveCamera,
+    parked: boolean,
+    car: { readonly x: number; readonly z: number },
+    dtSeconds: number,
+    cut: boolean,
+  ): PerspectiveCamera;
 }
 
-/** @param cut 減少動態效果：不移動，直接切過去 */
-export function createResultCamera(shot: ResultShot, cut: boolean): ResultCamera {
+export function createResultCamera(shot: ResultShot): ResultCamera {
   const camera = new PerspectiveCamera();
   let elapsed = 0;
 
   return {
-    update(game, parked, car, dtSeconds) {
+    update(game, parked, car, dtSeconds, cut) {
       elapsed = parked ? elapsed + dtSeconds : 0;
       if (elapsed === 0) {
         return game;

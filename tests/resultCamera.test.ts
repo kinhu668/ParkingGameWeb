@@ -47,24 +47,24 @@ test('遠距離跟車：起點是低的擺位，往車位開時一路升高，�
 test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
   const game = gameCamera(16 / 9);
   const before = game.clone();
-  const result = createResultCamera(GOLDEN_RESULT_SHOT, false);
-  expect(result.update(game, false, spot, 1)).toBe(game);
-  expect(result.update(game, true, spot, 0.5)).not.toBe(game);
-  expect(result.update(game, false, spot, 0.5)).toBe(game);
+  const result = createResultCamera(GOLDEN_RESULT_SHOT);
+  expect(result.update(game, false, spot, 1, false)).toBe(game);
+  expect(result.update(game, true, spot, 0.5, false)).not.toBe(game);
+  expect(result.update(game, false, spot, 0.5, false)).toBe(game);
   expect(game.position).toEqual(before.position);
   expect(game.quaternion.angleTo(before.quaternion)).toBe(0);
   expect(game.fov).toBe(before.fov);
 });
 
-test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；減少動態效果時直接到位', () => {
+test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；減少動態效果、鏡頭本來在車上時直接到位', () => {
   const game = gameCamera(16 / 9);
-  const goal = createResultCamera(GOLDEN_RESULT_SHOT, true).update(game, true, spot, 1 / 60).position.clone();
+  const goal = createResultCamera(GOLDEN_RESULT_SHOT).update(game, true, spot, 1 / 60, true).position.clone();
   expect(goal.distanceTo(new Vector3(...GOLDEN_RESULT_SHOT.eyeFt.map(ftToM)))).toBeLessThan(1e-9);
-  const result = createResultCamera(GOLDEN_RESULT_SHOT, false);
+  const result = createResultCamera(GOLDEN_RESULT_SHOT);
   let last = game.position.clone();
   const whole = last.distanceTo(goal);
   for (let frame = 0; frame < 120; frame += 1) {
-    const now = result.update(game, true, spot, 1 / 60).position.clone();
+    const now = result.update(game, true, spot, 1 / 60, false).position.clone();
     expect(now.distanceTo(last)).toBeLessThan(whole * 0.03);
     last = now;
   }
@@ -79,7 +79,7 @@ describe.each([
   ['手機直式', 390 / 844, GOLDEN_RESULT_SHOT.portrait],
 ])('%s', (_, aspect, framing) => {
   test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
-    const camera = createResultCamera(GOLDEN_RESULT_SHOT, true).update(gameCamera(aspect), true, spot, 1);
+    const camera = createResultCamera(GOLDEN_RESULT_SHOT).update(gameCamera(aspect), true, spot, 1, true);
     camera.updateMatrixWorld(true);
     const middle = new Vector3(spot.x, 0.7, spot.z).project(camera);
     expect(middle.x).toBeCloseTo(framing.carX, 1);
