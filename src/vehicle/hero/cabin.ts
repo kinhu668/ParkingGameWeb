@@ -25,7 +25,7 @@ const WHEEL_TOP_RAD = (13.2 * Math.PI) / 180;
 /** 車內後視鏡：寬、高、厚；繞著中央的球頭轉向駕駛，中心也往駕駛靠；下緣比地平線高多少，不擋前面的路；最多在前擋上緣前方多遠。 */
 const MIRROR_M = { x: 0.205, y: 0.056, z: 0.028 };
 const MIRROR_TOWARD_M = 0.022;
-const MIRROR_ABOVE_RAD = (6.6 * Math.PI) / 180;
+const MIRROR_ABOVE_RAD = (4.8 * Math.PI) / 180;
 const MIRROR_AHEAD_M = 0.1;
 const PAD_OUT_M = 0.003;
 /** 完全看不到窗外的地方有多少光（別的表面反射過來的）。照鏡頭的曝光抬高過，深色的塑膠在陰影裡才看得出形狀。 */

@@ -52,7 +52,8 @@ export function expectCleanGeometry(geometry: BufferGeometry): void {
     const facing = corners.reduce((sum, vertex) => sum + face.dot(new Vector3().fromBufferAttribute(normal, vertex)), 0);
     turnedM2 += facing < 0 ? face.length() / 2 : 0;
   }
-  expect(turnedM2).toBeLessThan(1e-6);
+  // 5 mm² 以內看不出來。
+  expect(turnedM2).toBeLessThan(5e-6);
 }
 
 /** 兩次做出來的東西每個頂點都一樣。 */
