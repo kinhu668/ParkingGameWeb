@@ -1,15 +1,15 @@
-// 過關鏡頭（樣板關）：停妥才動、慢慢移過去，到位時車在說好的位置、整台在畫面裡，
-// 沒有東西擋在中間；重來立刻回到遊戲鏡頭。
+// 樣板關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去，到位時車在說好的位置、整台在畫面裡，
+// 沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
-import { levelById } from '../src/level/levelCatalog';
+import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
-import { GOLDEN_RESULT_SHOT } from '../src/render/goldenLook';
+import { GOLDEN_RESULT_SHOT, chaseFarFor } from '../src/render/goldenLook';
 import { pointInBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { QUALITY_PRESETS } from '../src/render/renderConfig';
+import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { createResultCamera } from '../src/render/resultCamera';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 import { buildLevelWorld } from './levelWorld';
@@ -26,6 +26,23 @@ function gameCamera(aspect: number): PerspectiveCamera {
   camera.lookAt(spot.x, 1, spot.z);
   return camera;
 }
+
+test('遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種；別關不變', () => {
+  const rigAt = chaseFarFor(level);
+  const { startState } = level.layout;
+  const heights = Array.from({ length: 41 }, (_, step) => {
+    const along = step / 40;
+    const x = startState.x + (spot.x - startState.x) * along;
+    return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }).heightM ?? NaN;
+  });
+  expect(heights[0]).toBeCloseTo(ftToM(14.5), 6);
+  heights.slice(1).forEach((height, index) => {
+    expect(height).toBeGreaterThanOrEqual(heights[index] ?? NaN);
+    expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(0.8));
+  });
+  expect(rigAt?.(spot)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
+  expect(LEVELS.filter((other) => chaseFarFor(other) !== undefined)).toEqual([level]);
+});
 
 test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
   const game = gameCamera(16 / 9);

@@ -339,8 +339,9 @@ const GLOW_RENDER_ORDER = 2;
 /**
  * 建立目標車位的發光標記：不論車位朝哪個方向、多長多寬（側向停車的車位也一樣），都貼著它的輪廓。
  * @param animate 要不要脈動；`?fx=off` 傳 false：照樣顯示，亮度固定
+ * @param strength 整體的濃淡（1 = 一般）
  */
-export function createSpotGlow(spot: GlowSpot, animate = true): SpotGlow {
+export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): SpotGlow {
   const idleColor = new Color(CONFIG.color);
   const parkedColor = new Color(CONFIG.parkedColor);
   // 不吃場景的燈、不吃霧：白天、夜晚、雨天、遠近都是同一個亮度；顏色不超過 1，不靠光暈。
@@ -408,7 +409,7 @@ export function createSpotGlow(spot: GlowSpot, animate = true): SpotGlow {
   const pulse = (): number => (animate ? glowPulse(elapsedSeconds) : 1);
   const apply = (): void => {
     material.color.copy(idleColor).lerp(parkedColor, green());
-    material.opacity = fade() * pulse();
+    material.opacity = fade() * pulse() * strength;
     root.visible = fade() > 0;
     // 光幕跟著光牆：同一個顏色、同一個脈動與淡出。
     if (veilColor instanceof Color) {
@@ -419,6 +420,8 @@ export function createSpotGlow(spot: GlowSpot, animate = true): SpotGlow {
     }
     veil.visible = root.visible;
   };
+
+  apply();
 
   return {
     root,

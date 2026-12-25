@@ -118,7 +118,13 @@ import {
   registerGroundReflection,
 } from './groundReflection';
 import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
-import { GOLDEN_CLEAR, GOLDEN_GROUND } from './goldenLook';
+import {
+  GOLDEN_CAR_PAINT,
+  GOLDEN_CLEAR,
+  GOLDEN_GLOW_STRENGTH,
+  GOLDEN_GROUND,
+  GOLDEN_SKY_BOUNCE,
+} from './goldenLook';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
@@ -132,6 +138,7 @@ import {
   createSkyEnvironment,
   directionToSun,
   setSkyDomeIntensity,
+  tintSkyDome,
   type Direction3,
 } from './sky';
 import { drape, liftInstances } from './drape';
@@ -884,10 +891,10 @@ export function createGameScene(
 
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
-  const glow = createSpotGlow(spot, ambientFx);
+  const glow = createSpotGlow(spot, ambientFx, golden ? GOLDEN_GLOW_STRENGTH : 1);
   targetDeck.add(glow.root, glow.veil);
 
-  const car = createCarMesh(quality.vehicleDetail);
+  const car = createCarMesh(quality.vehicleDetail, golden ? GOLDEN_CAR_PAINT : undefined);
   setCarIndoorGlass(car, garage !== undefined);
   // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
   const carSeat = terrain === undefined ? undefined : new Group();
@@ -998,7 +1005,9 @@ export function createGameScene(
   // 樣板關的晴天：站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
   if (preset === GOLDEN_CLEAR && usesHdrChain(quality)) {
     const middle = { x: (start.x + spot.x) / 2, y: 1.5, z: (start.z + spot.z) / 2 };
+    tintSkyDome(skyDome, GOLDEN_SKY_BOUNCE);
     captureLocalReflection(renderer, scene, middle, [car.root, targetDeck, effects.root]);
+    tintSkyDome(skyDome);
     lights.scaleFill(0.25);
   }
 

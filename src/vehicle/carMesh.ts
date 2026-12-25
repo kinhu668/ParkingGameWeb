@@ -41,6 +41,19 @@ export interface CarLights {
   readonly reversing: boolean;
 }
 
+/** 車漆：底色、底漆的粗糙度與金屬感。 */
+export interface CarPaint {
+  readonly color: number;
+  readonly roughness: number;
+  readonly metalness: number;
+}
+
+const DEFAULT_PAINT: CarPaint = {
+  color: VISUAL.bodyColor,
+  roughness: VISUAL.bodyRoughness,
+  metalness: VISUAL.bodyMetalness,
+};
+
 export interface CarMesh {
   /** 整台車；位置與 rotation.y 由 updateCarMesh 設定。 */
   readonly root: Group;
@@ -50,8 +63,9 @@ export interface CarMesh {
   readonly wheelSpinners: readonly Group[];
   /** 方向盤；rotation.z 隨轉向角轉。 */
   readonly steeringWheel: Group;
-  /** 烤漆車殼（引擎蓋、車頂、柱子、行李廂）。 */
+  /** 烤漆車殼（引擎蓋、車頂、柱子、行李廂）與它的車漆。 */
   readonly body: Mesh;
+  readonly paint: CarPaint;
   /** 前擋、側窗、後擋玻璃。駕駛座視角藏起來，視線不隔著一層深色玻璃。 */
   readonly glass: Mesh;
   /** 車艙內襯的上半部：頂篷與 A／B／C 柱內飾。只有從車裡（或隔著玻璃）才看得到。 */
@@ -168,15 +182,14 @@ function createWipers(material: Material): Group {
 
 /**
  * @param detail 細分程度（CAR_DETAIL_CONFIG）：low 面數少，high 輪拱與輪胎較圓。外框尺寸兩者相同。
+ * @param finish 車漆；不給 = 一般的
  */
-export function createCarMesh(detail: VehicleDetail = 'high'): CarMesh {
+export function createCarMesh(detail: VehicleDetail = 'high', finish: CarPaint = DEFAULT_PAINT): CarMesh {
   // 車身的材質來自材質庫，用物件座標取樣（紋路跟著車走）。
   // 烤漆：清漆底下有金屬片（法線各自歪一點，近看有細碎的反光），清漆層本身是平滑的。
   const paint = createSurfaceMaterial('carPaint', {
     space: 'local',
-    color: VISUAL.bodyColor,
-    roughness: VISUAL.bodyRoughness,
-    metalness: VISUAL.bodyMetalness,
+    ...finish,
     clearcoat: VISUAL.clearcoat,
     clearcoatRoughness: VISUAL.minGlossRoughness,
   });
@@ -326,6 +339,7 @@ export function createCarMesh(detail: VehicleDetail = 'high'): CarMesh {
     wheelSpinners,
     steeringWheel: interior.steeringWheel,
     body,
+    paint: finish,
     glass: glassMesh,
     headliner: headlinerMesh,
     taillightMaterial,
@@ -363,7 +377,7 @@ export function setCarHoodView(car: CarMesh, enabled: boolean): void {
     return;
   }
   const hood = VISUAL.hoodViewPaint;
-  paint.metalness = enabled ? hood.metalness : VISUAL.bodyMetalness;
+  paint.metalness = enabled ? hood.metalness : car.paint.metalness;
   paint.specularIntensity = enabled ? hood.specularIntensity : 1;
   paint.clearcoat = enabled ? hood.clearcoat : VISUAL.clearcoat;
   paint.clearcoatRoughness = enabled ? hood.clearcoatRoughness : VISUAL.minGlossRoughness;

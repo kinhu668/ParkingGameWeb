@@ -142,9 +142,10 @@ const DOME_VERTEX_SHADER = /* glsl */ `
 const DOME_FRAGMENT_SHADER = /* glsl */ `
   uniform samplerCube tSky;
   uniform float intensity;
+  uniform vec3 tint;
   varying vec3 vDirection;
   void main() {
-    gl_FragColor = vec4( textureCube( tSky, vDirection ).rgb * intensity, 1.0 );
+    gl_FragColor = vec4( textureCube( tSky, vDirection ).rgb * tint * intensity, 1.0 );
     // 直接畫到畫面上（沒有後製）時在這裡做色調映射；畫進後製鏈的緩衝區時 three 不會注入，維持線性。
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -160,6 +161,7 @@ function createSkyDome(skyTexture: Texture, intensity: number): Mesh {
       uniforms: {
         tSky: { value: skyTexture },
         intensity: { value: intensity },
+        tint: { value: new Color(1, 1, 1) },
       },
       vertexShader: DOME_VERTEX_SHADER,
       fragmentShader: DOME_FRAGMENT_SHADER,
@@ -189,6 +191,15 @@ function bakeCube(renderer: WebGLRenderer, scene: Scene, sizePx: number): WebGLC
 
 /** 沒有指定天氣時的天空：黃昏（展示台也用這個當環境光）。 */
 const DUSK_SKY: SkyPreset = { ...SKY_CONFIG, overcast: 0 };
+
+/** 天空穹頂的顏色乘上 tint；不給 = 原本的顏色（拍四周當環境光時用，見 localReflection.ts）。 */
+export function tintSkyDome(dome: Mesh, tint?: readonly [number, number, number]): void {
+  const material = dome.material;
+  const color: unknown = material instanceof ShaderMaterial ? material.uniforms['tint']?.value : undefined;
+  if (color instanceof Color) {
+    color.setRGB(...(tint ?? [1, 1, 1]));
+  }
+}
 
 /**
  * 設定天空穹頂的亮度倍率（閃電的閃光用）。
