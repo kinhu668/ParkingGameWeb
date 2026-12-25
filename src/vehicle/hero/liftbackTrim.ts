@@ -174,6 +174,8 @@ export function createLiftbackMirrors(
       0.006,
     );
     skin.plate(body.of('trim'), SIDE_VIEW, sail, 0.002);
+    // 從駕駛座看得到的背面。
+    skin.fill(body.of('trim'), SIDE_VIEW, sail, [], 0, 0.02, { inward: true });
   });
   const halfWidthM = 0.078;
   return createDoorMirrors(

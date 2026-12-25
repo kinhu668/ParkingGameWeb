@@ -53,9 +53,9 @@ export const createLiftback: CarBuilder = (detail, look) => {
     cabin: CABIN_STYLES.liftback,
     lampsOn: look.lampsOn,
     shape: {
-      cowl: { zM: -0.72, yM: 0.9 },
-      header: { zM: -0.15, yM: 1.25 },
-      rear: { zM: 1.0, yM: 1.23 },
+      cowl: { zM: -0.766, yM: 0.911 },
+      header: { zM: -0.212, yM: 1.233 },
+      rear: { zM: 1.003, yM: 1.241 },
       sillYM: 0.86,
       floorYM: 0.24,
       halfWidthM: (yM, zM) => {
