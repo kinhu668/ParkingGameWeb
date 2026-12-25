@@ -600,7 +600,7 @@ body {
 
 [data-results='side'] #hud-status .hud-status-panel {
   box-sizing: border-box;
-  width: clamp(290px, 25vw, 400px);
+  width: clamp(240px, 15vw + 150px, 400px);
   padding: 24px 28px 22px;
   text-align: left;
   animation: result-in 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -646,6 +646,58 @@ body {
   [data-results='side'] #hud-status .result-challenges {
     flex-flow: row wrap;
     justify-content: start;
+  }
+}
+
+/* 橫拿的手機：高度只有三百多，挑戰排成兩欄、字與間距收小，三顆按鈕都要在畫面裡（沒有鍵盤，按鍵提示不顯示）。 */
+@media (max-height: 480px) and (orientation: landscape) {
+  [data-results='side'] #hud-status .hud-status-panel {
+    padding: 12px 18px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-title {
+    font-size: 22px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-detail {
+    margin-top: 0;
+    font-size: 20px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-hint {
+    display: none;
+  }
+
+  [data-results='side'] #hud-status .result-challenges:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 4px 12px;
+    margin-top: 8px;
+  }
+
+  [data-results='side'] #hud-status .result-challenge {
+    font-size: 13px;
+  }
+
+  [data-results='side'] #hud-status .result-rows {
+    gap: 0 16px;
+    margin-top: 8px;
+    white-space: nowrap;
+  }
+
+  [data-results='side'] #hud-status .result-value {
+    font-size: 17px;
+  }
+
+  [data-results='side'] #hud-status .panel-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  [data-results='side'] #hud-status .panel-button {
+    padding: 7px 14px;
+    font-size: 14px;
   }
 }
 

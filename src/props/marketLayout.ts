@@ -25,24 +25,31 @@ function car(at: Spot, headingDeg: number, model: CarModelId, variant: number): 
 /** 日常車款輪著停；不是每一格都一樣滿。 */
 const EVERYDAY: readonly CarModelId[] = ['sedan', 'suv', 'sedan', 'minivan', 'sedan', 'sedan', 'suv'];
 
-/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，看得到界線在哪裡。 */
-function streetCars(): ParkedCar[] {
-  const lane = 76.5;
-  const curbside = 67;
+const LANE_Z = 76.5;
+const CURBSIDE_Z = 67;
+
+/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，看得到界線在哪裡。每一級畫質都有。 */
+function boundaryCars(): ParkedCar[] {
   return [
-    car({ x: -39.5, z: lane }, 270, 'sedan', 0.12),
-    car({ x: 39.5, z: lane }, 270, 'sedan', 0.55),
-    car({ x: -39.5, z: curbside }, 270, 'suv', 0.31),
-    car({ x: 40, z: curbside }, 270, 'sedan', 0.78),
-    car({ x: -60, z: lane + 0.3 }, 270, 'minivan', 0.4),
-    car({ x: 61, z: lane - 0.3 }, 270, 'sedan', 0.93),
+    car({ x: -39.5, z: LANE_Z }, 270, 'sedan', 0.12),
+    car({ x: 39.5, z: LANE_Z }, 270, 'sedan', 0.55),
+    car({ x: -39.5, z: CURBSIDE_Z }, 270, 'suv', 0.31),
+    car({ x: 40, z: CURBSIDE_Z }, 270, 'sedan', 0.78),
+  ];
+}
+
+/** 街上其他的車。 */
+function streetCars(): ParkedCar[] {
+  return [
+    car({ x: -60, z: LANE_Z + 0.3 }, 270, 'minivan', 0.4),
+    car({ x: 61, z: LANE_Z - 0.3 }, 270, 'sedan', 0.93),
     car({ x: 20, z: 95 }, 90, 'sedan', 0.05),
     car({ x: -34, z: 104.2 }, 90, 'suv', 0.66),
     car({ x: 58, z: 104.3 }, 90, 'sedan', 0.21),
   ];
 }
 
-/** 左右兩塊停車場：每一格空著（-）或停一台；r 是倒車停。 */
+/** 左右兩塊停車場的四排，由近到遠：每一格空著（-）或停一台；r 是倒車停。 */
 const NEIGHBOR_ROWS: readonly { readonly x: number; readonly noseDeg: number; readonly stalls: string }[] = [
   { x: -48, noseDeg: 90, stalls: 'cc-crccc-' },
   { x: 50, noseDeg: 270, stalls: 'crc-ccc--' },
@@ -50,18 +57,20 @@ const NEIGHBOR_ROWS: readonly { readonly x: number; readonly noseDeg: number; re
   { x: 92, noseDeg: 90, stalls: '-cc-crc-c' },
 ];
 
-function neighborCars(): ParkedCar[] {
-  return NEIGHBOR_ROWS.flatMap(({ x, noseDeg, stalls }, row) =>
-    [...stalls].flatMap((mark, index) => {
+/** 左右停車場的車；一格一格往北數，每一格先近的那兩排，低畫質只留得下幾台時兩邊都有。 */
+function neighborCars(rows: typeof NEIGHBOR_ROWS): ParkedCar[] {
+  return Array.from({ length: 9 }, (_, stall) => stall).flatMap((stall) =>
+    rows.flatMap(({ x, noseDeg, stalls }) => {
+      const mark = stalls[stall];
       if (mark === '-') {
         return [];
       }
-      const turn = row * 5 + index;
+      const turn = NEIGHBOR_ROWS.findIndex((row) => row.x === x) * 5 + stall;
       // 沒有人停得完全在正中間。
       const nudge = ((turn * 0.618) % 1) - 0.5;
       return [
         car(
-          { x: x + nudge * 1.2, z: 28 - 9 * index + nudge * 0.7 },
+          { x: x + nudge * 1.2, z: 28 - 9 * stall + nudge * 0.7 },
           noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2,
           EVERYDAY[turn % EVERYDAY.length] ?? 'sedan',
           (turn * 0.381966 + 0.2) % 1,
@@ -103,7 +112,12 @@ export function createMarketLayout(props: PropsQualitySettings): EnvironmentLayo
   const lamps = LAMPS.slice(0, props.lampHeads).map((lamp) => placed(lamp, lampSize, lamp.headingDeg));
   return {
     lot: {
-      parkedCars: [...streetCars(), ...neighborCars()].slice(0, props.parkedCars),
+      parkedCars: [
+        ...boundaryCars(),
+        ...neighborCars(NEIGHBOR_ROWS.slice(0, 2)),
+        ...streetCars(),
+        ...neighborCars(NEIGHBOR_ROWS.slice(2)),
+      ].slice(0, props.parkedCars),
       trees: TREES.slice(0, props.trees).map((tree, index) =>
         placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
       ),

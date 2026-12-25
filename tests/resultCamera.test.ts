@@ -73,6 +73,8 @@ test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；�
 
 describe.each([
   ['橫式', 16 / 9, GOLDEN_RESULT_SHOT.landscape],
+  ['寬螢幕 21:9', 21 / 9, GOLDEN_RESULT_SHOT.landscape],
+  ['平板橫式 4:3', 4 / 3, GOLDEN_RESULT_SHOT.landscape],
   ['手機橫式', 844 / 390, GOLDEN_RESULT_SHOT.landscape],
   ['手機直式', 390 / 844, GOLDEN_RESULT_SHOT.portrait],
 ])('%s', (_, aspect, framing) => {
