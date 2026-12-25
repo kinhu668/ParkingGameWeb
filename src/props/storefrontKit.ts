@@ -15,9 +15,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
-import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
-import { createLeafMaterial } from './foliage';
+import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { createInteriorMaterial, createStorefrontGlass, glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
@@ -566,7 +566,7 @@ function shadeUnderCovers(geometry: BufferGeometry, covers: readonly Cover[]): v
   }
 }
 
-function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind, Material> {
+function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind, Material> & { readonly leaves: MeshStandardMaterial } {
   const parameters = { vertexColors: true };
   const letters = new MeshStandardMaterial({
     color: 0xffffff,
@@ -660,8 +660,11 @@ export function assembleBuilding(
     mesh.name = `${name}:${kind}`;
     mesh.castShadow = solid;
     mesh.receiveShadow = solid || kind === 'stains';
-    // 玻璃後面才是要算遮蔽的東西；鏤空的葉子在那一遍會變成整片的方塊，水痕沒有實體表面。
-    mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'glass' || kind === 'leaves' || kind === 'stains';
+    // 玻璃後面才是要算遮蔽的東西，水痕沒有實體表面。
+    mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'glass' || kind === 'stains';
+    if (kind === 'leaves') {
+      mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(materials.leaves);
+    }
     group.add(mesh);
   }
   registerCameraBlockers(

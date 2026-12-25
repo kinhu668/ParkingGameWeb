@@ -17,11 +17,11 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt } from '../level/collision';
 import type { Terrain } from '../level/terrain';
 import { createScenerySurface } from '../materials/surfaceMaterial';
-import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { unshearMatrix } from '../render/terrainView';
 import { SIDEWALK_HEIGHT_FT } from './environmentLayout';
-import { createLeafMaterial } from './foliage';
+import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { createHillVista, type VistaAir } from './hillVista';
 import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
 import { createWindowMaterial } from './windowGlass';
@@ -99,6 +99,7 @@ export function createHillStreet(
     overlays: { dirt: 0, streaks: 0.3 },
     parameters: vertexColors,
   });
+  const leaves = createLeafMaterial();
   const materials: Record<keyof LotParts, Material> = {
     painted: paint,
     fine: paint,
@@ -113,7 +114,7 @@ export function createHillStreet(
       parameters: vertexColors,
     }),
     glass: createWindowMaterial(lampsOn),
-    leaves: createLeafMaterial(),
+    leaves,
     stains: new MeshStandardMaterial({
       color: 0x2e281f,
       roughness: 1,
@@ -139,8 +140,11 @@ export function createHillStreet(
         mesh.customDepthMaterial = shadowDepth;
       }
       mesh.receiveShadow = true;
-      // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊；水痕沒有實體表面。
-      mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves' || kind === 'stains';
+      // 水痕沒有實體表面。
+      mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'stains';
+      if (kind === 'leaves') {
+        mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(leaves);
+      }
       level.add(mesh);
     }
   }
@@ -199,7 +203,7 @@ export function createHillStreet(
   paving.userData[SKIP_AMBIENT_OCCLUSION] = true;
   group.add(paving);
 
-  level.add(createHillVista(bounds, terrain, detail, air, materials.leaves));
+  level.add(createHillVista(bounds, terrain, detail, air, leaves));
 
   // 跟車鏡頭不能跑進房子裡（從門廊與凸窗的前緣算起）。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
   const blocker = (lot: VictorianLot, centerX: number, widthFt: number, z0: number, z1: number, heightFt: number): Matrix4 => {

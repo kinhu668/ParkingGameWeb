@@ -216,7 +216,7 @@ function addDepthPass(mesh: InstancedMesh, leaves: MeshStandardMaterial): void {
  * 葉片在環境光遮蔽那一遍的材質：照樣挖洞，深度才是葉片真正的位置；法線朝著鏡頭。
  * 葉片自己不吃遮蔽（A 是 0）：葉團裡外的明暗已經在頂點顏色裡，層層相疊的小片再算一次只會變成雜點。
  */
-function createLeafOcclusionMaterial(leaves: MeshStandardMaterial): MeshBasicMaterial {
+export function createLeafOcclusionMaterial(leaves: MeshStandardMaterial): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ map: leaves.map, alphaTest: ALPHA_CUTOFF, side: DoubleSide });
   material.allowOverride = false;
   material.onBeforeCompile = (shader) => {

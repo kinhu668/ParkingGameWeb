@@ -5,10 +5,10 @@ import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, Vector3, type Group
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
-import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { createWoodMaterial, createYardParts, grain, HOUSE_WALLS, houses, mount, timber, tinge, type YardParts } from './backyardHouses';
-import { createLeafMaterial, createShrubCluster, FINE_LEAVES } from './foliage';
+import { createLeafMaterial, createLeafOcclusionMaterial, createShrubCluster, FINE_LEAVES } from './foliage';
 import { bar, block, only } from './partShapes';
 import { assembleBuilding, disc, panel, tube, type BuildingOptions } from './storefrontKit';
 import { polygons, shade } from './victorianHouse';
@@ -387,8 +387,9 @@ export function createBackyards({ detail, lampsLit }: BuildingOptions): Group {
     mesh.name = `backyards:${kind}`;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    // 鏤空的葉子在算遮蔽的那一遍會變成整片的方塊。
-    mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'leaves';
+    if (kind === 'leaves') {
+      mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(material);
+    }
     group.add(mesh);
   }
   return group;
