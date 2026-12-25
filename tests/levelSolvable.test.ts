@@ -5,9 +5,9 @@ import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ, SCORING_RULES } from '../src/core/gameConfig';
 import { mToFt, radToDeg } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
-import { worldLevels } from '../src/level/levelCatalog';
+import { LEVELS } from '../src/level/levelCatalog';
 import { ROUTE_LEVEL_IDS, routeForLevel } from '../src/level/levelRoutes';
-import type { LevelDefinition } from '../src/level/levelSchema';
+import { PROTOTYPE_WORLD, type LevelDefinition } from '../src/level/levelSchema';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
 
@@ -17,11 +17,13 @@ const TIME_MARGIN_RATIO = 0.85;
 /** 低幀率：每 3 個物理步決策一次 = 20 Hz。 */
 const LOW_RATE_DECISION_STEPS = 3;
 
-const WORLD_1 = worldLevels(1);
-
-const CASES: readonly (readonly [string, LevelDefinition])[] = WORLD_1.map(
-  (level) => [level.id, level] as const,
-);
+/**
+ * 平地的停車場、郵局與市區（w1_ 開頭）。其餘的在各自的檔案：坡道 tests/world2Levels.test.ts、車庫 tests/world3Levels.test.ts、
+ * 窄位脫困（把數、N 秒內）tests/world4Levels.test.ts。
+ */
+const CASES: readonly (readonly [string, LevelDefinition])[] = LEVELS.filter((level) =>
+  level.id.startsWith('w1_'),
+).map((level) => [level.id, level] as const);
 
 function drive(level: LevelDefinition, decisionEverySteps: number): Session {
   const route = routeForLevel(level.id);
@@ -48,11 +50,10 @@ function describeEnd(level: LevelDefinition, session: Session): string {
   ].join(' ');
 }
 
-describe('第 1 世界的參考路線', () => {
-  // 第 2 世界的路線在 tests/world2Levels.test.ts，第 3 世界的在 tests/world3Levels.test.ts，第 4 世界的（把數、N 秒內）在 tests/world4Levels.test.ts。
-  test('10 關都有參考路線，而且沒有多出不屬於任何關卡的路線（其餘的都是第 2、第 3、第 4 世界的）', () => {
-    expect(WORLD_1).toHaveLength(10);
-    expect(ROUTE_LEVEL_IDS).toEqual([...WORLD_1, ...worldLevels(2), ...worldLevels(3), ...worldLevels(4)].map((level) => level.id));
+describe('參考路線', () => {
+  test('原型關以外的每一關都有，而且沒有多出不屬於任何關卡的路線', () => {
+    const played = LEVELS.filter((level) => level.world !== PROTOTYPE_WORLD).map((level) => level.id);
+    expect([...ROUTE_LEVEL_IDS].sort()).toEqual(played.sort());
   });
 });
 
@@ -70,7 +71,7 @@ describe.each(CASES)('%s 的可解性', (_id, level) => {
     if (result === null) {
       return;
     }
-    // 第 1 世界都是停進去的關：成績一定有角度（開出去的關才是 null）。
+    // 都是停進去的關：成績一定有角度（開出去的關才是 null）。
     expect(result.angleErrorRad).not.toBeNull();
     expect(radToDeg(result.angleErrorRad ?? Infinity)).toBeLessThan(SCORING_RULES.threeStarMaxAngleDeg);
     expect(stepsToSeconds(result.timeSteps)).toBeLessThanOrEqual(level.targetTimeS * TIME_MARGIN_RATIO);

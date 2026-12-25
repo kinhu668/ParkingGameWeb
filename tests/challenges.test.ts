@@ -433,7 +433,7 @@ describe('每關的「N 秒內」門檻', () => {
   }
 
   test('表涵蓋目錄裡的每一關；不在目錄裡的 id 丟錯', () => {
-    expect(EXPECTED.map(([id]) => id)).toEqual(LEVELS.map((level) => level.id));
+    expect(EXPECTED.map(([id]) => id).sort()).toEqual(LEVELS.map((level) => level.id).sort());
     expect(() => challengeTimeS('nope')).toThrow(/nope/);
   });
 

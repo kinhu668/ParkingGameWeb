@@ -1,6 +1,6 @@
 // 世界解鎖：「編號比它小的世界累計的星數」達到門檻才解鎖；世界鎖著時裡面的關也都鎖著。
-// 真的目錄現在只有第 1 世界有關卡，測不到「跨世界累計」，所以這個檔用一份假的目錄
-// （第 1、2 世界各 10 關，第 3、4 世界各 2 關）；用真目錄的部分在 tests/progress.test.ts。
+// 用一份假的目錄（第 1、2 世界各 10 關，第 3、4 世界各 2 關），星數才能自由搭配、不隨關卡增減；
+// 用真目錄的部分在 tests/progress.test.ts。
 import { describe, expect, test, vi } from 'vitest';
 import { EMPTY_SAVE, type SaveData, type SavedStars } from '../src/core/save';
 import {
@@ -45,8 +45,8 @@ function firstLevels(world: number, count: number, stars: SavedStars): Record<st
 }
 
 describe('世界解鎖的門檻', () => {
-  test('門檻：第 2 世界 12、第 3 世界 18、第 4 世界 10；第 1 世界沒有門檻', () => {
-    expect(WORLD_UNLOCK_TOTAL_STARS).toEqual({ 2: 12, 3: 18, 4: 10 });
+  test('門檻：第 2 世界 7、第 3 世界 14、第 4 世界 6；第 1 世界沒有門檻', () => {
+    expect(WORLD_UNLOCK_TOTAL_STARS).toEqual({ 2: 7, 3: 14, 4: 6 });
   });
 
   test('worldStars：這個世界各關最佳星數的總和；別的世界與目錄裡沒有的 id 不算', () => {
@@ -58,7 +58,7 @@ describe('世界解鎖的門檻', () => {
   });
 
   test('空的存檔：第 1 世界開著，其餘各差門檻那麼多顆', () => {
-    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 12, 18, 10]);
+    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6]);
     expect([1, 2, 3, 4].map((world) => isWorldUnlocked(world, EMPTY_SAVE))).toEqual([
       true,
       false,
@@ -73,44 +73,42 @@ describe('世界解鎖的門檻', () => {
     expect(isWorldUnlocked(5, EMPTY_SAVE)).toBe(true);
   });
 
-  test('第 1 世界每關 1 星全過（10 顆）：第 4 世界解鎖，第 2 世界還差 2 顆、第 3 世界還差 8 顆', () => {
-    const save = saveWithStars(firstLevels(1, 10, 1));
+  test('第 1 世界六關各 1 星（6 顆）：第 4 世界解鎖，第 2 世界還差 1 顆、第 3 世界還差 8 顆', () => {
+    const save = saveWithStars(firstLevels(1, 6, 1));
     expect(starsToUnlockWorld(4, save)).toBe(0);
     expect(isWorldUnlocked(4, save)).toBe(true);
-    expect(starsToUnlockWorld(2, save)).toBe(2);
+    expect(starsToUnlockWorld(2, save)).toBe(1);
     expect(starsToUnlockWorld(3, save)).toBe(8);
   });
 
   test('剛好差 1 顆還是鎖著；到門檻就解鎖，超過也不會變成負的', () => {
-    // 9 顆：3 關 3 星。
+    const five = saveWithStars({ w1_l01: 3, w1_l02: 2 });
+    expect(starsToUnlockWorld(4, five)).toBe(1);
+    expect(isWorldUnlocked(4, five)).toBe(false);
     const nine = saveWithStars(firstLevels(1, 3, 3));
-    expect(starsToUnlockWorld(4, nine)).toBe(1);
-    expect(isWorldUnlocked(4, nine)).toBe(false);
-    // 12 顆：4 關 3 星。
-    const twelve = saveWithStars(firstLevels(1, 4, 3));
-    expect(starsToUnlockWorld(2, twelve)).toBe(0);
-    expect(isWorldUnlocked(2, twelve)).toBe(true);
-    expect(starsToUnlockWorld(4, twelve)).toBe(0);
-    expect(isWorldUnlocked(3, twelve)).toBe(false);
+    expect(starsToUnlockWorld(2, nine)).toBe(0);
+    expect(isWorldUnlocked(2, nine)).toBe(true);
+    expect(starsToUnlockWorld(4, nine)).toBe(0);
+    expect(isWorldUnlocked(3, nine)).toBe(false);
   });
 
   test('累計的是「編號比它小的所有世界」：第 3 世界算第 1、2 世界，第 4 世界算第 1–3 世界', () => {
-    // 第 1 世界 12 顆 + 第 2 世界 5 顆 = 17：第 3 世界差 1 顆。
-    const seventeen = saveWithStars({ ...firstLevels(1, 4, 3), ...firstLevels(2, 5, 1) });
-    expect(starsToUnlockWorld(3, seventeen)).toBe(1);
-    const eighteen = saveWithStars({ ...firstLevels(1, 4, 3), ...firstLevels(2, 6, 1) });
-    expect(starsToUnlockWorld(3, eighteen)).toBe(0);
-    // 第 1 世界 3 顆 + 第 2 世界 3 顆 + 第 3 世界 4 顆 = 10：第 4 世界解鎖。
-    const spread = saveWithStars({ w1_l01: 3, w2_l01: 3, w3_l01: 2, w3_l02: 2 });
+    // 第 1 世界 9 顆 + 第 2 世界 4 顆 = 13：第 3 世界差 1 顆。
+    const thirteen = saveWithStars({ ...firstLevels(1, 3, 3), ...firstLevels(2, 4, 1) });
+    expect(starsToUnlockWorld(3, thirteen)).toBe(1);
+    const fourteen = saveWithStars({ ...firstLevels(1, 3, 3), ...firstLevels(2, 5, 1) });
+    expect(starsToUnlockWorld(3, fourteen)).toBe(0);
+    // 第 1 世界 2 顆 + 第 2 世界 2 顆 + 第 3 世界 2 顆 = 6：第 4 世界解鎖。
+    const spread = saveWithStars({ w1_l01: 2, w2_l01: 2, w3_l01: 1, w3_l02: 1 });
     expect(starsToUnlockWorld(4, spread)).toBe(0);
   });
 
   test('自己與後面的世界拿到的星不算：第 4 世界的星不會解鎖第 2 世界或它自己', () => {
-    const save = saveWithStars({ w4_l01: 3, w4_l02: 3, w2_l01: 3, w2_l02: 3, w2_l03: 3, w2_l04: 3 });
-    expect(starsToUnlockWorld(2, save)).toBe(12);
-    // 第 4 世界只算到第 1–3 世界的 12 顆（第 2 世界那 4 關）。
+    const save = saveWithStars({ w4_l01: 3, w4_l02: 3, w2_l01: 3, w2_l02: 3 });
+    expect(starsToUnlockWorld(2, save)).toBe(7);
+    // 第 4 世界只算到第 1–3 世界的 6 顆（第 2 世界那 2 關）。
     expect(starsToUnlockWorld(4, save)).toBe(0);
-    expect(starsToUnlockWorld(4, saveWithStars({ w4_l01: 3, w4_l02: 3 }))).toBe(10);
+    expect(starsToUnlockWorld(4, saveWithStars({ w4_l01: 3, w4_l02: 3 }))).toBe(6);
   });
 
   test('unlockAll：每個世界都算解鎖', () => {
@@ -121,15 +119,15 @@ describe('世界解鎖的門檻', () => {
 describe('isUnlocked：世界鎖著時裡面的關都鎖著', () => {
   test('世界還沒解鎖：連它的第 1 關也鎖著', () => {
     expect(isUnlocked('w4_l01', EMPTY_SAVE)).toBe(false);
-    expect(isUnlocked('w4_l01', saveWithStars(firstLevels(1, 3, 3)))).toBe(false);
-    expect(isUnlocked('w2_l01', saveWithStars(firstLevels(1, 10, 1)))).toBe(false);
+    expect(isUnlocked('w4_l01', saveWithStars(firstLevels(1, 5, 1)))).toBe(false);
+    expect(isUnlocked('w2_l01', saveWithStars(firstLevels(1, 6, 1)))).toBe(false);
   });
 
   test('世界解鎖後：第 1 關可以點，第 2 關照舊要前一關 1 星', () => {
-    const ten = saveWithStars(firstLevels(1, 10, 1));
-    expect(isUnlocked('w4_l01', ten)).toBe(true);
-    expect(isUnlocked('w4_l02', ten)).toBe(false);
-    expect(isUnlocked('w4_l02', saveWithStars({ ...firstLevels(1, 10, 1), w4_l01: 1 }))).toBe(true);
+    const six = saveWithStars(firstLevels(1, 6, 1));
+    expect(isUnlocked('w4_l01', six)).toBe(true);
+    expect(isUnlocked('w4_l02', six)).toBe(false);
+    expect(isUnlocked('w4_l02', saveWithStars({ ...firstLevels(1, 6, 1), w4_l01: 1 }))).toBe(true);
   });
 
   test('前一關有星但世界鎖著（例如用 ?level= 直接進去玩過）：還是鎖著', () => {

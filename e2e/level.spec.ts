@@ -2,6 +2,7 @@
 // 不認得的 id 有明確的提示。
 // 車的狀態只透過 window.__parkingGame 讀取（唯讀）；操作一律送鍵盤事件。
 import type { Page } from '@playwright/test';
+import { LEVEL_ORDER } from '../src/level/levelOrder';
 import type { SessionSnapshot } from '../src/level/session';
 import {
   canvasStats,
@@ -144,37 +145,7 @@ test('不認得的 level：不啟動遊戲，畫面列出可用的關卡 id', as
   const notice = page.locator('#level-notice');
   await expect(notice).toBeVisible();
   await expect(notice).toContainText('找不到這個關卡');
-  await expect(notice.locator('code')).toHaveText([
-    'prototype',
-    'w1_l01',
-    'w1_l02',
-    'w1_l03',
-    'w1_l04',
-    'w1_l05',
-    'w1_l06',
-    'w1_l07',
-    'w1_l08',
-    'w1_l09',
-    'w1_l10',
-    'w2_l01',
-    'w2_l02',
-    'w2_l03',
-    'w2_l04',
-    'w3_l01',
-    'w3_l02',
-    'w3_l03',
-    'w3_l04',
-    'w3_l05',
-    'w3_l06',
-    'w4_l01',
-    'w4_l02',
-    'w4_l03',
-    'w4_l04',
-    'w4_l05',
-    'w4_l06',
-    'w4_l07',
-    'w4_l08',
-  ]);
+  await expect(notice.locator('code')).toHaveText(Object.values(LEVEL_ORDER).flat());
   // 沒有悄悄退回原型關：沒有決議出關卡，也沒有遊戲狀態與 HUD。
   await expect(page.locator('html')).not.toHaveAttribute('data-level');
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);

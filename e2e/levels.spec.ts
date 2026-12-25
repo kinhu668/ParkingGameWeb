@@ -1,7 +1,8 @@
-// 第 1 世界 10 關的 e2e：每關開一張俯視定格（沒有 console error、畫面不是空白），截圖存 e2e/output/ 供自審；
+// 第 1 世界與郵局、市區平地兩關的 e2e：每關開一張俯視定格（沒有 console error、畫面不是空白），截圖存 e2e/output/ 供自審；
 // `?cam=…&level=…&t=…` 沿參考路線跑（t = 0 在起點、很大的 t 停在車位裡、同一個網址可重現）；
-// 關卡選擇的 10 張卡都是做好的關，沒有「即將推出」。
+// 關卡選擇：第 1 世界每一關一張卡。
 import type { Page } from '@playwright/test';
+import { LEVEL_ORDER } from '../src/level/levelOrder';
 import {
   expect,
   imageStats,
@@ -14,18 +15,7 @@ import {
 /** ?cam 畫完定格的那一幀後在 <body> 設的旗標。 */
 const SHOT_READY = 'body[data-shot-ready="true"]';
 
-const WORLD_1_IDS = [
-  'w1_l01',
-  'w1_l02',
-  'w1_l03',
-  'w1_l04',
-  'w1_l05',
-  'w1_l06',
-  'w1_l07',
-  'w1_l08',
-  'w1_l09',
-  'w1_l10',
-];
+const WORLD_1_IDS = LEVEL_ORDER[1] ?? [];
 
 /** 很大的 t：參考路線早就跑完，車停在車位裡。 */
 const PARKED_T = 999;
@@ -40,7 +30,7 @@ async function shot(page: Page, url: string, fileName?: string): Promise<string>
   return png.toString('base64');
 }
 
-for (const id of WORLD_1_IDS) {
+for (const id of [...WORLD_1_IDS, 'w1_l05', 'w1_l09']) {
   test(`${id}：俯視定格畫得出來，起點與停妥是兩張不同的圖`, async ({ page }) => {
     const atStart = await shot(page, `/?level=${id}&cam=top&t=0`, `levels-${id}-top-start.png`);
     await expect(page.locator('html')).toHaveAttribute('data-level', id);
@@ -66,11 +56,11 @@ test('?cam&level&t 可重現：同一個網址重開，截圖逐位元組相同�
   expect(parked === midway).toBe(false);
 });
 
-test('關卡選擇：10 張卡都是做好的關，沒有「即將推出」；兩種語言都有名稱', async ({ page }) => {
+test('關卡選擇：每一關一張卡，編號照順序；兩種語言都有名稱', async ({ page }) => {
   await page.goto('/?lang=en&unlock=all');
   const cards = page.locator('.level-card');
   await expect(cards).toHaveCount(WORLD_1_IDS.length);
-  await expect(page.locator('.level-card[data-state="soon"]')).toHaveCount(0);
+  await expect(page.locator('.level-card-number')).toHaveText(WORLD_1_IDS.map((_, index) => String(index + 1)));
   for (const [index, id] of WORLD_1_IDS.entries()) {
     await expect(cards.nth(index)).toHaveAttribute('data-level', id);
     await expect(cards.nth(index)).toHaveAttribute('data-state', 'unlocked');
@@ -84,7 +74,7 @@ test('關卡選擇：10 張卡都是做好的關，沒有「即將推出」；�
   }
   await page.screenshot({ path: `${OUTPUT_DIR}/levels-select-en.png` });
 
-  // 沒有 unlock=all、沒有存檔：第 1 關可點，其餘 9 關是鎖頭（不是「即將推出」）。
+  // 沒有 unlock=all、沒有存檔：第 1 關可點，其餘是鎖頭。
   await page.goto('/?lang=zh-TW');
   await expect(page.locator('.level-card[data-state="unlocked"]')).toHaveCount(1);
   await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(WORLD_1_IDS.length - 1);

@@ -1,25 +1,24 @@
-// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界的 10 張卡，每張有編號、名稱、星數、最佳時間；
-// 還沒解鎖的顯示鎖頭、不能點；目錄裡還沒有的關顯示「即將推出」。點已解鎖的卡由呼叫端換網址進關。
+// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界每一關一張卡，每張有編號、名稱、星數、最佳時間；
+// 還沒解鎖的顯示鎖頭、不能點。點已解鎖的卡由呼叫端換網址進關。
 // 還沒解鎖的世界一樣可以打開分頁：卡片上方寫還差幾顆星，裡面的關都鎖著。
 import { isTranslationKey, onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { levelRecord, type SaveData } from '../core/save';
-import { WORLDS, worldSlots, type WorldSlot } from '../level/levelCatalog';
+import { WORLDS, worldLevels } from '../level/levelCatalog';
+import type { LevelDefinition } from '../level/levelSchema';
 import { isUnlocked, isWorldUnlocked, starsToUnlockWorld } from '../level/progress';
 import { createUiBuilder, type UiBuilder } from './dom';
 import { formatStars, formatTime } from './format';
 
-/**
- * 一張卡的狀態：unlocked = 可以點；locked = 還不能點（前一關還沒過，或它的世界還沒解鎖）；soon = 這一關還沒做（目錄裡沒有）。
- */
-export type LevelCardState = 'unlocked' | 'locked' | 'soon';
+/** 一張卡的狀態：unlocked = 可以點；locked = 還不能點（前一關還沒過，或它的世界還沒解鎖）。 */
+export type LevelCardState = 'unlocked' | 'locked';
 
 /** 一張卡要顯示的內容（純資料）。 */
 export interface LevelCardView {
-  /** 從 1 開始的關卡編號。 */
+  /** 這個世界的第幾關（從 1 開始）。 */
   readonly number: number;
   readonly id: string;
   readonly state: LevelCardState;
-  /** 關卡名稱的翻譯鍵；還沒做的關，或鍵不在翻譯檔裡，是 undefined（改顯示 id）。 */
+  /** 關卡名稱的翻譯鍵；鍵不在翻譯檔裡是 undefined（改顯示 id）。 */
   readonly nameKey: TranslationKey | undefined;
   /** 最佳星數；沒過關是 0。 */
   readonly stars: number;
@@ -30,26 +29,23 @@ export interface LevelCardView {
 }
 
 /**
- * 由一個世界的格子與存檔算出每張卡的內容。
- * @param unlockAll `?unlock=all`：做好的關全部可以點（還沒做的關仍然是 soon）
+ * 由一個世界的關卡（照關卡順序）與存檔算出每張卡的內容。
+ * @param unlockAll `?unlock=all`：每一關都可以點
  * @param currentLevelId 這個分頁正在玩／剛離開的關卡 id；第一次來是 undefined（沒有任何一張標成「目前」）
  */
 export function levelCards(
-  slots: readonly WorldSlot[],
+  levels: readonly LevelDefinition[],
   save: SaveData,
   unlockAll: boolean,
   currentLevelId?: string,
 ): readonly LevelCardView[] {
-  return slots.map(({ number, id, level }) => {
-    if (level === undefined) {
-      return { number, id, state: 'soon', nameKey: undefined, stars: 0, bestTimeS: undefined, current: false };
-    }
+  return levels.map(({ id, nameKey }, index) => {
     const record = levelRecord(save, id);
     return {
-      number,
+      number: index + 1,
       id,
       state: isUnlocked(id, save, unlockAll) ? 'unlocked' : 'locked',
-      nameKey: isTranslationKey(level.nameKey) ? level.nameKey : undefined,
+      nameKey: isTranslationKey(nameKey) ? nameKey : undefined,
       stars: record?.stars ?? 0,
       bestTimeS: record?.bestTimeS,
       current: id === currentLevelId,
@@ -65,7 +61,7 @@ export interface WorldTabView {
   readonly nameKey: TranslationKey | undefined;
   /** 還差幾顆星才解鎖這個世界；0 = 已經解鎖。 */
   readonly starsToUnlock: number;
-  /** 這個世界的 10 張卡。 */
+  /** 這個世界每一關的卡，照關卡順序。 */
   readonly cards: readonly LevelCardView[];
 }
 
@@ -85,7 +81,7 @@ export function worldTabs(
       world,
       nameKey: isTranslationKey(nameKey) ? nameKey : undefined,
       starsToUnlock: isWorldUnlocked(world, save, unlockAll) ? 0 : starsToUnlockWorld(world, save),
-      cards: levelCards(worldSlots(world), save, unlockAll, currentLevelId),
+      cards: levelCards(worldLevels(world), save, unlockAll, currentLevelId),
     };
   });
 }
@@ -136,11 +132,6 @@ function addCards(
 
     ui.element('span', 'level-card-number', button).textContent = String(card.number);
 
-    if (card.state === 'soon') {
-      ui.translatedElement('span', 'level-card-name', button, 'select.comingSoon');
-      continue;
-    }
-
     button.dataset.level = card.id;
     button.dataset.stars = String(card.stars);
     if (card.current) {
@@ -185,7 +176,7 @@ function addCards(
  * 世界還沒解鎖時，卡片上方多一行 `.select-world-note`（還差幾顆星）。
  * 這個世界沒有可以點的卡時，卡片區自己是 Tab 的停駐點（鍵盤與螢幕報讀才到得了那一塊）。
  *
- * 每張卡是 `.level-card`，有 `data-state`；做好的關另有 `data-level`（關卡 id）與 `data-stars`。
+ * 每張卡是 `.level-card`，有 `data-state`、`data-level`（關卡 id）與 `data-stars`。
  * 正在玩／剛離開的那一關多一個 `data-current="true"`、亮色外框與右上角的「目前」標籤（`.level-card-badge`）。
  * @param initialWorld 一進來顯示的世界（不在 worlds 裡就顯示第一個）
  * @param onPick 點了已解鎖的卡；參數是關卡 id

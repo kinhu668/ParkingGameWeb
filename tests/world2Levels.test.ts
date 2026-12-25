@@ -1,4 +1,4 @@
-// 第 2 世界（坡道路邊停車）的前幾關：關卡表、官方路線（零碰撞、3 星、N 秒內、輪子打向路緣、低幀率也過），
+// 第 2 世界的坡道關：關卡表、官方路線（零碰撞、3 星、N 秒內、輪子打向路緣、低幀率也過），
 // 以及坡度該有的樣子（第 1 關不會溜，其餘的放開踏板就溜）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
@@ -20,16 +20,17 @@ import { curbHint, gradeReadout } from '../src/ui/hud';
 /** 關卡表（docs/web-world2-plan.md）：id、沿起點車頭方向的坡度（%，正 = 上坡）、停車種類、前輪該打哪一邊。 */
 const PLAN = [
   ['w2_l01', -8, 'parallel', 1],
-  ['w2_l02', 18, 'parallel', -1],
   ['w2_l03', -20, 'bay', undefined],
+  ['w2_l02', 18, 'parallel', -1],
   ['w2_l04', -22, 'parallel', 1],
 ] as const;
 
-const WORLD_2 = worldLevels(2);
+/** 平地的那兩關（郵局、市區）在 tests/levelSolvable.test.ts。 */
+const WORLD_2 = worldLevels(2).filter((level) => level.layout.terrain !== undefined);
 const CASES = WORLD_2.map((level) => [level.id, level] as const);
 
-describe('第 2 世界的關卡表', () => {
-  test('表涵蓋第 2 世界的每一關', () => {
+describe('第 2 世界的坡道關', () => {
+  test('表涵蓋每一個坡道關，依關卡順序', () => {
     expect(WORLD_2.map((level) => level.id)).toEqual(PLAN.map(([id]) => id));
   });
 

@@ -1,4 +1,4 @@
-// 關卡目錄：src/levels/*.json 全部載得進來、id = 檔名、name_key 兩種語言都有；
+// 關卡目錄：src/levels/*.json 全部載得進來、照順序表排好、id = 檔名、name_key 兩種語言都有；
 // 以及這一輪釘住的兩個方向：w1_l03 的起點 heading 是 180（面向目標）、原型關是 0。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
@@ -6,7 +6,6 @@ import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
-  LEVELS_PER_WORLD,
   LEVEL_IDS,
   WORLDS,
   entryWorld,
@@ -14,7 +13,6 @@ import {
   nextLevelId,
   resolveLevelRequest,
   worldLevels,
-  worldSlots,
 } from '../src/level/levelCatalog';
 import { PROTOTYPE_WORLD, parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import {
@@ -27,28 +25,19 @@ import en from '../src/locale/en.json';
 import zhTW from '../src/locale/zh-TW.json';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 
-/** 第 1 世界的 10 關，依關卡順序。 */
-const WORLD_1_IDS = [
-  'w1_l01',
-  'w1_l02',
-  'w1_l03',
-  'w1_l04',
-  'w1_l05',
-  'w1_l06',
-  'w1_l07',
-  'w1_l08',
-  'w1_l09',
-  'w1_l10',
-];
-
-/** 第 2 世界（坡道路邊停車）目前做好的關，依關卡順序。 */
-const WORLD_2_IDS = ['w2_l01', 'w2_l02', 'w2_l03', 'w2_l04'];
-
-/** 第 3 世界（立體停車場）目前做好的關，依關卡順序。 */
-const WORLD_3_IDS = ['w3_l01', 'w3_l02', 'w3_l03', 'w3_l04', 'w3_l05', 'w3_l06'];
-
-/** 第 4 世界（窄位脫困）目前做好的關，依關卡順序。 */
-const WORLD_4_IDS = ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w4_l08'];
+/** 每個世界的關，依關卡順序（docs/web-rollout-plan.md §2；還沒合併的關先排在它的合併版旁邊）。 */
+const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
+  0: ['prototype'],
+  // 停車場入門。
+  1: ['w1_l01', 'w1_l02', 'w1_l06', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l07', 'w1_l10'],
+  // 路邊停車：郵局的斜車格、市區平地、三種坡度。
+  2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l02', 'w2_l04'],
+  // 立體停車場。
+  3: ['w3_l01', 'w3_l05', 'w3_l04', 'w3_l02', 'w3_l03', 'w3_l06'],
+  // 窄位脫困。
+  4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w4_l08'],
+};
+const ALL_IDS = Object.values(WORLD_IDS).flat();
 
 /** 測試自己再讀一次原始 JSON（不經過目錄），用來對照。 */
 const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/*.json', {
@@ -76,8 +65,8 @@ function facingTargetFt(level: LevelDefinition): number {
 }
 
 describe('關卡目錄', () => {
-  test('原型關、四個世界的關都載得進來，依 id 排序', () => {
-    expect(LEVEL_IDS).toEqual(['prototype', ...WORLD_1_IDS, ...WORLD_2_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS]);
+  test('原型關、四個世界的關都載得進來，依關卡順序', () => {
+    expect(LEVEL_IDS).toEqual(ALL_IDS);
     expect(LEVELS.map((level) => level.id)).toEqual(LEVEL_IDS);
   });
 
@@ -85,7 +74,6 @@ describe('關卡目錄', () => {
     const fileIds = Object.keys(RAW_FILES)
       .map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.json$/, ''))
       .sort();
-    expect(fileIds).toHaveLength(1 + WORLD_1_IDS.length + WORLD_2_IDS.length + WORLD_3_IDS.length + WORLD_4_IDS.length);
     expect([...LEVEL_IDS].sort()).toEqual(fileIds);
     expect(new Set(LEVEL_IDS).size).toBe(LEVEL_IDS.length);
   });
@@ -134,20 +122,18 @@ describe('關卡目錄', () => {
     expect(levelById('W1_L03')).toBeUndefined();
   });
 
-  test('worldLevels：第 1 世界依關卡順序；world 0 只有原型關', () => {
-    expect(worldLevels(1).map((level) => level.id)).toEqual(WORLD_1_IDS);
-    expect(worldLevels(0).map((level) => level.id)).toEqual(['prototype']);
-    expect(worldLevels(2).map((level) => level.id)).toEqual(WORLD_2_IDS);
-    expect(worldLevels(3).map((level) => level.id)).toEqual(WORLD_3_IDS);
-    expect(worldLevels(4).map((level) => level.id)).toEqual(WORLD_4_IDS);
+  test.each(Object.entries(WORLD_IDS))('worldLevels(%s)：這個世界的關，依關卡順序', (world, ids) => {
+    expect(worldLevels(Number(world)).map((level) => level.id)).toEqual(ids);
   });
 
-  test('nextLevelId：同一個世界的下一關；最後一關、原型關、不認得的 id 沒有下一關', () => {
-    expect(nextLevelId('w1_l01')).toBe('w1_l02');
-    expect(nextLevelId('w1_l02')).toBe('w1_l03');
-    expect(nextLevelId('w1_l09')).toBe('w1_l10');
-    expect(nextLevelId('w1_l10')).toBeUndefined();
-    expect(nextLevelId('prototype')).toBeUndefined();
+  test('nextLevelId：同一個世界、順序表裡的下一關；最後一關、原型關、不認得的 id 沒有下一關', () => {
+    for (const [world, ids] of Object.entries(WORLD_IDS)) {
+      for (const [index, id] of ids.entries()) {
+        expect(nextLevelId(id), id).toBe(world === '0' ? undefined : ids[index + 1]);
+      }
+    }
+    // 順序看表，不看 id 裡的數字。
+    expect(nextLevelId('w1_l04')).toBe('w1_l08');
     expect(nextLevelId('nope')).toBeUndefined();
   });
 });
@@ -158,21 +144,6 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
     for (const level of LEVELS) {
       expect(level.world === 0 || WORLDS.includes(level.world), level.id).toBe(true);
     }
-  });
-
-  test.each([1, 2, 3, 4])('第 %i 世界固定 10 格，id 是 w<世界>_l01 … l10，有做的關才有 level', (world) => {
-    const slots = worldSlots(world);
-    expect(slots).toHaveLength(LEVELS_PER_WORLD);
-    expect(slots.map((slot) => slot.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(slots[0]?.id).toBe(`w${world}_l01`);
-    expect(slots[9]?.id).toBe(`w${world}_l10`);
-    for (const slot of slots) {
-      expect(slot.level, slot.id).toBe(levelById(slot.id));
-    }
-    // 做好的關都排得進格子（不會有做好了卻選不到的關）。
-    expect(slots.flatMap((slot) => (slot.level === undefined ? [] : [slot.level.id]))).toEqual(
-      worldLevels(world).map((level) => level.id),
-    );
   });
 
   test('關卡 JSON 可以是第 4 世界的 id（w4_l01 … w4_l08）：world 4 與 id 都驗得過', () => {
@@ -215,7 +186,7 @@ describe('resolveLevelRequest：網址要求的關卡', () => {
     expect(resolveLevelRequest(undefined)).toEqual({ kind: 'level', level: PROTOTYPE_LEVEL });
   });
 
-  test.each(['prototype', ...WORLD_1_IDS, ...WORLD_2_IDS, ...WORLD_3_IDS, ...WORLD_4_IDS])('%s → 那一關', (id) => {
+  test.each(ALL_IDS)('%s → 那一關', (id) => {
     expect(resolveLevelRequest(id)).toEqual({ kind: 'level', level: mustFind(id) });
   });
 
@@ -359,7 +330,7 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     };
   }
 
-  test('是 w1_l03、w1_l07、w1_l10', () => {
+  test('是 w1_l03、w1_l07、w1_l10（第 1 世界的後半）', () => {
     expect(parked.map((level) => level.id)).toEqual(['w1_l03', 'w1_l07', 'w1_l10']);
   });
 
@@ -601,7 +572,7 @@ describe('w1_l08：車頭一把轉不進凹槽（要三點調頭，或倒車進�
   });
 });
 
-describe('第 1 世界的 10 關（重做計畫 §2）', () => {
+describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局與市區平地', () => {
   /** id、環境、天氣、起點是不是停在車位裡、這一關少不了的障礙物類型。 */
   const PLAN: readonly (readonly [string, string, string, boolean, readonly string[]])[] = [
     ['w1_l01', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'cart_corral']],
@@ -624,7 +595,6 @@ describe('第 1 世界的 10 關（重做計畫 §2）', () => {
 
   test.each(PLAN)('%s：%s、%s，起點在車位裡 = %s，障礙物類型齊全', (id, environment, weather, parked, obstacleTypes) => {
     const level = mustFind(id);
-    expect(level.world).toBe(1);
     expect(level.environment).toBe(environment);
     expect(level.weather).toBe(weather);
     expect(level.layout.startStall !== undefined).toBe(parked);
@@ -635,7 +605,7 @@ describe('第 1 世界的 10 關（重做計畫 §2）', () => {
     expect(level.boundsFt, `${id} 必須有邊界`).toBeDefined();
   });
 
-  test('w1_l09 並排停車的是救護車（第一個障礙物，碰撞盒與原本的貨車相同）；第 1 世界其他關沒有救護車', () => {
+  test('w1_l09 並排停車的是救護車（第一個障礙物，碰撞盒與原本的貨車相同）；這幾關裡只有它有', () => {
     expect(mustFind('w1_l09').obstaclesFt[0]).toMatchObject({
       type: 'ambulance',
       centerXFt: -50,
@@ -644,21 +614,24 @@ describe('第 1 世界的 10 關（重做計畫 §2）', () => {
       widthFt: 7,
       lengthFt: 20,
     });
-    for (const level of worldLevels(1)) {
-      const ambulances = level.obstaclesFt.filter((obstacle) => obstacle.type === 'ambulance');
-      expect(ambulances.length, level.id).toBe(level.id === 'w1_l09' ? 1 : 0);
+    for (const [id] of PLAN) {
+      const ambulances = mustFind(id).obstaclesFt.filter((obstacle) => obstacle.type === 'ambulance');
+      expect(ambulances.length, id).toBe(id === 'w1_l09' ? 1 : 0);
     }
   });
 
-  test('五種環境、六種天氣都用到', () => {
-    const levels = worldLevels(1);
-    expect(new Set(levels.map((level) => level.environment)).size).toBe(5);
-    expect(new Set(levels.map((level) => level.weather)).size).toBe(6);
+  test('六種環境、七種天氣都用到', () => {
+    expect(new Set(LEVELS.map((level) => level.environment)).size).toBe(6);
+    expect(new Set(LEVELS.map((level) => level.weather)).size).toBe(7);
   });
 
-  test('平行停車只有 w1_l09：車位長邊沿著路（比寬邊長得多），前後各有一台同向的停放車', () => {
-    const parallel = worldLevels(1).filter((level) => level.parking === 'parallel');
-    expect(parallel.map((level) => level.id)).toEqual(['w1_l09']);
+  test('路邊平行停車都在第 2 世界', () => {
+    const parallel = LEVELS.filter((level) => level.parking === 'parallel');
+    expect(parallel.map((level) => level.id)).toEqual(['w1_l09', 'w2_l01', 'w2_l02', 'w2_l04']);
+    expect(new Set(parallel.map((level) => level.world))).toEqual(new Set([2]));
+  });
+
+  test('w1_l09：車位長邊沿著路（比寬邊長得多），前後各有一台同向的停放車', () => {
     const level = mustFind('w1_l09');
     expect(level.spotFt.lengthFt).toBeGreaterThan(level.spotFt.widthFt * 2.5);
     const neighbours = level.obstaclesFt.filter(
@@ -670,7 +643,7 @@ describe('第 1 世界的 10 關（重做計畫 §2）', () => {
     expect(neighbours).toHaveLength(2);
   });
 
-  test.each([...worldLevels(1), ...worldLevels(4)].map((level) => [level.id, level] as const))(
+  test.each([...PLAN.map(([id]) => mustFind(id)), ...worldLevels(4)].map((level) => [level.id, level] as const))(
     '%s：障礙物、每一格車位、目標（車位或出口帶）與起點都在 bounds 裡；沒有東西壓在目標或起點的車身上',
     (id, level) => {
       const bounds = level.boundsFt;
@@ -730,8 +703,8 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
   ];
 
   test('表涵蓋目錄裡每一個停進去的關；開出去的關沒有車位可停：沒有停車種類，也沒有車頭入庫的方向', () => {
-    expect(HEAD_IN_DEG.map(([id]) => id)).toEqual(
-      LEVELS.filter((level) => level.goal === 'park').map((level) => level.id),
+    expect(HEAD_IN_DEG.map(([id]) => id).sort()).toEqual(
+      LEVELS.filter((level) => level.goal === 'park').map((level) => level.id).sort(),
     );
     for (const level of LEVELS.filter((candidate) => candidate.goal === 'exit')) {
       expect(level.parking, level.id).toBeUndefined();

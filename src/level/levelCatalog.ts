@@ -1,5 +1,6 @@
-// 關卡目錄：把 src/levels/*.json 全部載入、驗證，依 id 排序。不 import three、不碰 DOM。
-// 任何一份 JSON 不合格，或 id 與檔名不同，模組載入時就丟錯（測試與建置都會擋下來）。
+// 關卡目錄：把 src/levels/*.json 全部載入、驗證，照關卡順序表排好。不 import three、不碰 DOM。
+// 任何一份 JSON 不合格、id 與檔名不同，或順序表與檔案對不上，模組載入時就丟錯（測試與建置都會擋下來）。
+import { LEVEL_ORDER } from './levelOrder';
 import { parseLevel, PROTOTYPE_WORLD, type LevelDefinition } from './levelSchema';
 import { PROTOTYPE_LEVEL } from './prototypeLayout';
 import { SLOPE_TEST_LEVEL_ID, slopeTestLevel } from './slopeTestLevel';
@@ -12,20 +13,11 @@ const LEVEL_FILES: Readonly<Record<string, unknown>> = import.meta.glob('../leve
 
 const JSON_EXTENSION = '.json';
 
-/** 一個世界有幾關（關卡選擇畫面的格子數）。 */
-export const LEVELS_PER_WORLD = 10;
-
-/**
- * 關卡選擇畫面的世界分頁，依顯示順序：1 停車場入門、2 路邊停車、3 立體停車場、4 窄位脫困。
- * 還沒有任何關卡的世界也列在這裡（分頁照樣顯示，格子都是「即將推出」）。
- */
+/** 關卡選擇畫面的世界分頁，依顯示順序：1 停車場入門、2 路邊停車、3 立體停車場、4 窄位脫困。 */
 export const WORLDS: readonly number[] = [1, 2, 3, 4];
 
 /** 沒有別的依據時，關卡選擇畫面顯示的世界。 */
 const DEFAULT_WORLD = 1;
-
-/** 關卡 id 裡的編號固定兩位數（`w1_l03`）。 */
-const SLOT_NUMBER_DIGITS = 2;
 
 /** `../levels/w1_l03.json` → `w1_l03.json`。 */
 function fileNameOf(path: string): string {
@@ -39,13 +31,23 @@ function loadLevels(): readonly LevelDefinition[] {
     if (`${level.id}${JSON_EXTENSION}` !== fileName) {
       throw new Error(`${fileName}: id 必須與檔名相同，拿到 ${JSON.stringify(level.id)}`);
     }
+    if (!LEVEL_ORDER[level.world]?.includes(level.id)) {
+      throw new Error(`${fileName}: 關卡順序表的第 ${level.world} 世界裡沒有這一關`);
+    }
     return level;
   });
-  // 用字元碼排序，不受執行環境的語系影響。
-  return levels.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return Object.values(LEVEL_ORDER)
+    .flat()
+    .map((id) => {
+      const level = levels.find((candidate) => candidate.id === id);
+      if (level === undefined) {
+        throw new Error(`關卡順序表有 ${id}，但沒有 ${id}${JSON_EXTENSION}`);
+      }
+      return level;
+    });
 }
 
-/** 全部的關卡（含原型關），依 id 排序。 */
+/** 全部的關卡（含原型關），照關卡順序。 */
 export const LEVELS: readonly LevelDefinition[] = loadLevels();
 
 /** id → 關卡。用 Map，`toString` 之類的 id 才不會誤中。 */
@@ -53,7 +55,7 @@ const LEVELS_BY_ID: ReadonlyMap<string, LevelDefinition> = new Map(
   LEVELS.map((level) => [level.id, level]),
 );
 
-/** 全部的關卡 id（依字母順序）。 */
+/** 全部的關卡 id，照關卡順序。 */
 export const LEVEL_IDS: readonly string[] = LEVELS.map((level) => level.id);
 
 /** 找 id 對應的關卡；沒有就回傳 undefined。 */
@@ -61,35 +63,9 @@ export function levelById(id: string): LevelDefinition | undefined {
   return LEVELS_BY_ID.get(id);
 }
 
-/** 某個世界的關卡，依 id 排序（= 關卡順序）。 */
+/** 某個世界的關卡，照關卡順序。 */
 export function worldLevels(world: number): readonly LevelDefinition[] {
   return LEVELS.filter((level) => level.world === world);
-}
-
-/** 關卡選擇畫面上的一格：這個世界的第幾關，以及那一關（還沒做的是 undefined）。 */
-export interface WorldSlot {
-  /** 從 1 開始的關卡編號。 */
-  readonly number: number;
-  /** 這一格對應的關卡 id（`w<世界>_l<兩位數編號>`）。 */
-  readonly id: string;
-  /** 目錄裡有這個 id 才有值；沒有 = 這一關還沒做。 */
-  readonly level: LevelDefinition | undefined;
-}
-
-/** 第 world 個世界第 number 關的 id：`w1_l03`。 */
-function slotLevelId(world: number, number: number): string {
-  return `w${world}_l${String(number).padStart(SLOT_NUMBER_DIGITS, '0')}`;
-}
-
-/**
- * 某個世界的全部格子（固定 LEVELS_PER_WORLD 格），依編號排序。
- * 目錄裡還沒有的關也佔一格，關卡選擇畫面顯示成「即將推出」。
- */
-export function worldSlots(world: number): readonly WorldSlot[] {
-  return Array.from({ length: LEVELS_PER_WORLD }, (_, index) => {
-    const id = slotLevelId(world, index + 1);
-    return { number: index + 1, id, level: levelById(id) };
-  });
 }
 
 /**

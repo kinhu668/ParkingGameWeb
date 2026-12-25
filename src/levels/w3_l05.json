@@ -5,7 +5,7 @@
   "environment": "parking_garage",
   "weather": "garage",
   "vehicle": "turbosedan",
-  "paint": "red",
+  "paint": "white",
   "time_limit": 130,
   "target_time": 40,
   "max_collisions": 5,

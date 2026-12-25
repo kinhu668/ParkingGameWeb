@@ -1,15 +1,14 @@
 // 驗收 e2e（計畫 4.6）：關卡選擇 → 進關 → 用真實鍵盤停好車 → 結算有星 → 回關卡選擇星數還在、下一關解鎖
 // → 重新整理後仍然如此 → localStorage 的內容正確。另有：下一關／重來按鈕、Esc 暫停、?unlock=all、語言寫進存檔。
 //
-// 第 1 世界的 10 關都做好了，「下一關」是 w1_l02。
-// 測試不寫死下一關的 id：一律用「做好的關」（有 data-level 的卡）的第 1、第 2 張；
-// 「即將推出」的格子現在是 0 張，那幾個迴圈留著給之後還沒做完的世界。
+// 測試不寫死下一關的 id：一律用第 1 世界的第 1、第 2 張卡。
 //
 // 軟體算圖畫一幀 1280×720 的關卡要 1 秒上下，遊戲開著就一直畫，頁面上每個點擊、截圖都排在算圖後面。所以這個檔：
 // （1）畫面幀由測試的時鐘發動（e2e/driving.ts 的 installSteppedFrames），不需要遊戲往前走的時候把它定住（setFrozen），GPU 空下來；
 // （2）開車那一段縮小視窗、由測試一幀一幀推進（每幀 4 步物理，tests/e2eRoutes.test.ts 驗證同一條路線、同一個節拍），機器多慢都是同樣那幾幀；
 // （3）每個測試都是 test.slow()：時間上限照「好幾次載入場景」的份量給，不是預設的 120 秒。
 import type { Locator, Page } from '@playwright/test';
+import { LEVEL_ORDER } from '../src/level/levelOrder';
 import type { SessionSnapshot } from '../src/level/session';
 import {
   driveSteppedRoute,
@@ -28,8 +27,8 @@ const LEVELS_REVISION = 2;
 /** 第 1 關：車從 (4, 55) ft 朝北出發，直行後左轉進西側那一排的空位（e2e/driving.ts 的 W1_L01_HEAD_IN）。 */
 const FIRST_LEVEL_ID = 'w1_l01';
 const FIRST_LEVEL_START_Z_FT = 55;
-/** 一個世界的格子數。 */
-const CARD_COUNT = 10;
+/** 第 1 世界有幾張卡。 */
+const CARD_COUNT = LEVEL_ORDER[1]?.length ?? 0;
 /** 位置比對的容許誤差（ft）。 */
 const POSITION_TOLERANCE_FT = 0.01;
 /** 按住 W 之後車至少要走這麼遠才算「有在動」。 */
@@ -55,9 +54,9 @@ async function readSave(page: Page): Promise<SavedData | null> {
   }, SAVE_KEY);
 }
 
-/** 做好的關的卡片（有 data-level），依關卡順序。 */
-function madeCards(page: Page): Locator {
-  return page.locator('.level-card[data-level]');
+/** 現在這個世界的卡片，依關卡順序。 */
+function cards(page: Page): Locator {
+  return page.locator('.level-card');
 }
 
 /** 從卡片讀出關卡 id。 */
@@ -108,13 +107,13 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   await page.goto('/?lang=zh-TW');
   expect(await readSave(page)).toBeNull();
 
-  // 首頁是關卡選擇：10 格；第 1 關可以點、沒有星；下一關鎖著不能點。
+  // 首頁是關卡選擇：第 1 關可以點、沒有星；下一關鎖著不能點。
   const select = page.locator('#level-select');
   await expect(select).toBeVisible();
   await expect(select.locator('.select-title')).toHaveText('選擇關卡');
-  await expect(page.locator('.level-card')).toHaveCount(CARD_COUNT);
-  const firstCard = madeCards(page).nth(0);
-  const nextCard = madeCards(page).nth(1);
+  await expect(cards(page)).toHaveCount(CARD_COUNT);
+  const firstCard = cards(page).nth(0);
+  const nextCard = cards(page).nth(1);
   await expect(firstCard).toHaveAttribute('data-level', FIRST_LEVEL_ID);
   await expect(firstCard).toHaveAttribute('data-state', 'unlocked');
   await expect(firstCard).toHaveAttribute('data-stars', '0');
@@ -126,10 +125,6 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   await expect(nextCard.locator('.level-card-lock')).toBeVisible();
   const nextLevelId = await levelIdOf(nextCard);
   expect(nextLevelId).not.toBe(FIRST_LEVEL_ID);
-  // 還沒做的關不能點。
-  for (const soon of await page.locator('.level-card[data-state="soon"]').all()) {
-    await expect(soon).toBeDisabled();
-  }
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);
   await page.screenshot({ path: `${OUTPUT_DIR}/levelflow-1-select-empty.png` });
 
@@ -197,8 +192,8 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
     await expect(nextCard).toHaveAttribute('data-state', 'unlocked');
     await expect(nextCard).toBeEnabled();
     await expect(nextCard.locator('.level-card-lock')).toHaveCount(0);
-    // 再下一關（如果已經做好）還鎖著：只解鎖一關。
-    for (const later of (await madeCards(page).all()).slice(2)) {
+    // 再下一關還鎖著：只解鎖一關。
+    for (const later of (await cards(page).all()).slice(2)) {
       await expect(later).toHaveAttribute('data-state', 'locked');
     }
   }
@@ -333,8 +328,8 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   // 空的存檔直接開還沒解鎖的關：進得去。
   await page.goto('/?lang=en');
-  const lockedId = await levelIdOf(madeCards(page).nth(1));
-  await expect(madeCards(page).nth(1)).toBeDisabled();
+  const lockedId = await levelIdOf(cards(page).nth(1));
+  await expect(cards(page).nth(1)).toBeDisabled();
   await page.goto(`/?level=${lockedId}&lang=en`);
   await expect(page.locator('html')).toHaveAttribute('data-level', lockedId);
   expect((await nextSnapshot(page)).status).toBe('ready');
@@ -346,21 +341,17 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
   await expect(page.locator('#level-select')).toBeVisible();
   await expect(page.locator('.select-title')).toHaveText('Select a Level');
 
-  // ?unlock=all：做好的關全部可以點；還沒做的關仍然不能點；存檔沒有被寫入。
+  // ?unlock=all：每一關都可以點；存檔沒有被寫入。
   await page.goto('/?lang=en&unlock=all');
-  for (const card of await madeCards(page).all()) {
+  for (const card of await cards(page).all()) {
     await expect(card).toHaveAttribute('data-state', 'unlocked');
     await expect(card).toBeEnabled();
-  }
-  for (const soon of await page.locator('.level-card[data-state="soon"]').all()) {
-    await expect(soon).toBeDisabled();
-    await expect(soon.locator('.level-card-name')).toHaveText('Coming soon');
   }
   expect(await readSave(page)).toBeNull();
   await page.screenshot({ path: `${OUTPUT_DIR}/levelflow-select-unlock-all-en.png` });
 
   // 點進去再回來，unlock=all 還在網址上，仍然沒有存檔。
-  await madeCards(page).nth(1).click();
+  await cards(page).nth(1).click();
   await expect(page.locator('html')).toHaveAttribute('data-level', lockedId);
   await setFrozen(page, true);
   await page.locator('#hud-level-select').click();
@@ -370,7 +361,7 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
 
   // 拿掉 unlock=all：又鎖回去。
   await page.goto('/?lang=en');
-  await expect(madeCards(page).nth(1)).toHaveAttribute('data-state', 'locked');
+  await expect(cards(page).nth(1)).toHaveAttribute('data-state', 'locked');
 });
 
 test('語言按鈕的選擇寫進存檔：重新整理、進關都沿用；?lang= 仍然優先', async ({ page }) => {
@@ -387,7 +378,7 @@ test('語言按鈕的選擇寫進存檔：重新整理、進關都沿用；?lang
   await page.locator('#select-language').click();
   await expect(html).toHaveAttribute('lang', 'zh-TW');
   await expect(page.locator('.select-title')).toHaveText('選擇關卡');
-  await expect(madeCards(page).nth(0).locator('.level-card-name')).toHaveText('第一格');
+  await expect(cards(page).nth(0).locator('.level-card-name')).toHaveText('第一格');
   expect(await readSave(page)).toEqual({
     version: 1,
     levelsRevision: LEVELS_REVISION,
@@ -401,7 +392,7 @@ test('語言按鈕的選擇寫進存檔：重新整理、進關都沿用；?lang
   await expect(page.locator('.select-title')).toHaveText('選擇關卡');
 
   // 進關：HUD 也是中文。
-  await madeCards(page).nth(0).click();
+  await cards(page).nth(0).click();
   await expect(html).toHaveAttribute('data-level', FIRST_LEVEL_ID);
   await expect(html).toHaveAttribute('lang', 'zh-TW');
   await expect(page.locator('#hud-level-select')).toHaveText('關卡選擇');
@@ -424,12 +415,12 @@ test('關卡選擇標出目前的關卡：第一次來沒有；進關再回來�
   // 第一次來：沒有任何一張標成目前。
   await page.goto('/?lang=zh-TW');
   await expect(page.locator('#level-select')).toBeVisible();
-  await expect(page.locator('.level-card')).toHaveCount(CARD_COUNT);
+  await expect(cards(page)).toHaveCount(CARD_COUNT);
   await expect(current).toHaveCount(0);
   await expect(badges).toHaveCount(0);
 
   // 從卡片進第 1 關，按 HUD 的關卡選擇回來：只有第 1 關那張標成目前，仍然可以點。
-  await madeCards(page).nth(0).click();
+  await cards(page).nth(0).click();
   await expect(html).toHaveAttribute('data-level', FIRST_LEVEL_ID);
   await setFrozen(page, true);
   await page.locator('#hud-level-select').click();

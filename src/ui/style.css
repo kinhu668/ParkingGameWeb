@@ -1097,7 +1097,7 @@ body {
 
 .select-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1150,8 +1150,7 @@ body {
   cursor: default;
 }
 
-.level-card[data-state='locked'],
-.level-card[data-state='soon'] {
+.level-card[data-state='locked'] {
   color: var(--ui-text-dim);
   background: rgb(16 20 26 / 0.4);
 }

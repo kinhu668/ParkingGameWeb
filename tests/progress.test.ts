@@ -91,23 +91,23 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
       .reduce((save, id) => recordResult(save, id, { stars, timeS: 30, challenges: [] }), EMPTY_SAVE);
   }
 
-  test('空的存檔：第 1 世界開著；第 2、3、4 世界各差 12、18、10 顆', () => {
-    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 12, 18, 10]);
+  test('空的存檔：第 1 世界開著；第 2、3、4 世界各差 7、14、6 顆', () => {
+    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6]);
     expect(isWorldUnlocked(1, EMPTY_SAVE)).toBe(true);
     expect(isWorldUnlocked(4, EMPTY_SAVE)).toBe(false);
   });
 
-  test('第 1 世界 10 關各 1 星（10 顆）：第 4 世界解鎖，第 2 世界還差 2 顆', () => {
-    const save = world1Save(10, 1);
-    expect(worldStars(save, 1)).toBe(10);
+  test('第 1 世界的前六關各 1 星（6 顆）：第 4 世界解鎖，第 2 世界還差 1 顆', () => {
+    const save = world1Save(6, 1);
+    expect(worldStars(save, 1)).toBe(6);
     expect(isWorldUnlocked(4, save)).toBe(true);
-    expect(starsToUnlockWorld(2, save)).toBe(2);
+    expect(starsToUnlockWorld(2, save)).toBe(1);
     expect(starsToUnlockWorld(3, save)).toBe(8);
   });
 
-  test('第 1 世界 10 關都 3 星（30 顆）：四個世界都解鎖', () => {
-    const save = world1Save(10, 3);
-    expect(worldStars(save, 1)).toBe(30);
+  test('第 1 世界每關都 3 星：四個世界都解鎖', () => {
+    const save = world1Save(world1.length, 3);
+    expect(worldStars(save, 1)).toBe(world1.length * 3);
     expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, save))).toBe(true);
   });
 

@@ -9,10 +9,9 @@ export const STARS_TO_UNLOCK_NEXT = 1;
 /**
  * 解鎖某個世界要在「編號比它小的世界」累計拿到幾顆星（可調）。
  * 沒列的世界（第 1 世界、原型關的世界 0）一開始就開著。
- * 第 4 世界（窄位脫困）只要 10 顆：大約是第 1 世界每關 1 星全過。它比第 2、3 世界低：
- * 定門檻時第 2、3 世界還沒有關卡（docs/web-c1-plan.md）。
+ * 第 4 世界（窄位脫困）只要 6 顆，第 1 世界過六關就開：它不必等第 2、3 世界（docs/web-rollout-plan.md §6）。
  */
-export const WORLD_UNLOCK_TOTAL_STARS: Readonly<Record<number, number>> = { 2: 12, 3: 18, 4: 10 };
+export const WORLD_UNLOCK_TOTAL_STARS: Readonly<Record<number, number>> = { 2: 7, 3: 14, 4: 6 };
 
 /** 一次過關的成績（要寫進存檔的部分）。 */
 export interface LevelResult {
@@ -73,8 +72,7 @@ export function isWorldUnlocked(world: number, save: SaveData, unlockAll = false
 }
 
 /**
- * 目錄裡的某一關有沒有解鎖：它的世界要解鎖，而且同一個世界裡已經做好的前一關至少 1 星
- * （目錄暫時缺號時，例如只有第 1、3 關，第 3 關的前一關就是第 1 關）。
+ * 目錄裡的某一關有沒有解鎖：它的世界要解鎖，而且同一個世界的前一關至少 1 星。
  * `?unlock=all`（unlockAll）時目錄裡的每一關都算解鎖；這只影響畫面，不會寫進存檔。
  */
 export function isUnlocked(levelId: string, save: SaveData, unlockAll = false): boolean {
