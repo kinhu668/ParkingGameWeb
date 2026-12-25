@@ -7,6 +7,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  DoubleSide,
   Euler,
   Group,
   InstancedBufferAttribute,
@@ -242,6 +243,8 @@ export function createParkedCars(
     clearcoatRoughness: VISUAL.minGlossRoughness,
   });
   addPaintFinish(paintMaterial, true);
+  // 車殼沒有底：影子要兩面都投，只投背面的話陽光會從車底漏到車子旁邊的地上，車像浮著。
+  paintMaterial.shadowSide = DoubleSide;
   const restMaterial = createRestMaterial();
   // 車牌上的字：與玩家車的黑飾條同一種塑膠。
   const trim = createSurfaceMaterial('plastic', {

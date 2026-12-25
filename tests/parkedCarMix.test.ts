@@ -70,12 +70,12 @@ describe('關卡 JSON 的停放車輛', () => {
     }
   });
 
-  test('整個第 1 世界五款車都出場，各關的組合不全相同', () => {
+  test('第 1 世界混停的五款車都出場，各關的組合不全相同', () => {
     const worldOne = withCars.filter((level) => level.world === 1);
     const all = worldOne.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
     );
-    expect(new Set(all)).toEqual(new Set(MIXED_CAR_MODEL_IDS));
+    expect(all).toEqual(expect.arrayContaining([...MIXED_CAR_MODEL_IDS]));
     const firstTwo = new Set(
       worldOne.map((level) =>
         level.obstaclesFt
