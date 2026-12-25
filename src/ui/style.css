@@ -586,6 +586,75 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 過關鏡頭把車移到畫面右邊（樣板關，data-results="side"）：結算面板靠左、文字靠左，挑戰一項一行；
+   直式畫面放在下面。開車用的資訊都收起來。 */
+[data-results='side']:has(#hud-status:not([hidden])) :is(.hud-speed, .hud-stats, .hud-controls, .hud-camera) {
+  display: none;
+}
+
+[data-results='side'] #hud-status {
+  justify-items: start;
+  align-items: center;
+  padding: 0 0 0 max(4.5vw, env(safe-area-inset-left));
+}
+
+[data-results='side'] #hud-status .hud-status-panel {
+  box-sizing: border-box;
+  width: clamp(290px, 25vw, 400px);
+  padding: 24px 28px 22px;
+  text-align: left;
+  animation: result-in 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+[data-results='side'] #hud-status .hud-status-title {
+  font-size: 34px;
+}
+
+[data-results='side'] #hud-status .result-challenges {
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+
+[data-results='side'] #hud-status :is(.result-rows, .panel-actions) {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+
+[data-results='side'] #result-next {
+  flex: 1 0 100%;
+}
+
+@media (orientation: portrait) {
+  [data-results='side'] #hud-status {
+    justify-items: center;
+    align-items: end;
+    padding: 0 var(--ui-gap) max(var(--ui-gap), env(safe-area-inset-bottom));
+  }
+
+  [data-results='side'] #hud-status .hud-status-panel {
+    width: min(100%, 440px);
+  }
+
+  [data-results='side'] #hud-status .result-challenges {
+    flex-flow: row wrap;
+    justify-content: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-results='side'] #hud-status .hud-status-panel {
+    animation: none;
+  }
+}
+
 /* 結算與暫停面板的按鈕列。HUD 整體不接滑鼠，按鈕自己開。 */
 .panel-actions {
   display: flex;

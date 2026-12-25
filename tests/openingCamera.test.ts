@@ -17,6 +17,7 @@ import type { LevelDefinition } from '../src/level/levelSchema';
 import { startSession, stepSession } from '../src/level/session';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
+import { chaseFarFor } from '../src/render/goldenLook';
 import { pointInBox, sightTargets, type SightBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { CAR_VISUAL_CONFIG, GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
@@ -164,7 +165,7 @@ function openingCamera(
   world: World,
   aspect: number,
 ): PerspectiveCamera {
-  const game = createGameCamera(view, level.layout.startState, world.blockers);
+  const game = createGameCamera(view, level.layout.startState, world.blockers, undefined, chaseFarFor(level));
   // 與 main.ts 相同：先設好長寬比再就位。
   game.camera.aspect = aspect;
   game.camera.updateProjectionMatrix();
@@ -383,7 +384,7 @@ describe.each(worldLevels(1).map((level) => [level.id, level] as const))(
       test.each(['chase_near', 'chase_far'] as const)(
         '%s：每一幀鏡頭都不在擋塊裡、不隔著擋塊看車、車在畫面裡，沒有突然跳一大段',
         (view) => {
-          const game = createGameCamera(view, level.layout.startState, world.blockers);
+          const game = createGameCamera(view, level.layout.startState, world.blockers, undefined, chaseFarFor(level));
           const { camera } = game;
           camera.aspect = aspect;
           camera.updateProjectionMatrix();

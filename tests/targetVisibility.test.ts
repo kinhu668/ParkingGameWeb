@@ -20,6 +20,7 @@ import type { ParkingSpot } from '../src/level/parkingJudge';
 import { startSession, stepSession } from '../src/level/session';
 import { collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera, targetView, type GameCamera } from '../src/render/gameCamera';
+import { chaseFarFor } from '../src/render/goldenLook';
 import type { SightBox } from '../src/render/occlusionFade';
 import { QUALITY_PRESETS, SPOT_GLOW_CONFIG } from '../src/render/renderConfig';
 import { spotHintVisible, targetPointerReadout } from '../src/ui/hud';
@@ -137,7 +138,7 @@ function cameraAtStart(
   world: World,
   aspect: number,
 ): GameCamera {
-  const game = createGameCamera(view, level.layout.startState, world.blockers);
+  const game = createGameCamera(view, level.layout.startState, world.blockers, undefined, chaseFarFor(level));
   game.camera.aspect = aspect;
   game.camera.updateProjectionMatrix();
   game.snapTo(level.layout.startState);

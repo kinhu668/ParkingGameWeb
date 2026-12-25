@@ -104,7 +104,7 @@ import {
   targetView,
   type CameraSnapshot,
 } from './render/gameCamera';
-import { goldenQuality } from './render/goldenLook';
+import { GOLDEN_RESULT_SHOT, chaseFarFor, goldenQuality } from './render/goldenLook';
 import { motionSubjectAt } from './render/motionBlur';
 import { adaptsResolution, resolveQuality } from './render/quality';
 import {
@@ -112,6 +112,7 @@ import {
   detectQualityHints,
   type RenderContext,
 } from './render/renderContext';
+import { createResultCamera } from './render/resultCamera';
 import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
@@ -331,6 +332,7 @@ function runGame(
     layout.startState,
     gameScene.cameraBlockers,
     layout.terrain,
+    chaseFarFor(level),
   );
   // 避讓的擺位看畫面的長寬比（直式的手機要離得更遠）：先把長寬比設好再就位，第一幀就是對的。
   pipeline.fit(gameCamera.camera);
@@ -406,6 +408,11 @@ function runGame(
   /** 畫面中央的「撞到 +N」；減少動態效果時照樣顯示，只是不放大、不淡出。 */
   let hitWarning: HitWarning | null = null;
   let director = DIRECTOR_START;
+  /** 過關後鏡頭移到車的斜前方，結算面板讓到旁邊（樣板關）。 */
+  const resultCamera = isGoldenLevel(level) ? createResultCamera(GOLDEN_RESULT_SHOT, reducedMotion) : undefined;
+  if (resultCamera !== undefined) {
+    hudRoot.dataset.results = 'side';
+  }
 
   window.__parkingGame = Object.freeze({
     levelId: level.id,
@@ -561,19 +568,17 @@ function runGame(
     const pose = interpolateVehiclePose(previousVehicle, session.vehicle, loop.alpha);
     shownPose = pose;
     gameScene.update(pose, simSeconds);
-    // 駕駛座視角要藏起玻璃，其他模式恢復。
-    gameScene.setInteriorView(gameCamera.view() === 'cockpit');
-    // 引擎蓋視角收斂烤漆的掠射反光，其他模式恢復。
-    gameScene.setHoodView(gameCamera.view() === 'hood');
-    gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     gameCamera.update(pose, session.vehicle.speedMps, frameSeconds);
-    // 跟車鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
-    gameScene.fadeOccluders(
-      gameCamera.camera.position,
-      pose,
-      isChaseView(gameCamera.view()),
-      frameSeconds,
-    );
+    const camera =
+      resultCamera?.update(gameCamera.camera, session.status === 'parked', pose, frameSeconds) ?? gameCamera.camera;
+    const fromOutside = camera !== gameCamera.camera || isChaseView(gameCamera.view());
+    // 駕駛座視角要藏起玻璃，其他模式恢復。
+    gameScene.setInteriorView(!fromOutside && gameCamera.view() === 'cockpit');
+    // 引擎蓋視角收斂烤漆的掠射反光，其他模式恢復。
+    gameScene.setHoodView(!fromOutside && gameCamera.view() === 'hood');
+    gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
+    // 跟車與過關鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
+    gameScene.fadeOccluders(camera.position, pose, fromOutside, frameSeconds);
     // 目標車位的發光標記：停妥後變綠再淡出，重來後回來（暫停時也照真實時間走）。
     gameScene.updateSpotGlow(session.parked, frameSeconds);
     // 被撞的車晃動；它亮著的警報燈跟著車身走，所以排在燈之前。
@@ -581,7 +586,7 @@ function runGame(
     // 警報燈與救護車的燈條：與聲音讀同一份狀態，所以聲光同相、暫停時一起停。
     gameScene.updateBeacons(alarms, lampMotion);
     // 景深對焦在玩家車上（俯視不做），鏡頭移動時有很輕的動態模糊；沒開這兩項的畫質級別不算這些。
-    const eye = gameCamera.camera.position;
+    const eye = camera.position;
     const groundYM = gameCamera.groundYM(pose.x, pose.z);
     if (resolution !== undefined) {
       const scale = resolution.frame(frameSeconds);
@@ -593,7 +598,7 @@ function runGame(
     }
     pipeline.render(
       gameScene.scene,
-      gameCamera.camera,
+      camera,
       quality.depthOfField === null && quality.motionBlur === null
         ? undefined
         : {
