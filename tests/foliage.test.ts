@@ -14,7 +14,7 @@ import {
 import { createLotProps } from '../src/props/lotProps';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { occluderBox, registerOccluders } from '../src/props/occluders';
-import { AMBIENT_OCCLUSION_GEOMETRY } from '../src/render/ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL } from '../src/render/ambientOcclusionFlag';
 import { createOcclusionFade } from '../src/render/occlusionFade';
 import { qualitySettings } from '../src/render/quality';
 import { slopeTestLevel } from '../src/level/slopeTestLevel';
@@ -74,7 +74,7 @@ test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () 
   expect(Math.max(...low)).toBeLessThan(1);
 });
 
-test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍改畫葉子裡的實心球', () => {
+test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍用自己會挖洞的材質', () => {
   const level = slopeTestLevel(20);
   const { props } = qualitySettings('high');
   const layout = createEnvironmentLayout(level, props);
@@ -90,8 +90,10 @@ test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮�
   expect(trunks.count).toBe(layout.lot.trees.length);
   expect(foliage.count).toBe(2 * trunks.count);
   expect((foliage.material as MeshStandardMaterial).alphaTest).toBeGreaterThan(0);
-  const solid = foliage.userData[AMBIENT_OCCLUSION_GEOMETRY] as { readonly parameters: { readonly radius: number } };
-  expect(solid.parameters.radius).toBeLessThan(0.85);
+  const occlusion = foliage.userData[AMBIENT_OCCLUSION_MATERIAL] as MeshBasicMaterial;
+  expect(occlusion.alphaTest).toBe((foliage.material as MeshStandardMaterial).alphaTest);
+  expect(occlusion.map).toBe((foliage.material as MeshStandardMaterial).map);
+  expect(occlusion.allowOverride).toBe(false);
   expect(createOcclusionFade(environment).count).toBeGreaterThanOrEqual(trunks.count);
 });
 
@@ -99,7 +101,7 @@ test('分兩遍畫的葉子：先寫深度再上色，兩遍共用實例的矩�
   const leaves = createLeafMaterial(undefined, true);
   const crowns = new InstancedMesh(createTreeCrown('low'), leaves, 1);
   crowns.setMatrixAt(0, new Matrix4().makeTranslation(0, 1, 5));
-  finishLeaves(crowns, 0.78);
+  finishLeaves(crowns);
   const pass = crowns.children[0] as InstancedMesh;
   expect(pass.renderOrder).toBeLessThan(crowns.renderOrder);
   expect(pass.instanceMatrix).toBe(crowns.instanceMatrix);

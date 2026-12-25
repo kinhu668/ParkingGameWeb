@@ -13,13 +13,12 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   RGBAFormat,
-  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
-import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 
@@ -214,14 +213,24 @@ function addDepthPass(mesh: InstancedMesh, leaves: MeshStandardMaterial): void {
 }
 
 /**
- * 一批葉團（樹冠、灌木）都要的設定：投影、畫的順序、環境光遮蔽那一遍改畫的實心球；材質是分兩遍畫的就加上深度那一遍。
- * @param solidRadius 實心球的半徑（葉團是 1）：包在葉子裡面，葉片的透明處才不會變成一塊塊黑
+ * 葉片在環境光遮蔽那一遍的材質：照樣挖洞，深度才是葉片真正的位置；法線朝著鏡頭。
+ * 葉片自己不吃遮蔽（A 是 0）：葉團裡外的明暗已經在頂點顏色裡，層層相疊的小片再算一次只會變成雜點。
  */
-export function finishLeaves(mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>, solidRadius: number): void {
+function createLeafOcclusionMaterial(leaves: MeshStandardMaterial): MeshBasicMaterial {
+  const material = new MeshBasicMaterial({ map: leaves.map, alphaTest: ALPHA_CUTOFF, side: DoubleSide });
+  material.allowOverride = false;
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor = vec4( 0.5, 0.5, 1.0, 0.0 );');
+  };
+  return material;
+}
+
+/** 一批葉團（樹冠、灌木）都要的設定：投影、畫的順序、環境光遮蔽那一遍的材質；材質是分兩遍畫的就加上深度那一遍。 */
+export function finishLeaves(mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>): void {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.renderOrder = DRAW_ORDER.trees;
-  mesh.userData[AMBIENT_OCCLUSION_GEOMETRY] = new SphereGeometry(solidRadius, 12, 8);
+  mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(mesh.material);
   if (!mesh.material.depthWrite) {
     addDepthPass(mesh, mesh.material);
   }

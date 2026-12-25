@@ -493,7 +493,7 @@ function shrubsOn(type: ObstacleType, obstacles: readonly ObbFt[], detail: Vehic
     shrubs.setColorAt(index, new Color(SHRUB_COLORS[index % SHRUB_COLORS.length]));
   });
   shrubs.name = 'obstacleShrubs';
-  finishLeaves(shrubs, 0.6);
+  finishLeaves(shrubs);
   return shrubs;
 }
 

@@ -538,9 +538,9 @@ function addPlants(
     trunks.renderOrder = DRAW_ORDER.trees;
     group.add(trunks);
   }
-  for (const [mesh, solidRadius] of [[foliage, 0.78], [shrubs, 0.6]] as const) {
+  for (const mesh of [foliage, shrubs]) {
     if (mesh !== undefined) {
-      finishLeaves(mesh, solidRadius);
+      finishLeaves(mesh);
       group.add(mesh);
     }
   }

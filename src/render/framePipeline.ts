@@ -25,10 +25,11 @@
 // <tonemapping_fragment>／<colorspace_fragment>，與 OutputPass 等價；自己寫是為了把鏡頭效果併進同一個
 // 全螢幕濾鏡，而且抖色要在「顯示空間」做，必須排在色調映射之後。
 import {
-  BufferGeometry,
+  Camera,
   CustomBlending,
   DataTexture,
   HalfFloatType,
+  Material,
   Mesh,
   PerspectiveCamera,
   RGBAFormat,
@@ -54,7 +55,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { createRng } from '../core/rng';
-import { AMBIENT_OCCLUSION_GEOMETRY, SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
+import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import { DepthOfFieldPass, type LensFocus } from './depthOfField';
 import { groundReflectionOf } from './groundReflection';
 import { compileTogether } from './compileTogether';
@@ -290,13 +291,33 @@ function createDenoiseNoiseTexture(): DataTexture {
   return texture;
 }
 
+/** 遮蔽乘到畫面上的最後一步：法線貼圖的 A 是那一塊表面吃多少遮蔽。 */
+const OCCLUSION_BLEND_FRAGMENT_SHADER = /* glsl */ `
+uniform float intensity;
+uniform sampler2D tDiffuse;
+uniform sampler2D tNormal;
+varying vec2 vUv;
+
+void main() {
+  vec3 light = texture2D( tDiffuse, vUv ).rgb;
+  gl_FragColor = vec4( mix( vec3( 1.0 ), light, intensity * texture2D( tNormal, vUv ).a ), 1.0 );
+}
+`;
+
 /**
  * 環境光遮蔽：GTAOPass 會用法線材質把場景再畫一遍。天空穹頂、半透明的光束沒有實體表面，
- * 畫進去會在它後面的東西上留下假的遮蔽，所以這一遍先把標了 SKIP_AMBIENT_OCCLUSION 的物件藏起來。
+ * 畫進去會在它後面的東西上留下假的遮蔽，所以這一遍先把標了 SKIP_AMBIENT_OCCLUSION 的物件藏起來；
+ * 有 AMBIENT_OCCLUSION_MATERIAL 的（鏤空的葉片）換上那個材質。
  */
 class SceneAmbientOcclusionPass extends GTAOPass {
   private readonly hidden: Object3D[] = [];
-  private readonly swapped: { readonly mesh: Mesh; readonly geometry: BufferGeometry }[] = [];
+  private readonly swapped: { readonly mesh: Mesh; readonly material: Material | Material[] }[] = [];
+
+  constructor(scene: Scene, camera: Camera, width: number, height: number) {
+    super(scene, camera, width, height);
+    this.blendMaterial.fragmentShader = OCCLUSION_BLEND_FRAGMENT_SHADER;
+    this.blendMaterial.uniforms['tNormal'] = { value: this.normalTexture };
+  }
 
   override render(
     renderer: WebGLRenderer,
@@ -310,10 +331,10 @@ class SceneAmbientOcclusionPass extends GTAOPass {
         object.visible = false;
         this.hidden.push(object);
       }
-      const solid: unknown = object.userData[AMBIENT_OCCLUSION_GEOMETRY];
-      if (object instanceof Mesh && solid instanceof BufferGeometry) {
-        this.swapped.push({ mesh: object, geometry: object.geometry });
-        object.geometry = solid;
+      const own: unknown = object.userData[AMBIENT_OCCLUSION_MATERIAL];
+      if (object instanceof Mesh && own instanceof Material) {
+        this.swapped.push({ mesh: object, material: object.material });
+        object.material = own;
       }
     });
     super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
@@ -321,8 +342,8 @@ class SceneAmbientOcclusionPass extends GTAOPass {
       object.visible = true;
     }
     this.hidden.length = 0;
-    for (const { mesh, geometry } of this.swapped) {
-      mesh.geometry = geometry;
+    for (const { mesh, material } of this.swapped) {
+      mesh.material = material;
     }
     this.swapped.length = 0;
   }

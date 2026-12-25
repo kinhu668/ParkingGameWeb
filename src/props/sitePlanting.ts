@@ -146,9 +146,9 @@ export function createSitePlanting(plan: SitePlan, detail: VehicleDetail, keepCl
     'farWoods',
     (plant, turn) => standing(plant, turn, 0.46, 0.56, 0),
   );
-  for (const [mesh, plants, solidRadius] of [[bush, bushes, 0.6], [crowns, trees, 0.78], [horizon, woods, 0.78]] as const) {
+  for (const [mesh, plants] of [[bush, bushes], [crowns, trees], [horizon, woods]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
-    finishLeaves(mesh, solidRadius);
+    finishLeaves(mesh);
   }
   const trunks = instances(
     createBranchedTrunk(),
