@@ -135,7 +135,7 @@ function monumentSign(centerX: number, z: number): Group {
   sign.name = 'monumentSign';
   const stone = createScenerySurface('brick', { color: 0xa08a72, roughness: 0.92, metalness: 0 });
   const cap = createScenerySurface('pavement');
-  const cabinet = createScenerySurface('paintedMetal', { color: 0x3a2b22, roughness: 0.6, metalness: 0.1 });
+  const cabinet = new MeshStandardMaterial({ color: 0x3a2b22, roughness: 0.5, metalness: 0.1 });
   sign.add(
     solid(boxFt(9.4, 1.9, 1.8), stone, centerX, 1.2, z),
     solid(boxFt(9.8, 0.25, 2.2), cap, centerX, 2.27, z),

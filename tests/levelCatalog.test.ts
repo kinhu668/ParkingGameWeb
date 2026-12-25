@@ -393,6 +393,11 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
 
 describe('w1_l01（第一格）', () => {
   const level = mustFind('w1_l01');
+  const cars = level.obstaclesFt.filter((obstacle) => obstacle.type === 'parked_car');
+  /** 車完全在這一格的白線裡（兩排的車格都是東西向，車最多停歪一度）。 */
+  const inStall = (car: (typeof cars)[number], stall: (typeof level.stallsFt)[number]): boolean =>
+    Math.abs(car.centerXFt - stall.centerXFt) + car.lengthFt / 2 <= stall.lengthFt / 2 + 0.05 &&
+    Math.abs(car.centerZFt - stall.centerZFt) + car.widthFt / 2 < stall.widthFt / 2;
 
   test('從街道的車道開口進來、靠右走；車位在左手邊 60 多英尺：起點朝北（heading 0），車位朝西（heading 270）、9 × 18 ft', () => {
     expect(level.startFt).toEqual({ xFt: 4, zFt: 55, headingDeg: 0 });
@@ -409,12 +414,23 @@ describe('w1_l01（第一格）', () => {
     expect(Math.min(...east.map((stall) => stall.centerXFt - stall.lengthFt / 2))).toBe(12);
     expect(Math.max(...west.map((stall) => stall.centerXFt + stall.lengthFt / 2))).toBe(-12);
     // 西側最北那一格（−35）是無障礙車格，留著不停。
-    const emptyWestZ = west.filter((stall) => !stall.occupied).map((stall) => stall.centerZFt);
-    expect(emptyWestZ).toEqual([1, -8, -17, -35]);
-    // 停放車都是車排展開的；其餘是開口兩旁的花圃與人行道、東側佔一格的推車回收架。
+    expect(west.filter((stall) => !cars.some((car) => inStall(car, stall))).map((stall) => stall.centerZFt)).toEqual([1, -8, -17, -35]);
+    // 其餘是開口兩旁的花圃與人行道、東側佔一格的推車回收架。
     const others = level.obstaclesFt.filter((obstacle) => obstacle.type !== 'parked_car').map((obstacle) => obstacle.type);
     expect(others).toEqual(['lamp_island', 'lamp_island', 'lamp_island', 'lamp_island', 'cart_corral']);
-    expect(level.obstaclesFt).toHaveLength(others.length + level.stallsFt.filter((stall) => stall.occupied).length);
+  });
+
+  test('停著的十台車一台一台指定：都是日常車款、各在自己的車格裡，停歪一點點，也有倒車停的', () => {
+    expect(cars).toHaveLength(10);
+    const taken = cars.map((car) => level.stallsFt.findIndex((stall) => inStall(car, stall)));
+    expect(taken).not.toContain(-1);
+    expect(new Set(taken).size).toBe(cars.length);
+    for (const { model } of cars) {
+      expect(['rally', 'widebody', 'fastback', 'roadster']).not.toContain(model);
+    }
+    expect(new Set(cars.map(({ model }) => model)).size).toBeGreaterThanOrEqual(5);
+    const reversed = cars.filter((car, index) => Math.abs(car.headingDeg - (level.stallsFt[taken[index] ?? 0]?.headingDeg ?? 0)) > 90);
+    expect(reversed.length).toBeGreaterThanOrEqual(2);
   });
 
   test('有邊界；起點與每一格車位都在邊界內', () => {

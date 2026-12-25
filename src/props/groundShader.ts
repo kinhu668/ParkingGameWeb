@@ -551,9 +551,10 @@ groundColor *= mix( vec3( 1.0 ), uGroundStainTint, groundStain );
 	// 裂縫的取樣位置被噪聲推開，線才是彎的；細的兩種只出現在比較老的區塊。
 	vec4 bend = texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 4.1 ) );
 	vec4 jitter = texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 15.0 ) + 0.4 );
-	vec2 warp = vec2( groundMacroB, groundMacroA ) * 9.0 + ( bend.ga - 0.5 ) * 3.4 + ( jitter.ga - 0.5 ) * 0.55;
+	vec2 jag = texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 53.0 ) + 0.7 ).ga;
+	vec2 warp = vec2( groundMacroB, groundMacroA ) * 9.0 + ( bend.ga - 0.5 ) * 3.4 + ( jitter.ga - 0.5 ) * 0.55 + ( jag - 0.5 ) * 0.22;
 	float age = 0.6 * texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 0.83 ) + 0.21 ).g + 0.4 * groundMacroA;
-	float large = groundCrackLines( p + warp, 25.0, 0.012 + 0.06 * bend.g * bend.g, pixel );
+	float large = groundCrackLines( p + warp, 25.0, 0.006 + 0.034 * bend.g * bend.g, pixel );
 	float medium = groundCrackLines( p * vec2( 1.0, 0.8 ) + warp * 1.3 + 41.0, 6.5, 0.004 + 0.026 * jitter.g, pixel ) * smoothstep( 0.46, 0.6, age );
 	float small = groundCrackLines( p + warp * 0.7 + 17.0, 1.7, 0.018 * jitter.a, pixel ) * smoothstep( 0.6, 0.68, age );
 	groundColor *= 1.0 - 0.7 * max( large, max( medium * 0.9, small * 0.8 ) );

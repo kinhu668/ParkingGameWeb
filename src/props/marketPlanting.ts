@@ -36,6 +36,8 @@ interface Plant {
 /** 灌木的三種葉色：深綠、橄欖、偏黃的嫩葉。 */
 const SHRUB_COLORS = [0x55722f, 0x667c38, 0x7d8f42, 0x4b682e];
 const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
+/** 停車場的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
+const YOUNG_GIRTH = 0.5;
 
 /** 不種灌木的地方：燈桿、樹幹，與入口的店名矮牌（一整條）。 */
 interface Point {
@@ -145,7 +147,7 @@ function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves:
     createRng(CROWN_SEED),
     detail === 'high' ? { cards: 1000, cardSize: 0.27, clumps: 16 } : { cards: 180, cardSize: 0.52, clumps: 10 },
   );
-  dressTrees(environment, detail, leaves, crown);
+  dressTrees(environment, detail, leaves, crown, createBranchedTrunk(YOUNG_GIRTH));
   const foliage = environment.getObjectByName('foliage');
   if (foliage instanceof InstancedMesh) {
     for (let index = 0; index < foliage.count; index += 1) {
@@ -199,6 +201,9 @@ export function createMarketPlanting(detail: 'low' | 'high', environment: Object
         new Vector3(ftToM(0.6), ftToM(plant.height * 0.5), ftToM(0.6)),
       ),
   );
+  // 遠樹都在陰影貼圖的範圍外。
+  crowns.castShadow = false;
+  trunksMesh.castShadow = false;
   group.add(bush, crowns, trunksMesh);
   return group;
 }

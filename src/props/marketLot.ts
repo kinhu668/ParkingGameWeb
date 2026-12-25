@@ -27,6 +27,8 @@ import {
   sweepProfile,
   traceCurb,
   type CurbPoint,
+  type ProfilePoint,
+  type TraceOptions,
 } from './curbs';
 import { box, cylinder } from './partShapes';
 import { createStorefrontRow } from './storefront';
@@ -57,8 +59,9 @@ export const MARKET_FT = {
   rampHalf: 2.5,
   rampFlare: 5,
   rampRun: 6,
-  /** 街道往兩頭畫多遠。 */
+  /** 街道往兩頭畫多遠；路緣的伸縮縫只畫到 streetJoints（再遠看不出來）。 */
   streetHalf: 420,
+  streetJoints: 130,
 } as const;
 /** 太陽的陰影貼圖要蓋到的範圍：三塊停車場與整排店面，不只是車開得到的那一塊。 */
 export const MARKET_SHADOW_FT: LevelBoundsFt = { minXFt: -88, maxXFt: 88, minZFt: MARKET_FT.storeCurbZ, maxZFt: MARKET_FT.medianNorthZ };
@@ -303,7 +306,6 @@ function rampBreaks(): { x: number[]; z: number[] } {
   };
 }
 
-/** 路緣、溝緣、人行道、步道、V 溝。 */
 /** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
 function dressLamps(environment: Object3D): { readonly x: number; readonly z: number }[] {
   const posts = environment.getObjectByName('lampPosts');
@@ -319,6 +321,21 @@ function dressLamps(environment: Object3D): { readonly x: number; readonly z: nu
   });
 }
 
+/** 街道的一條路緣，沿 x 走（direction：往東或往西，高的那一側在左手邊）。turns 是高度轉折的 x。 */
+function streetCurb(
+  z: number,
+  direction: 1 | -1,
+  strips: readonly (readonly ProfilePoint[])[],
+  heightAt: (x: number) => number = () => CURB_HEIGHT_FT,
+  turns: readonly number[] = [],
+): BufferGeometry[] {
+  const line = (xs: readonly number[], options?: TraceOptions): BufferGeometry =>
+    sweepProfile(traceCurb(xs.map((x) => ({ x: direction * x, z, height: heightAt(direction * x) })), options), strips);
+  const { streetHalf: end, streetJoints: near } = M;
+  return [line([-end, -near]), line([-near, ...turns, near], { jointFt: 10 }), line([near, end])];
+}
+
+/** 燈桿的水泥墩、路緣、溝緣、人行道、步道、V 溝。 */
 function concreteParts(lamps: readonly { readonly x: number; readonly z: number }[]): BufferGeometry[] {
   const { streetHalf, streetCurbZ, walkBackZ, storeCurbZ, storeFaceZ, dipRun, throatHalf, lotHalf } = M;
   const parts: BufferGeometry[] = [];
@@ -336,21 +353,15 @@ function concreteParts(lamps: readonly { readonly x: number; readonly z: number 
     { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
     { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
   ];
-  const frontage = traceCurb(
-    [-streetHalf, ...dips, streetHalf].map((x) => ({ x, z: streetCurbZ, height: frontageHeight(x) })),
-    { jointFt: 10 },
-  );
-  parts.push(sweepProfile(frontage, [gutter, ...curbProfile(CONCRETE)]));
+  const curb = curbProfile(CONCRETE);
   parts.push(
+    ...streetCurb(streetCurbZ, 1, [gutter, ...curb], frontageHeight, dips),
     pave(-streetHalf, walkBackZ - 0.1, streetHalf, streetCurbZ - 0.5, { heightAt: frontageHeight, jointX: 5, breaksX: dips }),
-  );
-  // 對面的路緣、溝緣與人行道；中央分隔島兩側的路緣。
-  const across = (z: number, direction: 1 | -1): CurbPoint[] => [{ x: -direction * streetHalf, z }, { x: direction * streetHalf, z }];
-  parts.push(
-    sweepProfile(traceCurb(across(M.farCurbZ, -1), { jointFt: 10 }), [gutter, ...curbProfile(CONCRETE)]),
+    // 對面的路緣、溝緣與人行道；中央分隔島兩側的路緣。
+    ...streetCurb(M.farCurbZ, -1, [gutter, ...curb]),
     pave(-streetHalf, M.farCurbZ + 0.5, streetHalf, M.farCurbZ + 6.5, { jointX: 5 }),
-    sweepProfile(traceCurb(across(M.medianNorthZ, -1), { jointFt: 10 }), curbProfile(CONCRETE)),
-    sweepProfile(traceCurb(across(M.medianSouthZ, 1), { jointFt: 10 }), curbProfile(CONCRETE)),
+    ...streetCurb(M.medianNorthZ, -1, curb),
+    ...streetCurb(M.medianSouthZ, 1, curb),
   );
 
   // 三塊停車場的路緣、走道中間的 V 溝。
@@ -618,7 +629,8 @@ export function createMarketSite(detail: 'low' | 'high', environment: Object3D):
   };
   const surface = (id: SurfaceId, roughness: number, metalness = 0): MeshStandardMaterial =>
     createScenerySurface(id, { color: 0xffffff, roughness, metalness, parameters: { vertexColors: true } });
-  add('sitePavement', concreteParts(dressLamps(environment)), surface('pavement', 0.9), true);
+  // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（marketRaisedRects），只有高畫質再畫進陰影貼圖。
+  add('sitePavement', concreteParts(dressLamps(environment)), surface('pavement', 0.9), detail === 'high');
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
   add('sitePaint', paintParts(), surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail), surface('paintedMetal', 0.6, 0.1), true);

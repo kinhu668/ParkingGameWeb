@@ -253,11 +253,12 @@ export function createLeafCanopy(detail: 'low' | 'high'): BufferGeometry {
 /**
  * 有枝條的樹幹（與 lotProps 的樹幹同一個單位：高 1、桿身半徑 1）：三段彎曲的主幹，上面叉出幾根往樹冠裡伸的枝。
  * 高度是整棵樹的一半，枝條所以伸到 1 以上。
+ * @param girth 主幹與枝條的粗細乘上這個倍率；伸展的範圍不變
  */
-export function createBranchedTrunk(): BufferGeometry {
+export function createBranchedTrunk(girth = 1): BufferGeometry {
   const limb = (from: Vector3, to: Vector3, bottom: number, top: number): BufferGeometry => {
     const direction = to.clone().sub(from);
-    const geometry = new CylinderGeometry(top, bottom, 1, 7, 1, true).translate(0, 0.5, 0);
+    const geometry = new CylinderGeometry(top * girth, bottom * girth, 1, 7, 1, true).translate(0, 0.5, 0);
     // 高度方向的單位比橫向大很多：不能轉圓柱，改用剪切把軸心移到兩端之間。
     const positions = geometry.getAttribute('position');
     for (let index = 0; index < positions.count; index += 1) {
@@ -281,14 +282,20 @@ export function createBranchedTrunk(): BufferGeometry {
 }
 
 /** 把環境裡照原樣擺好的樹（lotProps 的 treeTrunks、foliage）換成有枝有葉的；位置、大小、顏色與淡出都不變。 */
-export function dressTrees(environment: Object3D, detail: 'low' | 'high', leaves = createLeafMaterial(), canopy = createLeafCanopy(detail)): void {
+export function dressTrees(
+  environment: Object3D,
+  detail: 'low' | 'high',
+  leaves = createLeafMaterial(),
+  canopy = createLeafCanopy(detail),
+  trunk = createBranchedTrunk(),
+): void {
   environment.traverse((object) => {
     if (!(object instanceof InstancedMesh)) {
       return;
     }
     if (object.name === 'treeTrunks') {
       object.geometry.dispose();
-      object.geometry = createBranchedTrunk();
+      object.geometry = trunk;
     } else if (object.name === 'foliage') {
       // 原本的實心樹冠留給環境光遮蔽那一遍，縮小一點才不會包住外圈的葉子。
       const solid: BufferGeometry = object.geometry;

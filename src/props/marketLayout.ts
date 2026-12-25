@@ -23,7 +23,7 @@ function car(at: Spot, headingDeg: number, model: CarModelId, variant: number): 
 }
 
 /** 日常車款輪著停；不是每一格都一樣滿。 */
-const EVERYDAY: readonly CarModelId[] = ['sedan', 'suv', 'sedan', 'minivan', 'sedan', 'sedan', 'suv'];
+const EVERYDAY: readonly CarModelId[] = ['midsize', 'crossover', 'hatchback', 'pickup', 'crossover', 'midsize', 'minivan', 'sedan', 'suv'];
 
 const LANE_Z = 76.5;
 const CURBSIDE_Z = 67;
@@ -31,10 +31,10 @@ const CURBSIDE_Z = 67;
 /** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，看得到界線在哪裡。每一級畫質都有。 */
 function boundaryCars(): ParkedCar[] {
   return [
-    car({ x: -39.5, z: LANE_Z }, 270, 'sedan', 0.12),
-    car({ x: 39.5, z: LANE_Z }, 270, 'sedan', 0.55),
-    car({ x: -39.5, z: CURBSIDE_Z }, 270, 'suv', 0.31),
-    car({ x: 40, z: CURBSIDE_Z }, 270, 'sedan', 0.78),
+    car({ x: -39.5, z: LANE_Z }, 270, 'midsize', 0.12),
+    car({ x: 39.5, z: LANE_Z }, 270, 'crossover', 0.5),
+    car({ x: -39.5, z: CURBSIDE_Z }, 270, 'pickup', 0.25),
+    car({ x: 40, z: CURBSIDE_Z }, 270, 'hatchback', 0.8),
   ];
 }
 
@@ -42,10 +42,10 @@ function boundaryCars(): ParkedCar[] {
 function streetCars(): ParkedCar[] {
   return [
     car({ x: -60, z: LANE_Z + 0.3 }, 270, 'minivan', 0.4),
-    car({ x: 61, z: LANE_Z - 0.3 }, 270, 'sedan', 0.93),
-    car({ x: 20, z: 95 }, 90, 'sedan', 0.05),
+    car({ x: 61, z: LANE_Z - 0.3 }, 270, 'sedan', 0.6),
+    car({ x: 20, z: 95 }, 90, 'midsize', 0.2),
     car({ x: -34, z: 104.2 }, 90, 'suv', 0.66),
-    car({ x: 58, z: 104.3 }, 90, 'sedan', 0.21),
+    car({ x: 58, z: 104.3 }, 90, 'crossover', 0.05),
   ];
 }
 
@@ -91,7 +91,7 @@ const TREES: readonly (Spot & { readonly crown: number; readonly height: number 
   { x: -34.5, z: -46, crown: 14, height: 18 },
   { x: 38.5, z: 14, crown: 13, height: 17 },
   { x: 38.5, z: -44, crown: 13, height: 18 },
-  { x: 23.5, z: 44, crown: 15, height: 19 },
+  { x: 26, z: 39, crown: 11, height: 16 },
   { x: -47, z: 44, crown: 14, height: 18 },
   { x: -105, z: 0, crown: 17, height: 22 },
   { x: 107, z: -10, crown: 17, height: 21 },

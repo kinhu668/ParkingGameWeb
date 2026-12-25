@@ -18,10 +18,20 @@
     { "type": "lamp_island", "pos": [21.5, 0, 43.75], "heading": 0, "size": [17, 22.5] },
     { "type": "lamp_island", "pos": [-23, 0, 58.25], "heading": 0, "size": [14, 6.5] },
     { "type": "lamp_island", "pos": [23, 0, 58.25], "heading": 0, "size": [14, 6.5] },
-    { "type": "cart_corral", "pos": [21, 0, -35], "heading": 90, "size": [8, 17] }
+    { "type": "cart_corral", "pos": [21, 0, -35], "heading": 90, "size": [8, 17] },
+    { "type": "parked_car", "model": "crossover", "pos": [-21.4, 0, 28.2], "heading": 271 },
+    { "type": "parked_car", "model": "minivan", "pos": [-20.8, 0, 18.8], "heading": 270 },
+    { "type": "parked_car", "model": "midsize", "pos": [-21.1, 0, 10.3], "heading": 91 },
+    { "type": "parked_car", "model": "crossover", "pos": [-21.3, 0, -26.2], "heading": 270 },
+    { "type": "parked_car", "model": "pickup", "pos": [21, 0, 27.9], "heading": 90 },
+    { "type": "parked_car", "model": "hatchback", "pos": [21.5, 0, 19.3], "heading": 89 },
+    { "type": "parked_car", "model": "crossover", "pos": [20.9, 0, -8.2], "heading": 270 },
+    { "type": "parked_car", "model": "suv", "pos": [21.2, 0, -16.8], "heading": 90 },
+    { "type": "parked_car", "model": "midsize", "pos": [21.4, 0, -26.1], "heading": 91 },
+    { "type": "parked_car", "model": "hatchback", "pos": [21.6, 0, -43.9], "heading": 90 }
   ],
   "rows": [
-    { "pos": [-21, 0, 28], "heading": 0, "angle": 270, "count": 8, "empty": [3, 4, 5, 7] },
-    { "pos": [21, 0, 28], "heading": 0, "count": 9, "empty": [2, 3, 7] }
+    { "pos": [-21, 0, 28], "heading": 0, "angle": 270, "count": 8, "empty": [0, 1, 2, 3, 4, 5, 6, 7] },
+    { "pos": [21, 0, 28], "heading": 0, "count": 9, "empty": [0, 1, 2, 3, 4, 5, 6, 7, 8] }
   ]
 }
