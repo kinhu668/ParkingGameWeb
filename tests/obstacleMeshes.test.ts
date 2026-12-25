@@ -166,6 +166,19 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
     }
   });
 
+  test('安全島照自己的長寬建，不是把別的尺寸拉長：轉角才是真的圓弧', () => {
+    for (const child of group.children) {
+      if (child instanceof InstancedMesh && child.name === 'obstacle:lamp_island') {
+        for (let instance = 0; instance < child.count; instance += 1) {
+          const matrix = new Matrix4();
+          child.getMatrixAt(instance, matrix);
+          const scale = new Vector3().setFromMatrixScale(matrix);
+          expect(Math.max(Math.abs(scale.x - 1), Math.abs(scale.z - 1))).toBeLessThan(0.01);
+        }
+      }
+    }
+  });
+
   test('停放車輛：每一台畫成關卡指定的那款車，位置與方向就是碰撞盒，碰撞盒就是那款車的外框', () => {
     const cars = group.children.find((child) => child.name === 'parkedCars');
     const expected = level.obstaclesFt.filter((obstacle) => obstacle.type === 'parked_car').length;

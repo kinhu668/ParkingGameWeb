@@ -771,7 +771,9 @@ export function createObstacleMeshes(
       group.add(cars);
       continue;
     }
-    const geometry = createObstacleGeometry(type);
+    // 安全島照這一關的尺寸建（同一關裡的都一樣大）；其餘的用預設尺寸的模型。
+    const geometry =
+      type === 'lamp_island' ? createLampIslandGeometry(obstacleAt(indices[0] ?? 0)) : createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(
       geometry,
