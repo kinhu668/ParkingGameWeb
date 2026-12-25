@@ -54,6 +54,8 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
    * 橫桿只是佈景，車從下面過（碰撞是 2D 的，只有立柱會撞到）。
    */
   clearance_post: { widthFt: 0.8, lengthFt: 0.8 },
+  /** 車庫坡道兩側與上半層邊緣的矮牆：擋住高低落差。長度由關卡的 `size` 給。 */
+  garage_parapet: { widthFt: 0.7, lengthFt: 10 },
   wall: null,
 } as const satisfies Readonly<Record<string, ObstacleSizeFt | null>>;
 

@@ -48,6 +48,7 @@ import { createLampIslandGeometry } from './lampIsland';
 import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
 import { createColonnadeBeamGeometry } from './colonnadeBeam';
 import { createGarageColumnGeometry } from './garageColumn';
+import { createGarageParapetGeometry } from './garageRamp';
 import { createPillarGeometry } from './pillar';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
@@ -386,6 +387,8 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createGarageColumnGeometry();
     case 'clearance_post':
       return createClearancePostGeometry();
+    case 'garage_parapet':
+      return createGarageParapetGeometry();
     case 'wall':
       return tinted(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff);
   }
@@ -422,6 +425,7 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   railing: 'galvanized',
   garage_column: 'concrete',
   clearance_post: 'paintedMetal',
+  garage_parapet: 'concrete',
 };
 
 /** 牆（JSON 的 wall 與巷子的邊界）在各環境是什麼表面：郵局與巷子是磚，其餘是水泥。 */

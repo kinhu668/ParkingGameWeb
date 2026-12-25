@@ -1,4 +1,4 @@
-// 第 3 世界（立體停車場，室內平面的前幾關）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
+// 第 3 世界（立體停車場，室內：前 4 關是平面，第 5、6 關有上下兩層與坡道）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
 // 室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 18–20 ft、起點後面留得下近距離跟車鏡頭），
 // 以及各關「一把停不進去」的掃描（比照第 4 世界，附拿掉擋路東西的對照組）。
 import { describe, expect, test } from 'vitest';
@@ -24,6 +24,8 @@ const PLAN: readonly (readonly [string, number, number, number, readonly string[
   ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
   ['w3_l03', 60, 180, 5, ['garage_column', 'parked_car']],
   ['w3_l04', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
+  ['w3_l05', 40, 130, 5, ['garage_column', 'garage_parapet', 'parked_car']],
+  ['w3_l06', 50, 150, 5, ['garage_column', 'garage_parapet', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);
@@ -145,6 +147,9 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
   /** w3_l04 的目標在起點前方 38 ft 的轉角。 */
   const CORNER_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 10 + index);
 
+  /** w3_l06 的目標在起點前方 16 ft，正對坡道口。 */
+  const RAMP_MOUTH_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => index);
+
   /** w3_l03 從走道左側（離目標最遠的一側）進場。 */
   const wideApproach = (raw: RawLevel): RawLevel => ({
     ...raw,
@@ -172,6 +177,13 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
       '拿掉入口那一角的柱子',
       (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.pos[0] !== 20) }),
       CORNER_STRAIGHTS_FT,
+    ],
+    // 坡道口對面的車位：14 ft 的走道太窄，車頭一把轉進去一定掃到入口那一角的柱子；要借坡道調頭。
+    [
+      'w3_l06',
+      '拿掉入口那一角的柱子',
+      (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.pos[0] !== 5.5) }),
+      RAMP_MOUTH_STRAIGHTS_FT,
     ],
   ];
 

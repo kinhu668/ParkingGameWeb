@@ -658,7 +658,8 @@ function runCameraShot(
   document.documentElement.dataset.lightning = String(gameScene.lightningStrike() ?? 'none');
   const camera = createPresetCamera(preset, vehicle.x, vehicle.z, spot);
   if (terrain !== undefined) {
-    shearCamera(camera, terrain);
+    const { x, z } = camera.position;
+    shearCamera(camera, terrain, Math.max(Math.hypot(vehicle.x - x, vehicle.z - z), 1));
   }
   // 雨絲平常跟著車；定格的鏡頭可能離車很遠（車位旁、車位正上方），改成以鏡頭為中心才看得到雨。
   gameScene.centerRainOn(camera.position.x, camera.position.z);

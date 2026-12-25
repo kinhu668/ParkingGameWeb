@@ -25,16 +25,19 @@ import {
 } from 'three';
 import { forward, headingToRotationY } from '../core/heading';
 import { createRng, type Rng } from '../core/rng';
-import { degToRad, ftToM } from '../core/units';
+import { degToRad, ftToM, mToFt } from '../core/units';
 import { obbFromFt, obbsOverlap, type BoundsFt, type ObbFt } from '../level/collision';
 import { signText } from '../level/environmentSigns';
 import type { ObstacleType } from '../level/obstacleTypes';
+import type { PiecewiseSurface, Terrain } from '../level/terrain';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
+import { drape } from '../render/drape';
 import type { PropsQualitySettings } from '../render/quality';
 import { GARAGE_CONFIG } from '../render/renderConfig';
 import { GARAGE_CUT } from './garageColumn';
+import { rampSurfaceMarks, rampWalls } from './garageRamp';
 import { tinted } from './lotProps';
 import { BOUNDS_STYLES, boundsVisualBoxesFt } from './obstacleMeshes';
 import { assemble, box, cylinder, roller } from './partShapes';
@@ -47,6 +50,8 @@ export interface GarageShellSource {
   readonly obstaclesFt: readonly (ObbFt & { readonly type: ObstacleType })[];
   /** 起點：指示牌掛在車子出發的那條車道上方，牌面朝車道的兩頭。 */
   readonly startFt: { readonly xFt: number; readonly zFt: number; readonly headingDeg: number };
+  /** 錯層的車庫：地坪、天花板與牆面都照它的高度折起來。 */
+  readonly layout?: { readonly terrain?: Terrain };
 }
 
 export interface GarageShell {
@@ -369,21 +374,28 @@ export function createGarageShell(
   const roof = new Group();
   roof.name = 'garageRoof';
 
+  // 平面的車庫什麼都不必抬高；錯層的把地上的東西折到地坪上、天花板那一組折到天花板上。
+  const split = source.layout?.terrain?.split;
+  const lift = (parts: readonly BufferGeometry[], surface: PiecewiseSurface | undefined): readonly BufferGeometry[] =>
+    surface === undefined ? parts : parts.map((part) => drape(part, surface, ftToM(1)));
+
   const addMesh = (parent: Group, name: string, parts: readonly BufferGeometry[], material: Material): Mesh => {
-    const mesh = new Mesh(assemble(parts), material);
+    const mesh = new Mesh(assemble(lift(parts, parent === roof ? split?.overhead : split?.ground)), material);
     mesh.name = name;
     mesh.castShadow = false;
     parent.add(mesh);
     return mesh;
   };
 
+  const slabGeometry = new PlaneGeometry(ftToM(widthFt), ftToM(lengthFt))
+    .rotateX(-Math.PI / 2)
+    .translate(ftToM(centerXFt), 0, ftToM(centerZFt));
   const floor = new Mesh(
-    new PlaneGeometry(ftToM(widthFt), ftToM(lengthFt)).rotateX(-Math.PI / 2),
+    split === undefined ? slabGeometry : drape(slabGeometry, split.ground),
     // 車庫的地坪比庫材質預設的髒一點（舊輪胎痕加重）；大片的髒斑另外疊一層不規則的（garageFloorStains）。
     createScenerySurface('epoxy', { overlays: { dirt: 0.2, oil: 0.35, tireMarks: 0.75 } }),
   );
   floor.name = 'garageFloor';
-  floor.position.set(ftToM(centerXFt), 0, ftToM(centerZFt));
   floor.receiveShadow = true;
   root.add(floor);
 
@@ -420,20 +432,35 @@ export function createGarageShell(
   };
   const capFromFt = ceilingFt + CUT_CAP_LIFT_FT;
   const capped = [...boundsVisualBoxesFt(source.boundsFt, wallFt), ...solidWalls];
-  const trim = addMesh(
-    root,
-    'garageWallTrim',
-    [
-      ...WALL_BANDS.flatMap((band) => [
-        ...insideFaces(band.outFt).map((face) => slab(face, 0, band.fromFt, band.toFt, band.color)),
-        ...solidWalls.map((wall) => slab(wall, band.outFt, band.fromFt, band.toFt, band.color)),
-      ]),
-      // 牆頂的剖面蓋板。
-      ...capped.map((top) => slab(top, 0, capFromFt, capFromFt + GARAGE_CUT.thicknessFt, GARAGE_CUT.color)),
-    ],
-    createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } }),
+  const paintedConcrete = createScenerySurface('concrete', { color: 0xffffff, parameters: { vertexColors: true } });
+  const trim = new Mesh(
+    assemble([
+      ...lift(
+        WALL_BANDS.flatMap((band) => [
+          ...insideFaces(band.outFt).map((face) => slab(face, 0, band.fromFt, band.toFt, band.color)),
+          ...solidWalls.map((wall) => slab(wall, band.outFt, band.fromFt, band.toFt, band.color)),
+        ]),
+        split?.ground,
+      ),
+      // 牆頂的剖面蓋板：高度跟著天花板。
+      ...lift(
+        capped.map((top) => slab(top, 0, capFromFt, capFromFt + GARAGE_CUT.thicknessFt, GARAGE_CUT.color)),
+        split?.overhead,
+      ),
+    ]),
+    paintedConcrete,
   );
+  trim.name = 'garageWallTrim';
   trim.receiveShadow = true;
+  root.add(trim);
+  if (split !== undefined) {
+    // 坡道的側牆與擋土牆從下半層的地坪立起來，不跟著折。
+    const walls = new Mesh(assemble(rampWalls(split.ramp, source.boundsFt, wallFt)), paintedConcrete);
+    walls.name = 'garageRampWalls';
+    walls.receiveShadow = true;
+    root.add(walls);
+    addMesh(root, 'garageRampMarks', rampSurfaceMarks(split.ramp), paintedConcrete).receiveShadow = true;
+  }
 
   const mirrors = cornerMirrors(source, props.meshDetail === 'high' ? 24 : 14);
   if (mirrors.length > 0) {
@@ -453,7 +480,9 @@ export function createGarageShell(
   // 天花板（只有朝下的那一面）與樑：柱線上沿 Z 的主樑，柱與柱之間沿 X 的橫樑（一段一段接在主樑的側面，不重疊）。
   const columns = source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column');
   const girderXs = beamLines(columns.map((column) => column.centerXFt), minXFt, maxXFt);
-  const crossZs = beamLines(columns.map((column) => column.centerZFt), minZFt, maxZFt);
+  // 錯層的車庫：坡道的頭尾各有一道橫樑，天花板在那裡轉折。
+  const foldZs = split === undefined ? [] : [split.ramp.minZ, split.ramp.maxZ].map(mToFt);
+  const crossZs = beamLines([...columns.map((column) => column.centerZFt), ...foldZs], minZFt, maxZFt);
   const beamHeightFt = ceilingFt - beamClearFt;
   const halfGirderFt = BEAM_FT.girderWidth / 2;
   const concreteParts: BufferGeometry[] = [
@@ -638,6 +667,7 @@ export function createGarageShell(
           glow: AISLE_SIGN_GLOW,
         });
         face.castShadow = false;
+        face.position.y += split?.overhead.heightAt(ftToM(center.x), ftToM(center.z)) ?? 0;
         roof.add(face);
       }
     });

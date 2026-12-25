@@ -1,0 +1,37 @@
+{
+  "id": "w3_l05",
+  "name_key": "level.w3_l05.name",
+  "world": 3,
+  "environment": "parking_garage",
+  "weather": "garage",
+  "vehicle": "sedan",
+  "time_limit": 130,
+  "target_time": 40,
+  "max_collisions": 5,
+  "parking": "bay",
+  "head_in_heading": 270,
+  "bounds": { "min": [-27, -61], "max": [27, 67] },
+  "ramp": { "pos": [0, 0, 0], "size": [12.4, 28], "heading": 0, "rise": 5 },
+  "start": { "pos": [3.5, 0, 40], "heading": 0 },
+  "target": { "pos": [-18, 0, -29.5], "heading": 270, "size": [9, 18] },
+  "obstacles": [
+    { "type": "garage_parapet", "pos": [-5.85, 0, 0], "heading": 0, "size": [0.7, 28] },
+    { "type": "garage_parapet", "pos": [5.85, 0, 0], "heading": 0, "size": [0.7, 28] },
+    { "type": "garage_parapet", "pos": [-16.25, 0, -14.35], "heading": 90, "size": [0.7, 21.5] },
+    { "type": "garage_parapet", "pos": [16.25, 0, -14.35], "heading": 90, "size": [0.7, 21.5] },
+    { "type": "garage_column", "pos": [-11, 0, 40] },
+    { "type": "garage_column", "pos": [11, 0, 40] },
+    { "type": "garage_column", "pos": [-11, 0, 22] },
+    { "type": "garage_column", "pos": [11, 0, 22] },
+    { "type": "garage_column", "pos": [-11, 0, -43] },
+    { "type": "garage_column", "pos": [11, 0, -43] }
+  ],
+  "rows": [
+    { "pos": [-18, 0, -20.5], "heading": 0, "angle": 270, "count": 5, "empty": [1, 2] },
+    { "pos": [18, 0, -20.5], "heading": 0, "count": 5, "empty": [2] },
+    { "pos": [-18, 0, 62.5], "heading": 0, "angle": 270, "count": 5, "empty": [2] },
+    { "pos": [18, 0, 62.5], "heading": 0, "count": 5, "empty": [4] },
+    { "pos": [-21.5, 0, 5], "heading": 90, "angle": 270, "count": 2 },
+    { "pos": [12.5, 0, 5], "heading": 90, "angle": 270, "count": 2 }
+  ]
+}

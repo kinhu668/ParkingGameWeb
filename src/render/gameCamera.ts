@@ -16,7 +16,7 @@ import { blockerTopM, clearFraction, firstBlocker } from './cameraBlockers';
 import { smoothingFactor } from './followCamera';
 import type { Point3, SightBox } from './occlusionFade';
 import { GAME_CAMERA_CONFIG as CONFIG } from './renderConfig';
-import { seatCamera, seatOn, shearCamera } from './terrainView';
+import { seatCamera, seatVehicle, shearCamera, viewHeightAt } from './terrainView';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 
@@ -422,9 +422,10 @@ export function createGameCamera(
       return;
     }
     if (view === 'hood' || view === 'cockpit') {
-      seatCamera(camera, seatOn(terrain)(pose.x, pose.z));
+      seatCamera(camera, seatVehicle(terrain, pose));
     } else {
-      shearCamera(camera, terrain);
+      const { x, z } = camera.position;
+      shearCamera(camera, terrain, Math.max(Math.hypot(pose.x - x, pose.z - z), 1));
     }
   }
 
@@ -466,6 +467,6 @@ export function createGameCamera(
       chaseHeadingRad = nextPose.headingRad;
       place();
     },
-    groundYM: (x, z) => terrain?.heightAt(x, z) ?? 0,
+    groundYM: (x, z) => (terrain === undefined ? 0 : viewHeightAt(terrain, x, z)),
   };
 }

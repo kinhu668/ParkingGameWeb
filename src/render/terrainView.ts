@@ -3,9 +3,12 @@
 //   地面、標線、街景、特效與跟車／俯視鏡頭用它。
 // - 就座（seat）：整個物件繞著腳下的地面點轉到與坡面垂直，形狀不變。玩家車、障礙物與固定在車上的鏡頭用它。
 // - 直立（upright）：只抬到腳下地面的高度，不剪切也不傾斜。房子、樹、路燈、消防栓、垃圾桶用它。
-// 只適用整關一個坡面（slopedPlane）；平地關卡不會呼叫這裡的任何一個函式。
+// 剪切與直立只適用整關一個坡面（slopedPlane）；錯層的車庫（splitLevel）的靜態場景用 drape.ts。平地關卡不會呼叫這裡的任何一個函式。
 import { InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Camera, type Object3D } from 'three';
+import { forward, right } from '../core/heading';
 import type { Terrain } from '../level/terrain';
+import type { VehiclePose } from '../vehicle/bicycleModel';
+import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 
 /** 平地上 (x, z) 附近的東西 → 坐在坡面上的位置與傾斜（世界座標）。 */
 export type Seat = (x: number, z: number) => Matrix4;
@@ -27,6 +30,37 @@ export function seatOn(terrain: Terrain): Seat {
       .multiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(UP, normal)))
       .multiply(new Matrix4().makeTranslation(-x, 0, -z));
   };
+}
+
+const HALF_WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM / 2;
+const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
+
+/** 玩家車坐在地面上：俯仰與側傾由四個輪子各自腳下的高度決定，開上、開下坡道時才不會突然折一下。 */
+export function seatVehicle(terrain: Terrain, pose: Pick<VehiclePose, 'x' | 'z' | 'headingRad'>): Matrix4 {
+  const ahead = forward(pose.headingRad);
+  const side = right(pose.headingRad);
+  const wheelY = (along: number, across: number): number =>
+    terrain.heightAt(
+      pose.x + ahead.x * along * HALF_WHEELBASE_M + side.x * across * HALF_WIDTH_M,
+      pose.z + ahead.z * along * HALF_WHEELBASE_M + side.z * across * HALF_WIDTH_M,
+    );
+  const [frontLeft, frontRight, rearLeft, rearRight] = [wheelY(1, -1), wheelY(1, 1), wheelY(-1, -1), wheelY(-1, 1)];
+  const climb = (frontLeft + frontRight - rearLeft - rearRight) / (4 * HALF_WHEELBASE_M);
+  const bank = (frontRight + rearRight - frontLeft - rearLeft) / (4 * HALF_WIDTH_M);
+  const normal = new Vector3(
+    -(ahead.x * climb + side.x * bank),
+    1,
+    -(ahead.z * climb + side.z * bank),
+  ).normalize();
+  return new Matrix4()
+    .makeTranslation(pose.x, (frontLeft + frontRight + rearLeft + rearRight) / 4, pose.z)
+    .multiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(UP, normal)))
+    .multiply(new Matrix4().makeTranslation(-pose.x, 0, -pose.z));
+}
+
+/** 跟車鏡頭與避讓的基準高度：斜坡關就是地面；錯層的車庫用處處連續的那一個，鏡頭越過高低落差時不會跳。 */
+export function viewHeightAt(terrain: Terrain, x: number, z: number): number {
+  return (terrain.split?.overhead ?? terrain).heightAt(x, z);
 }
 
 /**
@@ -77,13 +111,16 @@ export function standUpright(root: Object3D, names: ReadonlySet<string>, terrain
   });
 }
 
-/** 照平地擺好的鏡頭搬到坡面上：離地高度不變、看著同一個東西，畫面不會跟著地面歪一邊。 */
-export function shearCamera(camera: Camera, terrain: Terrain): void {
+/**
+ * 照平地擺好的鏡頭搬到坡面上：離地高度不變、看著同一個東西，畫面不會跟著地面歪一邊。
+ * @param aheadM 看著的東西離鏡頭多遠（公尺）：錯層的車庫裡鏡頭與車可能在不同的高度；整關一個坡面時多遠都一樣
+ */
+export function shearCamera(camera: Camera, terrain: Terrain, aheadM = 1): void {
   const { position } = camera;
   // 剪切把直線變成直線：視線上的一點也加上它那裡的地面高度，就是新的視線。
-  const ahead = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion).add(position);
-  position.y += terrain.heightAt(position.x, position.z);
-  camera.lookAt(ahead.x, ahead.y + terrain.heightAt(ahead.x, ahead.z), ahead.z);
+  const ahead = new Vector3(0, 0, -aheadM).applyQuaternion(camera.quaternion).add(position);
+  position.y += viewHeightAt(terrain, position.x, position.z);
+  camera.lookAt(ahead.x, ahead.y + viewHeightAt(terrain, ahead.x, ahead.z), ahead.z);
 }
 
 /** 照平地擺好的、固定在車上的鏡頭跟著車身一起傾斜。 */

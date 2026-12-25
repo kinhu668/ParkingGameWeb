@@ -502,7 +502,7 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
 });
 
 describe('障礙物類型表', () => {
-  test('類型就是計畫第 2.2 節那 13 種，加上關卡重做的 7 種（安全島、柱子、餐車、貨車、衝浪板休旅車、鳳梨立牌、消防栓）、B1 批的救護車、X1 批的欄杆與 C2 批的車庫柱、限高桿立柱', () => {
+  test('類型就是計畫第 2.2 節那 13 種，加上關卡重做的 7 種（安全島、柱子、餐車、貨車、衝浪板休旅車、鳳梨立牌、消防栓）、B1 批的救護車、X1 批的欄杆、C2 批的車庫柱、限高桿立柱與 C4 批的坡道矮牆', () => {
     expect(OBSTACLE_TYPES).toEqual([
       'parked_car',
       'cone',
@@ -527,6 +527,7 @@ describe('障礙物類型表', () => {
       'railing',
       'garage_column',
       'clearance_post',
+      'garage_parapet',
       'wall',
     ]);
   });

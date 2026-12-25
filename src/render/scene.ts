@@ -5,11 +5,15 @@ import {
   Fog,
   Group,
   HemisphereLight,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
   Scene,
   Vector3,
   type Object3D,
   type WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import type { GroundVector } from '../core/heading';
 import { degToRad } from '../core/units';
@@ -24,7 +28,7 @@ import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
 import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
-import type { Terrain } from '../level/terrain';
+import type { PiecewiseSurface, Terrain } from '../level/terrain';
 import {
   configureSurfaceLibrary,
   prepareSurfaceLibrary,
@@ -123,7 +127,8 @@ import {
   setSkyDomeIntensity,
   type Direction3,
 } from './sky';
-import { seatOn, shearMatrix, standUpright } from './terrainView';
+import { drape, liftInstances } from './drape';
+import { seatOn, seatVehicle, shearMatrix, standUpright, viewHeightAt } from './terrainView';
 import {
   LIGHTNING_CONFIG,
   RAIN_CONFIG,
@@ -543,16 +548,39 @@ export function addLights(
 
 const drawingCamera = new Vector3();
 
+/** 車庫四周的牆（實例化的方塊）合成一個網格，沿著 surface 抬高。 */
+function drapedWalls(walls: InstancedMesh, surface: PiecewiseSurface): Mesh {
+  const matrix = new Matrix4();
+  const color = new Color();
+  const parts = Array.from({ length: walls.count }, (_, index) => {
+    walls.getMatrixAt(index, matrix);
+    walls.getColorAt(index, color);
+    const part = walls.geometry.clone().applyMatrix4(matrix);
+    const tint = part.getAttribute('color');
+    for (let vertex = 0; vertex < tint.count; vertex += 1) {
+      tint.setXYZ(vertex, color.r, color.g, color.b);
+    }
+    return drape(part, surface);
+  });
+  const mesh = new Mesh(mergeGeometries(parts), walls.material);
+  mesh.name = walls.name;
+  mesh.castShadow = walls.castShadow;
+  mesh.receiveShadow = walls.receiveShadow;
+  return mesh;
+}
+
 /**
  * 室內車庫的天花板（roof：天花板與吊在上面的樑、燈管、管線）跟著「正在畫的那個鏡頭」：鏡頭在天花板底下才畫
  * （近距離跟車、引擎蓋、駕駛座、後視鏡與倒後鏡頭的小畫面），高過天花板的看到的是剖面（遠距離跟車、俯視、
  * 倒車輔助的鳥瞰小畫面、定格的俯視鏡頭；跟車鏡頭被避障抬過牆頭時也是）。柱子與牆永遠畫。
  * 每一次 render 之前由場景自己決定，所以同一幀裡的主畫面與小畫面各看各的。
+ * @param terrain 錯層的車庫：天花板跟著抬高；不給 = 平的
  */
-export function cutRoofAboveCeiling(scene: Scene, roof: Object3D): void {
+export function cutRoofAboveCeiling(scene: Scene, roof: Object3D, terrain?: Terrain): void {
   const ceilingM = ftToM(GARAGE_CONFIG.ceilingFt);
   scene.onBeforeRender = (_renderer, _scene, camera) => {
-    roof.visible = drawingCamera.setFromMatrixPosition(camera.matrixWorld).y < ceilingM;
+    const { x, y, z } = drawingCamera.setFromMatrixPosition(camera.matrixWorld);
+    roof.visible = y < ceilingM + (terrain === undefined ? 0 : viewHeightAt(terrain, x, z));
   };
 }
 
@@ -564,7 +592,7 @@ export function cutRoofAboveCeiling(scene: Scene, roof: Object3D): void {
  * @param level 關卡的障礙物、邊界與環境；不給就只有原型關的停車場
  * @param weather 天氣（core/weather.ts 的 resolveWeather）；不給 = 黃昏（基準畫面）
  * @param ambientFx 會自己動的環境效果（落葉、雨絲、閃電）與跟車鏡頭的遮擋半透明要不要有；`?fx=off` 傳 false
- * @param terrain 斜坡關的地形（整關一個坡面）；不給 = 平地
+ * @param terrain 斜坡關（整關一個坡面）或錯層車庫的地形；不給 = 平地
  */
 export function createGameScene(
   renderer: WebGLRenderer,
@@ -583,9 +611,10 @@ export function createGameScene(
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
   const preset = weatherPreset(weather);
+  const split = terrain?.split;
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
-    degToRad(sunAzimuthDeg(weather, level?.id, terrain !== undefined)),
+    degToRad(sunAzimuthDeg(weather, level?.id, terrain !== undefined && split === undefined)),
     degToRad(preset.sun.elevationDeg),
   );
 
@@ -627,8 +656,8 @@ export function createGameScene(
   scene.fog = fog;
 
   // 斜坡關：貼著地面的東西（地面、標線、街景、特效）全部掛在這一組底下，照平地擺好之後整組剪切成坡面（最後面）；
-  // 車與障礙物不剪切，各自坐到坡面上。平地關直接加進場景。
-  const onGround = terrain === undefined ? scene : new Group();
+  // 車與障礙物不剪切，各自坐到坡面上。平地關直接加進場景；錯層的車庫也是，靜態的東西一樣一樣抬到所在的那一層。
+  const onGround = terrain === undefined || split !== undefined ? scene : new Group();
   const seat = terrain === undefined ? undefined : seatOn(terrain);
 
   // 有邊界的關卡：四周是環境模組畫的（大賣場、郵局、街道、窄巷…），陰影範圍與地面影子跟著 bounds 走。
@@ -675,7 +704,7 @@ export function createGameScene(
       : undefined;
   if (garage !== undefined) {
     scene.add(garage.root);
-    cutRoofAboveCeiling(scene, garage.roof);
+    cutRoofAboveCeiling(scene, garage.roof, terrain);
   }
   const ground = garage !== undefined ? undefined : createGround(
     DEFAULT_SEED,
@@ -707,7 +736,7 @@ export function createGameScene(
     onGround.add(ground);
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
-  const top = terrain === undefined || bounds === undefined ? undefined : hillTop(bounds, terrain);
+  const top = terrain === undefined || split !== undefined || bounds === undefined ? undefined : hillTop(bounds, terrain);
   const groundX = (carX: number): number =>
     top === undefined ? carX : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
 
@@ -728,14 +757,19 @@ export function createGameScene(
     });
   };
 
+  // 目標車位的標線與發光標記：錯層的車庫裡整組在目標那一層。
+  const targetDeck = new Group();
+  targetDeck.position.y = split?.ground.heightAt(spot.x, spot.z) ?? 0;
+  onGround.add(targetDeck);
+
   // 標線貼在地面上：鏡像之後還在原地，不畫進倒影。
   // exit 關的 spot 是出口帶：不畫車位的外框，畫出口線、EXIT 字、箭頭與一面牌子（漆面自己標了不進倒影）。
   if (level?.goal === 'exit') {
-    onGround.add(createExitMarking(spot, preset.lampsOn));
+    targetDeck.add(createExitMarking(spot, preset.lampsOn));
   } else {
     const spotMarkings = createSpotMarkings(spot);
     spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
-    onGround.add(spotMarkings);
+    targetDeck.add(spotMarkings);
   }
   if (level?.markingsFt !== undefined && level.markingsFt.length > 0) {
     onGround.add(createLevelMarkings(level.markingsFt, preset.lampsOn));
@@ -771,7 +805,9 @@ export function createGameScene(
       preset.post.lampLightScale,
     );
     onGround.add(environment);
-    if (terrain !== undefined) {
+    if (split !== undefined) {
+      liftInstances(environment, split.ground);
+    } else if (terrain !== undefined) {
       standUpright(environment, UPRIGHT_PROPS, terrain);
       if (level?.environment === 'city_street' && bounds !== undefined) {
         dressTrees(environment, quality.props.meshDetail);
@@ -809,8 +845,12 @@ export function createGameScene(
     beacons.update(NO_ALARMS, 'frozen');
     scene.add(obstacles, beacons.root);
     // 邊界的路緣是整條街長的方塊，跟街景一起剪切才會貼著坡面。
+    // 錯層的車庫：四周的牆跟著天花板抬高（牆腳由車庫的外殼補）。
     const boundsMesh = obstacles.getObjectByName('bounds');
-    if (terrain !== undefined && boundsMesh !== undefined) {
+    if (split !== undefined && boundsMesh instanceof InstancedMesh) {
+      obstacles.remove(boundsMesh);
+      obstacles.add(drapedWalls(boundsMesh, split.overhead));
+    } else if (terrain !== undefined && boundsMesh !== undefined) {
       onGround.add(boundsMesh);
     }
   }
@@ -818,7 +858,7 @@ export function createGameScene(
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx);
-  onGround.add(glow.root, glow.veil);
+  targetDeck.add(glow.root, glow.veil);
 
   const car = createCarMesh(quality.vehicleDetail);
   setCarIndoorGlass(car, garage !== undefined);
@@ -864,6 +904,7 @@ export function createGameScene(
     sparseRain: quality.level === 'low',
     leaves: ambientFx && dusty,
     dust: dusty,
+    ...(split === undefined ? {} : { heightAt: split.ground.heightAt }),
   });
   // 輪胎痕貼地，雨絲、灰塵、落葉很細：縮小畫進倒影只是雜訊，整組都不畫。
   effects.root.userData[SKIP_GROUND_REFLECTION] = true;
@@ -937,7 +978,7 @@ export function createGameScene(
   // 跟車鏡頭的擋塊：與遮擋半透明讀同一份登記，但 `?fx=off` 也要有（鏡頭不該因為關了特效就跑進牆裡）。
   const cameraBlockers = collectCameraBlockers(scene);
 
-  if (terrain !== undefined) {
+  if (terrain !== undefined && split === undefined) {
     onGround.matrixAutoUpdate = false;
     onGround.matrix.copy(shearMatrix(terrain));
     onGround.matrixWorldNeedsUpdate = true;
@@ -949,7 +990,7 @@ export function createGameScene(
     fadeOccluders(cameraPosition, pose, enabled, frameSeconds) {
       const { x, y, z } = cameraPosition;
       occlusion?.update(
-        terrain === undefined ? cameraPosition : { x, y: y - terrain.heightAt(x, z), z },
+        terrain === undefined ? cameraPosition : { x, y: y - viewHeightAt(terrain, x, z), z },
         pose,
         enabled,
         frameSeconds,
@@ -1000,8 +1041,8 @@ export function createGameScene(
     groundMirror,
     update(pose, frameSeconds = 0) {
       updateCarMesh(car, pose);
-      if (carSeat !== undefined && seat !== undefined) {
-        carSeat.matrix.copy(seat(pose.x, pose.z));
+      if (carSeat !== undefined && terrain !== undefined) {
+        carSeat.matrix.copy(seatVehicle(terrain, pose));
         carSeat.matrixWorldNeedsUpdate = true;
       }
       raisedPool?.update(pose, reversingLit);

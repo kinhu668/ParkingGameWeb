@@ -35,7 +35,7 @@ import type { GroundPoint } from '../vehicle/reverseGuides';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { effectivePixelRatio, type QualitySettings } from './quality';
 import { REVERSE_ASSIST_CONFIG as CONFIG } from './renderConfig';
-import { seatCamera, seatOn } from './terrainView';
+import { seatCamera, seatVehicle } from './terrainView';
 import type { AssistViewPreset } from './weatherPresets';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
@@ -152,7 +152,7 @@ export function placeAssistCameras(
     );
   }
 
-  const seat = terrain === undefined ? undefined : seatOn(terrain)(pose.x, pose.z);
+  const seat = terrain === undefined ? undefined : seatVehicle(terrain, pose);
   for (const id of ASSIST_VIEW_IDS) {
     if (seat !== undefined) {
       seatCamera(cameras[id], seat);

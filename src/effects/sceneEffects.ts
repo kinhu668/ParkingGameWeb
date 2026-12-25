@@ -47,6 +47,8 @@ export interface SceneEffectOptions {
   readonly leaves?: boolean;
   /** 車輪揚起的灰塵（下雨時不揚）。 */
   readonly dust?: boolean;
+  /** 錯層的車庫：地面的高度（輪胎痕貼著它）；不給 = 平的。 */
+  readonly heightAt?: (x: number, z: number) => number;
 }
 
 /**
@@ -65,7 +67,7 @@ export function createSceneEffects(
   const root = new Group();
   root.name = 'effects';
 
-  const tireMarks = quality.tireMarks.maxSegments > 0 ? createTireMarks(quality.tireMarks) : undefined;
+  const tireMarks = quality.tireMarks.maxSegments > 0 ? createTireMarks(quality.tireMarks, options.heightAt) : undefined;
   const dust =
     quality.particles.dust > 0 && (options.dust ?? true)
       ? createDust(quality.particles.dust, seed + DUST_SEED_OFFSET)

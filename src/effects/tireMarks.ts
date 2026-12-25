@@ -181,15 +181,16 @@ export interface TireMarks {
 /**
  * 建立輪胎痕的網格：每段一個貼地的四邊形，深灰、半透明（不透明度寫在頂點顏色的 alpha）、
  * 不寫深度、不投影。高度比車位標線低，痕穿過標線時標線仍然完整。
+ * @param heightAt 地面的高度；不給 = 平的
  */
-export function createTireMarks(settings: TireMarkQualitySettings): TireMarks {
+export function createTireMarks(
+  settings: TireMarkQualitySettings,
+  heightAt: (x: number, z: number) => number = () => 0,
+): TireMarks {
   const trail = createTireMarkTrail(settings);
   const { capacity } = trail;
 
   const positions = new Float32Array(capacity * VERTICES_PER_SEGMENT * 3);
-  for (let offset = 1; offset < positions.length; offset += 3) {
-    positions[offset] = CONFIG.liftM;
-  }
   // 頂點顏色固定是白的（乘上材質的深灰），只有 alpha 隨年齡變。
   const colors = new Float32Array(capacity * VERTICES_PER_SEGMENT * 4).fill(1);
   const indices: number[] = [];
@@ -240,8 +241,11 @@ export function createTireMarks(settings: TireMarkQualitySettings): TireMarks {
           for (let corner = 0; corner < VERTICES_PER_SEGMENT; corner += 1) {
             const source = slot * TIRE_MARK_FLOATS_PER_SEGMENT + corner * 2;
             const target = (slot * VERTICES_PER_SEGMENT + corner) * 3;
-            positions[target] = trail.corners[source] ?? 0;
-            positions[target + 2] = trail.corners[source + 1] ?? 0;
+            const x = trail.corners[source] ?? 0;
+            const z = trail.corners[source + 1] ?? 0;
+            positions[target] = x;
+            positions[target + 1] = CONFIG.liftM + heightAt(x, z);
+            positions[target + 2] = z;
           }
         }
         positionAttribute.needsUpdate = true;

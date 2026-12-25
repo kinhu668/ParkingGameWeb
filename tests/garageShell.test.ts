@@ -81,11 +81,15 @@ describe('第 3 世界每一關的外殼', () => {
 describe('第 3 世界每一關的吊牌', () => {
   const LEVELS = worldLevels(3).map((level) => [level.id, level] as const);
   /** 每一片字：位置（英尺）與字朝的方向。 */
-  const signFaces = (level: (typeof LEVELS)[number][1], quality: 'low' | 'high') => {
+  const signFaces = (level: (typeof LEVELS)[number][1], quality: 'low' | 'high', folded = true) => {
     if (level.boundsFt === undefined) {
       throw new Error('室內關一定有邊界');
     }
-    const shell = createGarageShell({ ...level, boundsFt: level.boundsFt }, qualitySettings(quality).props, quality === 'high');
+    const shell = createGarageShell(
+      { ...level, boundsFt: level.boundsFt, layout: folded ? level.layout : {} },
+      qualitySettings(quality).props,
+      quality === 'high',
+    );
     return {
       shell,
       faces: meshesUnder(shell.roof)
@@ -124,7 +128,8 @@ describe('第 3 世界每一關的吊牌', () => {
     const alongX = Math.abs(forward(degToRad(level.startFt.headingDeg)).x) > 0.5;
     const [halfXFt, halfZFt] = alongX ? [0, 1.9] : [1.9, 0];
     for (const quality of ['low', 'high'] as const) {
-      const { shell, faces } = signFaces(level, quality);
+      // 位置與高低無關：錯層的關也照平面蓋來量（折過的幾何沒有索引，一根燈管的頂點數不同）。
+      const { shell, faces } = signFaces(level, quality, false);
       const tubes = meshesUnder(shell.roof).find((mesh) => mesh.name === 'garageTubes');
       const position = tubes?.geometry.getAttribute('position');
       // 每根燈管的頂點數相同：一根一根取出它在 X、Z 的範圍（頂點只在燈管的兩端，要比的是整根的範圍）。
