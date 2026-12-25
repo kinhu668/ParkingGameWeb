@@ -1,5 +1,5 @@
 // 把一台跑車的零件裝起來：每種材質一個網格，加上輪子、車艙、後視鏡。
-import { Group, Mesh, type Material } from 'three';
+import { DoubleSide, Group, Mesh, type Material } from 'three';
 import type { VehicleDetail } from '../../render/quality';
 import type { CarMesh, CarPaint } from '../carMesh';
 import type { PlayerCar } from '../playerCars';
@@ -72,7 +72,9 @@ export function assembleHero(
   };
 }
 
+/** 鈑金是一片一片的薄殼、車底又是空的：影子要兩面都投，陽光才不會穿過保險桿照在車底下。 */
 export function shadowMesh(geometry: Mesh['geometry'], material: Material): Mesh {
+  material.shadowSide = DoubleSide;
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
