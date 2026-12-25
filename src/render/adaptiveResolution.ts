@@ -11,18 +11,45 @@ export const ADAPTIVE_RESOLUTION_CONFIG = {
   windowS: 0.8,
   /** 一次判斷裡最慢的這個比例不算：編譯著色器、載入聲音的卡頓降解析度也沒用。 */
   ignoredSlowest: 0.1,
-  /** 比這還久的一幀是分頁切走或整頁卡住：這一段重新量。 */
+  /** 單獨一幀比這還久是分頁切走或整頁卡住：這一段重新量。連續好幾幀都這麼久就是真的慢。 */
   stallS: 0.25,
   /** 剛開始與剛換解析度之後先等這麼久再量。 */
   settleS: 0.5,
-  /** 順了這麼久才試著升一級；升了又變慢，下一次就等兩倍久。 */
+  /** 順了這麼久才試著升一級；升了又變慢，下一次就等兩倍久，撐住了就減半。 */
   retryS: 10,
   maxRetryS: 160,
-  /** 降到底了，一幀的時間還有全解析度時的這個比例以上：慢的不是像素（例如省電模式鎖 30 fps），恢復全解析度、不再調。 */
-  uselessRatio: 0.9,
+  /**
+   * 降到底還是慢，就回全解析度量一次：全解析度的一幀沒有比最低時多這個比例，慢的就不是像素
+   * （例如省電模式鎖 30 fps），留在全解析度。
+   */
+  usefulRatio: 1.1,
+  /** 上面那個比較的結論用多久，過了再重新判斷；每次加倍。 */
+  verdictS: 60,
+  maxVerdictS: 480,
 } as const;
 
 const CONFIG = ADAPTIVE_RESOLUTION_CONFIG;
+
+/** 記在 sessionStorage：進關是換頁，同一個分頁的下一關從上一關調到的倍率開始，不必每一關重降一次。 */
+const STORAGE_KEY = 'parkinggame.resolutionScale';
+type ScaleStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** 上一關調到的倍率；沒有、讀不到就是 1。 */
+export function loadResolutionScale(storage: ScaleStorage | undefined): number {
+  try {
+    return Number(storage?.getItem(STORAGE_KEY) ?? 1);
+  } catch {
+    return 1;
+  }
+}
+
+export function storeResolutionScale(storage: ScaleStorage | undefined, scale: number): void {
+  try {
+    storage?.setItem(STORAGE_KEY, String(scale));
+  } catch {
+    // 存不了就每一關重新調，不影響遊戲。
+  }
+}
 
 export interface AdaptiveResolution {
   /** 每個畫面幀呼叫一次：距離上一幀多久（秒）。回傳這一幀要用的倍率。 */
@@ -36,19 +63,26 @@ function typicalFrameS(frames: readonly number[]): number {
   return kept.reduce((sum, value) => sum + value, 0) / kept.length;
 }
 
-export function createAdaptiveResolution(): AdaptiveResolution {
-  let step = 0;
-  let locked = false;
+/**
+ * @param startScale 從哪一個倍率開始（上一關調到的）；不認得就從全解析度開始
+ */
+export function createAdaptiveResolution(startScale = 1): AdaptiveResolution {
+  const lowest = RESOLUTION_SCALES.length - 1;
+  let step = Math.max(RESOLUTION_SCALES.findIndex((scale) => scale === startScale), 0);
   let settleS: number = CONFIG.settleS;
   let frames: number[] = [];
   let measuredS = 0;
-  /** 這個解析度已經順了多久。 */
+  let stalled = false;
+  /** 這個解析度已經連續順了多久。 */
   let smoothS = 0;
   let retryS: number = CONFIG.retryS;
   /** 剛從下一級升上來，還沒確認撐得住。 */
   let trying = false;
-  /** 從全解析度一路降下來、中間沒順過：全解析度時一幀多久。順過就是 undefined（像素少了確實有用）。 */
-  let fullFrameS: number | undefined;
+  /** 正在回全解析度比較：最低解析度時一幀多久。 */
+  let lowestFrameS: number | undefined;
+  /** 比較的結論還有效多久；這段時間留在原地。 */
+  let holdS = 0;
+  let verdictS: number = CONFIG.verdictS;
 
   const moveTo = (next: number): void => {
     step = next;
@@ -57,11 +91,22 @@ export function createAdaptiveResolution(): AdaptiveResolution {
   };
 
   const judge = (typicalS: number): void => {
+    if (lowestFrameS !== undefined) {
+      // 像素少了有用就回最低，沒用就留在全解析度。
+      if (typicalS > lowestFrameS * CONFIG.usefulRatio) {
+        moveTo(lowest);
+      }
+      lowestFrameS = undefined;
+      holdS = verdictS;
+      verdictS = Math.min(verdictS * 2, CONFIG.maxVerdictS);
+      return;
+    }
     if (typicalS <= CONFIG.slowFrameS) {
+      holdS = 0;
       smoothS += measuredS;
-      fullFrameS = undefined;
-      if (smoothS >= CONFIG.retryS) {
+      if (trying && smoothS >= CONFIG.retryS) {
         trying = false;
+        retryS = Math.max(retryS / 2, CONFIG.retryS);
       }
       if (step > 0 && smoothS >= retryS) {
         trying = true;
@@ -69,37 +114,39 @@ export function createAdaptiveResolution(): AdaptiveResolution {
       }
       return;
     }
-    if (step === 0) {
-      fullFrameS = typicalS;
+    smoothS = 0;
+    if (holdS > 0) {
+      holdS -= measuredS;
+      return;
     }
     if (trying) {
       retryS = Math.min(retryS * 2, CONFIG.maxRetryS);
       trying = false;
     }
-    if (step < RESOLUTION_SCALES.length - 1) {
+    if (step < lowest) {
       moveTo(step + 1);
-    } else if (fullFrameS !== undefined && typicalS > fullFrameS * CONFIG.uselessRatio) {
-      locked = true;
-      step = 0;
+    } else {
+      lowestFrameS = typicalS;
+      moveTo(0);
     }
   };
 
   return {
     frame(frameSeconds) {
-      if (!locked) {
-        if (frameSeconds > CONFIG.stallS) {
+      const isolated = frameSeconds > CONFIG.stallS && !stalled;
+      stalled = frameSeconds > CONFIG.stallS;
+      if (isolated) {
+        frames = [];
+        measuredS = 0;
+      } else if (settleS > 0) {
+        settleS -= frameSeconds;
+      } else {
+        frames.push(frameSeconds);
+        measuredS += frameSeconds;
+        if (measuredS >= CONFIG.windowS) {
+          judge(typicalFrameS(frames));
           frames = [];
           measuredS = 0;
-        } else if (settleS > 0) {
-          settleS -= frameSeconds;
-        } else {
-          frames.push(frameSeconds);
-          measuredS += frameSeconds;
-          if (measuredS >= CONFIG.windowS) {
-            judge(typicalFrameS(frames));
-            frames = [];
-            measuredS = 0;
-          }
         }
       }
       return RESOLUTION_SCALES[step] ?? 1;

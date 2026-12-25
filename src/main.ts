@@ -89,6 +89,11 @@ import {
   type SessionResult,
   type SessionSnapshot,
 } from './level/session';
+import {
+  createAdaptiveResolution,
+  loadResolutionScale,
+  storeResolutionScale,
+} from './render/adaptiveResolution';
 import { runBench } from './render/benchMode';
 import { focusForGameView, focusForPreset } from './render/depthOfField';
 import { createPresetCamera } from './render/followCamera';
@@ -221,7 +226,7 @@ function createLevelScene(
  * + 暫停 + 過關寫存檔 + 倒車輔助層 + 檔位（一個鍵在 D↔R 之間切換，油門往目前檔位的方向推）+ 螢幕操作層（方向盤、踏板、切換檔位與鏡頭鍵；滑鼠或手指）。
  */
 function runGame(
-  { renderer, quality, pipeline, resolution }: RenderContext,
+  { renderer, quality, pipeline, adaptive }: RenderContext,
   level: LevelDefinition,
 ): void {
   const { layout } = level;
@@ -381,6 +386,9 @@ function runGame(
   /** 上一幀車的算圖姿態（還沒畫過就是起點）；鏡頭快照用。 */
   let shownPose: VehiclePose = layout.startState;
   let lastFrameMs: number | undefined;
+  /** 自動調整解析度（手機與平板）；從上一關調到的倍率開始。 */
+  let resolutionScale = adaptive ? loadResolutionScale(browserSessionStorage()) : 1;
+  const resolution = adaptive ? createAdaptiveResolution(resolutionScale) : undefined;
   /** 已經寫進存檔的那一次成績；同一次停妥只寫一次，重來後再過關會是新的成績。 */
   let savedResult: SessionResult | null = null;
 
@@ -574,7 +582,12 @@ function runGame(
     const eye = gameCamera.camera.position;
     const groundYM = gameCamera.groundYM(pose.x, pose.z);
     if (resolution !== undefined) {
-      pipeline.setResolutionScale(resolution.frame(frameSeconds));
+      const scale = resolution.frame(frameSeconds);
+      pipeline.setResolutionScale(scale);
+      if (scale !== resolutionScale) {
+        resolutionScale = scale;
+        storeResolutionScale(browserSessionStorage(), scale);
+      }
     }
     pipeline.render(
       gameScene.scene,

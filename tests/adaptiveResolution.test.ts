@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import {
   ADAPTIVE_RESOLUTION_CONFIG as CONFIG,
   createAdaptiveResolution,
-  RESOLUTION_SCALES,
+  loadResolutionScale,
+  storeResolutionScale,
 } from '../src/render/adaptiveResolution';
 import { adaptsResolution } from '../src/render/quality';
 
@@ -61,25 +62,73 @@ describe('自動調整解析度', () => {
     expect(scale).toBe(1);
   });
 
-  test('降到底也沒變快（省電模式鎖 30 fps）：恢復全解析度，不再調', () => {
-    const { scales } = run(() => 1 / 30, 60);
-    expect(Math.min(...scales)).toBe(RESOLUTION_SCALES[RESOLUTION_SCALES.length - 1]);
+  test('省電模式鎖 30 fps：降到底比過一次就留在全解析度，之後很久才再試', () => {
+    const { scales } = run(() => 1 / 30, 600);
+    expect(Math.min(...scales)).toBe(0.55);
     expect(last(scales)).toBe(1);
-    expect(changes(scales)).toBe(RESOLUTION_SCALES.length);
+    expect(scales.filter((scale) => scale < 1).length / scales.length).toBeLessThan(0.05);
   });
 
-  test('降解析度有用、之後才變慢（開始倒車）：留在最低解析度，不會誤判成沒用而恢復', () => {
-    const resolution = createAdaptiveResolution();
-    let scale = 1;
-    const play = (seconds: number, device: () => number): void => {
-      for (let elapsed = 0; elapsed < seconds; elapsed += device()) {
-        scale = resolution.frame(device());
-      }
+  /** 成本會隨時間改變的裝置；回傳每一幀的 [時間, 倍率]。 */
+  function play(
+    device: (scale: number, atS: number) => number,
+    seconds: number,
+    startScale?: number,
+  ): [number, number][] {
+    const resolution = createAdaptiveResolution(startScale);
+    const log: [number, number][] = [];
+    let scale = startScale ?? 1;
+    for (let atS = 0; atS < seconds; ) {
+      const frameS = device(scale, atS);
+      atS += frameS;
+      scale = resolution.frame(frameS);
+      log.push([atS, scale]);
+    }
+    return log;
+  }
+  /** 畫面更新率 60 Hz、排隊等垂直同步的裝置。 */
+  const vsync = (frameS: number): number => Math.ceil(frameS * 60 - 1e-6) / 60;
+
+  test.each([
+    ['沒有垂直同步', (s: number) => s],
+    ['垂直同步', vsync],
+  ])('任何時候開始倒車（多 14 ms、8 秒），結束後都不會留在慢的全解析度（%s）', (_, present) => {
+    for (let startS = 0; startS < 60; startS += 1) {
+      const heavy = (atS: number): number => (atS >= startS && atS < startS + 8 ? 0.014 : 0);
+      const log = play((scale, atS) => present(0.004 + 0.017 * scale * scale + heavy(atS)), 150);
+      const settled = log.filter(([atS]) => atS > startS + 14);
+      const atFull = settled.filter(([, scale]) => scale === 1).length / settled.length;
+      expect(atFull, `第 ${startS} 秒開始`).toBeLessThan(0.15);
+    }
+  });
+
+  test('玩到一半才鎖 30 fps：不會一直留在最低解析度', () => {
+    const log = play((scale, atS) => Math.max(0.004 + 0.017 * scale * scale, atS > 60 ? 1 / 30 : 1 / 60), 300);
+    const capped = log.filter(([atS]) => atS > 80);
+    expect(capped.filter(([, scale]) => scale === 1).length / capped.length).toBeGreaterThan(0.9);
+  });
+
+  test('最低解析度仍然慢、但比全解析度快很多：留在最低', () => {
+    const log = play((scale) => 0.015 + 0.03 * scale * scale, 300);
+    const low = log.filter(([atS, scale]) => atS > 10 && scale === 0.55);
+    expect(low.length / log.length).toBeGreaterThan(0.9);
+  });
+
+  test('慢到每一幀都超過 0.25 秒也會降', () => {
+    expect(play((scale) => 0.02 + 0.3 * scale * scale, 30).some(([, scale]) => scale === 0.55)).toBe(true);
+  });
+
+  test('下一關從上一關調到的倍率開始；讀不到或不認得就從全解析度開始', () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
     };
-    play(8, () => (scale > 0.6 ? 0.022 : 0.019));
-    expect(scale).toBe(0.55);
-    play(8, () => 0.024);
-    expect(scale).toBe(0.55);
+    expect(loadResolutionScale(storage)).toBe(1);
+    expect(loadResolutionScale(undefined)).toBe(1);
+    storeResolutionScale(storage, 0.7);
+    expect(createAdaptiveResolution(loadResolutionScale(storage)).frame(1 / 60)).toBe(0.7);
+    expect(createAdaptiveResolution(NaN).frame(1 / 60)).toBe(1);
   });
 
   test('分頁切走再回來的那一幀不算', () => {

@@ -392,7 +392,9 @@ export function createFramePipeline(
     }
 
     const pixelRatio = effectivePixelRatio(quality, window.devicePixelRatio) * resolutionScale;
+    // 瀏覽器縮放可能只改像素比、像素數不變：renderer 的像素比也要跟上，小畫面的視口才算得對。
     const resized =
+      renderer.getPixelRatio() !== pixelRatio ||
       canvas.width !== Math.floor(width * pixelRatio) ||
       canvas.height !== Math.floor(height * pixelRatio);
     if (resized) {
