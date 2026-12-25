@@ -65,6 +65,7 @@ import {
   type SwaySnapshot,
 } from './level/hitSway';
 import { DEMO_ROUTE_STEPS, demoVehicleAfterSteps } from './level/demoRoute';
+import { isGoldenLevel } from './level/goldenLevel';
 import {
   LEVEL_IDS,
   entryWorld,
@@ -103,6 +104,7 @@ import {
   targetView,
   type CameraSnapshot,
 } from './render/gameCamera';
+import { goldenQuality } from './render/goldenLook';
 import { motionSubjectAt } from './render/motionBlur';
 import { adaptsResolution, resolveQuality } from './render/quality';
 import {
@@ -769,9 +771,14 @@ const qualityHints = detectQualityHints();
 const resolvedQuality = resolveQuality(window.location.search, qualityHints);
 document.documentElement.dataset.quality = resolvedQuality.settings.level;
 document.documentElement.dataset.qualitySource = resolvedQuality.source;
+const mode = parseUrlMode(window.location.search);
+// 換關是換頁，所以整頁只會畫一關；關卡選擇的背景是第 1 關。
+const pageLevelId =
+  parseLevelParam(window.location.search) ??
+  (mode.kind === 'game' ? worldLevels(SELECT_BACKDROP_WORLD)[0]?.id : undefined);
 const renderContext = createRenderContext(
   canvas,
-  resolvedQuality.settings,
+  isGoldenLevel({ id: pageLevelId }) ? goldenQuality(resolvedQuality.settings) : resolvedQuality.settings,
   adaptsResolution(window.location.search, qualityHints),
 );
 
@@ -793,7 +800,6 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
   run(request.level);
 }
 
-const mode = parseUrlMode(window.location.search);
 switch (mode.kind) {
   case 'show':
     runShowcase(renderContext, mode.id, parseShowAngles(window.location.search));

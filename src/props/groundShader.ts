@@ -374,6 +374,40 @@ vec2 groundUv( vec4 layer, vec2 p ) {
 	return vec2( layer.x * p.x - layer.y * p.y, layer.y * p.x + layer.x * p.y ) + layer.zw;
 }
 
+#ifdef GROUND_AGED
+// 龜裂：不規則格子（Voronoi）的邊。先找最近的格子點，再量到與鄰格交界的距離。
+vec2 groundCellPoint( vec2 cell ) {
+	vec2 p = vec2( dot( cell, vec2( 127.1, 311.7 ) ), dot( cell, vec2( 269.5, 183.3 ) ) );
+	return fract( sin( p ) * 43758.5453 );
+}
+float groundCellEdge( vec2 p ) {
+	vec2 base = floor( p );
+	vec2 f = p - base;
+	vec2 nearCell = vec2( 0.0 );
+	vec2 nearOffset = vec2( 0.0 );
+	float best = 8.0;
+	for ( int j = - 1; j <= 1; j ++ ) for ( int i = - 1; i <= 1; i ++ ) {
+		vec2 cell = vec2( float( i ), float( j ) );
+		vec2 offset = cell + groundCellPoint( base + cell ) - f;
+		float d = dot( offset, offset );
+		if ( d < best ) { best = d; nearOffset = offset; nearCell = cell; }
+	}
+	best = 8.0;
+	for ( int j = - 2; j <= 2; j ++ ) for ( int i = - 2; i <= 2; i ++ ) {
+		vec2 cell = nearCell + vec2( float( i ), float( j ) );
+		vec2 offset = cell + groundCellPoint( base + cell ) - f;
+		vec2 across = offset - nearOffset;
+		if ( dot( across, across ) > 0.00001 ) best = min( best, dot( 0.5 * ( nearOffset + offset ), normalize( across ) ) );
+	}
+	return best;
+}
+// 一組裂縫：p 與寬度都是英尺。遠處細過一個像素的線照比例變淡，不會閃爍。
+float groundCrackLines( vec2 p, float cellFt, float halfWidth, float pixel ) {
+	float d = groundCellEdge( p / cellFt ) * cellFt;
+	return ( 1.0 - smoothstep( halfWidth, halfWidth + pixel, d ) ) * min( 1.0, 2.2 * halfWidth / pixel );
+}
+#endif
+
 #ifdef GROUND_EDGE_BOXES
 uniform vec4 uGroundEdgeFrame;
 uniform vec3 uGroundEdgeSun;
@@ -504,6 +538,28 @@ vec3 groundColor = diffuseColor.rgb * max( groundShade, 0.0 );
 groundColor *= mix( vec3( 1.0 ), uGroundDustTint, smoothstep( 0.35, 0.8, groundMacroB ) );
 groundColor *= 1.0 - uGroundCrack.z * groundCrack;
 groundColor *= mix( vec3( 1.0 ), uGroundStainTint, groundStain );
+#ifdef GROUND_AGED
+{
+	vec2 p = vGroundXZ / 0.3048;
+	float pixel = max( length( fwidth( p ) ) * 0.7, 0.004 );
+	// 粒料：露出來的淺色石子、一片片的色斑。
+	float grains = texture2D( uGroundNoise, groundUv( uGroundLayers[ 0 ], vGroundXZ * 3.3 ) ).r;
+	float patches = texture2D( uGroundNoise, groundUv( uGroundLayers[ 1 ], vGroundXZ * 0.31 ) ).r;
+	float fields = texture2D( uGroundNoise, groundUv( uGroundLayers[ 0 ], vGroundXZ * 0.034 ) + 0.37 ).r;
+	groundColor *= 1.0 + ( grains - 0.5 ) * 1.1 + ( patches - 0.5 ) * 0.75 + ( fields - 0.5 ) * 0.5;
+	groundColor = mix( groundColor, vec3( 0.21, 0.195, 0.17 ), smoothstep( 0.62, 0.86, grains ) * 0.4 );
+	// 裂縫的取樣位置被噪聲推開，線才是彎的；細的兩種只出現在比較老的區塊。
+	vec4 bend = texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 4.1 ) );
+	vec4 jitter = texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 15.0 ) + 0.4 );
+	vec2 warp = vec2( groundMacroB, groundMacroA ) * 9.0 + ( bend.ga - 0.5 ) * 3.4 + ( jitter.ga - 0.5 ) * 0.55;
+	float age = 0.6 * texture2D( uGroundNoise, groundUv( uGroundLayers[ 3 ], vGroundXZ * 0.83 ) + 0.21 ).g + 0.4 * groundMacroA;
+	float large = groundCrackLines( p + warp, 25.0, 0.012 + 0.06 * bend.g * bend.g, pixel );
+	float medium = groundCrackLines( p * vec2( 1.0, 0.8 ) + warp * 1.3 + 41.0, 6.5, 0.004 + 0.026 * jitter.g, pixel ) * smoothstep( 0.46, 0.6, age );
+	float small = groundCrackLines( p + warp * 0.7 + 17.0, 1.7, 0.018 * jitter.a, pixel ) * smoothstep( 0.6, 0.68, age );
+	groundColor *= 1.0 - 0.7 * max( large, max( medium * 0.9, small * 0.8 ) );
+	groundColor *= 1.0 + 0.16 * smoothstep( 0.45, 0.7, age );
+}
+#endif
 
 float groundWet = 0.0;
 float groundPuddle = 0.0;

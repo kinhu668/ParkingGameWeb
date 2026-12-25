@@ -40,8 +40,8 @@ function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): 
 }
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
-  test('只有 w1_l03、w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
-    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(['w1_l03', 'w1_l05']);
+  test('只有 w1_l01、w1_l03、w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
+    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(['w1_l01', 'w1_l03', 'w1_l05']);
     expect(sunAzimuthDeg('clear', 'c3_slope')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
     expect(sunAzimuthDeg('clear', 'c3_slope', true)).toBe(232);
     for (const weather of WEATHER_IDS) {
@@ -54,6 +54,13 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
         }
       }
     }
+  });
+
+  test('w1_l01（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北', () => {
+    const toSun = forward(degToRad(sunAzimuthDeg('clear', 'w1_l01')));
+    expect(toSun.z).toBeGreaterThan(0.4);
+    expect(toSun.z).toBeLessThan(0.8);
+    expect(toSun.x).toBeLessThan(-0.6);
   });
 
   test('w1_l03（樓在南邊）：預設的晴天影子落在樓後面；覆寫後朝北落進場地，而且是斜的', () => {

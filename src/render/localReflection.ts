@@ -1,0 +1,48 @@
+// 站在場地裡拍一次四周（六個方向），烘成環境貼圖：車漆與玻璃映出真的店面、樹與地面，
+// 陰影裡的補光也來自四周，不再只有一片天空。只在建好場景時拍一次；會動的東西（玩家的車、車位標記）不拍進去。
+import {
+  CubeCamera,
+  HalfFloatType,
+  LinearFilter,
+  PMREMGenerator,
+  WebGLCubeRenderTarget,
+  type Object3D,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
+
+/** 每一面的邊長（像素）。 */
+const FACE_SIZE_PX = 512;
+
+/**
+ * 把場景的環境貼圖換成在 position 拍到的四周。
+ * @param movers 會動的東西：拍的時候藏起來
+ */
+export function captureLocalReflection(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  position: { readonly x: number; readonly y: number; readonly z: number },
+  movers: readonly Object3D[],
+): void {
+  const target = new WebGLCubeRenderTarget(FACE_SIZE_PX, {
+    type: HalfFloatType,
+    generateMipmaps: false,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+  });
+  const probe = new CubeCamera(0.3, 900, target);
+  probe.position.set(position.x, position.y, position.z);
+  const shown = movers.filter((mover) => mover.visible);
+  for (const mover of shown) {
+    mover.visible = false;
+  }
+  probe.update(renderer, scene);
+  for (const mover of shown) {
+    mover.visible = true;
+  }
+  const generator = new PMREMGenerator(renderer);
+  scene.environment = generator.fromCubemap(target.texture).texture;
+  scene.environmentIntensity = 1;
+  generator.dispose();
+  target.dispose();
+}

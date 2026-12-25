@@ -2,6 +2,6 @@
 // 使用者同意之後同一套推到其他關，這個檔就拿掉。
 
 /** 這一關是不是樣板關。 */
-export function isGoldenLevel(level: { readonly id?: string } | undefined): boolean {
+export function isGoldenLevel(level: { readonly id?: string | undefined } | undefined): boolean {
   return level?.id === 'w1_l01';
 }

@@ -74,7 +74,7 @@ import {
   type ObstacleSource,
 } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
-import { createLeafMaterial, dressTrees } from '../props/foliage';
+import { dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
 import { createMarketSite, marketRaisedRects } from '../props/marketLot';
 import { createMarketPlanting } from '../props/marketPlanting';
@@ -118,10 +118,12 @@ import {
   registerGroundReflection,
 } from './groundReflection';
 import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
+import { GOLDEN_CLEAR, GOLDEN_GROUND } from './goldenLook';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
 import { createShaftDepth, setSceneShaftDepth, type ShaftSetup } from './lightShaft';
+import { captureLocalReflection } from './localReflection';
 import { collectCameraBlockers } from './cameraBlockers';
 import { createOcclusionFade, type Point3, type SightBox } from './occlusionFade';
 import { fitShadowBox, type ShadowBox } from './shadowArea';
@@ -621,7 +623,8 @@ export function createGameScene(
   terrain?: Terrain,
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
-  const preset = weatherPreset(weather);
+  const golden = isGoldenLevel(level);
+  const preset = golden && weather === 'clear' ? GOLDEN_CLEAR : weatherPreset(weather);
   const split = terrain?.split;
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
@@ -742,6 +745,7 @@ export function createGameScene(
       ripples: ambientFx && preset.rain > 0 ? { rain: preset.rain, time: rippleTime } : undefined,
     },
     terrain?.gradientAt(0, 0),
+    golden ? GOLDEN_GROUND : undefined,
   );
   if (ground !== undefined) {
     onGround.add(ground);
@@ -816,14 +820,12 @@ export function createGameScene(
       preset.post.lampLightScale,
     );
     onGround.add(environment);
-    if (isGoldenLevel(level)) {
-      const leaves = createLeafMaterial();
+    if (golden) {
       const { trees, lamps } = environmentLayout.lot;
       const keepClear = [...trees, ...lamps].map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
-      dressTrees(environment, quality.props.meshDetail, leaves);
       onGround.add(
         createMarketSite(quality.props.meshDetail),
-        createMarketPlanting(quality.props.meshDetail, leaves, keepClear),
+        createMarketPlanting(quality.props.meshDetail, environment, keepClear),
         createMarketSigns(),
       );
     }
@@ -989,6 +991,13 @@ export function createGameScene(
   // 場景裡的東西都建好了：只烘這一關實際用到的表面（每一關大約用到庫的一半到三分之二）。
   // 要在第一次畫之前；沒烘的表面維持中性貼圖，之後才出現的庫材質頂多是沒有紋路的底色。
   prepareSurfaceLibrary(renderer, quality.materials, surfacesUsedIn(scene));
+
+  // 樣板關的晴天：站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
+  if (preset === GOLDEN_CLEAR && usesHdrChain(quality)) {
+    const middle = { x: (start.x + spot.x) / 2, y: 1.5, z: (start.z + spot.z) / 2 };
+    captureLocalReflection(renderer, scene, middle, [car.root, targetDeck, effects.root]);
+    lights.scaleFill(0.25);
+  }
 
   // 倒影那一遍不畫地面自己，也不畫貼地的標記、光斑與細小的粒子（各自標了 SKIP_GROUND_REFLECTION）。
   // 登記之後，framePipeline 每一幀畫主畫面之前會先畫倒影。
