@@ -7,7 +7,7 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
-/** 全部的車款；sedan 是玩家開的那一台，其餘只當停放的車。新車款加在最後面。 */
+/** 停放的車款；原型關（第 0 世界）的玩家也開 sedan。新車款加在最後面。 */
 export const CAR_MODEL_IDS = [
   'sedan',
   'rally',
