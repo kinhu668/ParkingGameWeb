@@ -1,0 +1,247 @@
+// 路緣石（curb）、溝緣（gutter）與人行道：把一個斷面沿著一條路線掃出來，不是用方塊拼的。
+// 轉角是真的圓弧、前緣磨圓，伸縮縫跟著路線走，高度可以沿路變化（車道開口、無障礙坡道那裡降下去）。
+// 單位是英尺。沿著路線前進，車道在右手邊、高的那一側（花圃、人行道）在左手邊。
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from 'three';
+
+/** 標準路緣：高 6 吋、頂寬 6 吋。 */
+export const CURB_HEIGHT_FT = 0.5;
+export const CURB_WIDTH_FT = 0.5;
+
+/** 路線上的一個點。 */
+export interface CurbPoint {
+  readonly x: number;
+  readonly z: number;
+  /** 在這裡轉彎的半徑；沒有轉彎的點不用給。 */
+  readonly radius?: number;
+  /** 這一點的路緣高度；兩點之間均勻變化。不給 = 標準高度。 */
+  readonly height?: number;
+}
+
+/** 掃斷面用的一個截面：位置、指向高的那一側的單位向量、高度、明暗。 */
+export interface CurbSample {
+  readonly x: number;
+  readonly z: number;
+  readonly inX: number;
+  readonly inZ: number;
+  readonly height: number;
+  /** 從起點沿路線走了多遠。 */
+  readonly along: number;
+  readonly shade: number;
+}
+
+export interface TraceOptions {
+  /** 繞回起點的一圈。 */
+  readonly closed?: boolean;
+  /** 大約每隔多遠一道伸縮縫；不給 = 沒有縫。 */
+  readonly jointFt?: number;
+  /** 圓弧每一段最多轉幾度。 */
+  readonly arcStepDeg?: number;
+}
+
+/** 斷面上的一點：離路緣正面多遠（往高的那一側為正）、高度 = y + rise × 這個截面的路緣高度。 */
+export interface ProfilePoint {
+  readonly inFt: number;
+  readonly rise: number;
+  readonly y?: number;
+  readonly color: number;
+}
+
+const JOINT_HALF_WIDTH_FT = 0.035;
+const JOINT_SHADE = 0.42;
+/** 轉的角度小於這個值就當成直線上的點。 */
+const STRAIGHT_RAD = 1e-6;
+
+/** 把路線攤成一個個截面：直線只留兩端，轉角切成細的圓弧，再插進伸縮縫。 */
+export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = {}): CurbSample[] {
+  const { closed = false, jointFt, arcStepDeg = 7.5 } = options;
+  const line: Omit<CurbSample, 'along' | 'shade'>[] = [];
+  const at = (index: number): CurbPoint | undefined =>
+    closed ? points[(index + points.length) % points.length] : points[index];
+  points.forEach((point, index) => {
+    const height = point.height ?? CURB_HEIGHT_FT;
+    const before = at(index - 1);
+    const after = at(index + 1);
+    const from = before ?? point;
+    const to = after ?? point;
+    const arrive = Math.atan2(point.z - from.z, point.x - from.x);
+    const leave = Math.atan2(to.z - point.z, to.x - point.x);
+    // 端點只有一個方向。
+    const start = before === undefined ? leave : arrive;
+    const end = after === undefined ? arrive : leave;
+    const turn = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+    const push = (x: number, z: number, direction: number): void => {
+      line.push({ x, z, inX: Math.sin(direction), inZ: -Math.cos(direction), height });
+    };
+    if (Math.abs(turn) < STRAIGHT_RAD) {
+      push(point.x, point.z, start);
+      return;
+    }
+    const radius = point.radius ?? 0;
+    if (radius <= 0) {
+      throw new Error(`路緣在 (${point.x}, ${point.z}) 轉彎，要給半徑`);
+    }
+    const tangent = radius * Math.tan(Math.abs(turn) / 2);
+    const steps = Math.ceil(Math.abs(turn) / ((arcStepDeg * Math.PI) / 180) - 1e-9);
+    // 圓心在轉彎的那一側。
+    const side = Math.sign(turn);
+    const centerX = point.x - Math.cos(start) * tangent - Math.sin(start) * radius * side;
+    const centerZ = point.z - Math.sin(start) * tangent + Math.cos(start) * radius * side;
+    for (let step = 0; step <= steps; step += 1) {
+      const direction = start + (turn * step) / steps;
+      push(centerX + Math.sin(direction) * radius * side, centerZ - Math.cos(direction) * radius * side, direction);
+    }
+  });
+  const [first] = line;
+  if (closed && first !== undefined) {
+    line.push(first);
+  }
+  let along = 0;
+  const samples = line.map((sample, index) => {
+    const previous = line[index - 1] ?? sample;
+    along += Math.hypot(sample.x - previous.x, sample.z - previous.z);
+    return { ...sample, along, shade: 1 };
+  });
+  return jointFt === undefined ? samples : withJoints(samples, along, jointFt, closed);
+}
+
+/** 伸縮縫：等分整條路線，每一道是一小段暗的截面。 */
+function withJoints(samples: readonly CurbSample[], length: number, jointFt: number, closed: boolean): CurbSample[] {
+  const count = Math.max(1, Math.round(length / jointFt));
+  const joints: CurbSample[] = [];
+  for (let index = closed ? 0 : 1; index < count; index += 1) {
+    const middle = ((index + (closed ? 0.5 : 0)) * length) / count;
+    for (const [offset, shade] of [[-2, 1], [-1, JOINT_SHADE], [1, JOINT_SHADE], [2, 1]] as const) {
+      joints.push({ ...sampleAt(samples, middle + (offset * JOINT_HALF_WIDTH_FT) / 1.5), shade });
+    }
+  }
+  return [...samples, ...joints].sort((a, b) => a.along - b.along);
+}
+
+/** 路線上某個距離的截面。 */
+export function sampleAt(samples: readonly CurbSample[], along: number): CurbSample {
+  const index = samples.findIndex((sample) => sample.along >= along);
+  const to = samples[index === -1 ? samples.length - 1 : index];
+  const from = samples[Math.max(0, (index === -1 ? samples.length : index) - 1)];
+  if (from === undefined || to === undefined) {
+    throw new Error('路線是空的');
+  }
+  const gap = to.along - from.along;
+  const t = gap === 0 ? 0 : (along - from.along) / gap;
+  const mix = (a: number, b: number): number => a + (b - a) * t;
+  const inX = mix(from.inX, to.inX);
+  const inZ = mix(from.inZ, to.inZ);
+  const unit = Math.hypot(inX, inZ);
+  return {
+    x: mix(from.x, to.x),
+    z: mix(from.z, to.z),
+    inX: inX / unit,
+    inZ: inZ / unit,
+    height: mix(from.height, to.height),
+    along,
+    shade: 1,
+  };
+}
+
+/** 路線往高的那一側平移 inFt 之後的點（花圃、人行道的鋪面從這裡開始）。 */
+export function insetLine(samples: readonly CurbSample[], inFt: number): Vector2[] {
+  return samples.map(({ x, z, inX, inZ }) => new Vector2(x + inX * inFt, z + inZ * inFt));
+}
+
+/**
+ * 把斷面沿著截面掃成一片。斷面分成幾條：同一條裡面的轉折是平滑的（磨圓的前緣），條與條之間是銳利的邊。
+ * 斷面從車道往高的那一側走。
+ */
+export function sweepProfile(samples: readonly CurbSample[], strips: readonly (readonly ProfilePoint[])[]): BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colors: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const paint = new Color();
+  for (const strip of strips) {
+    const first = positions.length / 3;
+    samples.forEach((sample, ring) => {
+      const points = strip.map(({ inFt, rise, y = 0 }) => ({ u: inFt, v: y + rise * sample.height }));
+      strip.forEach(({ inFt, color }, index) => {
+        const here = points[index] ?? { u: 0, v: 0 };
+        const before = points[index - 1] ?? here;
+        const after = points[index + 1] ?? here;
+        // 相鄰兩段的法線相加：(−dv, du) 朝車道與朝上。
+        let normalIn = 0;
+        let normalUp = 0;
+        for (const [a, b] of [[before, here], [here, after]] as const) {
+          const length = Math.hypot(b.u - a.u, b.v - a.v);
+          if (length > 0) {
+            normalIn -= (b.v - a.v) / length;
+            normalUp += (b.u - a.u) / length;
+          }
+        }
+        const unit = Math.hypot(normalIn, normalUp) || 1;
+        positions.push(sample.x + sample.inX * here.u, here.v, sample.z + sample.inZ * here.u);
+        normals.push((sample.inX * normalIn) / unit, normalUp / unit, (sample.inZ * normalIn) / unit);
+        paint.setHex(color).multiplyScalar(sample.shade);
+        colors.push(paint.r, paint.g, paint.b);
+        uvs.push(sample.along, inFt);
+        if (ring + 1 < samples.length && index + 1 < strip.length) {
+          const a = first + ring * strip.length + index;
+          const b = a + strip.length;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      });
+    });
+  }
+  return meshOf(positions, normals, colors, uvs, indices);
+}
+
+/** 填滿一圈路線的內側：平的一片，朝上。 */
+export function fillOutline(outline: readonly Vector2[], y: number, color: number): BufferGeometry {
+  // 去掉重複的點（繞回起點的那一點、伸縮縫旁邊太近的點），三角化才不會有退化的三角形。
+  const points = outline.filter((point, index) => {
+    const previous = outline[(index + outline.length - 1) % outline.length];
+    return previous === undefined || point.distanceTo(previous) > 1e-4;
+  });
+  const { r, g, b } = new Color(color);
+  // 三角化的結果固定是同一個方向；地面座標的 z 朝南，反過來才朝上。
+  const indices = ShapeUtils.triangulateShape(points, []).flatMap(([a = 0, second = 0, c = 0]) => [a, c, second]);
+  return meshOf(
+    points.flatMap(({ x, y: z }) => [x, y, z]),
+    points.flatMap(() => [0, 1, 0]),
+    points.flatMap(() => [r, g, b]),
+    points.flatMap(({ x, y: z }) => [x, z]),
+    indices,
+  );
+}
+
+function meshOf(
+  positions: readonly number[],
+  normals: readonly number[],
+  colors: readonly number[],
+  uvs: readonly number[],
+  indices: number[],
+): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+/** 路緣的斷面：微微往後傾的正面、磨圓的前緣、平的頂面、埋進土裡的背面。 */
+export function curbProfile(face: number, top = face): ProfilePoint[][] {
+  const nose = Array.from({ length: 5 }, (_, index) => {
+    const angle = (index / 4) * (Math.PI / 2);
+    return { inFt: 0.15 - 0.1 * Math.cos(angle), rise: 0.8 + 0.2 * Math.sin(angle), color: index < 2 ? face : top };
+  });
+  return [
+    [
+      { inFt: 0, rise: 0, color: face },
+      ...nose,
+      { inFt: 0.3, rise: 1, color: top },
+      { inFt: CURB_WIDTH_FT - 0.05, rise: 1, color: top },
+      { inFt: CURB_WIDTH_FT - 0.01, rise: 0.94, color: top },
+      { inFt: CURB_WIDTH_FT, rise: 0.4, color: face },
+    ],
+  ];
+}

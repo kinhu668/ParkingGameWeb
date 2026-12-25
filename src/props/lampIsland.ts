@@ -1,8 +1,10 @@
-// 車排盡頭的安全島：一圈水泥路緣（兩個短邊的轉角分段內縮，看起來是圓頭）、樹皮覆土、
-// 中央的方形路燈基座（深色底板、四顆錨栓）、矮灌木與草叢、幾顆淺色石頭、短邊鼻端的黃漆。
+// 車排盡頭的安全島：一圈水泥路緣（轉角是真的圓弧，兩頭漆黃）、中間略隆起的樹皮覆土、
+// 中央的方形路燈基座（深色底板、四顆錨栓）、矮灌木與草叢、幾顆淺色石頭。
 // 路燈本身由環境佈局擺在島的中心，所以基座頂面留空。
 // 本地 X = 橫向、Z = 縱向；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（8 × 17 ft）。
 import type { BufferGeometry } from 'three';
+import { OBSTACLE_DEFAULT_SIZE_FT } from '../level/obstacleTypes';
+import { curbProfile, fillOutline, insetLine, sweepProfile, traceCurb, type CurbPoint } from './curbs';
 import { assemble, blob, box, cylinder } from './partShapes';
 
 const CURB = 0xb9b4a8;
@@ -18,38 +20,49 @@ const GREEN_DARK = 0x3d6a33;
 const GREEN_MID = 0x55863c;
 const GREEN_OLIVE = 0x7a8f45;
 
-const CURB_HEIGHT = 0.5;
-const MULCH_HEIGHT = 0.4;
+/** 轉角半徑：兩個短邊幾乎是半圓的圓頭。 */
+const CORNER_RADIUS = 3.4;
+/** 黃漆從圓頭往長邊多漆這麼長。 */
+const PAINT_PAST_CORNER = 0.6;
+/** 覆土：貼著路緣背面的高度，往內這麼遠之後是隆起的頂面。 */
+const MULCH_EDGE_HEIGHT = 0.36;
+const MULCH_HEIGHT = 0.5;
+const MULCH_SLOPE = 1.2;
 
 /** 安全島的幾何（公尺，底面在 y = 0，帶頂點顏色）。 */
 export function createLampIslandGeometry(): BufferGeometry {
+  const halfWidth = OBSTACLE_DEFAULT_SIZE_FT.lamp_island.widthFt / 2;
+  const halfLength = OBSTACLE_DEFAULT_SIZE_FT.lamp_island.lengthFt / 2;
+  const straight = halfLength - CORNER_RADIUS - PAINT_PAST_CORNER;
+  // 從上面看是逆時針：車道在右手邊、花圃在左手邊。兩頭漆黃，長邊是素的水泥；東側被輪胎蹭得比較深。
+  const nose = (end: 1 | -1): CurbPoint[] => [
+    { x: -end * halfWidth, z: end * straight },
+    { x: -end * halfWidth, z: end * halfLength, radius: CORNER_RADIUS },
+    { x: end * halfWidth, z: end * halfLength, radius: CORNER_RADIUS },
+    { x: end * halfWidth, z: end * straight },
+  ];
+  const loop = traceCurb([...nose(1), ...nose(-1)], { closed: true });
   const parts: BufferGeometry[] = [
-    // 樹皮覆土：比路緣頂面低一點；中間一塊，兩端各兩塊跟著圓頭內縮。
-    box(7, MULCH_HEIGHT, 14, 0, 0, 0, MULCH),
+    ...[nose(1), nose(-1)].map((line) =>
+      sweepProfile(traceCurb(line, { jointFt: 7 }), curbProfile(NOSE_YELLOW)),
+    ),
+    ...([[1, CURB_SCUFFED], [-1, CURB]] as const).map(([side, color]) =>
+      sweepProfile(
+        traceCurb([{ x: side * halfWidth, z: side * straight }, { x: side * halfWidth, z: -side * straight }]),
+        curbProfile(color, CURB),
+      ),
+    ),
+    sweepProfile(loop, [
+      [
+        { inFt: 0.48, rise: 0, y: MULCH_EDGE_HEIGHT, color: MULCH_LIGHT },
+        { inFt: MULCH_SLOPE, rise: 0, y: MULCH_HEIGHT, color: MULCH },
+      ],
+    ]),
+    fillOutline(insetLine(loop, MULCH_SLOPE), MULCH_HEIGHT, MULCH),
     // 中央的路燈基座：深色底板、淺色水泥塊，頂面留給燈桿。
     box(2.2, 0.12, 2.2, 0, MULCH_HEIGHT, 0, FOOTING_BASE),
     box(1.8, 1.5, 1.8, 0, MULCH_HEIGHT, 0, FOOTING),
   ];
-  // 長邊的路緣；靠車道的一側被輪胎蹭得比較深。
-  parts.push(box(0.5, CURB_HEIGHT, 14, -3.75, 0, 0, CURB));
-  parts.push(box(0.5, CURB_HEIGHT, 14, 3.75, 0, 0, CURB_SCUFFED));
-
-  for (const end of [-1, 1]) {
-    // 短邊：中間一段直的鼻端，兩個轉角各用兩段較短的路緣往內收。
-    parts.push(box(4, CURB_HEIGHT, 0.46, 0, 0, end * 8.23, CURB));
-    for (const side of [-1, 1]) {
-      parts.push(box(1.3, CURB_HEIGHT, 0.6, side * 2.55, 0, end * 7.8, CURB));
-      parts.push(box(0.8, CURB_HEIGHT, 0.7, side * 3.4, 0, end * 7.25, CURB));
-      // 轉角第一段朝外的面也漆黃。
-      parts.push(box(1.3, 0.36, 0.04, side * 2.55, 0.14, end * 8.12, NOSE_YELLOW));
-    }
-    // 鼻端的黃漆：正面一道、頂面一道。
-    parts.push(box(4, 0.36, 0.04, 0, 0.14, end * 8.48, NOSE_YELLOW));
-    parts.push(box(4, 0.02, 0.3, 0, CURB_HEIGHT, end * 8.35, NOSE_YELLOW));
-    // 圓頭裡的覆土。
-    parts.push(box(6, MULCH_HEIGHT, 0.7, 0, 0, end * 7.2, MULCH_LIGHT));
-    parts.push(box(3.9, MULCH_HEIGHT, 0.5, 0, 0, end * 7.78, MULCH));
-  }
 
   // 基座四角的錨栓。
   for (const sideX of [-1, 1]) {
