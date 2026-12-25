@@ -349,7 +349,8 @@ test('被撞的車會晃：只有那一台、約 1 秒多停住；判定照常�
   expect(hit.sways).toHaveLength(1);
   expect(hit.sways[0]?.index).toBe(hit.alarms[0]?.index);
   expect(hit.sways[0]?.amplitude).toBeGreaterThan(0.05);
-  expect(hit.sways[0]?.amplitude).toBeLessThanOrEqual(1);
+  // 滿格的一撞剛好是 1，算出來會多一點點尾數。
+  expect(hit.sways[0]?.amplitude).toBeLessThanOrEqual(1 + 1e-9);
   expect(hit.audio.thuds).toBeGreaterThanOrEqual(1);
   await expect
     .poll(async () => (await nextState(page)).audio.music.ducked, { timeout: DEADLINE_MS })
