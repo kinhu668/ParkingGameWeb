@@ -3,6 +3,7 @@
 import {
   AdditiveBlending,
   Box3,
+  DataUtils,
   Mesh,
   MeshBasicMaterial,
   SpotLight,
@@ -19,7 +20,9 @@ import {
   QUALITY_PRESETS,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
+import { radToDeg } from '../src/core/units';
 import { beamBrightness, createCarHeadlights, type CarHeadlights } from '../src/vehicle/carHeadlights';
+import { createLowBeamTexture, cutoffDeg, lowBeamBrightness } from '../src/vehicle/lowBeam';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
@@ -98,8 +101,10 @@ describe('頭燈元件 createCarHeadlights', () => {
         expect(light.target.parent).toBe(root);
         expect(light.position.z).toBeLessThan(-HALF_LENGTH_M);
         expect(light.position.y).toBeGreaterThan(0);
-        expect(light.target.position.z).toBeLessThan(light.position.z - 3);
-        expect(light.target.position.y).toBe(0);
+        // 光軸水平朝前：往下照多少由配光圖的截止線決定。
+        expect(light.target.position.z).toBeLessThan(light.position.z);
+        expect(light.target.position.y).toBe(light.position.y);
+        expect(light.map).not.toBeNull();
         expect(Math.abs(light.position.x)).toBeLessThan(VEHICLE_CONFIG_SI.widthM / 2);
       }
     }
@@ -113,6 +118,37 @@ describe('頭燈元件 createCarHeadlights', () => {
       spotLightsOf(headlightsFor(level).root).reduce((sum, light) => sum + light.intensity, 0);
     expect(total('high')).toBeCloseTo(HEADLIGHT_CONFIG.lightIntensity, 9);
     expect(total('ultra')).toBeCloseTo(HEADLIGHT_CONFIG.lightIntensity, 9);
+  });
+
+  test('近光燈的配光：截止線以下亮、以上幾乎沒有光，右邊的截止線比左邊高；光錐的邊緣已經暗下來', () => {
+    for (const right of [-15, -5, 0, 5, 15]) {
+      const cutoff = cutoffDeg(right);
+      const under = lowBeamBrightness(right, cutoff - 3);
+      expect(under).toBeGreaterThan(0.25);
+      expect(lowBeamBrightness(right, cutoff + 3)).toBeLessThan(under * 0.06);
+      // 往上只會變暗。
+      for (let up = cutoff - 1; up < 20; up += 0.5) {
+        expect(lowBeamBrightness(right, up + 0.5)).toBeLessThanOrEqual(lowBeamBrightness(right, up));
+      }
+    }
+    expect(cutoffDeg(10)).toBeGreaterThan(cutoffDeg(-10));
+    // 截止線不比水平線高多少：平地上再遠也只照得到燈那麼高的地方。
+    expect(cutoffDeg(10)).toBeLessThan(1);
+    const edge = radToDeg(HEADLIGHT_CONFIG.lightAngleRad);
+    for (const [right, up] of [[edge, -5], [-edge, -5], [0, -edge], [0, edge]] as const) {
+      expect(lowBeamBrightness(right, up)).toBeLessThan(0.05);
+    }
+  });
+
+  test('配光圖：u 往右、v 往上，最亮的地方在正中央稍微往下', () => {
+    const texture = createLowBeamTexture(HEADLIGHT_CONFIG.lightAngleRad);
+    const { data, width, height } = texture.image as { data: Uint16Array; width: number; height: number };
+    const at = (u: number, v: number): number =>
+      DataUtils.fromHalfFloat(data[(Math.floor(v * height) * width + Math.floor(u * width)) * 4] ?? 0);
+    expect(at(0.5, 0.45)).toBeGreaterThan(0.8);
+    expect(at(0.5, 0.6)).toBeLessThan(0.05);
+    // 右邊的截止線高：同一個高度，右邊亮、左邊暗。
+    expect(at(0.6, 0.499)).toBeGreaterThan(at(0.4, 0.499) * 1.5);
   });
 
   test('光斑整片在車頭前方（本地 −Z）、貼地但高於車位標線、左右對稱', () => {

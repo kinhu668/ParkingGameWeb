@@ -23,6 +23,7 @@ import {
 } from '../render/lightShaft';
 import type { HeadlightQualitySettings } from '../render/quality';
 import { HEADLIGHT_CONFIG as CONFIG } from '../render/renderConfig';
+import { createLowBeamTexture } from './lowBeam';
 import { PLAYER_CARS, type PlayerCar } from './playerCars';
 
 export interface CarHeadlights {
@@ -214,6 +215,7 @@ export function createCarHeadlights(
   // 真光源：一盞在車頭中央，兩盞就左右各一。不投影。光源與瞄準點都是車的子物件，車轉向時光跟著轉。
   const lateralOffsets =
     spotLights === 2 ? [-car.lampOffsetM, car.lampOffsetM] : spotLights === 1 ? [0] : [];
+  const pattern = spotLights > 0 ? createLowBeamTexture(CONFIG.lightAngleRad) : null;
   for (const lateralM of lateralOffsets) {
     const light = new SpotLight(
       CONFIG.color,
@@ -225,9 +227,10 @@ export function createCarHeadlights(
     );
     light.name = 'headlightSpot';
     light.castShadow = false;
+    light.map = pattern;
     const noseZM = -car.lengthM / 2 - CONFIG.lightAheadOfNoseM;
     light.position.set(lateralM, CONFIG.lightHeightM, noseZM);
-    light.target.position.set(lateralM, 0, noseZM - CONFIG.lightAimAheadM);
+    light.target.position.set(lateralM, CONFIG.lightHeightM, noseZM - 1);
     root.add(light, light.target);
   }
 

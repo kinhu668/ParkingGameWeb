@@ -1464,19 +1464,38 @@ export const HEADLIGHT_CONFIG = {
   reverseBrightness: { hdr: 0.16, direct: 0.05 },
 
   /**
-   * 真光源（SpotLight，不投影）：全部加起來的強度（燭光；兩盞時各一半）、照射距離、半角、邊緣柔化、
-   * 隨距離衰減的冪次（低於物理的 2：車燈的配光本來就把光往遠處送，近處才不會有一團過亮的熱點）。
+   * 真光源（SpotLight，不投影）：全部加起來的強度（燭光；兩盞時各一半）、照射距離、光錐的半角（包得住配光就好）、
+   * 邊緣柔化、隨距離衰減的冪次（低於物理的 2：車燈的配光本來就把光往遠處送，近處才不會有一團過亮的熱點）。
    */
-  lightIntensity: 70,
+  lightIntensity: 26,
   lightDistanceM: ftToM(80),
-  lightAngleRad: degToRad(20),
-  lightPenumbra: 0.9,
-  lightDecay: 1,
+  lightAngleRad: degToRad(38),
+  lightPenumbra: 0.3,
+  lightDecay: 0.5,
   /** 光源比燈殼高（低角度掠射只照得亮車頭前面一小塊），並在車頭前緣之前這麼遠，光錐裡沒有自己的車身。 */
   lightHeightM: ftToM(3.4),
   lightAheadOfNoseM: ftToM(0.3),
-  /** 光軸瞄準車頭前方這麼遠的地面。 */
-  lightAimAheadM: ftToM(40),
+  /**
+   * 近光燈的配光（vehicle/lowBeam.ts）：光軸是水平的，哪裡亮由這些角度決定。截止線以上幾乎沒有光，
+   * 所以不會越過籬笆照到後面的房子（這盞燈不投影，擋不住）。
+   */
+  lowBeam: {
+    textureSize: 256,
+    /** 截止線比燈的水平線高多少：左半邊、右半邊，中間在這個角度內斜上去；上下各這麼寬是漸層。 */
+    cutoffLeftDeg: -1,
+    cutoffRightDeg: 0.6,
+    kinkDeg: 5,
+    cutoffSoftnessDeg: 1.1,
+    /** 左右方向：中間一束加兩側鋪開的光（高斯的 σ）。 */
+    centerShare: 0.55,
+    centerSpreadDeg: 11,
+    wideSpreadDeg: 22,
+    /** 截止線往下，越靠近車頭越暗。 */
+    downSpreadDeg: 20,
+    /** 截止線以上的散光。 */
+    strayLight: 0.04,
+    straySpreadDeg: 9,
+  },
 
   /**
    * 光斑打在路緣上（vehicle/headlightCurbs.ts）：路緣石、車擋、人行道比貼地的光斑高，會把光斑切掉；
