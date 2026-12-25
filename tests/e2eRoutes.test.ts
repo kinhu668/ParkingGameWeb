@@ -9,6 +9,7 @@ import {
   W1_L03_BACK_OUT_AND_IN,
   W2_L01_PARALLEL,
   W3_L01_HEAD_IN,
+  W3_L06_RAMP_MOUTH,
   STEPPED_FRAME_MS,
   W4_L06_EXIT,
   createRoutePlanner,
@@ -89,6 +90,12 @@ describe('e2e 的鍵盤路線', () => {
     expect(session.status).toBe('parked');
     expect(session.collisions).toBe(0);
     expect(sessionChallenges(session, CHALLENGE_TIME_S)).toContain('curb_wheels');
+  });
+
+  it.each(framesSteps)('w3_l06 借坡道調頭：每幀 %i 步物理都停妥、零碰撞', (stepsPerFrame) => {
+    const session = drive('w3_l06', W3_L06_RAMP_MOUTH, stepsPerFrame);
+    expect(session.status).toBe('parked');
+    expect(session.collisions).toBe(0);
   });
 
   // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」；

@@ -289,6 +289,27 @@ body {
   background: var(--ui-panel-hover);
 }
 
+/* 橫拿的手機：靜音與語言排在同一列，三顆只佔兩列，才不會蓋住倒車輔助的右後視鏡。 */
+@media (max-height: 480px) and (min-width: 601px) {
+  .hud-corner {
+    grid-template-columns: auto auto;
+    gap: 6px;
+  }
+
+  .hud-corner .hud-button {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+
+  #hud-mute {
+    grid-area: 1 / 1;
+  }
+
+  #hud-level-select {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+}
+
 /* 快速靜音鈕：靜音中換個顏色，一眼看得出現在沒有聲音。 */
 #hud-mute[data-muted='true'] {
   color: #ffd76a;

@@ -365,6 +365,16 @@ export const W2_L01_PARALLEL: readonly RouteLeg[] = [
 ];
 
 /**
+ * w3_l06（src/levels/w3_l06.json，錯層的車庫）：起點 (−16, −21.5) ft 朝東，車位中心 (0, −37.7) ft、正對坡道口。
+ * 開過坡道口，右打到底把車尾倒進坡道、車頭轉到朝北，再上坡開進車位。
+ */
+export const W3_L06_RAMP_MOUTH: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'x', stopAtFt: 16.6 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 0, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: -37.7 },
+];
+
+/**
  * w3_l01（src/levels/w3_l01.json，室內車庫）：起點 (−5.75, 56) ft 朝北，車位中心 (19, −6.5) ft 在東側那一排、車位口朝西，走道只有 20 ft。
  * 車頭入庫：往北開到車身中心 z = 2.75，右打到底轉 90°，直線開進去。比「剛好對正」早 0.9 ft 起轉（停進去偏北 0.9 ft，那一側的鄰格是空的）：
  * 對正才轉的話，外側車頭角會掃到南邊鄰格的車。

@@ -93,11 +93,12 @@ test('w2_l01：路邊停車，照提示按住方向盤停妥，拿到「輪子�
 });
 
 for (const viewport of [
+  { width: 667, height: 375 },
   { width: 740, height: 360 },
   { width: 915, height: 412 },
   { width: 360, height: 740 },
 ]) {
-  test(`手機 ${viewport.width}×${viewport.height}：五格行車資訊不壓到車速，也不超出畫面`, async ({ page }) => {
+  test(`手機 ${viewport.width}×${viewport.height}：五格行車資訊、右上角的鈕、右後視鏡互不重疊`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/?level=w2_l02&lang=en&touch=on&quality=low');
     await nextSnapshot(page);
@@ -113,6 +114,24 @@ for (const viewport of [
     const beside = stats.x >= speed.x + speed.width;
     const below = stats.y >= speed.y + speed.height;
     expect(beside || below, JSON.stringify({ stats, speed })).toBe(true);
+    // 右上角的三顆鈕不壓到行車資訊，也不蓋住倒車輔助的右後視鏡。
+    const mirror = await page.locator('#assist-mirror-right').boundingBox();
+    const buttons = await page.locator('.hud-corner .hud-button').all();
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      const box = await button.boundingBox();
+      for (const other of [mirror, stats]) {
+        if (box === null || other === null) {
+          throw new Error('找不到按鈕或後視鏡');
+        }
+        const apart =
+          box.x >= other.x + other.width ||
+          other.x >= box.x + box.width ||
+          box.y >= other.y + other.height ||
+          other.y >= box.y + box.height;
+        expect(apart, JSON.stringify({ box, other })).toBe(true);
+      }
+    }
     const cells = await page.locator('.hud-stat').evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
     );
