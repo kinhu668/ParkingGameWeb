@@ -22,6 +22,7 @@ import {
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { forward } from '../core/heading';
 import { degToRad } from '../core/units';
+import { replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import type { QualitySettings } from './quality';
 import { FOG_CONFIG, SKY_CONFIG, SUN_CONFIG } from './renderConfig';
@@ -189,6 +190,28 @@ function bakeCube(renderer: WebGLRenderer, scene: Scene, sizePx: number): WebGLC
   return target;
 }
 
+/**
+ * 把 three 的雲改得細一點：取樣的位置先扭一下、噪聲從 4 層加到 8 層（每層轉個方向，看不出格子），邊緣才會一絲一絲；
+ * 再往太陽的方向多取一點，前面還有雲的地方就暗一些，雲才有厚度。照在雲上的陽光收掉大半的顏色，雲是白的。
+ */
+export function refineClouds(fragmentShader: string): string {
+  let source = replaceOnce(
+    fragmentShader,
+    'float result = 0.0;\n\t\t\tfloat amplitude = 1.0;\n\t\t\tfor ( int i = 0; i < 4; i ++ ) {',
+    'p += 0.32 * vec2( noise( p * 1.4 + 7.1 ), noise( p * 1.4 - 3.7 ) );\nfloat result = 0.0;\nfloat amplitude = 1.0;\nfor ( int i = 0; i < 8; i ++ ) {',
+  );
+  source = replaceOnce(source, 'p = p * 2.0 + drift;', 'p = mat2( 1.6, 1.2, -1.2, 1.6 ) * p + drift;');
+  source = replaceOnce(source, 'amplitude *= 0.5;', 'amplitude *= 0.54;');
+  return replaceOnce(
+    source,
+    'vec3 cloudColor = skyAmbient + sunColor * shade;',
+    `float toward = fbm( cloudUV * 1000.0 + 0.16 * normalize( vSunDirection.xz ), evolve ) * 0.7 + 0.5;
+     shade *= mix( 0.35, 1.0, exp( -5.0 * max( 0.0, toward - threshold ) ) );
+     sunColor = mix( sunColor, vec3( dot( sunColor, vec3( 0.3333 ) ) ), 0.75 );
+     vec3 cloudColor = skyAmbient + sunColor * shade;`,
+  );
+}
+
 /** 沒有指定天氣時的天空：黃昏（展示台也用這個當環境光）。 */
 const DUSK_SKY: SkyPreset = { ...SKY_CONFIG, overcast: 0 };
 
@@ -230,6 +253,9 @@ export function createSkyEnvironment(
 ): SkyEnvironment {
   const sky = new Sky();
   sky.scale.setScalar(SKY_BOX_SCALE);
+  if (skyPreset.fineClouds === true) {
+    sky.material.fragmentShader = refineClouds(sky.material.fragmentShader);
+  }
   const uniforms = sky.material.uniforms;
   const set = (name: string, value: number): void => {
     const uniform = uniforms[name];

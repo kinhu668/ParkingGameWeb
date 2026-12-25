@@ -26,6 +26,8 @@ export interface SkyPreset {
   readonly cloudDensity: number;
   readonly cloudElevation: number;
   readonly cloudScale: number;
+  /** 雲有細絲般的邊、背光的那一面比較暗；不給 = three 原本平滑的雲。 */
+  readonly fineClouds?: boolean;
   /** 背景裡太陽（夜晚當月亮）圓盤的亮度倍率。 */
   readonly sunDiscIntensity: number;
   /** 天空亮度的倍率（穹頂）。 */

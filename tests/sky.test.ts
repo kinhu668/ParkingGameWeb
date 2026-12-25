@@ -1,9 +1,10 @@
 // 天空與太陽方向裡不必開 WebGL 就能驗證的部分：太陽方向的換算（天空與 DirectionalLight 共用）、地平線的霾。
 import { Vector3 } from 'three';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { describe, expect, test } from 'vitest';
 import { degToRad } from '../src/core/units';
 import { FOG_CONFIG, SKY_CONFIG, SUN_CONFIG } from '../src/render/renderConfig';
-import { SUN_DIRECTION, directionToSun, groundBlendAt, hazeOpacityAt } from '../src/render/sky';
+import { SUN_DIRECTION, directionToSun, groundBlendAt, hazeOpacityAt, refineClouds } from '../src/render/sky';
 
 const DIGITS = 9;
 
@@ -113,4 +114,10 @@ describe('地平線的霾（遠處的地面融進天空）', () => {
     expect(SKY_CONFIG.intensity).toBeGreaterThan(0);
     expect(SKY_CONFIG.environmentIntensity).toBeGreaterThan(0);
   });
+});
+
+test('細的雲：每個插入點在 three 的天空著色器裡都找得到（找不到會丟錯）', () => {
+  const source = refineClouds(new Sky().material.fragmentShader);
+  expect(source).toContain('i < 8');
+  expect(source).toContain('float toward');
 });

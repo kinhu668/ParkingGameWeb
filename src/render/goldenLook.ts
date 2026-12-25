@@ -17,7 +17,7 @@ const { clear } = WEATHER_PRESETS;
 /** 晴天：太陽強而暖、天光弱而中性，陰影裡的補光交給實際拍下來的四周（localReflection.ts）。 */
 export const GOLDEN_CLEAR: WeatherPreset = {
   ...clear,
-  sky: { ...clear.sky, environmentIntensity: 0.26 },
+  sky: { ...clear.sky, environmentIntensity: 0.26, fineClouds: true },
   sun: { ...clear.sun, color: 0xffe9c6, intensity: 4.7, elevationDeg: 36 },
   hemisphere: { skyColor: 0xe6e4e0, groundColor: 0x8d7f6c, intensity: 0.36 },
   look: {
