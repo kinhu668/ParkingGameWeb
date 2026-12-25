@@ -420,15 +420,12 @@ describe('w1_l01（第一格）', () => {
     expect(others).toEqual(['lamp_island', 'lamp_island', 'lamp_island', 'lamp_island', 'cart_corral']);
   });
 
-  test('停著的十台車一台一台指定：都是日常車款、各在自己的車格裡，停歪一點點，也有倒車停的', () => {
+  test('停著的十台車一台一台指定：四款日常車都有、各在自己的車格裡，停歪一點點，也有倒車停的', () => {
     expect(cars).toHaveLength(10);
     const taken = cars.map((car) => level.stallsFt.findIndex((stall) => inStall(car, stall)));
     expect(taken).not.toContain(-1);
     expect(new Set(taken).size).toBe(cars.length);
-    for (const { model } of cars) {
-      expect(['rally', 'widebody', 'fastback', 'roadster']).not.toContain(model);
-    }
-    expect(new Set(cars.map(({ model }) => model)).size).toBeGreaterThanOrEqual(5);
+    expect([...new Set(cars.map(({ model }) => model))].sort()).toEqual(['crossover', 'hatchback', 'midsize', 'pickup']);
     const reversed = cars.filter((car, index) => Math.abs(car.headingDeg - (level.stallsFt[taken[index] ?? 0]?.headingDeg ?? 0)) > 90);
     expect(reversed.length).toBeGreaterThanOrEqual(2);
   });

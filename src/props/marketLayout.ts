@@ -23,7 +23,7 @@ function car(at: Spot, headingDeg: number, model: CarModelId, variant: number): 
 }
 
 /** 日常車款輪著停；不是每一格都一樣滿。 */
-const EVERYDAY: readonly CarModelId[] = ['midsize', 'crossover', 'hatchback', 'pickup', 'crossover', 'midsize', 'minivan', 'sedan', 'suv'];
+const EVERYDAY: readonly CarModelId[] = ['midsize', 'crossover', 'hatchback', 'pickup', 'crossover', 'midsize', 'hatchback'];
 
 const LANE_Z = 76.5;
 const CURBSIDE_Z = 67;
@@ -41,10 +41,10 @@ function boundaryCars(): ParkedCar[] {
 /** 街上其他的車。 */
 function streetCars(): ParkedCar[] {
   return [
-    car({ x: -60, z: LANE_Z + 0.3 }, 270, 'minivan', 0.4),
-    car({ x: 61, z: LANE_Z - 0.3 }, 270, 'sedan', 0.6),
+    car({ x: -60, z: LANE_Z + 0.3 }, 270, 'crossover', 0.7),
+    car({ x: 61, z: LANE_Z - 0.3 }, 270, 'pickup', 0.6),
     car({ x: 20, z: 95 }, 90, 'midsize', 0.2),
-    car({ x: -34, z: 104.2 }, 90, 'suv', 0.66),
+    car({ x: -34, z: 104.2 }, 90, 'pickup', 0.9),
     car({ x: 58, z: 104.3 }, 90, 'crossover', 0.05),
   ];
 }
@@ -72,7 +72,7 @@ function neighborCars(rows: typeof NEIGHBOR_ROWS): ParkedCar[] {
         car(
           { x: x + nudge * 1.2, z: 28 - 9 * stall + nudge * 0.7 },
           noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2,
-          EVERYDAY[turn % EVERYDAY.length] ?? 'sedan',
+          EVERYDAY[turn % EVERYDAY.length] ?? 'midsize',
           (turn * 0.381966 + 0.2) % 1,
         ),
       ];
