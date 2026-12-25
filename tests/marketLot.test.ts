@@ -1,12 +1,13 @@
 // 樣板關 1-1 的基地：畫出來的路緣就是撞得到的邊（圓角最多差 1.3 ft）、花圃貼著路緣與人行道、
 // 高起來的東西都在車開不到的地方，貼地的水泥與漆不會浮起來。不開 WebGL。
-import { Box3, Group, InstancedMesh, Mesh, type Object3D } from 'three';
+import { Box3, Group, InstancedMesh, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
+import { createEnvironment } from '../src/props/environments';
 import { MARKET_FT, bedOutlines, createMarketSite, lotCurbLines, marketRaisedRects } from '../src/props/marketLot';
 import { createMarketPlanting } from '../src/props/marketPlanting';
 import { QUALITY_LEVELS } from '../src/render/quality';
@@ -138,7 +139,7 @@ describe('路緣＝碰撞', () => {
 });
 
 describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
-  const site = createMarketSite(detail);
+  const site = createMarketSite(detail, new Group());
   const planting = createMarketPlanting(detail, new Group(), [{ x: 23.5, z: 44 }]);
 
   test('不多的 draw call，數值都是有限的', () => {
@@ -183,6 +184,40 @@ describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
     const pavement = meshesOf(site).find((mesh) => mesh.name === 'sitePavement');
     const box = new Box3().setFromObject(pavement ?? site);
     expect(mToFt(box.max.y)).toBeCloseTo(CURB_HEIGHT_FT, 2);
+  });
+});
+
+describe('燈桿', () => {
+  const { props } = QUALITY_PRESETS.high;
+  const layout = createEnvironmentLayout(level, props);
+  if (layout === undefined) {
+    throw new Error('沒有 1-1 的擺設');
+  }
+  const environment = createEnvironment(level.layout.spot, layout, props, false);
+  const pavement = meshesOf(createMarketSite('high', environment)).find((mesh) => mesh.name === 'sitePavement');
+  const lamps = layout.lot.lamps.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
+
+  test('每一根腳下都有水泥墩，高出路緣的鋪面只有這些墩', () => {
+    const at = pavement?.geometry.getAttribute('position');
+    const seen = new Set<number>();
+    for (let index = 0; index < (at?.count ?? 0); index += 1) {
+      if (mToFt(at?.getY(index) ?? 0) < CURB_HEIGHT_FT + 0.05) {
+        continue;
+      }
+      const [x, z] = [mToFt(at?.getX(index) ?? NaN), mToFt(at?.getZ(index) ?? NaN)];
+      const lamp = lamps.findIndex((base) => Math.hypot(x - base.x, z - base.z) < 1.01);
+      expect(lamp, `(${x}, ${z})`).toBeGreaterThanOrEqual(0);
+      seen.add(lamp);
+    }
+    expect(seen.size).toBe(lamps.length);
+  });
+
+  test('桿子是淺灰色', () => {
+    const posts = environment.getObjectByName('lampPosts');
+    expect(posts).toBeInstanceOf(InstancedMesh);
+    const { material } = posts as InstancedMesh;
+    expect(material).toBeInstanceOf(MeshStandardMaterial);
+    expect((material as MeshStandardMaterial).color.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).l).toBeGreaterThan(0.6);
   });
 });
 

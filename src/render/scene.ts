@@ -824,7 +824,7 @@ export function createGameScene(
       const { trees, lamps } = environmentLayout.lot;
       const keepClear = [...trees, ...lamps].map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
       onGround.add(
-        createMarketSite(quality.props.meshDetail),
+        createMarketSite(quality.props.meshDetail, environment),
         createMarketPlanting(quality.props.meshDetail, environment, keepClear),
         createMarketSigns(),
       );

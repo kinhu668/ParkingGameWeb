@@ -71,12 +71,15 @@ function neighborCars(): ParkedCar[] {
   );
 }
 
-/** 樹：樹冠直徑、樹高。都種在路緣後面的花圃裡；最近的排前面（低畫質只取前幾棵）。 */
+/**
+ * 樹：樹冠直徑、樹高。都種在路緣後面的花圃裡；最近的排前面（低畫質只取前幾棵）。
+ * 目標車位旁邊的綠帶空出一段，過關鏡頭（goldenLook.ts）從那裡看得到車與店面。
+ */
 const TREES: readonly (Spot & { readonly crown: number; readonly height: number })[] = [
-  { x: -34.5, z: -8, crown: 16, height: 21 },
-  { x: -34.5, z: 21, crown: 15, height: 19 },
+  { x: -34.5, z: 26, crown: 14, height: 19 },
+  { x: -34.5, z: -30, crown: 15, height: 20 },
   { x: 38.5, z: -16, crown: 13, height: 18 },
-  { x: -34.5, z: -38, crown: 15, height: 20 },
+  { x: -34.5, z: -46, crown: 14, height: 18 },
   { x: 38.5, z: 14, crown: 13, height: 17 },
   { x: 38.5, z: -44, crown: 13, height: 18 },
   { x: 23.5, z: 44, crown: 15, height: 19 },
@@ -88,7 +91,7 @@ const TREES: readonly (Spot & { readonly crown: number; readonly height: number 
 ];
 
 const LAMPS: readonly (Spot & { readonly headingDeg: number })[] = [
-  { x: -34.5, z: -23, headingDeg: 90 },
+  { x: -34.5, z: -10, headingDeg: 90 },
   { x: 38.5, z: -1, headingDeg: 270 },
   { x: -22, z: 45, headingDeg: 45 },
   { x: -105, z: -24, headingDeg: 90 },

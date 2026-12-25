@@ -36,7 +36,7 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
     world.add(props);
     if (isGoldenLevel(level)) {
       const { meshDetail } = quality.props;
-      world.add(createMarketSite(meshDetail), createMarketPlanting(meshDetail, props, []), createMarketSigns());
+      world.add(createMarketSite(meshDetail, props), createMarketPlanting(meshDetail, props, []), createMarketSigns());
     }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));

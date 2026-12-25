@@ -1,9 +1,20 @@
 // 樣板關 1-1 的基地（docs/web-golden-plan.md §2）：三塊相鄰的小店面停車場，各有自己的車道開口，後面一排店面、前面是街道。
 // 路緣是一整條掃出來的（curbs.ts）；人行道、溝緣、花圃、坡道、標線都跟著路緣的線走。
 // 單位是英尺，北是 −Z。中間那一塊是可以開的範圍；會擋車的只有關卡 JSON，路緣畫在它的邊上（tests/marketLot.test.ts 比對）。
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, type MeshStandardMaterial } from 'three';
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Vector3,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ftToM } from '../core/units';
+import { ftToM, mToFt } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
@@ -288,9 +299,30 @@ function rampBreaks(): { x: number[]; z: number[] } {
 }
 
 /** 路緣、溝緣、人行道、步道、V 溝。 */
-function concreteParts(): BufferGeometry[] {
+/** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
+function dressLamps(environment: Object3D): { readonly x: number; readonly z: number }[] {
+  const posts = environment.getObjectByName('lampPosts');
+  if (!(posts instanceof InstancedMesh)) {
+    return [];
+  }
+  posts.material = createScenerySurface('galvanized', { color: 0xa9aba8, roughness: 0.55, metalness: 0.35, overlayTint: 0.8 });
+  const matrix = new Matrix4();
+  return Array.from({ length: posts.count }, (_, index) => {
+    posts.getMatrixAt(index, matrix);
+    const at = new Vector3().setFromMatrixPosition(matrix);
+    return { x: mToFt(at.x), z: mToFt(at.z) };
+  });
+}
+
+function concreteParts(lamps: readonly { readonly x: number; readonly z: number }[]): BufferGeometry[] {
   const { streetHalf, streetCurbZ, walkBackZ, storeCurbZ, storeFaceZ, dipRun, throatHalf, lotHalf } = M;
   const parts: BufferGeometry[] = [];
+
+  // 燈桿的水泥墩：露出地面 2 ft 多，免得被車撞到；上面一塊鋼底板。
+  for (const { x, z } of lamps) {
+    parts.push(cylinder(1, 1, 2.4, x, 0, z, CONCRETE, 24), cylinder(0.92, 1, 0.08, x, 2.4, z, CONCRETE, 24));
+    parts.push(box(1.25, 0.1, 1.25, x, 2.48, z, 0x8c8f8d));
+  }
 
   // 街邊：curb 與 24 吋的 gutter 一起澆，連續通過開口。
   const dips = LOT_CENTERS_FT.flatMap((lot) => [lot - throatHalf - dipRun, lot - throatHalf, lot + throatHalf, lot + throatHalf + dipRun]);
@@ -561,8 +593,11 @@ export function marketRaisedRects(): { readonly minX: number; readonly maxX: num
   ].map(([minX = 0, maxX = 0, minZ = 0, maxZ = 0]) => ({ minX: ftToM(minX), maxX: ftToM(maxX), minZ: ftToM(minZ), maxZ: ftToM(maxZ) }));
 }
 
-/** 整個基地（公尺）。 */
-export function createMarketSite(detail: 'low' | 'high'): Group {
+/**
+ * 整個基地（公尺）。
+ * @param environment 擺設佈局建好的東西（lotProps）：裡面的燈桿換色、腳下加水泥墩
+ */
+export function createMarketSite(detail: 'low' | 'high', environment: Object3D): Group {
   const site = new Group();
   site.name = 'marketSite';
   const add = (name: string, parts: BufferGeometry[], material: MeshStandardMaterial, castShadow: boolean): Mesh => {
@@ -578,7 +613,7 @@ export function createMarketSite(detail: 'low' | 'high'): Group {
   };
   const surface = (id: SurfaceId, roughness: number, metalness = 0): MeshStandardMaterial =>
     createScenerySurface(id, { color: 0xffffff, roughness, metalness, parameters: { vertexColors: true } });
-  add('sitePavement', concreteParts(), surface('pavement', 0.9), true);
+  add('sitePavement', concreteParts(dressLamps(environment)), surface('pavement', 0.9), true);
   add('siteMulch', mulchParts(), createScenerySurface('mulch'), false);
   add('sitePaint', paintParts(), surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
   add('siteFittings', fittingParts(detail), surface('paintedMetal', 0.6, 0.1), true);
