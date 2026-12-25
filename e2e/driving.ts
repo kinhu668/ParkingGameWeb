@@ -320,23 +320,23 @@ export async function stepFrame(page: Page, frameMs: number): Promise<SessionSna
 }
 
 /**
- * w1_l01（src/levels/w1_l01.json）：起點 (−4, 55) ft 朝北，車位中心 (21, −8) ft 在東側那一排、車位口朝西。
- * 車頭入庫：往北開到車身中心 z = 0.35（後軸在 z = 4.85 = −8 + R），右打到底轉 90° 後車身中心在 (13.35, −8) 朝東，直線開進去。
+ * w1_l01（src/levels/w1_l01.json）：起點 (4, 55) ft 朝北，車位中心 (−21, −8) ft 在西側那一排、車位口朝東。
+ * 車頭入庫：往北開到車身中心 z = 0.35（後軸在 z = 4.85 = −8 + R），左打到底轉 90° 後車身中心在 (−13.35, −8) 朝西，直線開進去。
  */
 export const W1_L01_HEAD_IN: readonly RouteLeg[] = [
   { kind: 'straight', axis: 'z', stopAtFt: 0.35 },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
-  { kind: 'straight', axis: 'x', stopAtFt: 21 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 270 },
+  { kind: 'straight', axis: 'x', stopAtFt: -21 },
 ];
 
 /**
  * w1_l01 倒車入庫：往北開過車位，到車身中心 z = −25.35（後軸在 z = −20.85 = −8 − R），
- * 掛 R 檔右打到底倒 90°（車尾甩向東邊），車身中心在 (4.35, −8)、車頭朝西，直線倒進去。
+ * 掛 R 檔左打到底倒 90°（車尾甩向西邊），車身中心在 (−4.35, −8)、車頭朝東，直線倒進去。
  */
 export const W1_L01_BACK_IN: readonly RouteLeg[] = [
   { kind: 'straight', axis: 'z', stopAtFt: -25.35 },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 270, reverse: true },
-  { kind: 'straight', axis: 'x', stopAtFt: 21, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 90, reverse: true },
+  { kind: 'straight', axis: 'x', stopAtFt: -21, reverse: true },
 ];
 
 /**

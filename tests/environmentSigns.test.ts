@@ -5,8 +5,8 @@ import { ENVIRONMENT_SIGNS, PROP_SIGNS, signTextsFor } from '../src/level/enviro
 import { worldLevels } from '../src/level/levelCatalog';
 import { LEVEL_ENVIRONMENTS } from '../src/level/levelSchema';
 
-/** 招牌只能用大寫英數、空白與 & ' . -（系統粗體 sans-serif 畫得出來、每台機器一樣）。 */
-const SIGN_PATTERN = /^[A-Z0-9&'. -]+$/;
+/** 招牌只能用大寫英數、空白與 & ' . $ -（系統粗體 sans-serif 畫得出來、每台機器一樣）。 */
+const SIGN_PATTERN = /^[A-Z0-9&'. $-]+$/;
 
 /** 不能出現的真實品牌與機構（小寫比對）。 */
 const REAL_BRANDS = [
@@ -58,14 +58,12 @@ describe('環境招牌', () => {
     expect(ENVIRONMENT_SIGNS.warehouse_club.main).toBe('BULKWORTH WHOLESALE CLUB');
     expect(ENVIRONMENT_SIGNS.post_office.main).toBe('MAPLE HOLLOW POST OFFICE');
     expect(signTextsFor('warehouse_club')[0]).toBe('BULKWORTH WHOLESALE CLUB');
-    expect(signTextsFor('open_lot')).toEqual([]);
+    expect(signTextsFor('open_lot')[0]).toBe('MAPLE HOLLOW MARKET');
   });
 
-  test('第 1 世界用到的環境，除了空地都至少有一塊招牌', () => {
+  test('第 1 世界用到的環境都至少有一塊招牌', () => {
     for (const level of worldLevels(1)) {
-      if (level.environment !== 'open_lot') {
-        expect(signTextsFor(level.environment).length, level.id).toBeGreaterThan(0);
-      }
+      expect(signTextsFor(level.environment).length, level.id).toBeGreaterThan(0);
     }
   });
 

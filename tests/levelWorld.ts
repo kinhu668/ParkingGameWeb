@@ -3,12 +3,17 @@
 // 地面、天空、車位標線、特效不在裡面：它們擋不住鏡頭。
 import { Group, Mesh, Raycaster, type Material, type Object3D, type Vector3 } from 'three';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
+import { isGoldenLevel } from '../src/level/goldenLevel';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
+import { createLeafMaterial } from '../src/props/foliage';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
+import { createMarketSite } from '../src/props/marketLot';
+import { createMarketPlanting } from '../src/props/marketPlanting';
+import { createMarketSigns } from '../src/props/marketSigns';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 
@@ -29,6 +34,10 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
     );
   } else {
     world.add(createEnvironment(spot, environment, quality.props, usesHdrChain(quality)));
+    if (isGoldenLevel(level)) {
+      const { meshDetail } = quality.props;
+      world.add(createMarketSite(meshDetail), createMarketPlanting(meshDetail, createLeafMaterial(), []), createMarketSigns());
+    }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));
   world.updateMatrixWorld(true);

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
+import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { OBSTACLE_DEFAULT_SIZE_FT, OBSTACLE_TYPES } from '../src/level/obstacleTypes';
@@ -141,7 +142,11 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
         seen.push(...indices.filter((index): index is number => typeof index === 'number'));
       }
     }
-    expect(seen.sort((a, b) => a - b)).toEqual(level.obstaclesFt.map((_, index) => index));
+    // 樣板關的花圃與人行道是一整片基地（marketLot.test.ts）。
+    const modelled = level.obstaclesFt.flatMap(({ type }, index) =>
+      isGoldenLevel(level) && type === 'lamp_island' ? [] : [index],
+    );
+    expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
 
   test('模型外框的底面與碰撞盒重合', () => {
@@ -217,7 +222,7 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('邊界：四面，內緣貼齊可行駛範圍', () => {
     const bounds = group.children.find((child) => child.name === 'bounds');
-    if (level.boundsFt === undefined) {
+    if (level.boundsFt === undefined || isGoldenLevel(level)) {
       expect(bounds).toBeUndefined();
       return;
     }

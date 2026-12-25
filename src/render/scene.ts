@@ -26,6 +26,7 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
+import { isGoldenLevel } from '../level/goldenLevel';
 import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { PiecewiseSurface, Terrain } from '../level/terrain';
@@ -72,8 +73,12 @@ import {
   createObstacleMeshes,
   type ObstacleSource,
 } from '../props/obstacleMeshes';
-import { dressTrees } from '../props/foliage';
+import { CURB_HEIGHT_FT } from '../props/curbs';
+import { createLeafMaterial, dressTrees } from '../props/foliage';
 import { createHillStreet } from '../props/hillStreet';
+import { createMarketSite, marketRaisedRects } from '../props/marketLot';
+import { createMarketPlanting } from '../props/marketPlanting';
+import { createMarketSigns } from '../props/marketSigns';
 import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
@@ -370,6 +375,9 @@ export function lotGroundEdgeBoxes(
 
 /** 邊界的矮路緣落在地面上的影子（由地面著色器直接算）；高牆（巷子）不算，回傳空的。 */
 function boundsEdgeBoxes(bounds: BoundsFt, level: ObstacleSource): GroundEdgeBox[] {
+  if (isGoldenLevel(level)) {
+    return marketRaisedRects().map((rect) => ({ ...rect, heightM: ftToM(CURB_HEIGHT_FT) }));
+  }
   const style = BOUNDS_STYLES[level.environment ?? 'open_lot'];
   if (style.heightFt > 2) {
     return [];
@@ -459,6 +467,9 @@ export function raisedBoxesOf(
         boxes.push(raisedBoxFromRect(slab, slab.maxY));
       }
     }
+  }
+  if (isGoldenLevel(level)) {
+    return marketRaisedRects().map((rect) => raisedBoxFromRect(rect, ftToM(CURB_HEIGHT_FT)));
   }
   const bounds = level?.boundsFt;
   if (bounds !== undefined && level !== undefined) {
@@ -805,6 +816,17 @@ export function createGameScene(
       preset.post.lampLightScale,
     );
     onGround.add(environment);
+    if (isGoldenLevel(level)) {
+      const leaves = createLeafMaterial();
+      const { trees, lamps } = environmentLayout.lot;
+      const keepClear = [...trees, ...lamps].map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
+      dressTrees(environment, quality.props.meshDetail, leaves);
+      onGround.add(
+        createMarketSite(quality.props.meshDetail),
+        createMarketPlanting(quality.props.meshDetail, leaves, keepClear),
+        createMarketSigns(),
+      );
+    }
     if (split !== undefined) {
       liftInstances(environment, split.ground);
     } else if (terrain !== undefined) {

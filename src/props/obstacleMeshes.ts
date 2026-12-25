@@ -19,6 +19,7 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt, ObbFt } from '../level/collision';
 import type { CarModelId } from '../vehicle/carModels';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
+import { isGoldenLevel } from '../level/goldenLevel';
 import { INDOOR_ENVIRONMENT, type LevelEnvironment } from '../level/levelSchema';
 import type { Terrain } from '../level/terrain';
 import {
@@ -56,6 +57,7 @@ import { createSignMesh, type SignStyleId } from './signs';
 
 /** 要畫的東西：關卡的障礙物、（選填的）可行駛範圍與環境。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
+  readonly id?: string;
   /** model：停放車輛的車款（關卡解析時決定）；不給 = 轎車。 */
   readonly obstaclesFt: readonly (ObbFt & {
     readonly type: ObstacleType;
@@ -413,7 +415,7 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   bollard: 'paintedMetal',
   barrier: 'plastic',
   planter: 'concrete',
-  lamp_island: 'concrete',
+  lamp_island: 'pavement',
   pillar: 'concrete',
   // 這幾台車用車漆（沒有髒污與水痕的疊層）：塗裝鋼的鏽斑會點在深色的玻璃與輪胎上。
   food_truck: 'carPaint',
@@ -733,9 +735,11 @@ export function createObstacleMeshes(
     return obstacle;
   };
 
+  // 樣板關的花圃、人行道與路緣是一整片基地（marketLot.ts），不是一個個障礙物的模型。
+  const golden = isGoldenLevel(source);
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
-    if (indices === undefined) {
+    if (indices === undefined || (golden && type === 'lamp_island')) {
       continue;
     }
     if (type === 'parked_car') {
@@ -857,7 +861,7 @@ export function createObstacleMeshes(
     }
   }
 
-  if (source.boundsFt !== undefined) {
+  if (source.boundsFt !== undefined && !golden) {
     const style = BOUNDS_STYLES[environment];
     const geometry = createObstacleGeometry('wall');
     const boxes = boundsVisualBoxesFt(source.boundsFt, style.depthFt);

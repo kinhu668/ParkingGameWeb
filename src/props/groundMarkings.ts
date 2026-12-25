@@ -82,7 +82,7 @@ type Painter = (
 ) => void;
 
 /** 畫一張地面漆的貼圖（畫布的下緣是靠近的那一邊、上方是 heading）；沒有 DOM 就回傳 undefined。 */
-function paintTexture(widthFt: number, depthFt: number, paint: Painter): Texture | undefined {
+export function paintTexture(widthFt: number, depthFt: number, paint: Painter): Texture | undefined {
   if (typeof document === 'undefined') {
     return undefined;
   }
@@ -107,7 +107,7 @@ function paintTexture(widthFt: number, depthFt: number, paint: Painter): Texture
  * 路面字：拉長的（從駕駛座低角度看才不會扁掉），所以先照寬度定字級，再把高度拉到指定的範圍。
  * baselineY 是字的下緣（靠近的那一邊）。
  */
-function drawRoadText(
+export function drawRoadText(
   context: CanvasRenderingContext2D,
   text: string,
   centerX: number,
@@ -177,7 +177,7 @@ function exitPaintTexture(widthFt: number, depthFt: number): Texture | undefined
  * 一片平貼地面的漆：中心、方向、大小（公尺），貼圖的上方朝 heading。只收陰影、不寫深度、不畫進濕地的倒影。
  * 沒有貼圖（沒有 DOM）時整片都是漆，壓得很淡。
  */
-function createPaintPlane(
+export function createPaintPlane(
   name: string,
   x: number,
   z: number,

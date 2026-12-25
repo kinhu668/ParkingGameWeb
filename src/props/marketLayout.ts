@@ -1,0 +1,131 @@
+// 樣板關 1-1 基地上的擺設：鄰居停車場與街上的車、樹、燈桿。位置照基地平面圖排好，不用亂數
+// （路緣、鋪面、標線在 marketLot.ts）。單位是英尺，輸出是公尺（EnvironmentLayout 的約定）。
+import { degToRad, ftToM } from '../core/units';
+import type { PropsQualitySettings } from '../render/quality';
+import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
+import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
+import type { EnvironmentLayout } from './environmentLayout';
+import type { ParkedCar, PropPlacement } from './lotLayout';
+
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
+function placed(at: Spot, size: { readonly x: number; readonly y: number; readonly z: number }, headingDeg = 0, variant = 0): PropPlacement {
+  return { x: ftToM(at.x), z: ftToM(at.z), y: 0, headingRad: degToRad(headingDeg), sizeX: size.x, sizeY: size.y, sizeZ: size.z, variant };
+}
+
+/** 停著的一台車。variant 決定車色。 */
+function car(at: Spot, headingDeg: number, model: CarModelId, variant: number): ParkedCar {
+  const dims = carModelDimsM(model);
+  return { ...placed(at, { x: dims.widthM, y: dims.heightM, z: dims.lengthM }, headingDeg, variant), model };
+}
+
+/** 日常車款輪著停；不是每一格都一樣滿。 */
+const EVERYDAY: readonly CarModelId[] = ['sedan', 'suv', 'sedan', 'minivan', 'sedan', 'sedan', 'suv'];
+
+/** 可以開的範圍在街上只到 x = ±30：兩頭各有一台等紅燈的車與一台路邊停的車，看得到界線在哪裡。 */
+function streetCars(): ParkedCar[] {
+  const lane = 76.5;
+  const curbside = 67;
+  return [
+    car({ x: -39.5, z: lane }, 270, 'sedan', 0.12),
+    car({ x: 39.5, z: lane }, 270, 'sedan', 0.55),
+    car({ x: -39.5, z: curbside }, 270, 'suv', 0.31),
+    car({ x: 40, z: curbside }, 270, 'sedan', 0.78),
+    car({ x: -60, z: lane + 0.3 }, 270, 'minivan', 0.4),
+    car({ x: 61, z: lane - 0.3 }, 270, 'sedan', 0.93),
+    car({ x: 20, z: 95 }, 90, 'sedan', 0.05),
+    car({ x: -34, z: 104.2 }, 90, 'suv', 0.66),
+    car({ x: 58, z: 104.3 }, 90, 'sedan', 0.21),
+  ];
+}
+
+/** 左右兩塊停車場：每一格空著（-）或停一台；r 是倒車停。 */
+const NEIGHBOR_ROWS: readonly { readonly x: number; readonly noseDeg: number; readonly stalls: string }[] = [
+  { x: -48, noseDeg: 90, stalls: 'cc-crccc-' },
+  { x: 50, noseDeg: 270, stalls: 'crc-ccc--' },
+  { x: -90, noseDeg: 270, stalls: 'c-ccrc---' },
+  { x: 92, noseDeg: 90, stalls: '-cc-crc-c' },
+];
+
+function neighborCars(): ParkedCar[] {
+  return NEIGHBOR_ROWS.flatMap(({ x, noseDeg, stalls }, row) =>
+    [...stalls].flatMap((mark, index) => {
+      if (mark === '-') {
+        return [];
+      }
+      const turn = row * 5 + index;
+      // 沒有人停得完全在正中間。
+      const nudge = ((turn * 0.618) % 1) - 0.5;
+      return [
+        car(
+          { x: x + nudge * 1.2, z: 28 - 9 * index + nudge * 0.7 },
+          noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2,
+          EVERYDAY[turn % EVERYDAY.length] ?? 'sedan',
+          (turn * 0.381966 + 0.2) % 1,
+        ),
+      ];
+    }),
+  );
+}
+
+/** 樹：樹冠直徑、樹高。都種在路緣後面的花圃裡；最近的排前面（低畫質只取前幾棵）。 */
+const TREES: readonly (Spot & { readonly crown: number; readonly height: number })[] = [
+  { x: -34.5, z: -8, crown: 16, height: 21 },
+  { x: -34.5, z: 21, crown: 15, height: 19 },
+  { x: 38.5, z: -16, crown: 13, height: 18 },
+  { x: -34.5, z: -38, crown: 15, height: 20 },
+  { x: 38.5, z: 14, crown: 13, height: 17 },
+  { x: 38.5, z: -44, crown: 13, height: 18 },
+  { x: 23.5, z: 44, crown: 15, height: 19 },
+  { x: -47, z: 44, crown: 14, height: 18 },
+  { x: -105, z: 0, crown: 17, height: 22 },
+  { x: 107, z: -10, crown: 17, height: 21 },
+  { x: -90, z: 44, crown: 13, height: 17 },
+  { x: 94, z: 44, crown: 14, height: 19 },
+];
+
+const LAMPS: readonly (Spot & { readonly headingDeg: number })[] = [
+  { x: -34.5, z: -23, headingDeg: 90 },
+  { x: 38.5, z: -1, headingDeg: 270 },
+  { x: -22, z: 45, headingDeg: 45 },
+  { x: -105, z: -24, headingDeg: 90 },
+  { x: 107, z: 14, headingDeg: 270 },
+];
+
+export function createMarketLayout(props: PropsQualitySettings): EnvironmentLayout {
+  const lampSize = { x: 2 * LOT.lampPoleRadiusM, y: LOT.lampHeightM, z: 2 * LOT.lampPoleRadiusM };
+  const lamps = LAMPS.slice(0, props.lampHeads).map((lamp) => placed(lamp, lampSize, lamp.headingDeg));
+  return {
+    lot: {
+      parkedCars: [...streetCars(), ...neighborCars()].slice(0, props.parkedCars),
+      trees: TREES.slice(0, props.trees).map((tree, index) =>
+        placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
+      ),
+      lamps,
+      pillars: [],
+      beams: [],
+      buildings: [],
+      windows: [],
+      fencePosts: [],
+      fenceRails: [],
+      bushes: [],
+      stallLines: [],
+      wheelStops: [],
+      bins: [],
+      trafficCones: [],
+      signs: [],
+      drains: [],
+      // 停車場之間的兩根燈桿上各掛一台監視器。
+      cameras: lamps
+        .slice(0, 2)
+        .map((lamp) => ({ ...lamp, sizeX: ftToM(0.7), sizeY: ftToM(1), sizeZ: ftToM(1.8) })),
+      payStations: [],
+    },
+    slabs: [],
+    signs: [],
+    poleSigns: [],
+  };
+}

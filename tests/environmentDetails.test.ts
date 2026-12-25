@@ -4,6 +4,7 @@
 import { InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM } from '../src/core/units';
+import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS } from '../src/level/levelCatalog';
 import { INDOOR_ENVIRONMENT, type LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
@@ -15,9 +16,9 @@ import { QUALITY_LEVELS, usesHdrChain, type QualityLevel } from '../src/render/q
 import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 
 const BOUNDED = LEVELS.filter((level) => level.boundsFt !== undefined);
-/** 停車場類的環境：四周是假車位、背景車與路燈。 */
-const LOT_LEVELS = BOUNDED.filter((level) =>
-  ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment),
+/** 停車場類的環境：四周是假車位、背景車與路燈。樣板關有自己的基地（marketLot.test.ts）。 */
+const LOT_LEVELS = BOUNDED.filter(
+  (level) => ['open_lot', 'warehouse_club', 'post_office'].includes(level.environment) && !isGoldenLevel(level),
 );
 /** 跟著 detailFraction 走的小東西。 */
 const DETAILS: readonly PropCategory[] = [

@@ -273,8 +273,7 @@ export function createBranchedTrunk(): BufferGeometry {
 }
 
 /** 把環境裡照原樣擺好的樹（lotProps 的 treeTrunks、foliage）換成有枝有葉的；位置、大小、顏色與淡出都不變。 */
-export function dressTrees(environment: Object3D, detail: 'low' | 'high'): void {
-  const leaves = createLeafMaterial();
+export function dressTrees(environment: Object3D, detail: 'low' | 'high', leaves = createLeafMaterial()): void {
   environment.traverse((object) => {
     if (!(object instanceof InstancedMesh)) {
       return;

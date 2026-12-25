@@ -3,6 +3,7 @@
 import { InstancedMesh } from 'three';
 import { describe, expect, test, vi } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
+import { isGoldenLevel } from '../src/level/goldenLevel';
 import { ENVIRONMENT_SIGNS, signText, signTextsFor } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import {
@@ -66,16 +67,20 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
   const inside = (x: number, z: number, marginM = EPSILON_M): boolean =>
     x > minX + marginM && x < maxX - marginM && z > minZ + marginM && z < maxZ - marginM;
 
-  /** 這個擺設的中心是不是某一座安全島的中心。 */
+  /** 這個擺設是不是立在某一座安全島（或花圃）上：桿子或樹幹離碰撞盒的邊至少 2 ft。安全島都是正的。 */
   const onIsland = (placement: { x: number; z: number }): boolean =>
-    level.obstaclesFt.some(
-      (obstacle) =>
+    level.obstaclesFt.some((obstacle) => {
+      const turned = obstacle.headingDeg % 180 !== 0;
+      const halfX = (turned ? obstacle.lengthFt : obstacle.widthFt) / 2 - 2;
+      const halfZ = (turned ? obstacle.widthFt : obstacle.lengthFt) / 2 - 2;
+      return (
         obstacle.type === 'lamp_island' &&
-        Math.abs(placement.x - ftToM(obstacle.centerXFt)) < EPSILON_M &&
-        Math.abs(placement.z - ftToM(obstacle.centerZFt)) < EPSILON_M,
-    );
+        Math.abs(mToFt(placement.x) - obstacle.centerXFt) <= halfX &&
+        Math.abs(mToFt(placement.z) - obstacle.centerZFt) <= halfZ
+      );
+    });
 
-  test.each(QUALITY_LEVELS)('%s 畫質：bounds 裡沒有背景車、路燈、樹、建築、桶、錐、標誌（安全島上的路燈除外）', (quality) => {
+  test.each(QUALITY_LEVELS)('%s 畫質：bounds 裡沒有背景車、路燈、樹、建築、桶、錐、標誌（安全島上的燈與樹除外）', (quality) => {
     const layout = createEnvironmentLayout(level, QUALITY_PRESETS[quality].props);
     expect(layout).toBeDefined();
     for (const category of PROP_CATEGORIES) {
@@ -83,11 +88,13 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
         continue;
       }
       for (const placement of layout?.lot[category] ?? []) {
-        // 例外：立在關卡 JSON 的安全島（會撞到）上的路燈，與掛在那盞燈上的監視器。
-        if ((category === 'lamps' || category === 'cameras') && onIsland(placement)) {
+        // 例外：立在關卡 JSON 的安全島（會撞到）上的路燈、掛在那盞燈上的監視器，與花圃裡的樹。
+        if (['lamps', 'cameras', 'trees'].includes(category) && onIsland(placement)) {
           continue;
         }
-        for (const point of placementFootprint(placement)) {
+        // 樣板關的樹種在車頭前面的花圃裡，樹冠從車頂上方蓋過車格：只看樹幹。
+        const overhead = category === 'trees' && isGoldenLevel(level);
+        for (const point of overhead ? [placement] : placementFootprint(placement)) {
           expect(inside(point.x, point.z), `${category} @ ${placement.x}, ${placement.z}`).toBe(false);
         }
       }
@@ -282,9 +289,9 @@ describe('招牌', () => {
 });
 
 describe('場內車排（rows）的車位線', () => {
-  const found = levelById('w1_l01');
+  const found = levelById('w1_l02');
   if (found === undefined) {
-    throw new Error('沒有 w1_l01');
+    throw new Error('沒有 w1_l02');
   }
   /** 拿掉這一關自己的車排，只看測試給的那幾格。 */
   const base = { ...found, stallsFt: [] };
@@ -367,9 +374,9 @@ describe('場內車排（rows）的車位線', () => {
 });
 
 describe('場內的安全島（lamp_island）上的路燈', () => {
-  const level = levelById('w1_l01');
+  const level = levelById('w1_l02');
   if (level === undefined) {
-    throw new Error('沒有 w1_l01');
+    throw new Error('沒有 w1_l02');
   }
   const island = {
     type: 'lamp_island' as const,

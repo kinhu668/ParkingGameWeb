@@ -386,25 +386,27 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
 describe('w1_l01（第一格）', () => {
   const level = mustFind('w1_l01');
 
-  test('走道往北 60 多英尺，車位在右手邊：起點朝北（heading 0），車位朝東（heading 90）、9 × 18 ft', () => {
-    expect(level.startFt).toEqual({ xFt: -4, zFt: 55, headingDeg: 0 });
-    expect(level.spotFt).toMatchObject({ centerXFt: 21, centerZFt: -8, widthFt: 9, lengthFt: 18, headingDeg: 90 });
+  test('從街道的車道開口進來、靠右走；車位在左手邊 60 多英尺：起點朝北（heading 0），車位朝西（heading 270）、9 × 18 ft', () => {
+    expect(level.startFt).toEqual({ xFt: 4, zFt: 55, headingDeg: 0 });
+    expect(level.spotFt).toMatchObject({ centerXFt: -21, centerZFt: -8, widthFt: 9, lengthFt: 18, headingDeg: 270 });
     // 起點到車位那一格的走道口，直行 60 ft 左右。
     expect(level.startFt.zFt - level.spotFt.centerZFt).toBeGreaterThan(55);
   });
 
   test('兩排車位夾一條 24 ft 的走道；目標車位與左右各一格都是空的', () => {
-    expect(level.stallsFt).toHaveLength(20);
+    expect(level.stallsFt).toHaveLength(17);
     const east = level.stallsFt.filter((stall) => stall.centerXFt > 0);
     const west = level.stallsFt.filter((stall) => stall.centerXFt < 0);
     // 兩排車位的開口相距 24 ft。
     expect(Math.min(...east.map((stall) => stall.centerXFt - stall.lengthFt / 2))).toBe(12);
     expect(Math.max(...west.map((stall) => stall.centerXFt + stall.lengthFt / 2))).toBe(-12);
-    const emptyEastZ = east.filter((stall) => !stall.occupied).map((stall) => stall.centerZFt);
-    expect(emptyEastZ).toEqual([1, -8, -17]);
-    // 障礙物全部是車排展開的停放車。
-    expect(level.obstaclesFt.every((obstacle) => obstacle.type === 'parked_car')).toBe(true);
-    expect(level.obstaclesFt).toHaveLength(level.stallsFt.filter((stall) => stall.occupied).length);
+    // 西側最北那一格（−35）是無障礙車格，留著不停。
+    const emptyWestZ = west.filter((stall) => !stall.occupied).map((stall) => stall.centerZFt);
+    expect(emptyWestZ).toEqual([1, -8, -17, -35]);
+    // 停放車都是車排展開的；其餘是開口兩旁的花圃與人行道、東側佔一格的推車回收架。
+    const others = level.obstaclesFt.filter((obstacle) => obstacle.type !== 'parked_car').map((obstacle) => obstacle.type);
+    expect(others).toEqual(['lamp_island', 'lamp_island', 'lamp_island', 'lamp_island', 'cart_corral']);
+    expect(level.obstaclesFt).toHaveLength(others.length + level.stallsFt.filter((stall) => stall.occupied).length);
   });
 
   test('有邊界；起點與每一格車位都在邊界內', () => {
@@ -549,7 +551,7 @@ describe('w1_l08：車頭一把轉不進凹槽（要三點調頭，或倒車進�
 describe('第 1 世界的 10 關（重做計畫 §2）', () => {
   /** id、環境、天氣、起點是不是停在車位裡、這一關少不了的障礙物類型。 */
   const PLAN: readonly (readonly [string, string, string, boolean, readonly string[]])[] = [
-    ['w1_l01', 'open_lot', 'clear', false, ['parked_car']],
+    ['w1_l01', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'cart_corral']],
     ['w1_l02', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'shopping_cart']],
     ['w1_l03', 'warehouse_club', 'dusk', true, ['parked_car', 'cart_corral']],
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'shopping_cart', 'cart_corral']],
@@ -651,7 +653,7 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
   /** 每一關車頭入庫時車頭朝的方向（度）；路邊平行停車是 null。 */
   const HEAD_IN_DEG: ReadonlyArray<readonly [string, number | null]> = [
     ['prototype', 0],
-    ['w1_l01', 90],
+    ['w1_l01', 270],
     ['w1_l02', 270],
     ['w1_l03', 0],
     ['w1_l04', 90],
