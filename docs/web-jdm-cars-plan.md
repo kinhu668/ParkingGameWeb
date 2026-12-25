@@ -44,15 +44,15 @@
 
 | | |
 |---|---|
-| 第 1 世界 | 1-1 `liftback` 黑白、1-2 `softtop` 黃、1-3 `boxersedan` 藍、1-4 `turbosedan` 紅、1-5 `hothatch` 白、1-6 `gtcoupe` 藍、1-7 `liftback` 紅、1-8 `turbosedan` 藍、1-9 `gtcoupe` 紫、1-10 `hothatch` 黃 |
+| 第 1 世界 | 1-1 `liftback` 黑白、1-2 `softtop` 黃、1-3 `boxersedan` 藍、1-4 `turbosedan` 紅、1-5 `hothatch` 白、1-6 `gtcoupe` 紫、1-7 `liftback` 紅、1-8 `gtcoupe` 藍、1-9 `turbosedan` 白、1-10 `hothatch` 黃 |
 | 第 2 世界 | 2-1 `softtop` 銀、2-2 `liftback` 紅、2-3 `hothatch` 黑、2-4 `gtcoupe` 銀 |
 | 第 3 世界 | 3-1 `softtop` 紅、3-2 `liftback` 黑白、3-3 `boxersedan` 白、3-4 `gtcoupe` 藍、3-5 `turbosedan` 白、3-6 `hothatch` 黃 |
-| 第 4 世界 | 4-1 `boxersedan` 黑、4-2 `turbosedan` 紅、4-3 `softtop` 黃、4-4 `gtcoupe` 紫、4-5 `hothatch` 白、4-6 `turbosedan` 藍、4-7 `liftback` 黑白、4-8 `boxersedan` 藍 |
+| 第 4 世界 | 4-1 `boxersedan` 黑、4-2 `turbosedan` 紅、4-3 `hothatch` 白、4-4 `gtcoupe` 紫、4-5 `softtop` 黃、4-6 `turbosedan` 藍、4-7 `liftback` 黑白、4-8 `boxersedan` 藍 |
 
 - 相鄰的兩關不是同一台、也不是同一個顏色（跨世界也一樣），六台各出場 4–5 關，同一台換漆色。
 - `softtop` 沒有車頂，只排在不下雨的關卡。
-- 車小、轉得小，窄的關卡可能變成「一把就解決」，那一關的招牌動作就不見了。每一關配每一台車都用 `tests/sweeps.ts` 掃過（直走的距離每 0.5 ft 掃一次），避開這些組合：1-8 只能是 `gtcoupe`、`turbosedan`、`boxersedan`；3-3 不能是 `liftback`、`softtop`；3-4 只能是 `gtcoupe`；3-6、4-1、4-3、4-8 不能是 `liftback`。
-- 官方路線照每一關的車重調，過關把數、N 秒內與零碰撞的挑戰都拿得到；全程離最近的東西至少 0.5 ft（以前最窄的一關只有 0.22 ft）。
+- 車小、轉得小，窄的關卡可能變成「一把就解決」，那一關的招牌動作就不見了。每一關配每一台車都用 `tests/sweeps.ts` 掃過（直走的距離每 0.5 ft 掃一次），避開這些組合：1-8、3-4 只能是 `gtcoupe`；3-3 不能是 `liftback`、`softtop`、`turbosedan`；3-6 不能是 `liftback`；4-1、4-3、4-8 不能是 `liftback`、`softtop`。
+- 官方路線照每一關的車重調，過關把數、N 秒內與零碰撞的挑戰都拿得到；全程離最近的東西至少 0.6 ft（以前最窄的一關只有 0.22 ft）。
 
 ## 4. 做法
 

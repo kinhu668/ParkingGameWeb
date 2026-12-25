@@ -1,6 +1,7 @@
 // 玩家的跑車（src/vehicle/hero/）：外框照車款表、車身裝得進碰撞外形、幾何乾淨、面數在預算內。不開 WebGL。
 import { Box3, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
+import { ftToM } from '../src/core/units';
 import { CAR_BUILDERS, createCarMesh } from '../src/vehicle/carMesh';
 import { PLAYER_CARS, type PlayerCar, type PlayerCarId } from '../src/vehicle/playerCars';
 
@@ -50,9 +51,8 @@ function verticesOf({ mesh }: Piece): Vector3[] {
   );
 }
 
-/** 超出碰撞外形（圓角矩形）多少公尺；負的是在裡面。 */
-function outsideM({ x, z }: Vector3, car: PlayerCar): number {
-  const { cornerRadiusM: radius } = car;
+/** 超出圓角矩形（碰撞外形，或同一個長寬、別的圓角半徑）多少公尺；負的是在裡面。 */
+function outsideM({ x, z }: Vector3, car: PlayerCar, radius = car.cornerRadiusM): number {
   const across = Math.abs(x) - (car.bodyWidthM / 2 - radius);
   const along = Math.abs(z) - (car.lengthM / 2 - radius);
   return Math.min(Math.max(across, along), 0) + Math.hypot(Math.max(across, 0), Math.max(along, 0)) - radius;
@@ -105,16 +105,19 @@ describe.each(CASES)('玩家的跑車 %s（%s）', (id, detail) => {
     }
   });
 
-  test('後視鏡以外都在碰撞外形裡，碰撞外形也沒有比車身寬超過 1 cm', () => {
+  test('後視鏡以外都在碰撞外形裡；碰撞外形沒有比車身寬超過 1 cm，圓角再大 0.2 ft 就包不住車角', () => {
     let worst = -Infinity;
+    let rounder = -Infinity;
     let widest = 0;
     for (const piece of pieces.filter(({ mirror }) => !mirror)) {
       for (const at of verticesOf(piece)) {
         worst = Math.max(worst, outsideM(at, car));
+        rounder = Math.max(rounder, outsideM(at, car, car.cornerRadiusM + ftToM(0.2)));
         widest = Math.max(widest, Math.abs(at.x));
       }
     }
     expect(worst).toBeLessThan(1e-4);
+    expect(rounder).toBeGreaterThan(1e-4);
     expect(car.bodyWidthM - 2 * widest).toBeLessThan(0.01);
   });
 
