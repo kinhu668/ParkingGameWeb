@@ -57,6 +57,13 @@ export function spline(knots: Knots): (at: number) => number {
   };
 }
 
+/** 沿車長不變的一個值，或隨位置變化的一條特徵線。 */
+export type Along = number | Knots;
+
+export function along(value: Along): (at: number) => number {
+  return typeof value === 'number' ? (): number => value : spline(value);
+}
+
 /** 車頭或車尾的端面。 */
 export interface ShellEnd {
   /** 端面最外的那一點比車長的一半內縮多少（凸出來補滿車長的是保險桿、擾流或車牌）。 */
@@ -72,17 +79,26 @@ export interface ShellEnd {
   readonly squashBottom: number;
   /** true = 收圓那一段的橫截面照自己的 z 取，引擎蓋、車寬順著特徵線一路走到端面；不給 = 一律用收圓起點的那一圈。 */
   readonly followsLines?: boolean;
+  /**
+   * 端面從側面看的輪廓（斜的尾門、中段鼓出來的保險桿）：[高度, 這個高度往車身中心退多少]，高度遞增，退的量要小於 depthM。
+   * 給了就代替 leanTopM、leanBottomM；上下兩半往中心壓的量改成跟著收圓的深度走（引擎蓋前緣落在一片斜面上，正面看才不是 V 字），
+   * 下緣的斜角與門檻一樣是黑的。
+   */
+  readonly profile?: Knots;
 }
 
 /** 車艙（有車頂的車才有）。 */
 export interface ShellCabin {
-  /** 車頂邊線的高度（不含車頂弧度）：第一點是前擋下緣、最後一點是後擋下緣，兩點都落在腰線上。 */
+  /**
+   * 車頂邊線的高度（不含車頂弧度）：第一點是前擋下緣、最後一點是後擋下緣，兩點都落在腰線上。
+   * 掀背車的最後一點放在車尾、高度仍是車頂：車艙一路到底，尾門就是整片端面。
+   */
   readonly roof: Knots;
   /** 前擋上緣、後擋上緣的 z。 */
   readonly headerZM: number;
   readonly rearHeaderZM: number;
-  /** 側窗開到這裡為止，再往後是烤漆的 C 柱。 */
-  readonly sideGlassEndZM: number;
+  /** 側窗開到這裡為止，再往後是烤漆的 C 柱。不給 = 車殼的側面全部烤漆，側窗由車款自己貼（尾端的窗台往上收的那種）。 */
+  readonly sideGlassEndZM?: number;
   /**
    * 側窗上緣的高度：第一點、最後一點是側窗的前後角（落在窗台上就收成尖角），窗與車頂邊梁之間是烤漆的窗框，
    * C 柱與後葉子板連成一片。不給 = 側窗一路開到車頂邊梁。
@@ -93,7 +109,9 @@ export interface ShellCabin {
   readonly pillarHalfWidthM: number;
   /** 車艙底部比鈑金側面每側內縮（肩線），頂部再內縮（側窗內傾）；車頂邊梁的圓角半徑。 */
   readonly tumblehomeM: number;
-  readonly roofRailM: number;
+  readonly roofRailM: Along;
+  /** 車艙往前斜（很斜的尾門）：這一站的車頂比腰線往前移多少。不給 = 直立的橫截面。 */
+  readonly rakeM?: Knots;
 }
 
 export interface ShellSpec {
@@ -115,12 +133,19 @@ export interface ShellSpec {
   /** 腰線（引擎蓋邊、窗台、行李廂蓋邊）的高度。 */
   readonly belt: Knots;
   /** 引擎蓋、車頂、行李廂蓋的中線比邊緣高多少。 */
-  readonly crownM: number;
-  /** 頂面的邊緣比鈑金側面每側內縮多少、肩部的圓角有多大：定值，或沿車長變化的控制點（輪拱上方的圓角也不縮小）。 */
-  readonly shoulderInsetM: number | Knots;
-  readonly shoulderRoundM: number | Knots;
+  readonly crownM: Along;
+  /** 頂面的邊緣比鈑金側面每側內縮多少、肩部的圓角有多大（圓角給控制點的話，輪拱上方也不縮小）。 */
+  readonly shoulderInsetM: Along;
+  readonly shoulderRoundM: Along;
+  /** 側面摺線以上的鈑金，到肩部往內傾多少；不給 = 0。 */
+  readonly leanM?: number;
   /** 頂面（引擎蓋、前後擋、車頂）俯視的弧度：中線比兩側往後多少（負 = 往前）；車頭、車尾收圓的起點要是 0。 */
   readonly sweep?: Knots;
+  /**
+   * 引擎蓋上的稜線（與葉子板的交界、中段的摺線）有多圓（softenCrease）：不給 = 銳邊，1 = 完全圓滑。
+   * 給了的車款，前擋下緣那一站兩側的葉子板與車門也連成一片。
+   */
+  readonly hoodSoftness?: number;
   readonly cabin?: ShellCabin;
   /** 敞篷車的座艙開口（或貨斗）：頂面在這兩個 z 之間、靠中線的那幾條不畫（裡面另外做）。 */
   readonly cockpitZM?: readonly [number, number];
@@ -149,7 +174,9 @@ export interface CarShell {
   endZM(front: boolean, xM: number, yM: number): number;
   /** 沿著車身外緣走（俯視）：從車頭（或車尾）中線往右 alongM 公尺、高度 yM 的點，過了車角就貼著側面走；負的是左邊。 */
   wrapPoint(front: boolean, alongM: number, yM: number): Point3;
-  /** 右側面（鈑金、側窗、車頂邊梁）在 z、高度 yM 的點。 */
+  /** 引擎蓋前緣的稜線（端面與頂面的交界，過了車角就是腰線）在離車頭中線 alongM 處的高度。 */
+  hoodEdgeYM(alongM: number): number;
+  /** 右側面（鈑金、側窗、車頂邊梁）在 z 那一站、高度 yM 的點；車艙往前斜的那一段，窗台以上的點比 z 前面。 */
   sidePoint(zM: number, yM: number): Point3;
   /** 頂面在 z 那一站、離中線 xM 的點（俯視的弧度、車頭車尾收圓的那一段都算進去）。 */
   topPoint(zM: number, xM: number): Point3;
@@ -158,7 +185,7 @@ export interface CarShell {
 /** 半圈橫截面的點數（車底中線 → 車頂中線）；整圈把左半邊鏡射回來。摺線上的點各算兩次。 */
 const HALF_RING_POINTS = 24;
 const RING_POINTS = 2 * HALF_RING_POINTS - 2;
-const POINT = { rockerTop: 4, characterLine: 7, shoulder: 10, windowBase: 12, crownCrease: 20 } as const;
+const POINT = { underbodyEdge: 2, rockerTop: 4, characterLine: 7, shoulder: 10, windowBase: 12, crownCrease: 20 } as const;
 /** 側面的摺線有多圓（softenCrease）。 */
 export const SIDE_CREASE_SOFTNESS = 0.6;
 /** 半圈上各條帶子（相鄰兩點之間）的編號。 */
@@ -225,13 +252,15 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
   const flareAt = spline(spec.flare);
   const beltAt = spline(spec.belt);
   const lineAt = spec.line === undefined ? undefined : spline(spec.line);
-  const sweepAt = spec.sweep === undefined ? undefined : spline(spec.sweep);
-  const { shoulderInsetM, shoulderRoundM } = spec;
-  const insetAt = typeof shoulderInsetM === 'number' ? (): number => shoulderInsetM : spline(shoulderInsetM);
-  const roundAt = typeof shoulderRoundM === 'number' ? (): number => shoulderRoundM : spline(shoulderRoundM);
+  const crownMAt = along(spec.crownM);
+  const insetAt = along(spec.shoulderInsetM);
+  const roundAt = along(spec.shoulderRoundM);
   /** 肩部的圓角最多佔側面高度的多少：沿車長給值的車款自己算好了，輪拱上方也放得下。 */
-  const roundShare = typeof shoulderRoundM === 'number' ? 0.3 : 0.65;
+  const roundShare = typeof spec.shoulderRoundM === 'number' ? 0.3 : 0.65;
+  const sweepAt = along(spec.sweep ?? 0);
   const { cabin } = spec;
+  const roofRailAt = along(cabin?.roofRailM ?? 0);
+  const rakeAt = along(cabin?.rakeM ?? 0);
   const windowTopAt = cabin?.windowTop === undefined ? undefined : spline(cabin.windowTop);
   const roofAt = cabin === undefined ? undefined : spline(cabin.roof);
   const cowlZM = cabin?.roof[0]?.[0] ?? 0;
@@ -275,7 +304,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
 
     const baseXM = doorXM - insetAt(zM);
     const topXM = baseXM - (cabin?.tumblehomeM ?? 0) * fraction;
-    const railM = Math.min(cabin?.roofRailM ?? 0, cabinM / 2);
+    const railM = Math.min(roofRailAt(zM), cabinM / 2);
     const glassTopM = beltM + cabinM - railM;
     const onGlass = (t: number, bulgeM: number): [number, number] => [
       baseXM + (topXM - baseXM) * t + bulgeM,
@@ -299,7 +328,8 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
         ? (CROWN_SHOULDER_FRACTION * (1 - t)) / (1 - CROWN_CREASE_T)
         : CROWN_SHOULDER_FRACTION + (1 - CROWN_SHOULDER_FRACTION) * (1 - (t / CROWN_CREASE_T) ** 2);
     };
-    const crown = (t: number): [number, number] => [roofEdgeXM * t, topM + spec.crownM * crownAt(t)];
+    const crownM = crownMAt(zM);
+    const crown = (t: number): [number, number] => [roofEdgeXM * t, topM + crownM * crownAt(t)];
 
     const rockerTop: [number, number] = [outerXM - 0.004 - tuckM, floorM + rockerM];
     // 腰線沿車身是直的，不跟著輪拱抬高；碰到輪拱的頂端才被頂上去。
@@ -309,8 +339,9 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
       0.04,
     );
     const characterLine: [number, number] = [outerXM, lineM];
+    const leanM = spec.leanM ?? 0;
     const shoulderEdge: [number, number] = [
-      doorXM + 0.45 * flareM - 0.45 * roundM,
+      doorXM + 0.45 * flareM - 0.45 * roundM - leanM,
       beltM - 0.3 * roundM,
     ];
     const windowBase: [number, number] = [baseXM, beltM];
@@ -325,7 +356,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
       [outerXM - 0.002 - recessM, (rockerTop[1] + lineM) / 2],
       characterLine,
       characterLine,
-      [doorXM + 0.8 * flareM - 0.1 * roundM, beltM - roundM],
+      [doorXM + 0.8 * flareM - 0.1 * roundM - leanM, beltM - roundM],
       shoulderEdge,
       shoulderEdge,
       windowBase,
@@ -341,6 +372,14 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
       crown(0.28),
       crown(0),
     ];
+  };
+
+  /** 頂面上離中線 xM 的點，因為俯視的弧度往後移多少（這一站的頂面邊緣在 edgeXM）。 */
+  const sweepM = (zM: number, xM: number, edgeXM: number): number => sweepAt(zM) * (1 - (xM / edgeXM) ** 2);
+  /** 這一站高度 yM 的點，因為車艙往前斜往前移多少：腰線是 0，車頂邊線是 rakeM。 */
+  const rakeM = (zM: number, yM: number): number => {
+    const cabinM = cabinHeightM(zM);
+    return cabinM > 0 ? rakeAt(zM) * Math.min(Math.max((yM - beltAt(zM)) / cabinM, 0), 1) : 0;
   };
 
   /** 車頭或車尾收圓起點的那一圈，以及它朝哪個高度縮、腰線以下的一半有多高。 */
@@ -367,31 +406,51 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     return front ? noseTipZM + inwardM : tailTipZM - inwardM;
   };
 
+  /** 端面上縮放比例 scale 的那一圈，上半（upper）或下半的高度縮成原來的幾倍。 */
+  const capSquash = (front: boolean, scale: number, upper: boolean): number => {
+    const end = front ? spec.nose : spec.tail;
+    const inward = end.profile === undefined ? 1 - scale : 1 - capRound(front, scale);
+    return 1 - inward * (upper ? end.squashTop : end.squashBottom);
+  };
   /** 端面上縮放比例 scale 的那一圈，原本高度 yM 的點縮到多高：寬度照比例縮，上下兩半各依自己的比例往中心壓。 */
   const capYM = (front: boolean, scale: number, yM: number): number => {
-    const end = front ? spec.nose : spec.tail;
     const { centerYM } = front ? rings.nose : rings.tail;
-    const squash = yM > centerYM ? end.squashTop : end.squashBottom;
-    return centerYM + (yM - centerYM) * (1 - (1 - scale) * squash);
+    return centerYM + (yM - centerYM) * capSquash(front, scale, yM > centerYM);
+  };
+  /** capYM 倒過來：端面上高度 yM 的點，在縮放比例 scale 的那一圈還沒縮的時候有多高。 */
+  const uncappedYM = (front: boolean, scale: number, yM: number): number => {
+    const { centerYM } = front ? rings.nose : rings.tail;
+    return centerYM + (yM - centerYM) / capSquash(front, scale, yM > centerYM);
   };
 
-  /** 端面上縮放比例 scale 的那一圈、高度 yM（已經縮過）的點的 z：超橢圓的收圓，加上端面上下緣往車身中心退的量。 */
+  const profiles = {
+    nose: spec.nose.profile === undefined ? undefined : spline(spec.nose.profile),
+    tail: spec.tail.profile === undefined ? undefined : spline(spec.tail.profile),
+  };
+  /** 端面上縮放比例 scale 的那一圈、高度 yM（已經縮過）的點的 z：超橢圓的收圓，加上端面在這個高度往車身中心退的量。 */
   const capZM = (front: boolean, scale: number, yM: number): number => {
     const end = front ? spec.nose : spec.tail;
     const ring = front ? rings.nose : rings.tail;
+    const profileAt = front ? profiles.nose : profiles.tail;
     const round = capRound(front, scale);
     const v = (yM - ring.centerYM) / ring.halfHeightM;
-    const leanM = (v > 0 ? end.leanTopM * v : -end.leanBottomM * v) * (1 - round);
+    const leanM = (profileAt?.(yM) ?? (v > 0 ? end.leanTopM * v : -end.leanBottomM * v)) * (1 - round);
     const inwardM = end.depthM * round + leanM;
     return front ? noseTipZM + inwardM : tailTipZM - inwardM;
   };
-
-  /** capYM 倒過來：端面上高度 yM 的點，在縮放比例 scale 的那一圈還沒縮的時候有多高。 */
-  const uncappedYM = (front: boolean, scale: number, yM: number): number => {
-    const end = front ? spec.nose : spec.tail;
-    const { centerYM } = front ? rings.nose : rings.tail;
-    const squash = yM > centerYM ? end.squashTop : end.squashBottom;
-    return centerYM + (yM - centerYM) / (1 - (1 - scale) * squash);
+  /** 同一點在畫出來的鈑金上的 z：profile 是曲線，鈑金在相鄰兩個頂點之間是平的，貼片要跟著鈑金；車艙的傾斜也算進去。 */
+  const capSkinZM = (front: boolean, scale: number, yM: number): number => {
+    const sectionZM = capSectionZM(front, scale);
+    const outline =
+      (front ? spec.nose : spec.tail).profile === undefined
+        ? []
+        : halfSection(sectionZM)
+            .slice(POINT.underbodyEdge)
+            .map(([, ringYM]): [number, number] => {
+              const vertexYM = capYM(front, scale, ringYM);
+              return [capZM(front, scale, vertexYM), vertexYM];
+            });
+    return (xAtHeight(outline, yM) ?? capZM(front, scale, yM)) - rakeM(sectionZM, uncappedYM(front, scale, yM));
   };
 
   const endZM = (front: boolean, xM: number, yM: number): number => {
@@ -424,7 +483,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
         inner = middle;
       }
     }
-    return capZM(front, outer, yM);
+    return capSkinZM(front, outer, yM);
   };
 
   // 特徵線一定要有一站；成對靠很近的站讓轉折處（玻璃邊框、柱子邊緣）保持銳利。
@@ -438,7 +497,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
       cabin.headerZM,
       cabin.rearHeaderZM,
       cabin.rearHeaderZM + GLASS_FRAME_M,
-      cabin.sideGlassEndZM,
+      ...(cabin.sideGlassEndZM === undefined ? [] : [cabin.sideGlassEndZM]),
       rearBaseZM - GLASS_FRAME_M,
       ...cabin.pillarsZM.flatMap((zM) => [zM - cabin.pillarHalfWidthM, zM + cabin.pillarHalfWidthM]),
       ...(cabin.windowTop ?? []).map(([zM]) => zM),
@@ -452,7 +511,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     // 輪拱兩端外側各多一站：輪拱的直邊才是直的，不是斜到下一站。
     features.push(axleZM - archRadiusM - ARCH_LEG_M, axleZM + archRadiusM + ARCH_LEG_M);
   }
-  // 只有半截的車殼（皮卡的車室、貨斗各一個）：收圓的起點以外的特徵線不屬於它。
+  // 收圓的起點以外是端面自己的圈：只有半截的車殼（皮卡的車室、貨斗各一個）、車艙一路到車尾的掀背車，特徵線會落在那裡。
   features = features.filter((zM) => zM >= noseStartZM && zM <= tailStartZM).sort((a, b) => a - b);
   // 相鄰特徵線之間太寬就等分補站；幾乎重疊的只留一站。摺線的站放兩次（兩邊的頂點法線各算各的）。
   const spaced: number[] = [];
@@ -480,10 +539,6 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     ...endScales.map((scale) => ({ zM: tailTipZM, sectionZM: capSectionZM(false, scale), scale })),
   ];
 
-  /** 頂面上離中線 xM 的點，因為俯視的弧度往後移多少（這一站的頂面邊緣在 edgeXM）。 */
-  const sweepM = (zM: number, xM: number, edgeXM: number): number =>
-    sweepAt === undefined ? 0 : sweepAt(zM) * (1 - (xM / edgeXM) ** 2);
-
   const positions = new Float32Array(stations.length * RING_POINTS * 3);
   stations.forEach((station, stationIndex) => {
     const front = station.zM === noseTipZM;
@@ -499,9 +554,9 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
       positions[offset + 1] = scaledYM;
       const onTop = (mirrored ? RING_POINTS - ring : ring) >= STRIP.topStart;
       positions[offset + 2] =
-        station.scale < 1
-          ? capZM(front, station.scale, scaledYM)
-          : station.zM + (onTop ? sweepM(station.zM, xM, edgeXM) : 0);
+        (station.scale < 1 ? capZM(front, station.scale, scaledYM) : station.zM) +
+        (onTop ? sweepM(station.sectionZM, xM, edgeXM) : 0) -
+        rakeM(station.sectionZM, yM);
     }
   });
 
@@ -509,7 +564,8 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
   const partOf = (from: Station, to: Station, strip: number): CarModelPart | undefined => {
     const zM = (from.zM + to.zM) / 2;
     if (from.scale < 1 || to.scale < 1) {
-      return 'paint';
+      const { profile } = from.zM === noseTipZM ? spec.nose : spec.tail;
+      return profile !== undefined && strip <= STRIP.rockerEnd ? 'trim' : 'paint';
     }
     // 車底與門檻是黑的；輪拱的邊緣因此有一圈黑色的唇。
     if (strip <= STRIP.rockerEnd) {
@@ -526,13 +582,15 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     if (cabin === undefined || zM <= cowlZM || zM >= rearBaseZM) {
       return 'paint';
     }
-    const windowFromZM = cabin.windowTop?.[0]?.[0] ?? cowlZM + GLASS_FRAME_M;
+    const { windowTop, sideGlassEndZM = -Infinity } = cabin;
+    const besideWindow = zM >= (windowTop?.[0]?.[0] ?? cowlZM + GLASS_FRAME_M) && zM <= sideGlassEndZM;
     if (strip === STRIP.sill) {
-      return cabin.windowTop !== undefined && (zM < windowFromZM || zM > cabin.sideGlassEndZM) ? 'paint' : 'trim';
+      // 側窗一路開到車頂邊梁的車款，窗台的黑邊從前擋連到後擋。
+      return besideWindow || (windowTop === undefined && sideGlassEndZM > cowlZM) ? 'trim' : 'paint';
     }
     if (strip >= STRIP.sideGlassStart && strip <= STRIP.sideGlassEnd) {
-      const frame = cabin.windowTop !== undefined && strip === STRIP.sideGlassEnd;
-      if (frame || zM < windowFromZM || zM > cabin.sideGlassEndZM) {
+      const frame = windowTop !== undefined && strip === STRIP.sideGlassEnd;
+      if (frame || !besideWindow) {
         return 'paint';
       }
       return cabin.pillarsZM.some((pillarZM) => Math.abs(zM - pillarZM) < cabin.pillarHalfWidthM)
@@ -588,7 +646,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
   const sum = new Vector3();
   const other = new Vector3();
   stations.forEach((station, stationIndex) => {
-    if (station.scale < 1 || cabinHeightM(station.sectionZM) <= 0) {
+    if (cabinHeightM(station.sectionZM) <= 0) {
       return;
     }
     for (const first of [POINT.crownCrease, RING_POINTS - POINT.crownCrease - 1]) {
@@ -599,43 +657,70 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     }
   });
 
-  // 端面最外的那一條中線：左右兩半的頂點各有一份，法線都朝正前（後）方，中間才沒有一道稜。
+  // 端面最外的那一條中線：左右兩半的頂點各有一份，取平均、再轉成朝正前（後）方，中間才沒有一道稜。
   stations.forEach((station, stationIndex) => {
-    const end = station.zM === noseTipZM ? spec.nose : spec.tail;
-    if (station.scale > 0 || end.followsLines !== true) {
+    const { followsLines, profile } = station.zM === noseTipZM ? spec.nose : spec.tail;
+    if (station.scale > 0 || (followsLines !== true && profile === undefined)) {
       return;
     }
-    for (let ring = 0; ring < RING_POINTS; ring += 1) {
-      const vertex = stationIndex * RING_POINTS + ring;
-      sum.fromBufferAttribute(normals, vertex).setX(0).normalize();
-      normals.setXYZ(vertex, sum.x, sum.y, sum.z);
+    for (let ring = 0; ring < HALF_RING_POINTS; ring += 1) {
+      const right = stationIndex * RING_POINTS + ring;
+      const left = stationIndex * RING_POINTS + ((RING_POINTS - ring) % RING_POINTS);
+      sum.fromBufferAttribute(normals, right).add(other.fromBufferAttribute(normals, left)).setX(0).normalize();
+      normals.setXYZ(right, sum.x, sum.y, sum.z);
+      normals.setXYZ(left, sum.x, sum.y, sum.z);
     }
   });
 
   // 側面的腰線與肩線、車頭車尾的接縫：鈑金折出來的圓角，不是刀切的。
   stations.forEach((station, stationIndex) => {
-    // 側窗收在鈑金裡的車：窗後面的 C 柱與後葉子板是連續的曲面，行李廂蓋中間也沒有引擎蓋那種摺線。
-    const behindWindows = cabin?.windowTop !== undefined && station.zM > cabin.sideGlassEndZM;
-    const pillar = behindWindows && station.scale === 1 && cabinHeightM(station.zM) > 0;
-    const softness = [
-      [POINT.characterLine, SIDE_CREASE_SOFTNESS],
-      [POINT.shoulder, SIDE_CREASE_SOFTNESS],
-      ...(pillar ? [[POINT.windowBase, 1] as const] : []),
-      ...(behindWindows ? [[POINT.crownCrease, 1] as const] : []),
-    ] as const;
-    for (const [first, amount] of softness) {
-      const right = stationIndex * RING_POINTS + first;
-      const left = stationIndex * RING_POINTS + RING_POINTS - first - 1;
-      softenCrease(normals, right, right + 1, amount);
-      softenCrease(normals, left, left + 1, amount);
-    }
     const next = stations[stationIndex + 1];
-    if (next !== undefined && next.zM === stations[stationIndex]?.zM && [noseStartZM, tailStartZM].includes(next.zM)) {
+    const hasCabin = cabinHeightM(station.sectionZM) > 0;
+    // 側窗收在鈑金裡的車：窗後面的 C 柱與後葉子板是連續的曲面，行李廂蓋中間也沒有引擎蓋那種摺線。
+    const behindWindows = cabin?.windowTop !== undefined && station.zM > (cabin.sideGlassEndZM ?? Infinity);
+    // 要圓滑的稜線：[兩側的頂點, 有多圓]。
+    const softness: [number, number, number][] = [
+      [POINT.characterLine, POINT.characterLine + 1, SIDE_CREASE_SOFTNESS],
+      [POINT.shoulder, POINT.shoulder + 1, SIDE_CREASE_SOFTNESS],
+    ];
+    if (behindWindows) {
+      softness.push([POINT.crownCrease, POINT.crownCrease + 1, 1]);
+      if (station.scale === 1 && hasCabin) {
+        softness.push([POINT.windowBase, POINT.windowBase + 1, 1]);
+      }
+    }
+    // 引擎蓋：葉子板的頂接到引擎蓋的邊（沒有車艙的站，中間那幾點疊在一起）；前擋下緣成對的站只算引擎蓋那一個。
+    if (spec.hoodSoftness !== undefined && !hasCabin && (station.zM !== cowlZM || next?.zM === station.zM)) {
+      softness.push(
+        [POINT.windowBase, STRIP.topStart, spec.hoodSoftness],
+        [POINT.crownCrease, POINT.crownCrease + 1, spec.hoodSoftness],
+      );
+    }
+    const base = stationIndex * RING_POINTS;
+    for (const [a, b, amount] of softness) {
+      softenCrease(normals, base + a, base + b, amount);
+      softenCrease(normals, base + RING_POINTS - a, base + RING_POINTS - b, amount);
+    }
+    if (next !== undefined && next.zM === station.zM && [noseStartZM, tailStartZM].includes(next.zM)) {
       for (let ring = 0; ring < RING_POINTS; ring += 1) {
-        softenCrease(normals, stationIndex * RING_POINTS + ring, (stationIndex + 1) * RING_POINTS + ring, 1);
+        softenCrease(normals, base + ring, base + RING_POINTS + ring, 1);
       }
     }
   });
+  // 車艙前後緣成對的站只有頂上有折線，底下的葉子板與車門是同一片鈑金：給了 hoodSoftness 的車款，肩部以下併起來。
+  if (spec.hoodSoftness !== undefined) {
+    stations.forEach(({ zM }, stationIndex) => {
+      if (stations[stationIndex + 1]?.zM !== zM || !creases.includes(zM)) {
+        return;
+      }
+      const base = stationIndex * RING_POINTS;
+      for (let point = 1; point <= POINT.shoulder + 1; point += 1) {
+        for (const ring of [point, RING_POINTS - point]) {
+          softenCrease(normals, base + ring, base + RING_POINTS + ring, 1);
+        }
+      }
+    });
+  }
 
   // 每個分區只留自己用到的頂點。
   const geometries = new Map<CarModelPart, BufferGeometry>();
@@ -702,6 +787,21 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
   };
   const corners = { nose: cornerKnots(true), tail: cornerKnots(false) };
   const cornerScale = { nose: spline(corners.nose), tail: spline(corners.tail) };
+  /** 從中線沿車身外緣走 alongM 公尺：在端面的哪一圈，那一圈的橫截面取自哪一站；過了車角是側面上的那一站（scale = 1）。 */
+  const wrapStation = (front: boolean, alongM: number): { sectionZM: number; scale: number } => {
+    const pastM = Math.abs(alongM) - ((front ? corners.nose : corners.tail).at(-1)?.[0] ?? 0);
+    if (pastM >= 0) {
+      return { sectionZM: front ? noseStartZM + pastM : tailStartZM - pastM, scale: 1 };
+    }
+    const scale = (front ? cornerScale.nose : cornerScale.tail)(Math.abs(alongM));
+    return { sectionZM: capSectionZM(front, scale), scale };
+  };
+
+  const sidePoint = (zM: number, yM: number): Point3 => {
+    const profile = halfSection(zM).slice(POINT.rockerTop + 1, STRIP.topStart + 1);
+    const topM = profile.at(-1)?.[1] ?? 0;
+    return [xAtHeight(profile, Math.min(yM, topM)) ?? profile[0]?.[0] ?? 0, yM, zM - rakeM(zM, yM)];
+  };
 
   return {
     geometries,
@@ -715,32 +815,31 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     endZM,
     wrapPoint: (front, alongM, yM) => {
       const side = alongM < 0 ? -1 : 1;
-      const cornerM = (front ? corners.nose : corners.tail).at(-1)?.[0] ?? 0;
-      const pastM = Math.abs(alongM) - cornerM;
-      if (pastM >= 0) {
-        const zM = front ? noseStartZM + pastM : tailStartZM - pastM;
-        return [side * sideXM(zM, yM), yM, zM];
+      const { sectionZM, scale } = wrapStation(front, alongM);
+      if (scale === 1) {
+        const [xM, , zM] = sidePoint(sectionZM, yM);
+        return [side * xM, yM, zM];
       }
-      const scale = (front ? cornerScale.nose : cornerScale.tail)(Math.abs(alongM));
-      const sectionZM = capSectionZM(front, scale);
-      const ringYM = Math.min(uncappedYM(front, scale, yM), beltAt(sectionZM));
-      return [side * scale * sideXM(sectionZM, ringYM), yM, capZM(front, scale, yM)];
+      const [ringXM] = sidePoint(sectionZM, uncappedYM(front, scale, yM));
+      return [side * scale * ringXM, yM, capSkinZM(front, scale, yM)];
     },
-    sidePoint: (zM, yM) => {
-      const profile = halfSection(zM).slice(POINT.rockerTop + 1, STRIP.topStart + 1);
-      return [xAtHeight(profile, yM) ?? profile[0]?.[0] ?? 0, yM, zM];
+    hoodEdgeYM: (alongM) => {
+      const { sectionZM, scale } = wrapStation(true, alongM);
+      return capYM(true, scale, beltAt(sectionZM));
     },
+    sidePoint,
     topPoint: (zM, xM) => {
       const front = zM < noseStartZM;
       if (!front && zM <= tailStartZM) {
-        return [xM, topYM(zM, xM), zM + sweepM(zM, xM, topEdgeXM(zM))];
+        const yM = topYM(zM, xM);
+        return [xM, yM, zM + sweepM(zM, xM, topEdgeXM(zM)) - rakeM(zM, yM)];
       }
       // 收圓的那一段：由 z 反推是哪一圈（capRound 倒過來），再把那一圈的頂面縮到位。
       const { depthM, exponent } = front ? spec.nose : spec.tail;
       const round = Math.min(Math.max(front ? zM - noseTipZM : tailTipZM - zM, 0) / depthM, 1);
       const scale = Math.max((1 - (1 - round) ** exponent) ** (1 / exponent), 1e-3);
       const yM = capYM(front, scale, topYM(capSectionZM(front, scale), xM / scale));
-      return [xM, yM, capZM(front, scale, yM)];
+      return [xM, yM, capSkinZM(front, scale, yM)];
     },
   };
 }

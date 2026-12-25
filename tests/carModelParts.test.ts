@@ -7,6 +7,7 @@ import { PARKED_CAR_PAINTS } from '../src/render/renderConfig';
 import {
   CAR_MODEL_PARTS,
   createCarModelParts,
+  type CarModelPart,
   type CarModelParts,
 } from '../src/vehicle/carModelParts';
 import {
@@ -286,6 +287,54 @@ describe('轎車以外的車款', () => {
     expect(topYM(parts, 0, lengthM / 2 - 0.16) - floor).toBeGreaterThan(0.4);
     const gap = Math.min(...Array.from({ length: 40 }, (_, step) => topYM(parts, 0, 1 + step * 0.005)));
     expect(rail - gap).toBeGreaterThan(0.05);
+  });
+});
+
+describe('日常的兩款：跨界休旅車與小掀背', () => {
+  /** 從車外的一點往 toward 看過去，最先看到的分區與那一點的位置。 */
+  const look = (model: CarModelId, from: Vector3, toward: Vector3): { part: CarModelPart; point: Vector3 } => {
+    const ray = new Raycaster(from, toward);
+    const hits = [...createCarModelParts(model, 'high').body].flatMap(([part, geometry]) =>
+      ray.intersectObject(new Mesh(geometry)).map(({ distance, point }) => ({ part, distance, point })),
+    );
+    return hits.sort((a, b) => a.distance - b.distance)[0] ?? expect.fail('什麼都沒看到');
+  };
+  const fromSide = (model: CarModelId, yM: number, zM: number): CarModelPart =>
+    look(model, new Vector3(3, yM, zM), new Vector3(-1, 0, 0)).part;
+  const fromBehind = (model: CarModelId, xM: number, yM: number): { part: CarModelPart; point: Vector3 } =>
+    look(model, new Vector3(xM, yM, 5), new Vector3(0, 0, -1));
+
+  test('跨界休旅車的門檻與輪拱是黑色飾板，小掀背的與車身同色', () => {
+    for (const [model, part] of [['crossover', 'trim'], ['hatchback', 'paint']] as const) {
+      const { radiusM } = createCarModelParts(model, 'high').wheel;
+      const axleZM = carModelDimsM(model).wheelbaseM / 2;
+      expect(fromSide(model, 0.32, 0), model).toBe(part);
+      // 輪胎頂端再往上約 2.5 吋：輪拱的外側。
+      expect(fromSide(model, 2 * radiusM + 0.065, axleZM), model).toBe(part);
+      expect(fromSide(model, 0.6, 0), model).toBe('paint');
+    }
+  });
+
+  test('跨界休旅車最高的是車頂行李架，不是車頂', () => {
+    const { body } = createCarModelParts('crossover', 'high');
+    const topOf = (part: CarModelPart): number => boundsOf(body.get(part) ?? expect.fail(part)).max.y;
+    expect(topOf('chrome')).toBeCloseTo(carModelDimsM('crossover').heightM, 3);
+    expect(topOf('paint')).toBeLessThan(topOf('chrome') - 0.015);
+  });
+
+  test('小掀背的尾門往前斜，尾燈在尾門玻璃的旁邊', () => {
+    const [low, high] = [fromBehind('hatchback', 0, 1.03), fromBehind('hatchback', 0, 1.23)];
+    expect([low.part, high.part]).toEqual(['glass', 'glass']);
+    expect(low.point.z - high.point.z).toBeGreaterThan(0.08);
+    expect(fromBehind('hatchback', 0.66, 1.08).part).toBe('taillight');
+  });
+
+  test.each(['crossover', 'hatchback'] as const)('%s：車色是日常的顏色，沒有鮮豔的跑車色', (model) => {
+    for (const [paint, accent] of PARKED_CAR_PAINTS[model]) {
+      expect(accent).toBe(paint);
+      const channels = [paint >> 16, (paint >> 8) & 0xff, paint & 0xff];
+      expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(80);
+    }
   });
 });
 

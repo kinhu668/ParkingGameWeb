@@ -8,11 +8,10 @@ import {
   bothSides,
   createDoorMirrors,
   createExhaustTip,
-  createLoft,
+  createSharkFin,
   createShellArchLips,
   PLATE_TEXT_PROUD_M,
   PLATE_THICKNESS_M,
-  rectRing,
 } from './carModelKit';
 import { carModelDimsM } from './carModels';
 import type { CarModelPart, CarModelParts } from './carModelParts';
@@ -316,15 +315,7 @@ export function createMidsizeParts(detail: VehicleDetail): CarModelParts {
 
   // 車頂後緣的鯊魚鰭天線，鰭頂就是車高。
   const finZ = 0.95;
-  const [, roofYM] = shell.topPoint(finZ, 0);
-  add(
-    'paint',
-    createLoft([
-      rectRing([0, roofYM - 0.01, finZ], 0.05, 0.2),
-      rectRing([0, roofYM + 0.02, finZ + 0.02], 0.035, 0.14),
-      rectRing([0, DIMS.heightM, finZ + 0.06], 0.012, 0.05),
-    ]),
-  );
+  add('paint', createSharkFin([0, shell.topYM(finZ, 0), finZ], DIMS.heightM));
   const mirrors = createDoorMirrors(DIMS, beltAt(-0.62) + 0.075, -0.6);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);

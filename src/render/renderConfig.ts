@@ -1405,6 +1405,25 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0x5c1519, 0x5c1519],
     [0x1d2a3d, 0x1d2a3d],
   ],
+  // 跨界休旅車與小掀背：美國路上最常見的車色（白、銀、灰、黑為主，加上暗藍、暗紅、灰綠）。
+  crossover: [
+    [0xeceded, 0xeceded],
+    [0xb4b8bc, 0xb4b8bc],
+    [0x6d7278, 0x6d7278],
+    [0x2f3237, 0x2f3237],
+    [0x0f1012, 0x0f1012],
+    [0x1b2c47, 0x1b2c47],
+    [0x561419, 0x561419],
+  ],
+  hatchback: [
+    [0xbdc1c5, 0xbdc1c5],
+    [0xe9e8e3, 0xe9e8e3],
+    [0x5a5f66, 0x5a5f66],
+    [0x121315, 0x121315],
+    [0x20344f, 0x20344f],
+    [0x611a1c, 0x611a1c],
+    [0x59624f, 0x59624f],
+  ],
 };
 
 /**

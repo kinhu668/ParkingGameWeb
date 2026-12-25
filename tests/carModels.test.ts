@@ -22,6 +22,8 @@ describe('車款表', () => {
       'minivan',
       'midsize',
       'pickup',
+      'crossover',
+      'hatchback',
     ]);
   });
 
@@ -59,12 +61,11 @@ describe('車款表', () => {
   });
 
   test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model)))(
-    '%s：不進隨機配車的車款不比轎車小，比例仍像一台車',
+    '%s：只由關卡指定的車款比轎車高，大小與比例像一台車',
     (model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
-      // 家用房車（midsize）與轎車同樣的長寬、高一點；其餘的長寬高都比轎車大。
-      expect(dims.lengthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
-      expect(dims.widthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.widthFt);
+      expect(dims.lengthFt).toBeGreaterThanOrEqual(13);
+      expect(dims.widthFt).toBeGreaterThanOrEqual(5.5);
       expect(dims.heightFt).toBeGreaterThan(VEHICLE_CONFIG_US.heightFt);
       expect(dims.lengthFt).toBeLessThanOrEqual(18);
       expect(dims.widthFt).toBeLessThanOrEqual(7);
@@ -74,6 +75,19 @@ describe('車款表', () => {
       expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
     },
   );
+
+  // 家用房車（midsize）與轎車同樣的長寬，其餘的大車都比轎車長、寬。
+  test.each(['suv', 'minivan', 'midsize', 'pickup'] as const)('%s：佔地不比轎車小', (model) => {
+    const dims = CAR_MODEL_DIMS_FT[model];
+    expect(dims.lengthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
+    expect(dims.widthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.widthFt);
+  });
+
+  test.each(['crossover', 'hatchback'] as const)('%s：佔地不超過轎車', (model) => {
+    const dims = CAR_MODEL_DIMS_FT[model];
+    expect(dims.lengthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
+    expect(dims.widthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.widthFt);
+  });
 
   test('每一款車的尺寸彼此不同（不是同一台車換皮）', () => {
     const footprints = CAR_MODEL_IDS.map((model) => {

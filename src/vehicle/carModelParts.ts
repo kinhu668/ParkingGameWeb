@@ -6,7 +6,9 @@ import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import { BODY_LAYOUT } from './carBody';
+import { createCrossoverParts } from './carCrossover';
 import { createFastbackParts } from './carFastback';
+import { createHatchbackParts } from './carHatchback';
 import { createMidsizeParts } from './carMidsize';
 import { createMinivanParts } from './carMinivan';
 import { createPickupParts } from './carPickup';
@@ -105,6 +107,8 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   minivan: createMinivanParts,
   midsize: createMidsizeParts,
   pickup: createPickupParts,
+  crossover: createCrossoverParts,
+  hatchback: createHatchbackParts,
 };
 
 /**

@@ -18,6 +18,8 @@ export const CAR_MODEL_IDS = [
   'minivan',
   'midsize',
   'pickup',
+  'crossover',
+  'hatchback',
 ] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
@@ -65,6 +67,10 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   midsize: { lengthFt: 15, widthFt: 6, heightFt: 4.75, wheelbaseFt: 9.2 },
   /** 雙排座短斗皮卡：全部車款裡最長、最寬、最高（車寬含拖車用的大後視鏡）；同樣只由關卡指定。 */
   pickup: { lengthFt: 18, widthFt: 6.9, heightFt: 6.3, wheelbaseFt: 11.6 },
+  /** 小型跨界休旅車（賣場停車場最常見的那一種）：長寬與轎車相同、比較高（車高含車頂行李架）；只由關卡指定。 */
+  crossover: { lengthFt: 15, widthFt: 6, heightFt: 5.5, wheelbaseFt: 8.8 },
+  /** 五門小掀背：比轎車短、窄，高一點；只由關卡指定。 */
+  hatchback: { lengthFt: 13.8, widthFt: 5.8, heightFt: 4.85, wheelbaseFt: 8.5 },
 };
 
 /** 一款車的外框與軸距（公尺）。 */

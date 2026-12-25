@@ -2,6 +2,7 @@
 // 斷面沿車身外緣掃過去的薄殼（保險桿、下唇、側裙）、照任意路徑走的接縫。
 // 凸出量一律沿曲面的法線，所以同一片可以從車頭正面繞過車角貼到側面，厚度不變。
 import { CatmullRomCurve3, Vector3, type BufferGeometry } from 'three';
+import { merged, steps } from './carFittings';
 import { createPatch, type Place } from './carModelKit';
 import { spline, type CarShell, type Knots } from './carShell';
 import { FacetBuilder, type Point3 } from './facetBuilder';
@@ -49,7 +50,23 @@ export function raised(knots: Knots, byM: number): Knots {
   return knots.map(([at, value]) => [at, value + byM]);
 }
 
-/** 上下緣各是一條曲線的貼片：u 從 lower 的第一點到最後一點；上下緣碰在一起的那一端收成尖角。 */
+/** 一條算得出來的曲線（引擎蓋的稜線、車頂線）在 fromU 到 toU 之間的那一段，取樣成控制點。 */
+export function traced(valueAt: (u: number) => number, fromU: number, toU: number): Knots {
+  return steps(fromU, toU, 8).map((u) => [u, valueAt(u)]);
+}
+
+/** 一條曲線從第一點到最後一點，走到比例 s 的 (u, v)。 */
+function alongKnots(knots: Knots): (s: number) => readonly [number, number] {
+  const fromU = knots[0]?.[0] ?? 0;
+  const toU = knots.at(-1)?.[0] ?? 0;
+  const valueAt = spline(knots);
+  return (s) => {
+    const u = fromU + (toU - fromU) * s;
+    return [u, valueAt(u)];
+  };
+}
+
+/** 上下緣各是一條曲線的貼片：兩條的頭尾錯開，那一端就是斜的；頭尾碰在一起，那一端就收成尖角。 */
 export function createBand(
   place: Place,
   lower: Knots,
@@ -58,15 +75,14 @@ export function createBand(
   columns: number,
   rows = 1,
 ): BufferGeometry {
-  const fromU = lower[0]?.[0] ?? 0;
-  const toU = lower.at(-1)?.[0] ?? 0;
-  const lowerAt = spline(lower);
-  const upperAt = spline(upper);
+  const lowerAt = alongKnots(lower);
+  const upperAt = alongKnots(upper);
   return createPatch(
     place,
     (s, t) => {
-      const u = fromU + (toU - fromU) * s;
-      return [u, lowerAt(u) + (upperAt(u) - lowerAt(u)) * t];
+      const [lowU, lowV] = lowerAt(s);
+      const [highU, highV] = upperAt(s);
+      return [lowU + (highU - lowU) * t, lowV + (highV - lowV) * t];
     },
     proudM,
     columns,
@@ -117,4 +133,15 @@ export function createSeam(place: Place, path: readonly (readonly [number, numbe
   );
   const first = normals[0] ?? new Vector3();
   return new FacetBuilder().grid(edges, [first.x, first.y, first.z]).build();
+}
+
+/** 葉子板上的加油口蓋：一圈方形的縫，中心在 (u, v)。 */
+export function createFuelDoorSeam(place: Place, u: number, v: number): BufferGeometry {
+  const halfM = 0.065;
+  return merged(
+    [-halfM, halfM].flatMap((offsetM) => [
+      createSeam(place, [[u + offsetM, v - halfM], [u + offsetM, v + halfM]]),
+      createSeam(place, [[u - halfM, v + offsetM], [u + halfM, v + offsetM]]),
+    ]),
+  );
 }
