@@ -20,7 +20,7 @@ import {
 import { forward, right } from '../core/heading';
 import { occludersOf, type Occluder, type OccluderPart } from '../props/occluders';
 import type { VehiclePose } from '../vehicle/bicycleModel';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
+import { carOf } from '../vehicle/playerCars';
 import { SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import { OCCLUSION_FADE_CONFIG as CONFIG } from './renderConfig';
 
@@ -110,9 +110,10 @@ export function segmentHitsBox(from: Point3, to: Point3, box: SightBox, marginM 
 export function sightTargets(pose: VehiclePose): Point3[] {
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
-  const halfLengthM = (VEHICLE_CONFIG_SI.lengthM / 2) * CONFIG.targetInset;
-  const halfWidthM = (VEHICLE_CONFIG_SI.widthM / 2) * CONFIG.targetInset;
-  const y = VEHICLE_CONFIG_SI.heightM * CONFIG.targetHeightRatio;
+  const car = carOf(pose);
+  const halfLengthM = (car.lengthM / 2) * CONFIG.targetInset;
+  const halfWidthM = (car.widthM / 2) * CONFIG.targetInset;
+  const y = car.heightM * CONFIG.targetHeightRatio;
   const targets: Point3[] = [];
   for (const along of [-1, 0, 1]) {
     for (const across of [-1, 0, 1]) {
@@ -149,7 +150,7 @@ export function nearSightLine(camera: Point3, pose: VehiclePose, box: SightBox):
   const middleZ = (camera.z + pose.z) / 2;
   const reachM =
     Math.hypot(camera.x - pose.x, camera.y, camera.z - pose.z) / 2 +
-    VEHICLE_CONFIG_SI.lengthM / 2 +
+    carOf(pose).lengthM / 2 +
     CONFIG.cameraClearanceM;
   return (
     Math.hypot(box.center.x - middleX, box.center.y - middleY, box.center.z - middleZ) <=

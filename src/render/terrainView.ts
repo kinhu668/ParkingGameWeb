@@ -7,8 +7,8 @@
 import { InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Camera, type Object3D } from 'three';
 import { forward, right } from '../core/heading';
 import type { Terrain } from '../level/terrain';
-import type { VehiclePose } from '../vehicle/bicycleModel';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
+import type { VehiclePlacement } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 
 /** 平地上 (x, z) 附近的東西 → 坐在坡面上的位置與傾斜（世界座標）。 */
 export type Seat = (x: number, z: number) => Matrix4;
@@ -32,28 +32,32 @@ export function seatOn(terrain: Terrain): Seat {
   };
 }
 
-const HALF_WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM / 2;
-const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
-
 /** 玩家車坐在地面上：俯仰與側傾由四個輪子各自腳下的高度決定，開上、開下坡道時才不會突然折一下。 */
-export function seatVehicle(terrain: Terrain, pose: Pick<VehiclePose, 'x' | 'z' | 'headingRad'>): Matrix4 {
+export function seatVehicle(terrain: Terrain, pose: VehiclePlacement): Matrix4 {
+  const { wheelbaseM, frontAxleM, rearAxleM, trackM } = carOf(pose);
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
-  const wheelY = (along: number, across: number): number =>
+  const wheelY = (alongM: number, across: number): number =>
     terrain.heightAt(
-      pose.x + ahead.x * along * HALF_WHEELBASE_M + side.x * across * HALF_WIDTH_M,
-      pose.z + ahead.z * along * HALF_WHEELBASE_M + side.z * across * HALF_WIDTH_M,
+      pose.x + ahead.x * alongM + (side.x * across * trackM) / 2,
+      pose.z + ahead.z * alongM + (side.z * across * trackM) / 2,
     );
-  const [frontLeft, frontRight, rearLeft, rearRight] = [wheelY(1, -1), wheelY(1, 1), wheelY(-1, -1), wheelY(-1, 1)];
-  const climb = (frontLeft + frontRight - rearLeft - rearRight) / (4 * HALF_WHEELBASE_M);
-  const bank = (frontRight + rearRight - frontLeft - rearLeft) / (4 * HALF_WIDTH_M);
+  const frontLeft = wheelY(frontAxleM, -1);
+  const frontRight = wheelY(frontAxleM, 1);
+  const rearLeft = wheelY(-rearAxleM, -1);
+  const rearRight = wheelY(-rearAxleM, 1);
+  const climb = (frontLeft + frontRight - rearLeft - rearRight) / (2 * wheelbaseM);
+  const bank = (frontRight + rearRight - frontLeft - rearLeft) / (2 * trackM);
+  // 車身中心的高度：在前後軸的連線上內插。
+  const centerY =
+    ((frontLeft + frontRight) * rearAxleM + (rearLeft + rearRight) * frontAxleM) / (2 * wheelbaseM);
   const normal = new Vector3(
     -(ahead.x * climb + side.x * bank),
     1,
     -(ahead.z * climb + side.z * bank),
   ).normalize();
   return new Matrix4()
-    .makeTranslation(pose.x, (frontLeft + frontRight + rearLeft + rearRight) / 4, pose.z)
+    .makeTranslation(pose.x, centerY, pose.z)
     .multiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(UP, normal)))
     .multiply(new Matrix4().makeTranslation(-pose.x, 0, -pose.z));
 }

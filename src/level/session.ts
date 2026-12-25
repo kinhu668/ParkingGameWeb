@@ -169,9 +169,7 @@ export function restartSession(session: Session): Session {
 function bounceBack(previous: VehicleState, moved: VehicleState): VehicleState {
   const bounceMps = -moved.speedMps * COLLISION_RULES.restitution;
   return {
-    x: previous.x,
-    z: previous.z,
-    headingRad: previous.headingRad,
+    ...previous,
     speedMps: Math.min(Math.max(bounceMps, -MAX_BOUNCE_SPEED_MPS), MAX_BOUNCE_SPEED_MPS),
     steerRad: moved.steerRad,
   };

@@ -1,6 +1,5 @@
 // 2D OBB 碰撞：分離軸測試（平行、旋轉、角對邊、剛好相切）、車身外框、邊界盒、圓角、距離。
 import { describe, expect, test } from 'vitest';
-import { PLAYER_HITBOX_FT } from '../src/core/gameConfig';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import {
   BOUNDS_WALL_THICKNESS_FT,
@@ -18,6 +17,7 @@ import {
   type ObbFt,
 } from '../src/level/collision';
 import { vehicleCorners, type VehicleState } from '../src/vehicle/bicycleModel';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 
 /** 英尺／度寫的矩形，測試讀起來直接。 */
 function box(xFt: number, zFt: number, widthFt: number, lengthFt: number, headingDeg = 0): Obb {
@@ -63,8 +63,8 @@ describe('obbFromFt 與外框', () => {
   test('車身碰撞外形的外框：5.53 × 15 ft，與車同中心同方向（比含後視鏡的 vehicleCorners() 每邊窄 0.235 ft）', () => {
     const vehicle = vehicleAt(12, -7, 37);
     const body = vehicleObb(vehicle);
-    expect(mToFt(body.halfWidthM) * 2).toBeCloseTo(PLAYER_HITBOX_FT.widthFt, 9);
-    expect(mToFt(body.halfLengthM) * 2).toBeCloseTo(PLAYER_HITBOX_FT.lengthFt, 9);
+    expect(mToFt(body.halfWidthM) * 2).toBeCloseTo(5.53, 9);
+    expect(mToFt(body.halfLengthM) * 2).toBeCloseTo(15, 9);
     expect(body).toMatchObject({ x: vehicle.x, z: vehicle.z, headingRad: vehicle.headingRad });
     const fromVehicle = vehicleCorners(vehicle);
     obbCorners(body).forEach((corner, index) => {
@@ -226,7 +226,8 @@ describe('obbDistanceM：兩個矩形之間的距離', () => {
 
 describe('玩家車的碰撞外形：5.53 × 15 ft 的圓角矩形（圓角 0.6 ft）', () => {
   test('數值（量模型得來的，見 docs/web-c21-plan.md §2）', () => {
-    expect(PLAYER_HITBOX_FT).toEqual({ widthFt: 5.53, lengthFt: 15, cornerRadiusFt: 0.6 });
+    const { bodyWidthM, lengthM, cornerRadiusM } = PLAYER_CARS.sedan;
+    expect([bodyWidthM, lengthM, cornerRadiusM].map((size) => Number(mToFt(size).toFixed(6)))).toEqual([5.53, 15, 0.6]);
   });
 
   test('側面：後視鏡那 0.235 ft 不算，車身 2.765 ft 才算', () => {

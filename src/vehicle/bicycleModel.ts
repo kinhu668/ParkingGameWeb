@@ -1,5 +1,5 @@
 // 單車模型（bicycle model）：車的狀態、單步更新、車身四角。
-// 內部一律公尺、秒、弧度；數值全部來自 VEHICLE_CONFIG_SI。不 import three、不碰 DOM。
+// 內部一律公尺、秒、弧度；操控的數值來自 VEHICLE_CONFIG_SI，尺寸與輪軸來自這台車（playerCars.ts）。不 import three、不碰 DOM。
 import { SLOPE_RULES } from '../core/gameConfig';
 import {
   forward,
@@ -9,6 +9,7 @@ import {
   type GroundVector,
 } from '../core/heading';
 import { mphPerSToMps2 } from '../core/units';
+import { carOf, type PlayerCar } from './playerCars';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /** 車輛狀態。 */
@@ -23,10 +24,15 @@ export interface VehicleState {
   readonly speedMps: number;
   /** 前輪轉向角（rad），向右為正，範圍 ±最大轉向角。 */
   readonly steerRad: number;
+  /** 哪一台車（尺寸、輪軸）；不填 = 規格的轎車。用 carOf 讀。 */
+  readonly car?: PlayerCar;
 }
 
+/** 車停在哪裡、朝哪裡，以及是哪一台車。 */
+export type VehiclePlacement = Pick<VehicleState, 'x' | 'z' | 'headingRad' | 'car'>;
+
 /** 算圖用的姿態：位置、車頭方向、前輪轉向角。VehicleState 本身就符合這個形狀。 */
-export type VehiclePose = Pick<VehicleState, 'x' | 'z' | 'headingRad' | 'steerRad'>;
+export type VehiclePose = VehiclePlacement & Pick<VehicleState, 'steerRad'>;
 
 /** 駕駛輸入。 */
 export interface DriveInput {
@@ -45,11 +51,6 @@ export type VehicleCorners = readonly [
   rearRight: GroundVector,
   rearLeft: GroundVector,
 ];
-
-// 前後懸對稱（計畫第 14 節假設 1）：後軸在車身中心後方半個軸距。
-const HALF_WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM / 2;
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
-const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
 
 /** 坡上靜止的車放開踏板時撐得住的力。 */
 const HOLDING_MPS2 = mphPerSToMps2(SLOPE_RULES.holdingMphPerS);
@@ -143,14 +144,14 @@ export function stepVehicle(
       : nextSpeedOnSlope(state.speedMps, input, slopeAccelMps2, dtSeconds);
 
   // 步驟 3：Δθ = (speed / 軸距) × tan(steer) × dt。倒車時 speed 為負，同樣向右打 heading 會減少。
-  const headingChangeRad =
-    (speedMps / VEHICLE_CONFIG_SI.wheelbaseM) * Math.tan(steerRad) * dtSeconds;
+  const { wheelbaseM, rearAxleM } = carOf(state);
+  const headingChangeRad = (speedMps / wheelbaseM) * Math.tan(steerRad) * dtSeconds;
   const newHeadingRad = state.headingRad + headingChangeRad;
 
   // 步驟 4：後軸沿中點方向 forward(θ + Δθ/2) 走 speed × dt，再換回車身中心。
-  //   後軸   = 中心 − forward(θ) × 軸距/2
-  //   新中心 = 新後軸 + forward(θ + Δθ) × 軸距/2
-  // 兩式合併成「中心 + 後軸位移 + (新舊 forward 的差) × 軸距/2」。
+  //   後軸   = 中心 − forward(θ) × 後軸離中心的距離
+  //   新中心 = 新後軸 + forward(θ + Δθ) × 後軸離中心的距離
+  // 兩式合併成「中心 + 後軸位移 + (新舊 forward 的差) × 後軸離中心的距離」。
   // 這樣靜止時每一項都剛好是 0，位置逐位元不變，不會因為來回換算累積誤差。
   const travelM = speedMps * dtSeconds;
   const travelDirection = forward(state.headingRad + headingChangeRad / 2);
@@ -158,16 +159,18 @@ export function stepVehicle(
   const newForward = forward(newHeadingRad);
 
   return {
-    x: state.x + travelDirection.x * travelM + (newForward.x - oldForward.x) * HALF_WHEELBASE_M,
-    z: state.z + travelDirection.z * travelM + (newForward.z - oldForward.z) * HALF_WHEELBASE_M,
+    ...state,
+    x: state.x + travelDirection.x * travelM + (newForward.x - oldForward.x) * rearAxleM,
+    z: state.z + travelDirection.z * travelM + (newForward.z - oldForward.z) * rearAxleM,
     headingRad: normalizeHeading(newHeadingRad),
     speedMps,
     steerRad,
   };
 }
 
-/** 車身矩形四個角的世界座標：中心 + right(θ)·(±寬/2) + forward(θ)·(±長/2)。 */
-export function vehicleCorners(state: VehicleState): VehicleCorners {
+/** 車身矩形（含後視鏡）四個角的世界座標：中心 + right(θ)·(±寬/2) + forward(θ)·(±長/2)。 */
+export function vehicleCorners(state: VehiclePlacement): VehicleCorners {
+  const { lengthM, widthM } = carOf(state);
   const forwardDirection = forward(state.headingRad);
   const rightDirection = right(state.headingRad);
   const corner = (lateralM: number, longitudinalM: number): GroundVector => ({
@@ -175,10 +178,10 @@ export function vehicleCorners(state: VehicleState): VehicleCorners {
     z: state.z + rightDirection.z * lateralM + forwardDirection.z * longitudinalM,
   });
   return [
-    corner(-HALF_WIDTH_M, HALF_LENGTH_M),
-    corner(HALF_WIDTH_M, HALF_LENGTH_M),
-    corner(HALF_WIDTH_M, -HALF_LENGTH_M),
-    corner(-HALF_WIDTH_M, -HALF_LENGTH_M),
+    corner(-widthM / 2, lengthM / 2),
+    corner(widthM / 2, lengthM / 2),
+    corner(widthM / 2, -lengthM / 2),
+    corner(-widthM / 2, -lengthM / 2),
   ];
 }
 
@@ -198,5 +201,6 @@ export function interpolateVehiclePose(
       previous.headingRad + headingDelta(previous.headingRad, current.headingRad) * alpha,
     ),
     steerRad: previous.steerRad + (current.steerRad - previous.steerRad) * alpha,
+    ...(current.car && { car: current.car }),
   };
 }

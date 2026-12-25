@@ -18,14 +18,13 @@ import type { TargetView } from '../core/targetPointer';
 import type { Terrain } from '../level/terrain';
 import { degToRad, mToFt } from '../core/units';
 import type { VehiclePose } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { blockerTopM, clearFraction, firstBlocker } from './cameraBlockers';
 import { smoothingFactor } from './followCamera';
 import type { Point3, SightBox } from './occlusionFade';
 import { GAME_CAMERA_CONFIG as CONFIG } from './renderConfig';
 import { seatCamera, seatVehicle, shearCamera, viewHeightAt } from './terrainView';
-
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 
 /** 每個模式的鏡片：垂直視角與近平面。 */
 const LENSES: Readonly<Record<GameCameraView, { readonly fovDeg: number; readonly nearM: number }>> = {
@@ -186,14 +185,6 @@ export function resolveChasePlacement(
   return lens.fovDeg + Math.max(AVOID.squeezedFovDeg - lens.fovDeg, 0) * widen;
 }
 
-/** 貼在車身上的鏡頭：相對車身中心的位置（右、上、前）與往下俯的角度。 */
-interface CarMount {
-  readonly lateralM: number;
-  readonly heightM: number;
-  readonly aheadM: number;
-  readonly pitchDownRad: number;
-}
-
 /**
  * 跟車鏡頭的平滑朝向走一幀。鏡頭在這個朝向的車尾後方。
  * - 前進（快過門檻）：追車頭，轉彎時略為落後。
@@ -254,7 +245,7 @@ export function cameraSnapshot(gameCamera: GameCamera, pose: VehiclePose): Camer
   camera.updateMatrixWorld(true);
   snapshotPoint.set(
     pose.x,
-    gameCamera.groundYM(pose.x, pose.z) + VEHICLE_CONFIG_SI.heightM / 2,
+    gameCamera.groundYM(pose.x, pose.z) + carOf(pose).heightM / 2,
     pose.z,
   );
   const inFront =
@@ -339,7 +330,7 @@ export function createGameCamera(
 
   function placeChase(rig: ChaseRig, dtSeconds: number | undefined): void {
     const ahead = forward(chaseHeadingRad);
-    const backM = HALF_LENGTH_M + rig.behindRearM;
+    const backM = carOf(pose).lengthM / 2 + rig.behindRearM;
     desiredPosition.set(pose.x - ahead.x * backM, rig.heightM, pose.z - ahead.z * backM);
     desiredLookAt.set(pose.x, rig.lookAtHeightM, pose.z);
     if (dtSeconds === undefined) {
@@ -387,19 +378,23 @@ export function createGameCamera(
     camera.lookAt(chaseLookAt);
   }
 
-  function placeMounted(mount: CarMount): void {
+  /** 貼在車身上的鏡頭：相對車身中心的位置（右、上、前）與往下俯的角度。 */
+  function placeMounted(
+    [lateralM, heightM, aheadM]: readonly [number, number, number],
+    pitchDownRad: number,
+  ): void {
     const ahead = forward(pose.headingRad);
     const side = right(pose.headingRad);
     camera.position.set(
-      pose.x + side.x * mount.lateralM + ahead.x * mount.aheadM,
-      mount.heightM,
-      pose.z + side.z * mount.lateralM + ahead.z * mount.aheadM,
+      pose.x + side.x * lateralM + ahead.x * aheadM,
+      heightM,
+      pose.z + side.z * lateralM + ahead.z * aheadM,
     );
     // 視線：沿車頭水平向前，再往下俯 pitchDownRad。
-    const levelM = Math.cos(mount.pitchDownRad);
+    const levelM = Math.cos(pitchDownRad);
     camera.lookAt(
       camera.position.x + ahead.x * levelM,
-      camera.position.y - Math.sin(mount.pitchDownRad),
+      camera.position.y - Math.sin(pitchDownRad),
       camera.position.z + ahead.z * levelM,
     );
   }
@@ -418,10 +413,10 @@ export function createGameCamera(
         placeChase(chaseFar(pose), dtSeconds);
         break;
       case 'hood':
-        placeMounted(CONFIG.hood);
+        placeMounted(carOf(pose).hoodEyeM, CONFIG.hood.pitchDownRad);
         break;
       case 'cockpit':
-        placeMounted(CONFIG.cockpit);
+        placeMounted(carOf(pose).eyeM, CONFIG.cockpit.pitchDownRad);
         break;
       case 'top':
         camera.position.set(pose.x, CONFIG.top.heightM, pose.z);

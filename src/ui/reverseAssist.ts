@@ -25,6 +25,7 @@ import {
 import type { AssistViewPreset } from '../render/weatherPresets';
 import type { Scene, WebGLRenderer } from 'three';
 import type { VehiclePose } from '../vehicle/bicycleModel';
+import type { PlayerCar } from '../vehicle/playerCars';
 import {
   rearCameraGuides,
   reversePathGuides,
@@ -76,12 +77,14 @@ function polylinePoints(
 
 /**
  * 在 root（#hud）裡建立倒車輔助層。一開始是收起的。
+ * @param car 玩家開的車：倒後鏡頭的位置與引導線照它的長寬
  * @param renderer 主畫布的 renderer（四個畫面貼在同一張畫布上）
  * @param drawScene 畫四個小畫面時包在外面的那一層（GameScene.drawAssistViews）：小畫面不套用跟車鏡頭的遮擋半透明、不畫車輪揚起的灰塵
  * @param view 這種天氣的小畫面暗部增益（夜晚、雷雨把暗處抬亮）；不給 = 不抬亮
  * @param terrain 地形；不給 = 平地
  */
 export function createReverseAssist(
+  car: PlayerCar,
   renderer: WebGLRenderer,
   quality: QualitySettings,
   root: HTMLElement,
@@ -92,7 +95,7 @@ export function createReverseAssist(
 ): ReverseAssist {
   const views = createReverseAssistViews(renderer, quality, drawScene, view, terrain);
   views.warmUp(scene);
-  const project = createGuideProjector();
+  const project = createGuideProjector(car);
   const ui = createUiBuilder();
 
   // 放在 HUD 的最前面：結算與暫停面板在它上面。
@@ -130,7 +133,7 @@ export function createReverseAssist(
   }
 
   // 倒後鏡頭：固定的距離帶與中心虛線，加上方的警告文字。
-  for (const line of rearCameraGuides()) {
+  for (const line of rearCameraGuides(car)) {
     polyline('rear', line);
   }
   const warning = ui.element('div', 'assist-warning', frames.rear);
@@ -142,7 +145,7 @@ export function createReverseAssist(
   warningLocal.id = 'assist-warning-local';
 
   // 鳥瞰：倒車軌跡跟著方向盤彎；線的條數固定，只改每條的點。
-  const pathLines = reversePathGuides(0).map((line) => polyline('bird', line));
+  const pathLines = reversePathGuides(car, 0).map((line) => polyline('bird', line));
   let shownSteerStep: number | undefined;
   function renderPath(steerRad: number): void {
     const steerStep = Math.round(steerRad / STEER_QUANTUM_RAD);
@@ -150,7 +153,7 @@ export function createReverseAssist(
       return;
     }
     shownSteerStep = steerStep;
-    reversePathGuides(steerStep * STEER_QUANTUM_RAD).forEach((line, index) => {
+    reversePathGuides(car, steerStep * STEER_QUANTUM_RAD).forEach((line, index) => {
       pathLines[index]?.setAttribute('points', polylinePoints(line, 'bird', project));
     });
   }

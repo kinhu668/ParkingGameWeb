@@ -18,11 +18,10 @@ import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { HeadlightQualitySettings } from '../render/quality';
 import { HEADLIGHT_CONFIG as CONFIG } from '../render/renderConfig';
-import type { VehiclePose } from './bicycleModel';
+import type { VehiclePlacement } from './bicycleModel';
 import { beamBrightness } from './carHeadlights';
-import { VEHICLE_CONFIG_SI } from './vehicleConfig';
+import { carOf } from './playerCars';
 
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 const RAISED = CONFIG.raisedSurfaces;
 
 /**
@@ -80,7 +79,7 @@ export function raisedBoxAt(
 
 /** 車燈的光在地面座標 (x, z) 的亮度：頭燈與倒車燈各自的 0–1（與貼地光斑同一個函式）。 */
 export function lampLightAt(
-  pose: Pick<VehiclePose, 'x' | 'z' | 'headingRad'>,
+  pose: VehiclePlacement,
   x: number,
   z: number,
 ): { readonly front: number; readonly reverse: number } {
@@ -90,9 +89,10 @@ export function lampLightAt(
   const dz = z - pose.z;
   const aheadM = dx * ahead.x + dz * ahead.z;
   const lateralM = dx * side.x + dz * side.z;
+  const halfLengthM = carOf(pose).lengthM / 2;
   return {
-    front: beamBrightness(CONFIG.frontPool, lateralM, aheadM - HALF_LENGTH_M),
-    reverse: beamBrightness(CONFIG.reversePool, lateralM, -aheadM - HALF_LENGTH_M),
+    front: beamBrightness(CONFIG.frontPool, lateralM, aheadM - halfLengthM),
+    reverse: beamBrightness(CONFIG.reversePool, lateralM, -aheadM - halfLengthM),
   };
 }
 
@@ -118,7 +118,7 @@ interface Corner {
  */
 export function raisedLightPatches(
   boxes: readonly RaisedBox[],
-  pose: Pick<VehiclePose, 'x' | 'z' | 'headingRad'>,
+  pose: VehiclePlacement,
   reversing: boolean,
   maxPatches: number = RAISED.maxPatches,
 ): LightPatch[] {
@@ -127,9 +127,10 @@ export function raisedLightPatches(
   // 光斑佔的範圍（世界座標的四個角）：頭燈那一片，倒車時再加車尾那一片。只在這個範圍裡補。
   const ahead = forward(pose.headingRad);
   const sideways = right(pose.headingRad);
+  const halfLengthM = carOf(pose).lengthM / 2;
   const poolCorners: { x: number; z: number }[] = [];
   const addPool = (shape: { readonly lengthM: number; readonly halfWidthM: number }, sign: 1 | -1): void => {
-    for (const aheadM of [HALF_LENGTH_M, HALF_LENGTH_M + shape.lengthM]) {
+    for (const aheadM of [halfLengthM, halfLengthM + shape.lengthM]) {
       for (const lateralM of [-shape.halfWidthM, shape.halfWidthM]) {
         poolCorners.push({
           x: pose.x + sign * ahead.x * aheadM + sideways.x * lateralM,
@@ -263,7 +264,7 @@ export interface RaisedPoolLight {
   /** 加進場景的網格（世界座標）。 */
   readonly mesh: Mesh;
   /** 依車的位置重填貼片；車與倒車燈都沒變就什麼都不做。 */
-  update(pose: Pick<VehiclePose, 'x' | 'z' | 'headingRad'>, reversing: boolean): void;
+  update(pose: VehiclePlacement, reversing: boolean): void;
 }
 
 const VERTICES_PER_PATCH = 4;

@@ -24,6 +24,7 @@ import {
   carModelDimsM,
   carModelMix,
 } from '../src/vehicle/carModels';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
 const SOURCE = 'sample.json';
@@ -108,7 +109,7 @@ describe('parseLevel：合法關卡', () => {
     expect(obstaclesFt[2]).toMatchObject({ type: 'wall', widthFt: 1, lengthFt: 56 });
   });
 
-  test('layout 換成公尺與弧度；車一開始靜止、方向盤回正', () => {
+  test('layout 換成公尺與弧度；車一開始靜止、方向盤回正，帶著這一關的車', () => {
     const { layout } = parseLevel(sample(), SOURCE);
     expect(layout.startState).toEqual({
       x: ftToM(1),
@@ -116,6 +117,7 @@ describe('parseLevel：合法關卡', () => {
       headingRad: degToRad(180),
       speedMps: 0,
       steerRad: 0,
+      car: PLAYER_CARS.sedan,
     });
     expect(layout.spot).toEqual({
       x: ftToM(20),
@@ -390,9 +392,23 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
     expect(errorOf(sampleWith({ [key]: value }))).toMatch(new RegExp(`^sample\\.json: ${key} `));
   });
 
-  test('vehicle 本階段只接受 sedan，訊息列出可用的值與拿到的值', () => {
+  test('vehicle 只接受尺寸表裡的車，訊息列出可用的值與拿到的值', () => {
+    for (const id of PLAYER_CAR_IDS) {
+      const { vehicle, paint, layout } = parseLevel(sampleWith({ vehicle: id }), SOURCE);
+      expect(vehicle).toBe(id);
+      // 沒寫漆色就是這台車的第一種。
+      expect(paint).toBe(PLAYER_CARS[id].paints[0]);
+      expect(layout.startState.car).toBe(PLAYER_CARS[id]);
+    }
     expect(errorOf(sampleWith({ vehicle: 'suv' }))).toBe(
-      `${SOURCE}: vehicle 必須是 sedan 其中之一，拿到 "suv"`,
+      `${SOURCE}: vehicle 必須是 ${PLAYER_CAR_IDS.join('、')} 其中之一，拿到 "suv"`,
+    );
+  });
+
+  test('paint 只接受這台車有的漆色', () => {
+    expect(parseLevel(sampleWith({ vehicle: 'liftback', paint: 'red' }), SOURCE).paint).toBe('red');
+    expect(errorOf(sampleWith({ vehicle: 'liftback', paint: 'yellow' }))).toBe(
+      `${SOURCE}: paint 必須是 panda、red 其中之一，拿到 "yellow"`,
     );
   });
 

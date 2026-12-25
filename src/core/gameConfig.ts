@@ -31,19 +31,6 @@ export const MOVE_RULES = {
   minTravelFt: 1,
 } as const;
 
-/**
- * 玩家車的碰撞外形（docs/web-c21-plan.md §2）：量轎車模型「不含後視鏡」的車身得到的圓角矩形。
- * 模型（含後視鏡）是 6.00 × 15.00 ft；車身本身最寬 5.524 ft，四個角是圓的。
- * 後視鏡離地 2.75 ft 以上、各突出 0.238 ft，不算碰撞面。
- */
-export const PLAYER_HITBOX_FT = {
-  /** 車身最寬處 5.524 ft，進位到 0.01。 */
-  widthFt: 5.53,
-  lengthFt: 15,
-  /** 四個角的圓角半徑：還包得住整個車身的最大半徑是車尾 0.630 ft（車頭 0.701 ft），取小的再捨到 0.05。 */
-  cornerRadiusFt: 0.6,
-} as const;
-
 /** 碰撞規則（計畫 5.2、7.2；同一個物件只計一次的規則見 docs/web-c21-plan.md §3）。 */
 export const COLLISION_RULES = {
   /**

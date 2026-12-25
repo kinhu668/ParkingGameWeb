@@ -348,24 +348,16 @@ export const GAME_CAMERA_CONFIG = {
     lookAtHeightM: ftToM(2),
     tightDistanceM: ftToM(13),
   },
-  /** 引擎蓋：視點在引擎蓋中線上方，沿車頭向前略俯，畫面下方看得到引擎蓋與車頭。 */
+  /** 引擎蓋：視點在引擎蓋中線上方，沿車頭向前略俯，畫面下方看得到引擎蓋與車頭。位置是每台車自己的（playerCars.ts）。 */
   hood: {
     fovDeg: 65,
     nearM: ftToM(0.25),
-    /** 相對車身中心：向右為正。 */
-    lateralM: 0,
-    heightM: ftToM(3.55),
-    /** 相對車身中心：向車頭為正。前擋下緣在 2.9 ft，這裡在它前方的引擎蓋上。 */
-    aheadM: ftToM(4.2),
     pitchDownRad: degToRad(5),
   },
   /** 駕駛座：左側座位的眼睛位置，低於車頂、高於儀表板，在前擋後方。 */
   cockpit: {
     fovDeg: 72,
     nearM: ftToM(0.25),
-    lateralM: ftToM(-1.3),
-    heightM: ftToM(3.8),
-    aheadM: ftToM(-0.8),
     pitchDownRad: degToRad(3),
   },
   /** 俯視：車正上方垂直往下看，畫面上方是北（−Z），停車對位用。 */
@@ -1420,8 +1412,6 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
  * 用哪幾樣跟著畫質級別走（QUALITY_PRESETS 的 headlights）。位置都是車的本地座標：車頭朝 −Z、右側 +X。
  */
 export const HEADLIGHT_CONFIG = {
-  /** 兩盞頭燈離車身中線多遠（左右各一盞真光源時用；光斑的兩瓣見 frontPool）。 */
-  lampOffsetM: ftToM(2.0),
   /** 暖白。 */
   color: 0xffe2b0,
 
@@ -1498,9 +1488,8 @@ export const HEADLIGHT_CONFIG = {
    * （WeatherPreset.air.headlightShaft；0 = 乾淨的空氣，不建立）。
    */
   shaft: {
-    /** 光源端在車頭前緣之前多遠、離地多高（燈殼的高度）。 */
+    /** 光源端在車頭前緣之前多遠；高度與左右的位置是這台車燈殼的。 */
     aheadOfNoseM: ftToM(0.1),
-    heightM: ftToM(2.15),
     /** 光軸往下俯的角度：光柱的下緣在車頭前方十幾英尺碰到地面，接上地上的光斑。 */
     pitchDownRad: degToRad(2.5),
     /** 一道光柱的形狀：燈殼處與最遠處的半徑、長度、沿光軸的亮度。 */

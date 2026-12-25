@@ -25,6 +25,7 @@ import {
 import { startSession, stepSession } from '../src/level/session';
 import en from '../src/locale/en.json';
 import zhTW from '../src/locale/zh-TW.json';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 
 /** 第 1 世界的 10 關，依關卡順序。 */
 const WORLD_1_IDS = [
@@ -260,7 +261,14 @@ describe('原型關（prototype.json）', () => {
     expect(PROTOTYPE_LEVEL).toEqual(level);
     expect(PROTOTYPE_LAYOUT).toEqual(level.layout);
     expect(PROTOTYPE_LAYOUT_FT).toEqual({ spot: level.spotFt, start: level.startFt });
-    expect(PROTOTYPE_LAYOUT.startState).toEqual({ x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 });
+    expect(PROTOTYPE_LAYOUT.startState).toEqual({
+      x: 0,
+      z: 0,
+      headingRad: 0,
+      speedMps: 0,
+      steerRad: 0,
+      car: PLAYER_CARS.sedan,
+    });
   });
 });
 

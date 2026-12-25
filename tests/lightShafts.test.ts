@@ -35,13 +35,13 @@ import {
 } from '../src/render/lightShaft';
 import { QUALITY_LEVELS, usesHdrChain, type QualityLevel } from '../src/render/quality';
 import {
-  HEADLIGHT_CONFIG,
   LIGHT_SHAFT_CONFIG,
   LOT_PROPS_CONFIG,
   QUALITY_PRESETS,
 } from '../src/render/renderConfig';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import { createCarHeadlights, headlightShaftShape } from '../src/vehicle/carHeadlights';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const { spot, startState } = PROTOTYPE_LAYOUT;
@@ -220,11 +220,11 @@ describe('車頭燈的光柱', () => {
     const halfLengthM = VEHICLE_CONFIG_SI.lengthM / 2;
     const two = headlightShafts('medium', 'storm');
     expect(two.map((shaft) => shaft.position.x).sort()).toEqual(
-      [-HEADLIGHT_CONFIG.lampOffsetM, HEADLIGHT_CONFIG.lampOffsetM].sort(),
+      [-PLAYER_CARS.sedan.lampOffsetM, PLAYER_CARS.sedan.lampOffsetM].sort(),
     );
     for (const shaft of two) {
       expect(shaft.position.z).toBeLessThan(-halfLengthM);
-      expect(shaft.position.y).toBeCloseTo(HEADLIGHT_CONFIG.shaft.heightM, 9);
+      expect(shaft.position.y).toBeCloseTo(PLAYER_CARS.sedan.lampHeightM, 9);
       // 本地 −Y（光軸）轉到世界之後：朝車頭（−Z）而且往下。
       shaft.updateMatrixWorld();
       const e = shaft.matrixWorld.elements;

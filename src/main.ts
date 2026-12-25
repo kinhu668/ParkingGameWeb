@@ -126,6 +126,7 @@ import './ui/style.css';
 import { createTouchControls, preventPageGestures } from './ui/touchControls';
 import { interpolateVehiclePose, type VehiclePose } from './vehicle/bicycleModel';
 import { carLightsFor } from './vehicle/carMesh';
+import { PLAYER_CARS } from './vehicle/playerCars';
 import {
   INITIAL_GEAR,
   NO_PEDAL_INPUT,
@@ -371,6 +372,7 @@ function runGame(
   const reverseAssist = parseAssistOffParam(window.location.search)
     ? undefined
     : createReverseAssist(
+        PLAYER_CARS[level.vehicle],
         renderer,
         quality,
         hudRoot,

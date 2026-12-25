@@ -1,5 +1,6 @@
 // 玩家開的車：每台的尺寸、輪軸、漆色與貼在車上的鏡頭位置（docs/web-jdm-cars-plan.md §2）。
 // 關卡 JSON 的 vehicle 填這裡的 id。對外一律英尺；不 import three。
+// 車的狀態（bicycleModel.ts 的 VehicleState）帶著這裡的一筆：物理、碰撞、停車判定、鏡頭、車燈都用 carOf 讀。
 import { ftToM } from '../core/units';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
@@ -33,7 +34,10 @@ interface PlayerCarFt {
   readonly tireRadiusFt: number;
   readonly tireWidthFt: number;
   readonly rimRadiusFt: number;
-  /** 碰撞外形是車身（不含後視鏡）的圓角矩形：寬、四個角的半徑；長就是 lengthFt。 */
+  /**
+   * 碰撞外形是量模型得來的圓角矩形：車身（不含後視鏡）最寬處進位到 0.01，長就是 lengthFt，
+   * 四個角的半徑取還包得住車身的最大值再捨一點。後視鏡離地 2.5 ft 以上，不算碰撞面。
+   */
   readonly bodyWidthFt: number;
   readonly cornerRadiusFt: number;
   /** 駕駛的眼睛。 */
@@ -236,3 +240,8 @@ export const PLAYER_CARS: Readonly<Record<PlayerCarId, PlayerCar>> = {
   turbosedan: toSi('turbosedan', CARS_FT.turbosedan),
   boxersedan: toSi('boxersedan', CARS_FT.boxersedan),
 };
+
+/** 這個狀態（或算圖姿態）是哪一台車；沒填 = 規格的轎車。 */
+export function carOf(vehicle: { readonly car?: PlayerCar }): PlayerCar {
+  return vehicle.car ?? PLAYER_CARS.sedan;
+}

@@ -32,6 +32,7 @@ import {
   updateCarMesh,
   type CarMesh,
 } from '../src/vehicle/carMesh';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const DIGITS = 9;
@@ -398,7 +399,7 @@ describe('駕駛座鏡頭 cockpit', () => {
       const ahead = forward(pose.headingRad);
       expect(direction.x * ahead.x + direction.z * ahead.z).toBeGreaterThan(0.95);
       expect(direction.y).toBeLessThanOrEqual(0);
-      expect(offsetFromCar(camera, pose).rightM).toBeCloseTo(GAME_CAMERA_CONFIG.cockpit.lateralM, DIGITS);
+      expect(offsetFromCar(camera, pose).rightM).toBeCloseTo(PLAYER_CARS.sedan.eyeM[0], DIGITS);
     }
   });
 

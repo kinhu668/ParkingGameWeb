@@ -2,8 +2,9 @@
 // 不 import three、不碰 DOM。可解性測試與 `?cam=…&level=…&t=…` 的定格都用它。
 // JSON 的單位是英尺與 mph；座標是 [x, z]，與關卡 JSON 同一個座標系。
 import { PHYSICS_HZ } from '../core/gameConfig';
-import { ftToM, mphToMps } from '../core/units';
+import { ftToM, mToFt, mphToMps } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
+import { PLAYER_CARS } from '../vehicle/playerCars';
 import { VEHICLE_CONFIG_US } from '../vehicle/vehicleConfig';
 import { runRoute, type Route, type RouteGear, type RouteSegment } from './autoDriver';
 import type { LevelDefinition } from './levelSchema';
@@ -71,13 +72,16 @@ function speedOf(value: unknown, gear: RouteGear, source: string, where: string)
   return mphToMps(mph);
 }
 
+/** 軸距最短的車轉得最急：用它算，哪一台車開都不超過半圈。 */
+const SHORTEST_WHEELBASE_FT = mToFt(Math.min(...Object.values(PLAYER_CARS).map((car) => car.wheelbaseM)));
+
 /** 有轉向的 arc 最多走半圈（進度是用 heading 的變化量算的，超過半圈分不出來）。 */
 function maxArcDistanceFt(steer: number): number {
   if (steer === 0) {
     return Infinity;
   }
   const maxSteerRad = (VEHICLE_CONFIG_US.maxSteerDeg * Math.PI) / 180;
-  return (Math.PI * VEHICLE_CONFIG_US.wheelbaseFt) / Math.tan(Math.abs(steer) * maxSteerRad);
+  return (Math.PI * SHORTEST_WHEELBASE_FT) / Math.tan(Math.abs(steer) * maxSteerRad);
 }
 
 function readSegment(value: unknown, source: string, where: string): RouteSegment {

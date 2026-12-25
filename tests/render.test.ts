@@ -20,7 +20,6 @@ import {
   CAMERA_CONFIG,
   CAR_VISUAL_CONFIG,
   FIXED_CAMERA_CONFIG,
-  GAME_CAMERA_CONFIG,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
@@ -40,6 +39,7 @@ import {
   updateCarMesh,
   type CarMesh,
 } from '../src/vehicle/carMesh';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const DIGITS = 9;
@@ -609,7 +609,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
     expect(bounds.min.y).toBeGreaterThan(BODY_LAYOUT.cowlHeightM - 0.01);
     // 刷片斜躺在玻璃下緣：最高點比前擋下緣高不到 20 公分，比駕駛的眼睛低 15 公分以上。
     expect(bounds.max.y).toBeLessThan(BODY_LAYOUT.cowlHeightM + 0.2);
-    expect(bounds.max.y).toBeLessThan(GAME_CAMERA_CONFIG.cockpit.heightM - 0.15);
+    expect(bounds.max.y).toBeLessThan(PLAYER_CARS.sedan.eyeM[1] - 0.15);
     wipers?.traverse((object) => {
       expect(object.castShadow).toBe(false);
     });
@@ -661,7 +661,7 @@ describe('車身配件 carFittings（燈組、車牌、門縫、保險桿、雨�
     const mirrorBox = new Box3().setFromObject(car.root.getObjectByName('rearViewMirror') as Object3D);
     expect(mirrorBox.max.z).toBeLessThan(BODY_LAYOUT.windshieldTopZM + 0.01);
     expect(mirrorBox.min.z).toBeGreaterThan(BODY_LAYOUT.windshieldTopZM - 0.25);
-    expect(mirrorBox.min.y).toBeGreaterThan(GAME_CAMERA_CONFIG.cockpit.heightM);
+    expect(mirrorBox.min.y).toBeGreaterThan(PLAYER_CARS.sedan.eyeM[1]);
     expect(Math.abs(mirrorBox.getCenter(new Vector3()).x)).toBeLessThan(0.02);
     // 鏡殼不穿出玻璃：最高點低於它最前緣那裡的玻璃表面。
     const headBox = new Box3().setFromObject(car.root.getObjectByName('rearViewMirror:head') as Object3D);

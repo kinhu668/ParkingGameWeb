@@ -3,8 +3,8 @@
 // 與「再退多遠會被記一次碰撞」是同一把尺。只看正後方，不知道方向盤打了多少。
 import { forward, right } from '../core/heading';
 import { ftToM, mToFt } from '../core/units';
-import type { VehicleState } from '../vehicle/bicycleModel';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
+import type { VehiclePlacement } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 import { obbCorners, obbRadius, type Obb } from './collision';
 
 /**
@@ -13,31 +13,25 @@ import { obbCorners, obbRadius, type Obb } from './collision';
  */
 export const REAR_SENSOR_SIDE_MARGIN_FT = 0.25;
 
-const HALF_BAND_M = VEHICLE_CONFIG_SI.widthM / 2 + ftToM(REAR_SENSOR_SIDE_MARGIN_FT);
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
-/** 帶子的左緣與右緣（u 座標）。 */
-const BAND_EDGES_M = [-HALF_BAND_M, HALF_BAND_M] as const;
-
 /**
  * 車尾保險桿往正後方到最近的碰撞盒的淨距離（ft）；正後方沒有東西是 Infinity，已經貼著是 0。
  * 做法：把每個碰撞盒換到「車尾中點為原點、u 向右、w 向後」的座標，切出落在帶子（|u| ≤ 半寬）裡的那一塊，
  * 取它最小的 w。整塊都在車尾那條線之前（w ≤ 0：車頭前面的東西）不算。
  */
-export function rearClearanceFt(
-  vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
-  obstacles: readonly Obb[],
-): number {
+export function rearClearanceFt(vehicle: VehiclePlacement, obstacles: readonly Obb[]): number {
+  const { lengthM, widthM } = carOf(vehicle);
+  const halfBandM = widthM / 2 + ftToM(REAR_SENSOR_SIDE_MARGIN_FT);
   const ahead = forward(vehicle.headingRad);
   const across = right(vehicle.headingRad);
-  const rearX = vehicle.x - ahead.x * HALF_LENGTH_M;
-  const rearZ = vehicle.z - ahead.z * HALF_LENGTH_M;
+  const rearX = vehicle.x - (ahead.x * lengthM) / 2;
+  const rearZ = vehicle.z - (ahead.z * lengthM) / 2;
   let nearestM = Number.POSITIVE_INFINITY;
   for (const obstacle of obstacles) {
     // 粗篩（每幀都跑，絕大多數的盒子在這裡就跳過）：整個外接圓都在帶子外面，或都在車尾那條線之前。
     const radiusM = obbRadius(obstacle);
     const centerU = (obstacle.x - rearX) * across.x + (obstacle.z - rearZ) * across.z;
     const centerW = -((obstacle.x - rearX) * ahead.x + (obstacle.z - rearZ) * ahead.z);
-    if (Math.abs(centerU) - radiusM > HALF_BAND_M || centerW + radiusM <= 0) {
+    if (Math.abs(centerU) - radiusM > halfBandM || centerW + radiusM <= 0) {
       continue;
     }
     let minW = Number.POSITIVE_INFINITY;
@@ -49,12 +43,12 @@ export function rearClearanceFt(
     for (const corner of corners) {
       const u = (corner.x - rearX) * across.x + (corner.z - rearZ) * across.z;
       const w = -((corner.x - rearX) * ahead.x + (corner.z - rearZ) * ahead.z);
-      if (Math.abs(u) <= HALF_BAND_M) {
+      if (Math.abs(u) <= halfBandM) {
         minW = Math.min(minW, w);
         maxW = Math.max(maxW, w);
       }
       // 這條邊穿過帶子的左緣或右緣：交點也是切出來那一塊的頂點。
-      for (const edgeU of BAND_EDGES_M) {
+      for (const edgeU of [-halfBandM, halfBandM]) {
         if ((previousU - edgeU) * (u - edgeU) < 0) {
           const crossW = previousW + ((edgeU - previousU) / (u - previousU)) * (w - previousW);
           minW = Math.min(minW, crossW);

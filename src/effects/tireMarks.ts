@@ -12,30 +12,26 @@ import {
 import { forward, right, type GroundVector } from '../core/heading';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { TireMarkQualitySettings } from '../render/quality';
-import { CAR_VISUAL_CONFIG as VISUAL, TIRE_MARK_CONFIG as CONFIG } from '../render/renderConfig';
+import { TIRE_MARK_CONFIG as CONFIG } from '../render/renderConfig';
 import type { VehiclePose } from '../vehicle/bicycleModel';
-import { BODY_LAYOUT } from '../vehicle/carBody';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
+import { carOf } from '../vehicle/playerCars';
 
 /** 一段痕存 4 個角、每個角 (x, z)：起點左緣、起點右緣、終點右緣、終點左緣（世界座標）。 */
 export const TIRE_MARK_FLOATS_PER_SEGMENT = 8;
-
-const HALF_WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM / 2;
-/** 後輪中心離車身中線多遠（與 carMesh.ts 擺輪子的位置相同）。 */
-const WHEEL_OFFSET_M = BODY_LAYOUT.halfWidthM - VISUAL.wheelTuckM - VISUAL.wheelWidthM / 2;
 
 /** 左右後輪著地點的世界座標。 */
 export function rearWheelContacts(pose: VehiclePose): {
   readonly left: GroundVector;
   readonly right: GroundVector;
 } {
+  const { rearAxleM, trackM } = carOf(pose);
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
-  const axleX = pose.x - ahead.x * HALF_WHEELBASE_M;
-  const axleZ = pose.z - ahead.z * HALF_WHEELBASE_M;
+  const axleX = pose.x - ahead.x * rearAxleM;
+  const axleZ = pose.z - ahead.z * rearAxleM;
   return {
-    left: { x: axleX - side.x * WHEEL_OFFSET_M, z: axleZ - side.z * WHEEL_OFFSET_M },
-    right: { x: axleX + side.x * WHEEL_OFFSET_M, z: axleZ + side.z * WHEEL_OFFSET_M },
+    left: { x: axleX - (side.x * trackM) / 2, z: axleZ - (side.z * trackM) / 2 },
+    right: { x: axleX + (side.x * trackM) / 2, z: axleZ + (side.z * trackM) / 2 },
   };
 }
 

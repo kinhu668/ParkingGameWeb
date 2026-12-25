@@ -37,6 +37,6 @@ describe('第 1 世界官方路線的回歸', () => {
     expect(session.status).toBe('parked');
     expect(session.elapsedSteps).toBe(steps);
     expect(session.collisions).toBe(0);
-    expect(session.vehicle).toEqual({ x, z, headingRad, speedMps: 0, steerRad: 0 });
+    expect(session.vehicle).toEqual({ x, z, headingRad, speedMps: 0, steerRad: 0, car: level.layout.startState.car });
   });
 });

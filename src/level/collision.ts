@@ -1,10 +1,10 @@
 // 2D 碰撞：有方向的矩形（OBB）與分離軸測試。不 import three、不碰 DOM。
 // 內部一律公尺、弧度；heading 約定與 core/heading.ts 相同（0 朝 −Z、從上方看順時針為正）。
 // 碰撞的資料來源只有關卡 JSON 的 `obstacles` 與 `bounds`；場景裡的擺設不在這裡。
-import { PLAYER_HITBOX_FT } from '../core/gameConfig';
 import { forward, right, type GroundVector } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
-import type { VehicleState } from '../vehicle/bicycleModel';
+import type { VehiclePlacement } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 
 /** 地面上有方向的矩形。 */
 export interface Obb {
@@ -49,11 +49,6 @@ const OVERLAP_EPSILON_M = 1e-9;
  */
 export const BOUNDS_WALL_THICKNESS_FT = 4;
 
-// 玩家車的碰撞外形是圓角矩形：一個往內縮了圓角半徑的矩形（core），加上那個半徑。
-const VEHICLE_HALF_WIDTH_M = ftToM(PLAYER_HITBOX_FT.widthFt) / 2;
-const VEHICLE_HALF_LENGTH_M = ftToM(PLAYER_HITBOX_FT.lengthFt) / 2;
-const VEHICLE_CORNER_RADIUS_M = ftToM(PLAYER_HITBOX_FT.cornerRadiusFt);
-
 /** 英尺／度的矩形 → 公尺／弧度。 */
 export function obbFromFt(box: ObbFt): Obb {
   return {
@@ -66,15 +61,16 @@ export function obbFromFt(box: ObbFt): Obb {
 }
 
 /**
- * 玩家車碰撞外形的外框（PLAYER_HITBOX_FT 的寬與長，角還沒修圓）。
+ * 玩家車碰撞外形的外框（車身的寬與長，角還沒修圓）。
  * 比 vehicleCorners() 的外框窄：那個含後視鏡，停車判定用它。
  */
-export function vehicleObb(vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>): Obb {
+export function vehicleObb(vehicle: VehiclePlacement): Obb {
+  const { bodyWidthM, lengthM } = carOf(vehicle);
   return {
     x: vehicle.x,
     z: vehicle.z,
-    halfWidthM: VEHICLE_HALF_WIDTH_M,
-    halfLengthM: VEHICLE_HALF_LENGTH_M,
+    halfWidthM: bodyWidthM / 2,
+    halfLengthM: lengthM / 2,
     headingRad: vehicle.headingRad,
   };
 }
@@ -184,16 +180,12 @@ export function obbDistanceM(a: Obb, b: Obb): number {
 
 /**
  * 玩家車的碰撞外形（圓角矩形）離 obstacle 是否不到 marginM；marginM = 0 就是「有沒有重疊」。
- * 圓角矩形 = core 矩形往外長一個圓角半徑，所以看 core 到 obstacle 的距離。剛好等於不算。
+ * 圓角矩形 = 往內縮了圓角半徑的矩形（core）再往外長一個圓角半徑，所以看 core 到 obstacle 的距離。剛好等於不算。
  */
-export function vehicleWithin(
-  vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
-  obstacle: Obb,
-  marginM: number,
-): boolean {
+export function vehicleWithin(vehicle: VehiclePlacement, obstacle: Obb, marginM: number): boolean {
+  const { bodyWidthM, lengthM, cornerRadiusM } = carOf(vehicle);
   // 粗篩：外接圓之間的空隙已經超過 marginM 就不用算了。
-  const reachM =
-    Math.hypot(VEHICLE_HALF_WIDTH_M, VEHICLE_HALF_LENGTH_M) + obbRadius(obstacle) + marginM;
+  const reachM = Math.hypot(bodyWidthM / 2, lengthM / 2) + obbRadius(obstacle) + marginM;
   const dx = obstacle.x - vehicle.x;
   const dz = obstacle.z - vehicle.z;
   if (dx * dx + dz * dz > reachM * reachM) {
@@ -202,11 +194,11 @@ export function vehicleWithin(
   const core: Obb = {
     x: vehicle.x,
     z: vehicle.z,
-    halfWidthM: VEHICLE_HALF_WIDTH_M - VEHICLE_CORNER_RADIUS_M,
-    halfLengthM: VEHICLE_HALF_LENGTH_M - VEHICLE_CORNER_RADIUS_M,
+    halfWidthM: bodyWidthM / 2 - cornerRadiusM,
+    halfLengthM: lengthM / 2 - cornerRadiusM,
     headingRad: vehicle.headingRad,
   };
-  return obbDistanceM(core, obstacle) < VEHICLE_CORNER_RADIUS_M + marginM - OVERLAP_EPSILON_M;
+  return obbDistanceM(core, obstacle) < cornerRadiusM + marginM - OVERLAP_EPSILON_M;
 }
 
 /** 沒有撞到任何東西時共用的空結果，免得每一步都配置新陣列。 */
@@ -215,10 +207,7 @@ const NO_HITS: readonly number[] = [];
 /**
  * 車身（圓角矩形）與哪些障礙物重疊：回傳它們在 obstacles 裡的索引（由小到大）。沒有重疊回傳空陣列。
  */
-export function vehicleHits(
-  vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
-  obstacles: readonly Obb[],
-): readonly number[] {
+export function vehicleHits(vehicle: VehiclePlacement, obstacles: readonly Obb[]): readonly number[] {
   let hits: number[] | undefined;
   obstacles.forEach((obstacle, index) => {
     if (vehicleWithin(vehicle, obstacle, 0)) {
@@ -230,9 +219,6 @@ export function vehicleHits(
 }
 
 /** 車身撞到的第一個障礙物的索引；沒有回傳 −1。 */
-export function firstHit(
-  vehicle: Pick<VehicleState, 'x' | 'z' | 'headingRad'>,
-  obstacles: readonly Obb[],
-): number {
+export function firstHit(vehicle: VehiclePlacement, obstacles: readonly Obb[]): number {
   return vehicleHits(vehicle, obstacles)[0] ?? -1;
 }

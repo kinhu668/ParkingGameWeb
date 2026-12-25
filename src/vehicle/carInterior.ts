@@ -18,10 +18,11 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { VehicleDetail } from '../render/quality';
-import { CAR_VISUAL_CONFIG as VISUAL, GAME_CAMERA_CONFIG } from '../render/renderConfig';
+import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import { BODY_LAYOUT, bodyTopHeightM } from './carBody';
 import { createBeamGeometry } from './carFittings';
 import type { Point3 } from './facetBuilder';
+import { PLAYER_CARS } from './playerCars';
 
 export interface CarInterior {
   readonly root: Group;
@@ -30,7 +31,7 @@ export interface CarInterior {
 }
 
 /** 駕駛座在車身左側多遠：與駕駛座鏡頭同一條線。 */
-const DRIVER_X_M = GAME_CAMERA_CONFIG.cockpit.lateralM;
+const [DRIVER_X_M, , DRIVER_AHEAD_M] = PLAYER_CARS.sedan.eyeM;
 /** 內裝比車艙內襯每側再縮這麼多，不與門板共面。 */
 const CLEARANCE_M = 0.03;
 const INNER_HALF_WIDTH_M = BODY_LAYOUT.cabinHalfWidthM - CLEARANCE_M;
@@ -254,7 +255,7 @@ export function createCarInterior(mirrorGlass: Material, detail: VehicleDetail):
 
   // 中央扶手、前座兩張、後座一排、防火牆與後置物板。
   root.add(box(dash, [0.2, 0.24, 0.9], [0, FLOOR_M + 0.22, DASH_REAR_Z_M + 0.4]));
-  const frontBackZM = GAME_CAMERA_CONFIG.cockpit.aheadM * -1 + 0.2;
+  const frontBackZM = 0.2 - DRIVER_AHEAD_M;
   const rearBackZM = BODY_LAYOUT.rearWindowBaseZM - 0.5;
   // 後座椅背比車艙窄、比後擋玻璃低，角落才不會穿出 C 柱；它同時蓋住後輪拱在車艙裡隆起的地板。
   // 全部的布面併成一個網格：一個 draw call。

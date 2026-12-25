@@ -29,6 +29,7 @@ import {
   SPOT_GLOW_CONFIG as CONFIG,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 
 const FRAME_SECONDS = 1 / 60;
 const EPSILON_M = 1e-5;
@@ -189,8 +190,8 @@ describe('不擋鏡頭：鏡頭不可能在標記裡面', () => {
     const cameraHeights = [
       GAME_CAMERA_CONFIG.chaseNear.heightM,
       GAME_CAMERA_CONFIG.chaseFar.heightM,
-      GAME_CAMERA_CONFIG.hood.heightM,
-      GAME_CAMERA_CONFIG.cockpit.heightM,
+      PLAYER_CARS.sedan.hoodEyeM[1],
+      PLAYER_CARS.sedan.eyeM[1],
       GAME_CAMERA_CONFIG.top.heightM,
     ];
     expect(CONFIG.heightM).toBeLessThan(Math.min(...cameraHeights));

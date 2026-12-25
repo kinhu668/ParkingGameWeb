@@ -35,7 +35,7 @@ import {
   reversePathGuides,
   reversePathPoint,
 } from '../src/vehicle/reverseGuides';
-import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 import { forward, right } from '../src/core/heading';
 
 const FRAME_S = 1 / 60;
@@ -151,12 +151,13 @@ describe('assistLayout：四個視口的版面', () => {
   });
 });
 
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
-const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
+const CAR = PLAYER_CARS.liftback;
+const HALF_LENGTH_M = CAR.lengthM / 2;
+const HALF_WIDTH_M = CAR.widthM / 2;
 
 describe('引導線的幾何', () => {
   test('倒後鏡頭：紅、黃、綠由近到遠相接，左右對稱，中間一條藍色虛線', () => {
-    const lines = rearCameraGuides();
+    const lines = rearCameraGuides(CAR);
     expect(REVERSE_GUIDE_BANDS.map((band) => band.color)).toEqual(['red', 'yellow', 'green']);
     for (let index = 1; index < REVERSE_GUIDE_BANDS.length; index += 1) {
       expect(REVERSE_GUIDE_BANDS[index]?.fromM).toBe(REVERSE_GUIDE_BANDS[index - 1]?.toM);
@@ -185,13 +186,15 @@ describe('引導線的幾何', () => {
   });
 
   test('倒車軌跡：方向盤回正是直線往後', () => {
-    const point = reversePathPoint({ lateralM: 0.5, aheadM: -2 }, 0, 3);
+    const point = reversePathPoint(CAR, { lateralM: 0.5, aheadM: -2 }, 0, 3);
     expect(point).toEqual({ lateralM: 0.5, aheadM: -5 });
   });
 
-  test.each([0.5, -0.5, 0.15])('倒車軌跡與物理一致（轉向角 %f rad）', (steerRad) => {
+  test.each(PLAYER_CAR_IDS.flatMap((id) => [0.5, -0.5, 0.15].map((steerRad) => [id, steerRad] as const)))(
+    '倒車軌跡與物理一致（%s，轉向角 %f rad）', (id, steerRad) => {
+    const car = PLAYER_CARS[id];
     // 真的用單車模型倒車一段，車身中心的新位置換回原本的車身座標，應該落在預測的軌跡上。
-    const start: VehicleState = { x: 3, z: -2, headingRad: 0.7, speedMps: 0, steerRad };
+    const start: VehicleState = { x: 3, z: -2, headingRad: 0.7, speedMps: 0, steerRad, car };
     const speedMps = -1.5;
     const dt = 1 / 240;
     let state: VehicleState = { ...start, speedMps };
@@ -206,17 +209,17 @@ describe('引導線的幾何', () => {
     const side = right(start.headingRad);
     const dx = state.x - start.x;
     const dz = state.z - start.z;
-    const predicted = reversePathPoint({ lateralM: 0, aheadM: 0 }, steerRad, travelledM);
+    const predicted = reversePathPoint(car, { lateralM: 0, aheadM: 0 }, steerRad, travelledM);
     expect(dx * side.x + dz * side.z).toBeCloseTo(predicted.lateralM, 1);
     expect(dx * ahead.x + dz * ahead.z).toBeCloseTo(predicted.aheadM, 1);
   });
 
   test('鳥瞰的軌跡從左右後車角出發；向右打，車尾甩向右邊', () => {
-    const straight = reversePathGuides(0);
+    const straight = reversePathGuides(CAR, 0);
     expect(straight.every((line) => line.color === 'green')).toBe(true);
     expect(straight[0]?.points[0]).toEqual({ lateralM: -HALF_WIDTH_M, aheadM: -HALF_LENGTH_M });
     expect(straight[1]?.points[0]).toEqual({ lateralM: HALF_WIDTH_M, aheadM: -HALF_LENGTH_M });
-    const turned = reversePathGuides(0.5);
+    const turned = reversePathGuides(CAR, 0.5);
     // 條數不隨方向盤變（DOM 只改每條線的點）。
     expect(turned).toHaveLength(straight.length);
     for (const line of turned.slice(0, 2)) {
@@ -225,13 +228,13 @@ describe('引導線的幾何', () => {
       expect(last?.lateralM ?? 0).toBeGreaterThan(first?.lateralM ?? 0);
       expect(last?.aheadM ?? 0).toBeLessThan(first?.aheadM ?? 0);
     }
-    const mirrored = reversePathGuides(-0.5);
+    const mirrored = reversePathGuides(CAR, -0.5);
     expect(mirrored[0]?.points.at(-1)?.lateralM).toBeCloseTo(-(turned[1]?.points.at(-1)?.lateralM ?? 0));
   });
 });
 
 describe('四台鏡頭與投影', () => {
-  const project = createGuideProjector();
+  const project = createGuideProjector(CAR);
 
   test('鳥瞰：車在正中央，車頭朝上、右邊在右', () => {
     const center = project('bird', { lateralM: 0, aheadM: 0 });
@@ -241,7 +244,7 @@ describe('四台鏡頭與投影', () => {
     expect(project('bird', { lateralM: 0, aheadM: -3 }).v).toBeGreaterThan(0.5);
     expect(project('bird', { lateralM: 2, aheadM: 0 }).u).toBeGreaterThan(0.5);
     // 整台車與車後的軌跡都在畫面內。
-    for (const line of [...reversePathGuides(0), ...reversePathGuides(0.3)]) {
+    for (const line of [...reversePathGuides(CAR, 0), ...reversePathGuides(CAR, 0.3)]) {
       for (const point of line.points) {
         const { u, v } = project('bird', point);
         expect(u).toBeGreaterThan(0);
@@ -258,7 +261,7 @@ describe('四台鏡頭與投影', () => {
     expect(project('rear', { lateralM: -1.5, aheadM: -HALF_LENGTH_M - 3 }).u).toBeLessThan(0.5);
     expect(project('rear', { lateralM: 1.5, aheadM: -HALF_LENGTH_M - 3 }).u).toBeGreaterThan(0.5);
     expect(project('rear', { lateralM: 0, aheadM: -HALF_LENGTH_M - 6 }).v).toBeLessThan(behind.v);
-    for (const line of rearCameraGuides()) {
+    for (const line of rearCameraGuides(CAR)) {
       for (const point of line.points) {
         const { u, v } = project('rear', point);
         expect(u).toBeGreaterThan(0);

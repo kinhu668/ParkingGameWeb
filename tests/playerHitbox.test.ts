@@ -1,10 +1,16 @@
-// 玩家車的碰撞外形是量模型得來的：這裡重量一次，鎖住 PLAYER_HITBOX_FT（docs/web-c21-plan.md §2）。
+// 轎車的碰撞外形是量模型得來的：這裡重量一次，鎖住尺寸表裡的那幾個數（docs/web-c21-plan.md §2）。
 import { Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
-import { PLAYER_HITBOX_FT } from '../src/core/gameConfig';
 import { mToFt } from '../src/core/units';
 import { createCarMesh } from '../src/vehicle/carMesh';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
+
+const HITBOX_FT = {
+  widthFt: mToFt(PLAYER_CARS.sedan.bodyWidthM),
+  lengthFt: mToFt(PLAYER_CARS.sedan.lengthM),
+  cornerRadiusFt: mToFt(PLAYER_CARS.sedan.cornerRadiusM),
+};
 
 interface FootprintPoint {
   /** 橫向、縱向離車中心（ft，絕對值）與離地高度（ft）。 */
@@ -57,8 +63,8 @@ describe.each(['high', 'low'] as const)('玩家車的碰撞外形對上轎車模
   const points = footprint(detail);
   const body = points.filter((point) => !point.mirror);
   const mirrors = points.filter((point) => point.mirror);
-  const halfWidthFt = PLAYER_HITBOX_FT.widthFt / 2;
-  const halfLengthFt = PLAYER_HITBOX_FT.lengthFt / 2;
+  const halfWidthFt = HITBOX_FT.widthFt / 2;
+  const halfLengthFt = HITBOX_FT.lengthFt / 2;
 
   test('模型含後視鏡是 6 × 15 ft（舊的碰撞盒）；車身本身寬 5.524 ft、長 15 ft', () => {
     expect(2 * Math.max(...points.map((point) => point.acrossFt))).toBeCloseTo(VEHICLE_CONFIG_US.widthFt, 6);
@@ -69,20 +75,20 @@ describe.each(['high', 'low'] as const)('玩家車的碰撞外形對上轎車模
 
   test('碰撞外形的寬與長：車身的寬進位到 0.01 ft，長度不變', () => {
     const bodyWidthFt = 2 * Math.max(...body.map((point) => point.acrossFt));
-    expect(PLAYER_HITBOX_FT.widthFt).toBeGreaterThanOrEqual(bodyWidthFt);
-    expect(PLAYER_HITBOX_FT.widthFt - bodyWidthFt).toBeLessThan(0.01);
-    expect(PLAYER_HITBOX_FT.lengthFt).toBe(VEHICLE_CONFIG_US.lengthFt);
+    expect(HITBOX_FT.widthFt).toBeGreaterThanOrEqual(bodyWidthFt);
+    expect(HITBOX_FT.widthFt - bodyWidthFt).toBeLessThan(0.01);
+    expect(HITBOX_FT.lengthFt).toBeCloseTo(VEHICLE_CONFIG_US.lengthFt, 9);
   });
 
   test('車身的每一個頂點都在圓角矩形裡（看起來碰到的一定算）', () => {
     const outside = body.filter(
-      (point) => !insideRounded(point, halfWidthFt, halfLengthFt, PLAYER_HITBOX_FT.cornerRadiusFt),
+      (point) => !insideRounded(point, halfWidthFt, halfLengthFt, HITBOX_FT.cornerRadiusFt),
     );
     expect(outside).toEqual([]);
   });
 
   test('圓角已經貼著車身：半徑再大 0.05 ft 車尾的角就露出去了（車頭的角還可以到 0.70）', () => {
-    const wider = PLAYER_HITBOX_FT.cornerRadiusFt + 0.05;
+    const wider = HITBOX_FT.cornerRadiusFt + 0.05;
     const outside = body.filter((point) => !insideRounded(point, halfWidthFt, halfLengthFt, wider));
     expect(outside.length).toBeGreaterThan(0);
     expect(outside.every((point) => point.rear)).toBe(true);

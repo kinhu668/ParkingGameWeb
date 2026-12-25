@@ -1,16 +1,18 @@
 // 關卡 JSON 的 schema：手寫驗證（不加套件）＋ 英尺／度 → 判定與物理用的公尺／弧度。
 // 不 import three、不碰 DOM。JSON 的欄位名是規格的 snake_case；解析後一律 camelCase、單位寫在名字上。
 // 座標約定（規格第 6 節）：pos 是 [x, y, z]（英尺），heading 0 朝 −Z、從上方看順時針為正（度）。
-import { PARKING_RULES, PLAYER_HITBOX_FT, SLOPE_RULES } from '../core/gameConfig';
+import { PARKING_RULES, SLOPE_RULES } from '../core/gameConfig';
 import { forward, type GroundVector } from '../core/heading';
 import { degToRad, ftToM, mToFt } from '../core/units';
+import type { VehicleState } from '../vehicle/bicycleModel';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
   carModelMix,
   type CarModelId,
 } from '../vehicle/carModels';
-import { boundsWallsFt, obbCorners, obbFromFt, obbsOverlap, type Obb, type ObbFt } from './collision';
+import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCarId } from '../vehicle/playerCars';
+import { boundsWallsFt, obbCorners, obbFromFt, obbsOverlap, vehicleObb, type Obb, type ObbFt } from './collision';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
   defaultObstacleSizeFt,
@@ -50,11 +52,6 @@ export type LevelWeather = (typeof LEVEL_WEATHERS)[number];
 
 /** `weather` 不填時的值。 */
 export const DEFAULT_LEVEL_WEATHER: LevelWeather = 'clear';
-
-/** `vehicle` 可用的值；本階段只有轎車。 */
-export const LEVEL_VEHICLES = ['sedan'] as const;
-
-export type LevelVehicle = (typeof LEVEL_VEHICLES)[number];
 
 /**
  * `parking` 可用的值：bay = 一般車位（車頭入庫與倒車入庫都算停妥），
@@ -188,7 +185,9 @@ export interface LevelDefinition {
   readonly world: number;
   readonly environment: LevelEnvironment;
   readonly weather: LevelWeather;
-  readonly vehicle: LevelVehicle;
+  /** 玩家開哪一台車，以及它的漆色（playerCars.ts 的 paints）。 */
+  readonly vehicle: PlayerCarId;
+  readonly paint: string;
   /** 超過就失敗（秒）。 */
   readonly timeLimitS: number;
   /** 2 星門檻（秒），一定小於 timeLimitS。 */
@@ -662,14 +661,14 @@ function checkSplitLevel(
   split: SplitLevel,
   at: Cursor,
   level: {
-    readonly startFt: LevelStartFt;
+    readonly startState: VehicleState;
     readonly spotFt: ObbFt;
     readonly stallsFt: readonly LevelStallFt[];
     readonly obstaclesFt: readonly LevelObstacleFt[];
     readonly boundsFt: LevelBoundsFt;
   },
 ): void {
-  const { startFt, spotFt, stallsFt, obstaclesFt, boundsFt } = level;
+  const { startState, spotFt, stallsFt, obstaclesFt, boundsFt } = level;
   const { minX, maxX, minZ, maxZ } = split.ramp;
   if (
     minX < ftToM(boundsFt.minXFt) ||
@@ -679,7 +678,7 @@ function checkSplitLevel(
   ) {
     fail(at, '坡道必須整條在 bounds 內');
   }
-  if (!onFlatDeck(obbFromFt({ ...PLAYER_HITBOX_FT, centerXFt: startFt.xFt, centerZFt: startFt.zFt, headingDeg: startFt.headingDeg }), split)) {
+  if (!onFlatDeck(vehicleObb(startState), split)) {
     fail(at, '起點必須整個在平的地方');
   }
   if (!onFlatDeck(obbFromFt(spotFt), split)) {
@@ -834,7 +833,7 @@ function readObstacles(
  * 會撞到的矩形 = 關卡的障礙物（依 JSON 的順序）＋ bounds 的四面邊界（西、東、北、南）。
  */
 function layoutOf(
-  startFt: LevelStartFt,
+  startState: VehicleState,
   spotFt: ParkingSpotFt,
   obstaclesFt: readonly LevelObstacleFt[],
   boundsFt: LevelBoundsFt | undefined,
@@ -849,13 +848,7 @@ function layoutOf(
   return {
     ...(goal === DEFAULT_LEVEL_GOAL ? {} : { goal }),
     spot: parkingSpotFromFt(spotFt),
-    startState: {
-      x: ftToM(startFt.xFt),
-      z: ftToM(startFt.zFt),
-      headingRad: degToRad(startFt.headingDeg),
-      speedMps: 0,
-      steerRad: 0,
-    },
+    startState,
     obstacles: [...obstaclesFt, ...wallsFt].map(obbFromFt),
     rules,
     ...(startStallFt === undefined ? {} : { startStall: obbFromFt(startStallFt) }),
@@ -880,6 +873,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const environment = fields.required('environment');
   const weather = fields.optional('weather');
   const vehicle = fields.required('vehicle');
+  const paint = fields.optional('paint');
   const timeLimit = fields.required('time_limit');
   const targetTime = fields.required('target_time');
   const maxCollisions = fields.required('max_collisions');
@@ -934,7 +928,17 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     fail(angleTolerance.at, `不能超過 ${MAX_ANGLE_TOLERANCE_DEG}，${got(angleToleranceDeg)}`);
   }
 
+  const vehicleId = readOneOf(vehicle.value, vehicle.at, PLAYER_CAR_IDS);
+  const car = PLAYER_CARS[vehicleId];
   const { parked: startParked, ...startFt } = readStart(start.value, start.at);
+  const startState: VehicleState = {
+    x: ftToM(startFt.xFt),
+    z: ftToM(startFt.zFt),
+    headingRad: degToRad(startFt.headingDeg),
+    speedMps: 0,
+    steerRad: 0,
+    car,
+  };
   const parkingAt =
     goal === 'exit' ? undefined : (parkingField ?? fail({ source, path: 'parking' }, '是必填欄位'));
   const parking =
@@ -1001,7 +1005,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     }
     terrain = readRamp(rampField.value, rampField.at);
     if (terrain.split !== undefined) {
-      checkSplitLevel(terrain.split, rampField.at, { startFt, spotFt, stallsFt, obstaclesFt, boundsFt });
+      checkSplitLevel(terrain.split, rampField.at, { startState, spotFt, stallsFt, obstaclesFt, boundsFt });
     }
   }
 
@@ -1011,7 +1015,8 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     world: readInteger(world.value, world.at, PROTOTYPE_WORLD, MAX_WORLD),
     environment: environmentId,
     weather: weatherId,
-    vehicle: readOneOf(vehicle.value, vehicle.at, LEVEL_VEHICLES),
+    vehicle: vehicleId,
+    paint: paint === undefined ? car.paints[0] : readOneOf(paint.value, paint.at, car.paints),
     timeLimitS,
     targetTimeS,
     maxCollisions: maxCollisionCount,
@@ -1026,7 +1031,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     markingsFt: markings === undefined ? [] : readMarkings(markings.value, markings.at),
     ...(startStallFt === undefined ? {} : { startStallFt }),
     layout: layoutOf(
-      startFt,
+      startState,
       spotFt,
       obstaclesFt,
       boundsFt,

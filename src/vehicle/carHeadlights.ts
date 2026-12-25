@@ -23,7 +23,7 @@ import {
 } from '../render/lightShaft';
 import type { HeadlightQualitySettings } from '../render/quality';
 import { HEADLIGHT_CONFIG as CONFIG } from '../render/renderConfig';
-import { VEHICLE_CONFIG_SI } from './vehicleConfig';
+import { PLAYER_CARS, type PlayerCar } from './playerCars';
 
 export interface CarHeadlights {
   /** 掛到車的根節點底下。 */
@@ -52,7 +52,6 @@ const POOL_COLUMNS = 28;
 const POOL_ROWS = 32;
 /** 光斑排在車位標線、輪胎痕這些貼地的半透明面片之後畫（都不寫深度，靠 renderOrder 決定先後）。 */
 const POOL_RENDER_ORDER = 2;
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
   const t = Math.min(Math.max((value - edge0) / (edge1 - edge0), 0), 1);
@@ -133,7 +132,7 @@ export function headlightShaftShape(beams: number): ShaftShape {
  * 頭燈在空氣裡打出來的光柱（有水氣的天氣才有）：從燈殼的高度往車頭前方、略往下的圓錐，一個網格一道。
  * 每個畫質級別都有（low 也是；它沒有地上的光斑，光柱是唯一看得出頭燈在照的東西）。
  */
-function createHeadlightShafts(hdr: boolean, shafts: ShaftSetup): Mesh[] {
+function createHeadlightShafts(car: PlayerCar, hdr: boolean, shafts: ShaftSetup): Mesh[] {
   const beams = Math.min(Math.max(Math.round(shafts.quality.headlightBeams), 0), 2);
   if (beams === 0 || shafts.air.strength <= 0) {
     return [];
@@ -148,11 +147,11 @@ function createHeadlightShafts(hdr: boolean, shafts: ShaftSetup): Mesh[] {
     shafts.quality,
     shafts.depth,
   );
-  const lateralOffsets = beams === 2 ? [-CONFIG.lampOffsetM, CONFIG.lampOffsetM] : [0];
+  const lateralOffsets = beams === 2 ? [-car.lampOffsetM, car.lampOffsetM] : [0];
   return lateralOffsets.map((lateralM) => {
     const shaft = new Mesh(geometry, material);
     shaft.name = 'headlightShaft';
-    shaft.position.set(lateralM, CONFIG.shaft.heightM, -HALF_LENGTH_M - CONFIG.shaft.aheadOfNoseM);
+    shaft.position.set(lateralM, car.lampHeightM, -car.lengthM / 2 - CONFIG.shaft.aheadOfNoseM);
     // 光柱的幾何沿本地 −Y；轉成朝車頭（−Z）、再往下俯 pitchDownRad。
     shaft.rotation.x = Math.PI / 2 - CONFIG.shaft.pitchDownRad;
     shaft.renderOrder = POOL_RENDER_ORDER;
@@ -166,18 +165,20 @@ function createHeadlightShafts(hdr: boolean, shafts: ShaftSetup): Mesh[] {
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定光斑的亮度）
  * @param shafts 光柱所在的空氣與畫質做法；不給（或空氣的亮度倍率是 0）= 不建立光柱
  * @param poolScale 車頭前方光斑亮度的倍率（室內車庫的淺色地坪上要淡一些）
+ * @param car 裝在哪一台車上（車長、燈殼的位置）
  */
 export function createCarHeadlights(
   settings: HeadlightQualitySettings,
   hdr: boolean,
   shafts?: ShaftSetup,
   poolScale = 1,
+  car: PlayerCar = PLAYER_CARS.sedan,
 ): CarHeadlights {
   const root = new Group();
   root.name = 'headlights';
   const spotLights = Math.min(Math.max(Math.round(settings.spotLights), 0), 2);
   if (shafts !== undefined) {
-    for (const shaft of createHeadlightShafts(hdr, shafts)) {
+    for (const shaft of createHeadlightShafts(car, hdr, shafts)) {
       root.add(shaft);
     }
   }
@@ -191,7 +192,7 @@ export function createCarHeadlights(
       CONFIG.color,
       spotLights > 0 ? front * CONFIG.poolWithLightScale : front,
     );
-    headlightPool.position.set(0, CONFIG.poolLiftM, -HALF_LENGTH_M);
+    headlightPool.position.set(0, CONFIG.poolLiftM, -car.lengthM / 2);
     root.add(headlightPool);
 
     // 倒車燈的光：同一種面片轉半圈，從車尾往後（+Z）伸出去；平常藏著。
@@ -201,7 +202,7 @@ export function createCarHeadlights(
       CONFIG.reverseColor,
       hdr ? CONFIG.reverseBrightness.hdr : CONFIG.reverseBrightness.direct,
     );
-    reversePool.position.set(0, CONFIG.poolLiftM, HALF_LENGTH_M);
+    reversePool.position.set(0, CONFIG.poolLiftM, car.lengthM / 2);
     reversePool.rotation.y = Math.PI;
     reversePool.visible = false;
     root.add(reversePool);
@@ -209,7 +210,7 @@ export function createCarHeadlights(
 
   // 真光源：一盞在車頭中央，兩盞就左右各一。不投影。光源與瞄準點都是車的子物件，車轉向時光跟著轉。
   const lateralOffsets =
-    spotLights === 2 ? [-CONFIG.lampOffsetM, CONFIG.lampOffsetM] : spotLights === 1 ? [0] : [];
+    spotLights === 2 ? [-car.lampOffsetM, car.lampOffsetM] : spotLights === 1 ? [0] : [];
   for (const lateralM of lateralOffsets) {
     const light = new SpotLight(
       CONFIG.color,
@@ -221,7 +222,7 @@ export function createCarHeadlights(
     );
     light.name = 'headlightSpot';
     light.castShadow = false;
-    const noseZM = -HALF_LENGTH_M - CONFIG.lightAheadOfNoseM;
+    const noseZM = -car.lengthM / 2 - CONFIG.lightAheadOfNoseM;
     light.position.set(lateralM, CONFIG.lightHeightM, noseZM);
     light.target.position.set(lateralM, 0, noseZM - CONFIG.lightAimAheadM);
     root.add(light, light.target);

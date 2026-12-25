@@ -8,6 +8,7 @@
 import { forward, headingDelta, right, type GroundVector } from '../core/heading';
 import { ftToM, mphPerSToMps2, mphToMps } from '../core/units';
 import type { DriveInput, VehicleState } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { startSession, stepSession, type Session, type SessionLayout } from './session';
 
@@ -86,9 +87,6 @@ const CREEP_MPS = mphToMps(DRIVER_TUNING_US.creepMph);
 const SPEED_BAND_MPS = mphToMps(DRIVER_TUNING_US.speedBandMph);
 const STEER_SETTLED_RAD = (DRIVER_TUNING_US.steerSettledDeg * Math.PI) / 180;
 
-const WHEELBASE_M = VEHICLE_CONFIG_SI.wheelbaseM;
-const HALF_WHEELBASE_M = WHEELBASE_M / 2;
-
 /** 路線跑完之後（以及每一段收尾時）的輸入：踩住剎車。 */
 const HOLD_INPUT: DriveInput = { throttle: 0, steer: 0, brake: true };
 
@@ -96,10 +94,11 @@ function gearSign(gear: RouteGear): 1 | -1 {
   return gear === 'forward' ? 1 : -1;
 }
 
-/** 後軸中心：車身中心往後半個軸距。 */
+/** 後軸中心的位置。 */
 function rearAxle(vehicle: VehicleState): GroundVector {
+  const { rearAxleM } = carOf(vehicle);
   const ahead = forward(vehicle.headingRad);
-  return { x: vehicle.x - ahead.x * HALF_WHEELBASE_M, z: vehicle.z - ahead.z * HALF_WHEELBASE_M };
+  return { x: vehicle.x - ahead.x * rearAxleM, z: vehicle.z - ahead.z * rearAxleM };
 }
 
 /** 踩剎車從這個車速停下來要走的距離。 */
@@ -178,8 +177,9 @@ function drivePath(segment: PathSegment, state: DriverState, vehicle: VehicleSta
     edge += 1;
   }
   const axleS = edgeStartM + alongM;
-  // 車身中心在後軸的「行進方向」前方（前進）或後方（倒車）半個軸距。
-  const remainingM = totalM - axleS - sign * HALF_WHEELBASE_M;
+  // 車身中心在後軸的「行進方向」前方（前進）或後方（倒車）rearAxleM。
+  const { wheelbaseM, rearAxleM } = carOf(vehicle);
+  const remainingM = totalM - axleS - sign * rearAxleM;
 
   const speedMps = Math.abs(vehicle.speedMps);
   const braking = state.braking || remainingM <= brakingDistanceM(speedMps);
@@ -197,7 +197,7 @@ function drivePath(segment: PathSegment, state: DriverState, vehicle: VehicleSta
   const lateralM = (dx * across.x + dz * across.z) * sign;
   const curvature = (2 * lateralM) / Math.max(dx * dx + dz * dz, 1e-9);
   // 倒車時同樣的方向盤讓 heading 往反方向變，所以乘上檔位的正負號。
-  const steerRad = Math.atan(sign * WHEELBASE_M * curvature);
+  const steerRad = Math.atan(sign * wheelbaseM * curvature);
   const steer = Math.min(Math.max(steerRad / VEHICLE_CONFIG_SI.maxSteerRad, -1), 1);
 
   if (braking) {
@@ -215,7 +215,7 @@ function arcTravelledM(segment: ArcSegment, start: NonNullable<DriverState['arcS
   if (segment.steer === 0) {
     return Math.hypot(vehicle.x - start.x, vehicle.z - start.z);
   }
-  const radiusM = WHEELBASE_M / Math.tan(Math.abs(segment.steer) * VEHICLE_CONFIG_SI.maxSteerRad);
+  const radiusM = carOf(vehicle).wheelbaseM / Math.tan(Math.abs(segment.steer) * VEHICLE_CONFIG_SI.maxSteerRad);
   return Math.abs(headingDelta(start.headingRad, vehicle.headingRad)) * radiusM;
 }
 

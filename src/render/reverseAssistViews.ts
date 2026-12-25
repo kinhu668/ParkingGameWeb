@@ -32,14 +32,11 @@ import { forward, right } from '../core/heading';
 import type { Terrain } from '../level/terrain';
 import type { VehiclePose } from '../vehicle/bicycleModel';
 import type { GroundPoint } from '../vehicle/reverseGuides';
-import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
+import { carOf, type PlayerCar } from '../vehicle/playerCars';
 import { effectivePixelRatio, type QualitySettings } from './quality';
 import { REVERSE_ASSIST_CONFIG as CONFIG } from './renderConfig';
 import { seatCamera, seatVehicle } from './terrainView';
 import type { AssistViewPreset } from './weatherPresets';
-
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
-const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
 
 /** 這個畫面要不要左右鏡像：朝後看的三個要，鳥瞰不要。 */
 export const ASSIST_VIEW_MIRRORED: Readonly<Record<AssistViewId, boolean>> = {
@@ -112,6 +109,7 @@ export function placeAssistCameras(
   pose: VehiclePose,
   terrain?: Terrain,
 ): void {
+  const car = carOf(pose);
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
 
@@ -121,7 +119,7 @@ export function placeAssistCameras(
   cameras.bird.lookAt(pose.x, 0, pose.z);
 
   // 倒後鏡頭：車尾中央往後看。
-  const rearBackM = HALF_LENGTH_M + CONFIG.rear.behindRearM;
+  const rearBackM = car.lengthM / 2 + CONFIG.rear.behindRearM;
   aim(
     cameras.rear,
     pose.x - ahead.x * rearBackM,
@@ -134,7 +132,7 @@ export function placeAssistCameras(
 
   // 後視鏡：朝車尾看，往外偏 yawOutRad。
   const mirror = CONFIG.mirror;
-  const lateralM = HALF_WIDTH_M + mirror.outboardM;
+  const lateralM = car.widthM / 2 + mirror.outboardM;
   const back = Math.cos(mirror.yawOutRad);
   const out = Math.sin(mirror.yawOutRad);
   for (const [camera, sign] of [
@@ -161,15 +159,13 @@ export function placeAssistCameras(
   }
 }
 
-const ORIGIN_POSE: VehiclePose = { x: 0, z: 0, headingRad: 0, steerRad: 0 };
-
 /**
- * 車身座標的地面點 → 某個畫面上的位置的投影器。鏡頭都固定在車上，所以結果與車在哪裡無關。
+ * 車身座標的地面點 → 某個畫面上的位置的投影器。鏡頭都固定在這台車上，所以結果與車在哪裡無關。
  * 不需要 WebGL。
  */
-export function createGuideProjector(): (view: AssistViewId, point: GroundPoint) => ScreenPoint {
+export function createGuideProjector(car: PlayerCar): (view: AssistViewId, point: GroundPoint) => ScreenPoint {
   const cameras = createAssistCameras();
-  placeAssistCameras(cameras, ORIGIN_POSE);
+  placeAssistCameras(cameras, { x: 0, z: 0, headingRad: 0, steerRad: 0, car });
   const scratch = new Vector3();
   return (view, point) => {
     // 車頭朝 −Z、右側 +X（heading 0）。
@@ -325,7 +321,7 @@ export function createReverseAssistViews(
   return {
     warmUp(scene) {
       // 著色器依「畫到畫面上還是離屏緩衝區」有兩種版本；先把離屏的那一版排進背景編譯。
-      placeAssistCameras(cameras, ORIGIN_POSE);
+      placeAssistCameras(cameras, { x: 0, z: 0, headingRad: 0, steerRad: 0 });
       renderer.setRenderTarget(targets.rear);
       void renderer.compileAsync(scene, cameras.rear);
       renderer.setRenderTarget(null);

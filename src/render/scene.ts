@@ -83,7 +83,7 @@ import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
-import type { VehiclePose } from '../vehicle/bicycleModel';
+import type { VehiclePlacement, VehiclePose } from '../vehicle/bicycleModel';
 import { createCarHeadlights } from '../vehicle/carHeadlights';
 import {
   createRaisedPoolLight,
@@ -100,6 +100,7 @@ import {
   updateCarMesh,
   type CarLights,
 } from '../vehicle/carMesh';
+import { carOf } from '../vehicle/playerCars';
 import { usesHdrChain, type QualitySettings } from './quality';
 import {
   CURB_CONFIG,
@@ -607,7 +608,7 @@ export function cutRoofAboveCeiling(scene: Scene, roof: Object3D, terrain?: Terr
  * @param renderer 用來烘天空貼圖，並查這張顯示卡支援的各向異性過濾等級
  * @param quality 畫質設定
  * @param spot 要畫標線的車位
- * @param start 車的起點（世界座標）；起點到車位的通路上不放擺設
+ * @param start 車的起點，以及是哪一台車；起點到車位的通路上不放擺設
  * @param level 關卡的障礙物、邊界與環境；不給就只有原型關的停車場
  * @param weather 天氣（core/weather.ts 的 resolveWeather）；不給 = 黃昏（基準畫面）
  * @param ambientFx 會自己動的環境效果（落葉、雨絲、閃電）與跟車鏡頭的遮擋半透明要不要有；`?fx=off` 傳 false
@@ -617,10 +618,11 @@ export function createGameScene(
   renderer: WebGLRenderer,
   quality: QualitySettings,
   spot: ParkingSpot,
-  start: GroundVector,
+  start: VehiclePlacement,
   level?: ObstacleSource &
     EnvironmentSource & {
       readonly id?: string;
+      readonly paint: string;
       readonly goal?: LevelGoal;
       readonly markingsFt?: readonly LevelMarkingFt[];
     },
@@ -893,7 +895,11 @@ export function createGameScene(
   const glow = createSpotGlow(spot, ambientFx, golden ? GOLDEN_GLOW_STRENGTH : 1);
   targetDeck.add(glow.root, glow.veil);
 
-  const car = createCarMesh('sedan', quality.vehicleDetail);
+  const car = createCarMesh(
+    carOf(start).id,
+    quality.vehicleDetail,
+    level && { paint: level.paint, lampsOn: preset.lampsOn },
+  );
   setCarIndoorGlass(car, garage !== undefined);
   // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
   const carSeat = terrain === undefined ? undefined : new Group();
@@ -910,6 +916,7 @@ export function createGameScene(
     usesHdrChain(quality),
     shaftAir(preset.air.headlightShaft),
     headlightPoolScale,
+    carOf(start),
   );
   car.root.add(headlights.root);
 
