@@ -16,7 +16,7 @@ import {
   worldLevels,
   worldSlots,
 } from '../src/level/levelCatalog';
-import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
+import { PROTOTYPE_WORLD, parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import {
   PROTOTYPE_LAYOUT,
   PROTOTYPE_LAYOUT_FT,
@@ -25,7 +25,7 @@ import {
 import { startSession, stepSession } from '../src/level/session';
 import en from '../src/locale/en.json';
 import zhTW from '../src/locale/zh-TW.json';
-import { PLAYER_CARS } from '../src/vehicle/playerCars';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 
 /** 第 1 世界的 10 關，依關卡順序。 */
 const WORLD_1_IDS = [
@@ -272,6 +272,34 @@ describe('原型關（prototype.json）', () => {
   });
 });
 
+describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
+  const levels = LEVELS.filter((level) => level.world !== PROTOTYPE_WORLD);
+
+  test('相鄰的兩關不是同一台車、也不是同一個顏色，跨世界也一樣；規格的房車只留給原型關', () => {
+    levels.slice(1).forEach((level, index) => {
+      expect(level.vehicle, `${levels[index]?.id} 與下一關`).not.toBe(levels[index]?.vehicle);
+      expect(level.paint, `${levels[index]?.id} 與下一關`).not.toBe(levels[index]?.paint);
+    });
+    expect(levels.map((level) => level.vehicle)).not.toContain('sedan');
+    expect(PROTOTYPE_LEVEL.vehicle).toBe('sedan');
+  });
+
+  test('六台都出場至少 4 關，每一種漆色都看得到', () => {
+    for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan')) {
+      const own = levels.filter((level) => level.vehicle === id);
+      expect(own.length, id).toBeGreaterThanOrEqual(4);
+      expect(new Set(own.map((level) => level.paint)), id).toEqual(new Set(PLAYER_CARS[id].paints));
+    }
+  });
+
+  test('敞篷的 softtop 只在不下雨的關卡；1-1 是黑白的 liftback', () => {
+    for (const level of levels.filter((each) => each.vehicle === 'softtop')) {
+      expect(['clear', 'dusk', 'night', 'garage'], level.id).toContain(level.weather);
+    }
+    expect(mustFind('w1_l01')).toMatchObject({ vehicle: 'liftback', paint: 'panda' });
+  });
+});
+
 describe('w1_l03（先出來）', () => {
   const level = mustFind('w1_l03');
 
@@ -383,11 +411,15 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     },
   );
 
-  test('w1_l03：車頭對著場地邊緣，往前 1.5 ft 就是自己那一格底的路緣（不是另外擺的障礙物）', () => {
-    const { freeFt, what } = firstBump(mustFind('w1_l03'));
+  test('w1_l03：車頭對著場地邊緣，往前不到 2 ft 就是自己那一格底的路緣（不是另外擺的障礙物）', () => {
+    const level = mustFind('w1_l03');
+    const { freeFt, what } = firstBump(level);
     expect(what).toBe('bounds');
-    expect(freeFt).toBeGreaterThan(1.3);
-    expect(freeFt).toBeLessThanOrEqual(1.5);
+    const noseFt = level.startFt.zFt + mToFt(PLAYER_CARS[level.vehicle].lengthM) / 2;
+    const roomFt = (level.boundsFt?.maxZFt ?? Infinity) - noseFt;
+    expect(roomFt).toBeLessThan(2);
+    expect(freeFt).toBeGreaterThan(roomFt - 0.2);
+    expect(freeFt).toBeLessThanOrEqual(roomFt);
   });
 });
 

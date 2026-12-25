@@ -20,10 +20,11 @@ import { createGameCamera } from '../src/render/gameCamera';
 import { chaseFarFor } from '../src/render/goldenLook';
 import { pointInBox, sightTargets, type SightBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { CAR_VISUAL_CONFIG, GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
-import { createCarMesh, updateCarMesh } from '../src/vehicle/carMesh';
-import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
+import { createCarMesh, updateCarMesh, type CarMesh } from '../src/vehicle/carMesh';
+import { carOf, type PlayerCarId } from '../src/vehicle/playerCars';
 import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
 
 /** 橫式（e2e 與桌面）與直式手機（使用者回報用的視窗）。 */
@@ -32,15 +33,11 @@ const ASPECTS = [
   ['直式 412×892', 412 / 892],
 ] as const;
 
-const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
-const HALF_WIDTH_M = VEHICLE_CONFIG_SI.widthM / 2;
-/** 下車身頂面（引擎蓋）的高度。 */
-const HOOD_TOP_M = CAR_VISUAL_CONFIG.groundClearanceM + CAR_VISUAL_CONFIG.lowerBodyHeightM;
-
 /** 車的包圍盒表面與內部的取樣點（世界座標）：每個方向 5 格。 */
 function carBoxPoints(pose: VehiclePose): Vector3[] {
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
+  const { lengthM, widthM, heightM } = carOf(pose);
   const points: Vector3[] = [];
   const steps = [-1, -0.5, 0, 0.5, 1];
   for (const along of steps) {
@@ -48,9 +45,9 @@ function carBoxPoints(pose: VehiclePose): Vector3[] {
       for (const up of [0, 0.25, 0.5, 0.75, 1]) {
         points.push(
           new Vector3(
-            pose.x + ahead.x * along * HALF_LENGTH_M + side.x * across * HALF_WIDTH_M,
-            up * VEHICLE_CONFIG_SI.heightM,
-            pose.z + ahead.z * along * HALF_LENGTH_M + side.z * across * HALF_WIDTH_M,
+            pose.x + (ahead.x * along * lengthM + side.x * across * widthM) / 2,
+            up * heightM,
+            pose.z + (ahead.z * along * lengthM + side.z * across * widthM) / 2,
           ),
         );
       }
@@ -103,6 +100,30 @@ function carOnScreen(camera: PerspectiveCamera, pose: VehiclePose): CarOnScreen 
 }
 
 const raycaster = new Raycaster();
+
+/** 這一關玩家的車，照遊戲的方式建（medium）。 */
+function playerCar(level: LevelDefinition): CarMesh {
+  return createCarMesh(level.vehicle, QUALITY_PRESETS.medium.vehicleDetail, {
+    paint: level.paint,
+    lampsOn: WEATHER_PRESETS[level.weather].lampsOn,
+  });
+}
+
+/** 引擎蓋前緣的高度：從車頭往後 1 ft 的正上方往下打到的鈑金；同一台車只量一次。 */
+const noseHeights = new Map<PlayerCarId, number>();
+function noseHeightM(level: LevelDefinition): number {
+  const known = noseHeights.get(level.vehicle);
+  if (known !== undefined) {
+    return known;
+  }
+  const { root } = playerCar(level);
+  root.updateMatrixWorld(true);
+  raycaster.far = Infinity;
+  raycaster.set(new Vector3(0, 3, ftToM(1) - carOf(level.layout.startState).lengthM / 2), new Vector3(0, -1, 0));
+  const heightM = raycaster.intersectObject(root, true)[0]?.point.y ?? NaN;
+  noseHeights.set(level.vehicle, heightM);
+  return heightM;
+}
 
 /** 鏡頭看車身上 9 個點，各被什麼擋住（沒被擋的不列）。 */
 function sightBlockers(camera: PerspectiveCamera, pose: VehiclePose, meshes: Mesh[]): string[] {
@@ -184,6 +205,7 @@ const CASES = LEVELS.flatMap((level) =>
 describe.each(CASES)('%s（%s）的開場鏡頭', (_id, quality, level) => {
   const world = worldOf(level, quality);
   const pose = level.layout.startState;
+  const halfLengthM = carOf(pose).lengthM / 2;
 
   describe.each(ASPECTS)('%s', (_label, aspect) => {
     test.each(GAME_CAMERA_VIEWS)('%s：鏡頭不在實心的東西裡面，也沒有隔著場景看車', (view) => {
@@ -210,7 +232,7 @@ describe.each(CASES)('%s（%s）的開場鏡頭', (_id, quality, level) => {
         // 橫式畫面車寬不到一半；直式畫面本來就窄，近距離跟車沒被擋時車尾幾乎與畫面同寬（原本的擺位）。
         expect(car.widthFraction).toBeLessThan(aspect > 1 ? 0.5 : 1.01);
         // 畫面上緣看到的地面在車頭前面至少 15 ft（或看得到地平線）：不是只盯著車腳邊的地。
-        expect(groundSeenAheadM(camera, pose)).toBeGreaterThan(HALF_LENGTH_M + ftToM(15));
+        expect(groundSeenAheadM(camera, pose)).toBeGreaterThan(halfLengthM + ftToM(15));
         // 往下看的角度有上限：不是垂直往下。
         expect(pitchDownDeg(camera)).toBeLessThanOrEqual(
           radToDeg(GAME_CAMERA_CONFIG.avoidance.maxElevationRad) + 1e-6,
@@ -236,9 +258,9 @@ describe.each(CASES)('%s（%s）的開場鏡頭', (_id, quality, level) => {
         // 引擎蓋前緣的中點：在畫面裡、在下半部（車頭沒有蓋過畫面中線，也沒有掉到畫面外）。
         const ahead = forward(pose.headingRad);
         const nose = new Vector3(
-          pose.x + ahead.x * HALF_LENGTH_M,
-          HOOD_TOP_M,
-          pose.z + ahead.z * HALF_LENGTH_M,
+          pose.x + ahead.x * halfLengthM,
+          noseHeightM(level),
+          pose.z + ahead.z * halfLengthM,
         ).project(camera);
         expect(Math.abs(nose.x)).toBeLessThan(1);
         expect(nose.y).toBeGreaterThan(-1);
@@ -278,9 +300,9 @@ describe('使用者回報的畫面：w1_l08 遠距離跟車', () => {
     expect(mToFt(camera.position.z)).toBeGreaterThan(mToFt(pose.z));
     expect(mToFt(camera.position.x)).toBeGreaterThan(bounds.minXFt + 1);
     expect(mToFt(camera.position.x)).toBeLessThan(6.75 - 1);
-    expect(camera.position.y).toBeGreaterThan(VEHICLE_CONFIG_SI.heightM + ftToM(4));
+    expect(camera.position.y).toBeGreaterThan(carOf(pose).heightM + ftToM(4));
     expect(carOnScreen(camera, pose).visibleFraction).toBeGreaterThanOrEqual(0.9);
-    expect(groundSeenAheadM(camera, pose)).toBeGreaterThan(HALF_LENGTH_M + ftToM(20));
+    expect(groundSeenAheadM(camera, pose)).toBeGreaterThan(carOf(pose).lengthM / 2 + ftToM(20));
   });
 });
 
@@ -293,7 +315,7 @@ describe.each(['w1_l07', 'w1_l10'])('%s：擋在正前方那一格的交通錐�
   }
   const world = worldOf(level, 'medium');
   const pose = level.layout.startState;
-  const car = createCarMesh('sedan', QUALITY_PRESETS.medium.vehicleDetail);
+  const car = playerCar(level);
   updateCarMesh(car, pose);
   car.root.updateMatrixWorld(true);
   // 自己的車身（玻璃是透明的，不算）加上場景裡實心的東西；交通錐自己不算擋住自己。
@@ -410,7 +432,7 @@ describe.each(worldLevels(1).map((level) => [level.id, level] as const))(
             if (world.blockers.some((blocker) => pointInBox(camera.position, blocker))) {
               inside += 1;
             }
-            center.set(pose.x, VEHICLE_CONFIG_SI.heightM / 2, pose.z);
+            center.set(pose.x, carOf(pose).heightM / 2, pose.z);
             if (clearFraction(center, camera.position, world.blockers, 0) < 1) {
               blocked += 1;
             }

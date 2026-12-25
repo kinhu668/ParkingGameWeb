@@ -17,7 +17,7 @@ import { cleanSweeps } from './sweeps';
 
 /**
  * 關卡表（docs/web-c2-plan.md）：id、目標時間、時間上限、碰撞上限、這一關少不了的障礙物類型。
- * 環境一律是 parking_garage、天氣一律是 garage、玩家開轎車、目標是停進去。
+ * 環境一律是 parking_garage、天氣一律是 garage、目標是停進去。
  */
 const PLAN: readonly (readonly [string, number, number, number, readonly string[]])[] = [
   ['w3_l01', 30, 100, 5, ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
@@ -44,7 +44,6 @@ describe('第 3 世界的關卡表', () => {
     expect(level).toMatchObject({
       environment: 'parking_garage',
       weather: 'garage',
-      vehicle: 'sedan',
       goal: 'park',
       targetTimeS,
       timeLimitS,
@@ -140,7 +139,9 @@ function control(id: string, change: (raw: RawLevel) => RawLevel): LevelDefiniti
 }
 
 describe('一把停不進去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或停不進格子', () => {
-  /** 每一關的對照組改掉什麼：改掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
+  /** w3_l02：轉得進去的直走距離只有 1 ft 多寬，每 1 ft 掃一次。 */
+  const SIDE_BAY_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => index);
+
   /** w3_l03 的目標在起點前方 50 ft 的死路盡頭：直走的距離要掃到那裡。 */
   const DEAD_END_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 20 + index);
 
@@ -159,12 +160,14 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
     start: { ...raw.start, pos: [-raw.start.pos[0], raw.start.pos[1], raw.start.pos[2]] },
   });
 
+  /** 每一關的對照組改掉什麼：改掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
   const CONTROLS: readonly (readonly [string, string, (raw: RawLevel) => RawLevel, (readonly number[])?])[] = [
     // 18 ft 走道旁的小車位：車頭一把轉進去，外側的車頭角一定掃到塞在隔壁小車位裡的大休旅。
     [
       'w3_l02',
       '拿掉隔壁小車位裡的大休旅',
       (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.model !== 'suv') }),
+      SIDE_BAY_STRAIGHTS_FT,
     ],
     // 死路盡頭貼著底牆的車位：車頭一把轉進去，外側的車頭角會多甩出去幾英尺，一定掃到底牆。
     // 對照組從走道的另一側進場（轉彎的空間最大），底牆再往後退 6 ft。
