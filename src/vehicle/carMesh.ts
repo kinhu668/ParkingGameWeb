@@ -8,6 +8,7 @@ import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { DriveInput, VehiclePose } from './bicycleModel';
 import type { Gear } from './gearbox';
 import { createLiftback } from './hero/liftback';
+import { createTurbosedan } from './hero/turbosedan';
 import { PLAYER_CARS, type PlayerCarId } from './playerCars';
 import { createSedanMesh } from './sedanMesh';
 
@@ -68,6 +69,7 @@ export type CarBuilder = (detail: VehicleDetail, look: CarLook) => CarMesh;
 export const CAR_BUILDERS: Readonly<Partial<Record<PlayerCarId, CarBuilder>>> = {
   sedan: createSedanMesh,
   liftback: createLiftback,
+  turbosedan: createTurbosedan,
 };
 
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */
