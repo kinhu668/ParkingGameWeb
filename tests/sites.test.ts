@@ -110,7 +110,7 @@ const segmentsOf = (samples: readonly CurbSample[]): LineFt[] =>
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
 test('有基地資料的關', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03']);
 });
 
 describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {

@@ -83,6 +83,16 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 9_000, high: 32_000 },
     reach: null,
   },
+  backyards: {
+    environment: 'open_lot',
+    left: -57.5,
+    right: 57.5,
+    back: -138,
+    top: 32,
+    signs: [],
+    triangles: { low: 9_000, high: 32_000 },
+    reach: null,
+  },
 };
 
 interface Corner {

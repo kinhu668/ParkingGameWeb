@@ -1,4 +1,4 @@
-// 個別關卡的太陽方位（大賣場 w1_l03、郵局 w1_l05 的樓影要落在場地上）。不開 WebGL：只測方位與影子的方向。
+// 個別關卡的太陽方位（店面朝南的基地從西南照過來、郵局 w1_l05 的樓影落在場地上）。不開 WebGL：只測方位與影子的方向。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad } from '../src/core/units';
@@ -11,6 +11,7 @@ import {
   WEATHER_PRESETS,
   sunAzimuthDeg,
 } from '../src/render/weatherPresets';
+import { SITE_LEVELS } from './siteLevels';
 
 /** bounds 的某一邊往場地裡面的方向（世界座標 x、z）。 */
 const INWARD = {
@@ -39,8 +40,8 @@ function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): 
 }
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
-  test('只有 w1_l01、w1_l03、w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
-    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(['w1_l01', 'w1_l03', 'w1_l05']);
+  test('有基地的關與 w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
+    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual([...SITE_LEVELS.map(({ id }) => id), 'w1_l05'].sort());
     expect(sunAzimuthDeg('clear', 'c3_slope')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
     expect(sunAzimuthDeg('clear', 'c3_slope', true)).toBe(232);
     for (const weather of WEATHER_IDS) {
@@ -55,25 +56,15 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test('w1_l01（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北', () => {
-    const toSun = forward(degToRad(sunAzimuthDeg('clear', 'w1_l01')));
-    expect(toSun.z).toBeGreaterThan(0.4);
-    expect(toSun.z).toBeLessThan(0.8);
-    expect(toSun.x).toBeLessThan(-0.6);
-  });
-
-  test('w1_l03（樓在南邊）：預設的晴天影子落在樓後面；覆寫後朝北落進場地，而且是斜的', () => {
-    const level = levelById('w1_l03');
-    expect(facingSide(level?.startFt.headingDeg ?? 0)).toBe('s');
-    const preset = shadowDirection(WEATHER_PRESETS.clear.sun.azimuthDeg);
-    expect(preset.z).toBeGreaterThan(0);
-    expect(shadowIntoLot('w1_l03', 'clear')).toBeGreaterThan(0.85);
-    const shadow = shadowDirection(sunAzimuthDeg('clear', 'w1_l03'));
-    expect(shadow.z).toBeLessThan(-0.85);
-    // 不是正對著牆：影子斜斜地掃進場地（橫向分量 0.2–0.5）。
-    expect(Math.abs(shadow.x)).toBeGreaterThan(0.2);
-    expect(Math.abs(shadow.x)).toBeLessThan(0.5);
-  });
+  test.each(SITE_LEVELS.map(({ id, level }) => [id, level.weather] as const))(
+    '%s（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北',
+    (id, weather) => {
+      const toSun = forward(degToRad(sunAzimuthDeg(weather, id)));
+      expect(toSun.z).toBeGreaterThan(0.35);
+      expect(toSun.z).toBeLessThan(0.8);
+      expect(toSun.x).toBeLessThan(-0.6);
+    },
+  );
 
   test('w1_l05（樓在東邊）：預設的晴天影子落在樓後面；覆寫後朝西落進場地', () => {
     const level = levelById('w1_l05');
@@ -86,11 +77,10 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     expect(Math.abs(sunAzimuthDeg('clear', 'w1_l05') - 90)).toBeGreaterThanOrEqual(15);
   });
 
-  test('`?weather=` 換了天氣，這兩關的方位覆寫仍然適用（樓的位置沒變）', () => {
+  test('`?weather=` 換了天氣，方位的覆寫仍然適用（樓的位置沒變）', () => {
     for (const weather of WEATHER_IDS) {
       expect(sunAzimuthDeg(weather, 'w1_l03')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l03);
       expect(sunAzimuthDeg(weather, 'w1_l05')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l05);
-      expect(shadowIntoLot('w1_l03', weather), weather).toBeGreaterThan(0.85);
       expect(shadowIntoLot('w1_l05', weather), weather).toBeGreaterThan(0.9);
     }
   });

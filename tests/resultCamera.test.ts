@@ -57,7 +57,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     expect(result.update(game, true, spot, 0.5, false)).not.toBe(game);
     expect(result.update(game, false, spot, 0.5, false)).toBe(game);
     expect(game.position).toEqual(before.position);
-    expect(game.quaternion.angleTo(before.quaternion)).toBe(0);
+    expect(game.quaternion.toArray()).toEqual(before.quaternion.toArray());
     expect(game.fov).toBe(before.fov);
   });
 

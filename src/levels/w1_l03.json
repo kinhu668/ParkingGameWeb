@@ -2,7 +2,7 @@
   "id": "w1_l03",
   "name_key": "level.w1_l03.name",
   "world": 1,
-  "environment": "warehouse_club",
+  "environment": "open_lot",
   "weather": "dusk",
   "vehicle": "boxersedan",
   "paint": "blue",
@@ -11,14 +11,32 @@
   "max_collisions": 4,
   "parking": "bay",
   "head_in_heading": 0,
-  "bounds": { "min": [-45, -30], "max": [45, 30] },
+  "bounds": { "min": [-86, -30], "max": [45.5, 30] },
   "start": { "pos": [-18, 0, 21], "heading": 180, "parked": true },
   "target": { "pos": [27, 0, -21], "heading": 0, "size": [9, 18] },
   "obstacles": [
-    { "type": "cart_corral", "pos": [9, 0, 21], "heading": 0 }
+    { "type": "lamp_island", "pos": [-49.25, 0, -21.5], "heading": 0, "size": [17.5, 17] },
+    { "type": "lamp_island", "pos": [-49.25, 0, 21.5], "heading": 0, "size": [17.5, 17] },
+    { "type": "lamp_island", "pos": [-61.25, 0, -23], "heading": 0, "size": [6.5, 14] },
+    { "type": "lamp_island", "pos": [-61.25, 0, 23], "heading": 0, "size": [6.5, 14] },
+    { "type": "lamp_island", "pos": [43, 0, -21], "heading": 0, "size": [5, 18] },
+    { "type": "lamp_island", "pos": [43, 0, 21], "heading": 0, "size": [5, 18] },
+    { "type": "parked_car", "model": "hatchback", "pos": [-36.2, 0, 21.4], "heading": 180 },
+    { "type": "parked_car", "model": "crossover", "pos": [-26.8, 0, 21], "heading": 181 },
+    { "type": "parked_car", "model": "midsize", "pos": [-9.2, 0, 21.2], "heading": 179 },
+    { "type": "parked_car", "model": "minivan", "pos": [9, 0, 21], "heading": 180 },
+    { "type": "parked_car", "model": "pickup", "pos": [18.1, 0, 21], "heading": 180 },
+    { "type": "parked_car", "model": "midsize", "pos": [27, 0, 21.5], "heading": 0 },
+    { "type": "parked_car", "model": "crossover", "pos": [35.9, 0, 21], "heading": 180 },
+    { "type": "parked_car", "model": "crossover", "pos": [-36, 0, -21], "heading": 0 },
+    { "type": "parked_car", "model": "midsize", "pos": [-27.2, 0, -21.2], "heading": 1 },
+    { "type": "parked_car", "model": "hatchback", "pos": [-18, 0, -21.4], "heading": 0 },
+    { "type": "parked_car", "model": "suv", "pos": [-8.9, 0, -21], "heading": 0 },
+    { "type": "parked_car", "model": "crossover", "pos": [18.2, 0, -21.2], "heading": 359 },
+    { "type": "parked_car", "model": "midsize", "pos": [36, 0, -21], "heading": 0 }
   ],
   "rows": [
-    { "pos": [-36, 0, 21], "heading": 90, "count": 9, "empty": [2, 5] },
-    { "pos": [-36, 0, -21], "heading": 90, "angle": 270, "count": 9, "empty": [7] }
+    { "pos": [-36, 0, 21], "heading": 90, "count": 9, "empty": [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+    { "pos": [-36, 0, -21], "heading": 90, "angle": 270, "count": 9, "empty": [0, 1, 2, 3, 4, 5, 6, 7, 8] }
   ]
 }

@@ -335,29 +335,30 @@ describe('w1_l03（先出來）', () => {
     expect(level.layout.startStall).toBeDefined();
   });
 
+  /** 停在這一格裡的車（停得歪一點也算）。 */
+  const carIn = (xFt: number, zFt: number): boolean =>
+    level.obstaclesFt.some(
+      ({ type, centerXFt, centerZFt }) => type === 'parked_car' && Math.hypot(centerXFt - xFt, centerZFt - zFt) < 0.8,
+    );
+
   test('起始車位兩側都有車，正後方（對面那一排）也有車', () => {
-    const carAt = (xFt: number, zFt: number): boolean =>
-      level.obstaclesFt.some(
-        (obstacle) => obstacle.type === 'parked_car' && obstacle.centerXFt === xFt && obstacle.centerZFt === zFt,
-      );
-    expect(carAt(-27, 21)).toBe(true);
-    expect(carAt(-9, 21)).toBe(true);
-    expect(carAt(-18, -21)).toBe(true);
+    expect(carIn(-27, 21)).toBe(true);
+    expect(carIn(-9, 21)).toBe(true);
+    expect(carIn(-18, -21)).toBe(true);
   });
 
-  test('目標車位在對面那一排、往東 5 格：(27, −21) heading 0、9 × 18 ft；warehouse_club、dusk', () => {
+  test('目標車位在對面那一排、往東 5 格：(27, −21) heading 0、9 × 18 ft，空著，左右兩格都有車；黃昏', () => {
     expect(level.spotFt).toMatchObject({ centerXFt: 27, centerZFt: -21, widthFt: 9, lengthFt: 18, headingDeg: 0 });
     expect((level.spotFt.centerXFt - level.startFt.xFt) / 9).toBe(5);
-    expect(level.environment).toBe('warehouse_club');
+    expect(carIn(27, -21)).toBe(false);
+    expect(carIn(18, -21)).toBe(true);
+    expect(carIn(36, -21)).toBe(true);
     expect(level.weather).toBe('dusk');
-    // 目標那一格是空的。
-    expect(level.stallsFt.find((stall) => stall.centerXFt === 27 && stall.centerZFt === -21)?.occupied).toBe(false);
   });
 
-  test('購物車回收架佔南排的一格；兩排車位夾一條 24 ft 的走道', () => {
-    const corral = level.obstaclesFt.find((obstacle) => obstacle.type === 'cart_corral');
-    expect(corral).toMatchObject({ centerXFt: 9, centerZFt: 21 });
-    expect(level.stallsFt.find((stall) => stall.centerXFt === 9 && stall.centerZFt === 21)?.occupied).toBe(false);
+  test('餐館門前的無障礙車格與它旁邊的通道空著；兩排車位夾一條 24 ft 的走道', () => {
+    expect(carIn(0, -21)).toBe(false);
+    expect(carIn(9, -21)).toBe(false);
     const mouths = level.stallsFt.map((stall) => Math.abs(stall.centerZFt) - stall.lengthFt / 2);
     expect(new Set(mouths)).toEqual(new Set([12]));
   });
@@ -632,7 +633,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
   const PLAN: readonly (readonly [string, string, string, boolean, readonly string[]])[] = [
     ['w1_l01', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'cart_corral']],
     ['w1_l02', 'open_lot', 'clear', false, ['parked_car', 'lamp_island', 'food_truck', 'barrier', 'pineapple_standee', 'umbrella_table']],
-    ['w1_l03', 'warehouse_club', 'dusk', true, ['parked_car', 'cart_corral']],
+    ['w1_l03', 'open_lot', 'dusk', true, ['parked_car', 'lamp_island']],
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'shopping_cart', 'cart_corral']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'mailbox']],
     ['w1_l07', 'warehouse_club', 'storm', true, ['parked_car', 'pillar', 'surf_suv', 'cone']],

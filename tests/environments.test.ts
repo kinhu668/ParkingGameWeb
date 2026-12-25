@@ -169,7 +169,7 @@ describe('四個環境各自認得出來', () => {
   const texts = (id: string): string[] => layoutOf(id).signs.map((sign) => sign.text);
 
   test('大賣場：主招牌 BULKWORTH WHOLESALE CLUB 自發光，還有會員入口與輪胎中心；有一棟大建築', () => {
-    for (const id of ['w1_l03', 'w1_l04', 'w1_l07']) {
+    for (const id of ['w1_l07', 'w1_l10', 'w4_l02']) {
       const layout = layoutOf(id);
       const main = layout.signs.find((sign) => sign.text === ENVIRONMENT_SIGNS.warehouse_club.main);
       expect(main?.glow).toBeGreaterThan(0.5);
