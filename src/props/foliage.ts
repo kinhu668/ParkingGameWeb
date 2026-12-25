@@ -20,27 +20,35 @@ import { createRng, type Rng } from '../core/rng';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 
 const TEXTURE_PX = 256;
-const LEAF_COUNT = 46;
+/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例。 */
+export interface LeafStyle {
+  readonly count: number;
+  readonly halfLengths: readonly [number, number];
+  readonly reach: number;
+}
+const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 0.36 };
+/** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。 */
+export const FINE_LEAVES: LeafStyle = { count: 130, halfLengths: [0.036, 0.054], reach: 0.44 };
 const LEAF_SEED = 0x1eaf;
 const CANOPY_SEED = 0x7ee5;
 /** 葉片透明度的門檻：貼圖每一層 mipmap 都調到「過門檻的面積」與最大那一層相同，遠處的樹才不會變稀。 */
 const ALPHA_CUTOFF = 0.5;
 
 /** 葉子貼圖最大的一層（RGBA）：顏色是灰階的明暗（底色由頂點顏色給），A 是葉子的形狀。 */
-export function leafTexels(sizePx: number): Uint8Array {
+export function leafTexels(sizePx: number, style = BROAD_LEAVES): Uint8Array {
   const rng = createRng(LEAF_SEED);
   const data = new Uint8Array(sizePx * sizePx * 4);
   for (let offset = 0; offset < data.length; offset += 4) {
     data.set([190, 190, 190, 0], offset);
   }
-  for (let leaf = 0; leaf < LEAF_COUNT; leaf += 1) {
+  for (let leaf = 0; leaf < style.count; leaf += 1) {
     // 從小枝的中心往外長；先畫外圈再畫裡面的，疊起來有層次。
-    const reach = 0.36 * Math.sqrt(1 - leaf / LEAF_COUNT);
+    const reach = style.reach * Math.sqrt(1 - leaf / style.count);
     const around = leaf * 2.39996 + rng() * 0.6;
     const centerX = 0.5 + Math.cos(around) * reach;
     const centerY = 0.5 + Math.sin(around) * reach;
     const turn = around + (rng() * 2 - 1) * 0.9;
-    const length = 0.085 + 0.035 * rng();
+    const length = style.halfLengths[0] + (style.halfLengths[1] - style.halfLengths[0]) * rng();
     const width = length * (0.42 + 0.14 * rng());
     const tone = 165 + 80 * rng();
     const cos = Math.cos(turn);
@@ -77,8 +85,8 @@ function coverage(data: Uint8Array, scale: number): number {
 }
 
 /** 每一層縮小一半；縮完把透明度乘上一個倍率，讓過門檻的面積回到最大那一層的比例。 */
-export function leafMipmaps(sizePx: number): { data: Uint8Array; width: number; height: number }[] {
-  const levels = [{ data: leafTexels(sizePx), width: sizePx, height: sizePx }];
+export function leafMipmaps(sizePx: number, style = BROAD_LEAVES): { data: Uint8Array; width: number; height: number }[] {
+  const levels = [{ data: leafTexels(sizePx, style), width: sizePx, height: sizePx }];
   const wanted = coverage(levels[0]?.data ?? new Uint8Array(), 1);
   let averaged = levels[0]?.data ?? new Uint8Array();
   for (let size = sizePx / 2; size >= 1; size /= 2) {
@@ -109,8 +117,8 @@ export function leafMipmaps(sizePx: number): { data: Uint8Array; width: number; 
   return levels;
 }
 
-function createLeafTexture(): DataTexture {
-  const levels = leafMipmaps(TEXTURE_PX);
+function createLeafTexture(style: LeafStyle): DataTexture {
+  const levels = leafMipmaps(TEXTURE_PX, style);
   const texture = new DataTexture(levels[0]?.data ?? null, TEXTURE_PX, TEXTURE_PX, RGBAFormat);
   texture.mipmaps = levels;
   texture.generateMipmaps = false;
@@ -136,11 +144,11 @@ const TRANSLUCENCY = /* glsl */ `
 `;
 
 /** 葉片的材質：頂點顏色給底色，正反兩面都用樹冠的法線（不翻面，否則背面的葉子會一塊一塊變暗）。 */
-export function createLeafMaterial(): MeshStandardMaterial {
+export function createLeafMaterial(style = BROAD_LEAVES): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.62,
-    map: createLeafTexture(),
+    map: createLeafTexture(style),
     alphaTest: ALPHA_CUTOFF,
     side: DoubleSide,
     vertexColors: true,
@@ -273,7 +281,7 @@ export function createBranchedTrunk(): BufferGeometry {
 }
 
 /** 把環境裡照原樣擺好的樹（lotProps 的 treeTrunks、foliage）換成有枝有葉的；位置、大小、顏色與淡出都不變。 */
-export function dressTrees(environment: Object3D, detail: 'low' | 'high', leaves = createLeafMaterial()): void {
+export function dressTrees(environment: Object3D, detail: 'low' | 'high', leaves = createLeafMaterial(), canopy = createLeafCanopy(detail)): void {
   environment.traverse((object) => {
     if (!(object instanceof InstancedMesh)) {
       return;
@@ -285,7 +293,7 @@ export function dressTrees(environment: Object3D, detail: 'low' | 'high', leaves
       // 原本的實心樹冠留給環境光遮蔽那一遍，縮小一點才不會包住外圈的葉子。
       const solid: BufferGeometry = object.geometry;
       object.userData[AMBIENT_OCCLUSION_GEOMETRY] = solid.scale(0.8, 0.8, 0.8);
-      object.geometry = createLeafCanopy(detail);
+      object.geometry = canopy;
       object.material = leaves;
     }
   });

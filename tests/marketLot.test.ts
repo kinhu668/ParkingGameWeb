@@ -1,13 +1,12 @@
 // 樣板關 1-1 的基地：畫出來的路緣就是撞得到的邊（圓角最多差 1.3 ft）、花圃貼著路緣與人行道、
 // 高起來的東西都在車開不到的地方，貼地的水泥與漆不會浮起來。不開 WebGL。
-import { Box3, InstancedMesh, Mesh, type Object3D } from 'three';
+import { Box3, Group, InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { isGoldenLevel } from '../src/level/goldenLevel';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createLeafMaterial } from '../src/props/foliage';
 import { MARKET_FT, bedOutlines, createMarketSite, lotCurbLines, marketRaisedRects } from '../src/props/marketLot';
 import { createMarketPlanting } from '../src/props/marketPlanting';
 import { QUALITY_LEVELS } from '../src/render/quality';
@@ -140,7 +139,7 @@ describe('路緣＝碰撞', () => {
 
 describe.each(['low', 'high'] as const)('基地的網格（%s）', (detail) => {
   const site = createMarketSite(detail);
-  const planting = createMarketPlanting(detail, createLeafMaterial(), [{ x: 23.5, z: 44 }]);
+  const planting = createMarketPlanting(detail, new Group(), [{ x: 23.5, z: 44 }]);
 
   test('不多的 draw call，數值都是有限的', () => {
     const meshes = [...meshesOf(site), ...meshesOf(planting)];

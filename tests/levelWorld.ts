@@ -7,7 +7,6 @@ import { isGoldenLevel } from '../src/level/goldenLevel';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
-import { createLeafMaterial } from '../src/props/foliage';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
@@ -33,10 +32,11 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
       ),
     );
   } else {
-    world.add(createEnvironment(spot, environment, quality.props, usesHdrChain(quality)));
+    const props = createEnvironment(spot, environment, quality.props, usesHdrChain(quality));
+    world.add(props);
     if (isGoldenLevel(level)) {
       const { meshDetail } = quality.props;
-      world.add(createMarketSite(meshDetail), createMarketPlanting(meshDetail, createLeafMaterial(), []), createMarketSigns());
+      world.add(createMarketSite(meshDetail), createMarketPlanting(meshDetail, props, []), createMarketSigns());
     }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));

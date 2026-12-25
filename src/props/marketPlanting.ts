@@ -11,16 +11,18 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
 } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { AMBIENT_OCCLUSION_GEOMETRY } from '../render/ambientOcclusionFlag';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import { createBranchedTrunk, createLeafCanopy, createLeafCluster } from './foliage';
+import { FINE_LEAVES, createBranchedTrunk, createLeafCluster, createLeafMaterial, dressTrees } from './foliage';
 import { LOT_CENTERS_FT, MARKET_FT as M } from './marketLot';
 
 const PLANTING_SEED = 0x5eed;
 const SHRUB_SEED = 0x5b4b;
+const CROWN_SEED = 0x7ee5;
 
 /** 一叢（一棵）：中心、寬、高（英尺）、顏色深淺。 */
 interface Plant {
@@ -32,8 +34,8 @@ interface Plant {
 }
 
 /** 灌木的三種葉色：深綠、橄欖、偏黃的嫩葉。 */
-const SHRUB_COLORS = [0x4c6a30, 0x5d7236, 0x73853f, 0x44602f];
-const TREE_COLORS = [0x4f6b30, 0x5c7535, 0x486330, 0x687c3a];
+const SHRUB_COLORS = [0x55722f, 0x667c38, 0x7d8f42, 0x4b682e];
+const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
 
 /** 不種灌木的地方：燈桿、樹幹，與入口的店名矮牌（一整條）。 */
 interface Point {
@@ -137,12 +139,29 @@ function standing(plant: Plant, turn: number, centerY: number, halfHeight: numbe
   );
 }
 
+/** 花圃裡的樹（擺設佈局擺好的）換成小葉、輪廓蓬鬆的樹冠，葉色與灌木同一組。 */
+function dressMarketTrees(environment: Object3D, detail: 'low' | 'high', leaves: MeshStandardMaterial): void {
+  const crown = createLeafCluster(
+    createRng(CROWN_SEED),
+    detail === 'high' ? { cards: 1000, cardSize: 0.27, clumps: 16 } : { cards: 180, cardSize: 0.52, clumps: 10 },
+  );
+  dressTrees(environment, detail, leaves, crown);
+  const foliage = environment.getObjectByName('foliage');
+  if (foliage instanceof InstancedMesh) {
+    for (let index = 0; index < foliage.count; index += 1) {
+      foliage.setColorAt(index, new Color(TREE_COLORS[(index >> 1) % TREE_COLORS.length] ?? 0x4f6b30));
+    }
+  }
+}
+
 /**
- * 灌木與遠樹。
- * @param leaves 葉子的材質（與近的樹共用）
+ * 灌木與遠樹；環境裡的樹也一起換葉子。
+ * @param environment 擺設佈局建好的東西（lotProps）
  * @param keepClear 花圃裡的樹與燈桿：旁邊不種灌木
  */
-export function createMarketPlanting(detail: 'low' | 'high', leaves: Material, keepClear: readonly Point[]): Group {
+export function createMarketPlanting(detail: 'low' | 'high', environment: Object3D, keepClear: readonly Point[]): Group {
+  const leaves = createLeafMaterial(FINE_LEAVES);
+  dressMarketTrees(environment, detail, leaves);
   const group = new Group();
   group.name = 'marketPlanting';
   const rng = createRng(PLANTING_SEED);
@@ -156,7 +175,13 @@ export function createMarketPlanting(detail: 'low' | 'high', leaves: Material, k
     'shrubs',
     (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4),
   );
-  const crowns = instances(createLeafCanopy('low'), leaves, trees, 'backdropCrowns', (plant, turn) => standing(plant, turn, 0.62, 0.42, 0));
+  const crowns = instances(
+    createLeafCluster(createRng(CROWN_SEED + 1), { cards: 210, cardSize: 0.44, clumps: 10 }),
+    leaves,
+    trees,
+    'backdropCrowns',
+    (plant, turn) => standing(plant, turn, 0.62, 0.42, 0),
+  );
   for (const [mesh, plants] of [[bush, bushes], [crowns, trees]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
     // 環境光遮蔽那一遍用實心的球，葉片的透明處才不會變成一塊塊黑。
