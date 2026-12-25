@@ -6,11 +6,12 @@
     <title>ParkingGame</title>
     <!-- 本階段沒有圖示檔；給一個空的，瀏覽器就不會去抓 /favicon.ico 而在 console 留下 404。 -->
     <link rel="icon" href="data:," />
-    <style>html,body{height:100%;margin:0;overflow:hidden}#game-canvas{width:100%;height:100%;display:block}</style>
-    <script type="module" crossorigin src="./assets/index-b9wU9eX0.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-cuXCyJD4.css">
+    <style>html,body{height:100%;margin:0;overflow:hidden}html{background:#10141a}#loading{z-index:-1;color:#9aa5b1;place-items:center;margin:0;font:16px system-ui,sans-serif;display:grid;position:fixed;inset:0}#game-canvas{width:100%;height:100%;display:block}</style>
+    <script type="module" crossorigin src="./assets/index-Ce4lmmWt.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DzY1aKEd.css">
   </head>
   <body>
+    <p id="loading">載入中… Loading…</p>
     <canvas id="game-canvas"></canvas>
     <div id="hud"></div>
   </body>
