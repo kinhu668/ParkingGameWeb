@@ -1,8 +1,14 @@
 // 一局遊戲：車輛狀態 + 碰撞 + 計時 + 失敗條件 + 停車判定 + 評分 + 重來。不 import three、不碰 DOM。
 // Session 是不可變的值；每一步回傳新的 Session。
-import { COLLISION_RULES, FIXED_STEP_SECONDS, MOVE_RULES, PHYSICS_HZ } from '../core/gameConfig';
+import {
+  COLLISION_RULES,
+  FIXED_STEP_SECONDS,
+  MOVE_RULES,
+  PHYSICS_HZ,
+  SLOPE_RULES,
+} from '../core/gameConfig';
 import { forward } from '../core/heading';
-import { ftToM, mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
+import { degToRad, ftToM, mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
 import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicycleModel';
 import { obbsOverlap, vehicleHits, vehicleObb, vehicleWithin, type Obb } from './collision';
 import {
@@ -194,6 +200,23 @@ function countMoves(
     : { moves: moves + 1, moveDirection: direction, counterTravelM: 0 };
 }
 
+/** 「輪子打向路緣」要的前輪轉角。 */
+const CURB_MIN_STEER_RAD = degToRad(SLOPE_RULES.curbMinSteerDeg);
+
+/**
+ * 有「輪子打向路緣」的關：玩家正把方向盤往對的那一邊轉、還沒打夠。這時判定的 1 秒暫停（不歸零），
+ * 在 1 秒內開始轉就來得及；放開方向盤自己回正不算。
+ */
+function turningToCurb(session: Session, input: DriveInput, vehicle: VehicleState): boolean {
+  const { curbSteer } = session.layout;
+  return (
+    curbSteer !== undefined &&
+    input.steer !== 0 &&
+    (vehicle.steerRad - session.vehicle.steerRad) * curbSteer > 0 &&
+    vehicle.steerRad * curbSteer < CURB_MIN_STEER_RAD
+  );
+}
+
 /**
  * 跑一個物理步。順序固定（計畫 5.2）：
  * 更新車 → 碰撞（退回上一步並反彈、計次）→ 計時 → 失敗判斷 → 停車判定（exit 關是過線判定）→ 評分。
@@ -276,7 +299,10 @@ export function stepSession(session: Session, input: DriveInput): Session {
 
   // exit 關：四個角過線的那一步就過關，沒有「連續成立」這回事，也不看角度。
   const exiting = layout.goal === 'exit';
-  const heldSteps = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
+  const nextHeld = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
+  const heldSteps = turningToCurb(session, input, vehicle)
+    ? Math.min(nextHeld, session.heldSteps)
+    : nextHeld;
   if (exiting ? exitCrossed(vehicle, layout.spot) : isHoldComplete(heldSteps)) {
     const errorRad = exiting ? null : angleErrorRad(vehicle, layout.spot);
     return {

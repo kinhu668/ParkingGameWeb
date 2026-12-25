@@ -180,3 +180,49 @@ describe('坡道關的畫面資料', () => {
     expect(() => parseRoute({ level: 'x', segments, final_steer: 1.1 }, 'x')).toThrow(/final_steer/);
   });
 });
+
+describe('停妥判定：方向盤正往對的那一邊轉的時候暫停', () => {
+  const LEVEL = mustFind('w2_l01');
+  /** 停在車位正中央、方向盤還打在 startSteerDeg；等 waitS 秒之後才開始按住 steer。回傳停妥時的一局與花的秒數。 */
+  function park(startSteerDeg: number, waitS: number, idleSteer: number, steer: number) {
+    const { spot } = LEVEL.layout;
+    let session = startSession({
+      ...LEVEL.layout,
+      startState: {
+        x: spot.x,
+        z: spot.z,
+        headingRad: spot.headingRad,
+        speedMps: 0,
+        steerRad: degToRad(startSteerDeg),
+      },
+    });
+    let steps = 0;
+    for (; session.status !== 'parked' && steps < 5 * PHYSICS_HZ; steps += 1) {
+      const late = steps >= Math.round(waitS * PHYSICS_HZ);
+      session = stepSession(session, { throttle: 0, steer: late ? steer : idleSteer, brake: true });
+    }
+    return {
+      seconds: steps / PHYSICS_HZ,
+      earned: sessionChallenges(session, 28).includes('curb_wheels'),
+    };
+  }
+
+  test('反方向打到底的人，最後 0.05 秒才開始轉也來得及', () => {
+    const { seconds, earned } = park(-35, 0.95, -1, 1);
+    expect(earned).toBe(true);
+    // 0.95 秒＋從 −35° 轉到 20°（90°/s，約 0.61 秒）＋剩下的 0.05 秒。
+    expect(seconds).toBeCloseTo(1.61, 1);
+  });
+
+  test('不打方向盤、放開回正、往反方向打：照樣 1 秒停妥，沒有勾', () => {
+    expect(park(0, 9, 0, 0)).toEqual({ seconds: 1, earned: false });
+    expect(park(-35, 9, 0, 0)).toEqual({ seconds: 1, earned: false });
+    expect(park(0, 0, 0, -1)).toEqual({ seconds: 1, earned: false });
+  });
+
+  test('只打一點點就停住：計時接著走，不會卡住', () => {
+    const { seconds, earned } = park(0, 0, 0, 0.3);
+    expect(earned).toBe(false);
+    expect(seconds).toBeLessThan(1.2);
+  });
+});
