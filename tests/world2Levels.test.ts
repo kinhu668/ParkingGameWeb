@@ -185,10 +185,11 @@ describe('停妥判定：方向盤正往對的那一邊轉的時候暫停', () =
   const LEVEL = mustFind('w2_l01');
   /** 停在車位正中央、方向盤還打在 startSteerDeg；等 waitS 秒之後才開始按住 steer。回傳停妥時的一局與花的秒數。 */
   function park(startSteerDeg: number, waitS: number, idleSteer: number, steer: number) {
-    const { spot } = LEVEL.layout;
+    const { spot, startState } = LEVEL.layout;
     let session = startSession({
       ...LEVEL.layout,
       startState: {
+        ...startState,
         x: spot.x,
         z: spot.z,
         headingRad: spot.headingRad,
