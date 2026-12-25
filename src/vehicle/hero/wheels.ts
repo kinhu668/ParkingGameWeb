@@ -1,13 +1,13 @@
 // 六台跑車的輪子：輪胎、鋁圈（rims.ts）、碟盤與卡鉗。
 // 層次：樞軸（轉向，繞 Y）→ 滾動軸（繞 X）→ 輪胎、輪圈與碟盤；卡鉗掛在樞軸上，不跟著滾。
 // 一顆輪子的幾何外側朝 +X；左側的輪子轉半圈。
-import { Group, Matrix4, Mesh, type BufferGeometry, type Material } from 'three';
+import { Group, Matrix4, type BufferGeometry } from 'three';
 import { addStreetReflection } from '../../materials/carFinish';
 import type { VehicleDetail } from '../../render/quality';
 import type { PlayerCar } from '../playerCars';
 import type { Point3 } from '../facetBuilder';
 import { createPartMaterial } from './partFinish';
-import { GRAIN, PartMesh, look, turn, type Look, type Ring } from './partMesh';
+import { GRAIN, PartMesh, look, shadowMesh, turn, type Look, type Ring } from './partMesh';
 import { addRim, type RimStyleId } from './rims';
 import { createTireMaterial } from './tireFinish';
 
@@ -195,14 +195,6 @@ function createCaliper(rim: number, faceX: number, paint: Look, detail: VehicleD
     }
   }
   return mesh.build();
-}
-
-function shadowMesh(name: string, geometry: BufferGeometry, material: Material): Mesh {
-  const mesh = new Mesh(geometry, material);
-  mesh.name = name;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
 }
 
 /** 四個輪子：樞軸（轉向，繞 Y）→ 滾動軸（繞 X）→ 輪胎、輪圈、碟盤；卡鉗掛在樞軸上，不跟著滾。 */

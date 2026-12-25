@@ -180,7 +180,7 @@ export function createHeroMaterials(
   addSurfaceReflection(glass);
   addSurfaceReflection(lens);
   addRadianceLimit(gloss);
-  return {
+  const materials = {
     paint: createPaint(paint, lower),
     accent: createPaint(paint),
     gloss,
@@ -228,4 +228,9 @@ export function createHeroMaterials(
       roughness: 0.9,
     }),
   };
+  // 鈑金是一片一片的薄殼、車底又是空的：影子要兩面都投，陽光才不會穿過保險桿照在車底下。
+  for (const material of Object.values(materials)) {
+    material.shadowSide = DoubleSide;
+  }
+  return materials;
 }

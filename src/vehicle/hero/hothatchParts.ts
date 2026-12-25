@@ -1,8 +1,7 @@
 // 三門掀背車自己的做法：貼著車身下緣的飾板、圓背的飾條、蛋形的後視鏡。
-import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three';
-import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
-import { shadowMesh } from './assemble';
-import { Buckets, type Bucket, type Point } from './bucket';
+import type { Group, Material } from 'three';
+import { createMirrorPair } from './assemble';
+import type { Bucket, Point } from './bucket';
 import type { Loop, Skin } from './panels';
 import { pod } from './parts';
 import { softMax, type Chart, type Field } from './surface';
@@ -72,29 +71,8 @@ export function createPodMirrors(
   const middleXM = (innerXM + outerXM) / 2;
   const { turns, rings } = fine ? POD_FINE : POD_COARSE;
   const hub: Point = [middleXM, 0, -0.35 * noseM];
-  const glass = new MeshStandardMaterial({
-    color: VISUAL.mirrorGlassColor,
-    roughness: VISUAL.minGlossRoughness,
-    metalness: 1,
-  });
-  return [-1, 1].map((side) => {
-    const body = new Buckets<'shell' | 'pane'>();
-    const placement = new Matrix4()
-      .makeScale(side, 1, 1)
-      .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
-    body.moved(placement, () => {
-      pod(body.of('shell'), field, hub, -0.004, turns, rings);
-      pod(body.of('pane'), field, hub, -0.004, turns, [0, PANE_SHARE]);
-    });
-    const parts = body.build();
-    const mirror = new Group();
-    mirror.name = 'doorMirror';
-    mirror.position.set(side * middleXM, yM, zM);
-    const frame = shadowMesh(parts.get('shell')!, shell);
-    frame.name = 'doorMirror:frame';
-    const face = new Mesh(parts.get('pane')!, glass);
-    face.name = 'doorMirror:glass';
-    mirror.add(frame, face);
-    return mirror;
+  return createMirrorPair([middleXM, yM, zM], shell, (parts) => {
+    pod(parts.of('shell'), field, hub, -0.004, turns, rings);
+    pod(parts.of('glass'), field, hub, -0.004, turns, [0, PANE_SHARE]);
   });
 }

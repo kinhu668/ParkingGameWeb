@@ -1,11 +1,13 @@
 // 把一台跑車的零件裝起來：每種材質一個網格，加上輪子、車艙、後視鏡。
-import { DoubleSide, Group, Mesh, type Material } from 'three';
+import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three';
 import type { VehicleDetail } from '../../render/quality';
+import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
 import type { CarMesh, CarPaint } from '../carMesh';
 import type { PlayerCar } from '../playerCars';
-import type { Buckets } from './bucket';
+import { Buckets, type Point } from './bucket';
 import { createCabin, type CabinShape, type CabinStyle } from './cabin';
 import { GLOSS_ROUGHNESS, type HeroMaterials, type HeroPart } from './finish';
+import { shadowMesh } from './partMesh';
 import { createHeroWheels, type RimStyleId } from './wheels';
 
 /** 車身裡面的樣子：鋁圈的款式、車艙的樣子與它要貼著的形狀、大燈有沒有開（夜裡錶面會亮）。 */
@@ -41,9 +43,8 @@ export function assembleHero(
   const root = new Group();
   const meshes = new Map<HeroPart, Mesh>();
   for (const [part, geometry] of body.build()) {
-    const mesh = shadowMesh(geometry, materials[part]);
+    const mesh = shadowMesh(`body:${part}`, geometry, materials[part]);
     mesh.castShadow = !SHADOWLESS.includes(part);
-    mesh.name = `body:${part}`;
     meshes.set(part, mesh);
     root.add(mesh);
   }
@@ -72,11 +73,30 @@ export function assembleHero(
   };
 }
 
-/** 鈑金是一片一片的薄殼、車底又是空的：影子要兩面都投，陽光才不會穿過保險桿照在車底下。 */
-export function shadowMesh(geometry: Mesh['geometry'], material: Material): Mesh {
-  material.shadowSide = DoubleSide;
-  const mesh = new Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+/** 兩邊的後視鏡，各自一個群組：build 做右邊的殼與鏡面（x 是車身的，高度與前後從 at 算起），左邊鏡射。 */
+export function createMirrorPair(
+  at: Point,
+  shell: Material,
+  build: (parts: Buckets<'shell' | 'glass'>) => void,
+): Group[] {
+  const glass = new MeshStandardMaterial({
+    color: VISUAL.mirrorGlassColor,
+    roughness: VISUAL.minGlossRoughness,
+    metalness: 1,
+  });
+  return [-1, 1].map((side) => {
+    const parts = new Buckets<'shell' | 'glass'>();
+    const placement = new Matrix4()
+      .makeScale(side, 1, 1)
+      .multiply(new Matrix4().makeTranslation(-at[0], 0, 0));
+    parts.moved(placement, () => build(parts));
+    const built = parts.build();
+    const face = new Mesh(built.get('glass')!, glass);
+    face.name = 'doorMirror:glass';
+    const mirror = new Group();
+    mirror.name = 'doorMirror';
+    mirror.position.set(side * at[0], at[1], at[2]);
+    mirror.add(shadowMesh('doorMirror:frame', built.get('shell')!, shell), face);
+    return mirror;
+  });
 }

@@ -98,7 +98,7 @@ export function buildTurbosedanSingles(skin: Skin, body: Buckets<HeroPart>): voi
     const { y, z: at } = skin.spot(TOP_VIEW, Math.abs(x), z);
     return [x, y + byM, at];
   };
-  // 右駕車：兩支雨刷的軸都在左邊，刷片往右倒。
+  // 左駕：兩支雨刷的軸都偏左，刷片往右倒。
   const glass = -0.006;
   const screenUp: Point = [0, 0.866, -0.5];
   wiper(

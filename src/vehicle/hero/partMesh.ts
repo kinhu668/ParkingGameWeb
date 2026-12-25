@@ -1,6 +1,6 @@
 // 跑車的輪子與車艙：很多種東西（烤漆鋁圈、螺帽、碟盤；塑膠、布、皮、地毯）併成一個網格，只花一個 draw call。
 // 顏色寫在頂點顏色；粗糙度、金屬度、質地、「照到多少環境光」寫在 finish 屬性，由 partFinish.ts 的材質讀。
-import { BufferAttribute, BufferGeometry, Color, Matrix3, Matrix4, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Matrix3, Matrix4, Mesh, Vector3, type Material } from 'three';
 import type { Point3 } from '../facetBuilder';
 
 /** 表面的細紋（partFinish.ts 照這個數字畫）。 */
@@ -232,4 +232,13 @@ export class PartMesh {
     geometry.setIndex(this.indices);
     return geometry;
   }
+}
+
+/** 會投影、也接得到影子的網格。 */
+export function shadowMesh(name: string, geometry: BufferGeometry, material: Material): Mesh {
+  const mesh = new Mesh(geometry, material);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }

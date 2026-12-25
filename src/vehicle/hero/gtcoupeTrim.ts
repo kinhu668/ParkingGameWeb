@@ -1,18 +1,9 @@
 // 雙門四驅跑車的外部小零件：尾翼、門把、側燈、第三煞車燈、雨刷、鎖頭、排氣管、車牌、後視鏡。
-import {
-  CatmullRomCurve3,
-  Group,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-  type Material,
-} from 'three';
+import { CatmullRomCurve3, Vector3, type Group, type Material } from 'three';
 import { DEFAULT_SEED } from '../../core/gameConfig';
-import { CAR_VISUAL_CONFIG } from '../../render/renderConfig';
 import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
-import { shadowMesh } from './assemble';
+import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
 import type { HeroPart } from './finish';
 import { exhaustPipe, numberPlate, wiper } from './fittings';
@@ -371,36 +362,15 @@ export function createGtcoupeMirrors(
     ),
     [0.012, 0.016, 0.022, 0.03, 0.016],
   );
-  const glass = new MeshStandardMaterial({
-    color: CAR_VISUAL_CONFIG.mirrorGlassColor,
-    roughness: CAR_VISUAL_CONFIG.minGlossRoughness,
-    metalness: 1,
-  });
-  return [-1, 1].map((side) => {
-    const parts = new Buckets<'shell' | 'glass'>();
-    const placement = new Matrix4()
-      .makeScale(side, 1, 1)
-      .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
-    parts.moved(placement, () => {
-      const around = fine
-        ? [0.7, 0.9, 1, 1.05, 1.15, 1.3, 1.45, 1.6, 1.75, 1.88, 2]
-        : [0.7, 1, 1.1, 1.5, 1.75, 2];
-      const hub: Point = [middleXM, 0, backM - straightM];
-      pod(parts.of('shell'), field, hub, backM - 0.006, fine ? 48 : 16, around);
-      const stem = slab(0.08, 0.026, 0.01, fine ? 2 : 0);
-      const path = arm.map(([x, y, z]): Point => [x, y - heightM, z - zM]);
-      sweep(parts.of('shell'), pathOf(path, [0, 1, 0]), () => stem);
-      back.fill(parts.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
-    });
-    const built = parts.build();
-    const mirror = new Group();
-    mirror.name = 'doorMirror';
-    mirror.position.set(side * middleXM, heightM, zM);
-    const frame = shadowMesh(built.get('shell')!, shell);
-    frame.name = 'doorMirror:frame';
-    const face = new Mesh(built.get('glass')!, glass);
-    face.name = 'doorMirror:glass';
-    mirror.add(frame, face);
-    return mirror;
+  return createMirrorPair([middleXM, heightM, zM], shell, (parts) => {
+    const around = fine
+      ? [0.7, 0.9, 1, 1.05, 1.15, 1.3, 1.45, 1.6, 1.75, 1.88, 2]
+      : [0.7, 1, 1.1, 1.5, 1.75, 2];
+    const hub: Point = [middleXM, 0, backM - straightM];
+    pod(parts.of('shell'), field, hub, backM - 0.006, fine ? 48 : 16, around);
+    const stem = slab(0.08, 0.026, 0.01, fine ? 2 : 0);
+    const path = arm.map(([x, y, z]): Point => [x, y - heightM, z - zM]);
+    sweep(parts.of('shell'), pathOf(path, [0, 1, 0]), () => stem);
+    back.fill(parts.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
   });
 }

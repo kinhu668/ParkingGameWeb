@@ -11,7 +11,7 @@ import { addConsole, addDoors, addFloor, addPedals, addVisors } from './cabinTri
 import type { Bay, CabinShape, CabinStyle } from './cabinTypes';
 import { createSteeringWheel } from './cabinWheel';
 import { createPartMaterial } from './partFinish';
-import { PartMesh, look } from './partMesh';
+import { PartMesh, look, shadowMesh } from './partMesh';
 import { pillow, place, tube } from './partShapes';
 
 export { CABIN_STYLES } from './cabinStyles';
@@ -104,14 +104,6 @@ function windowLight({ shape, style }: Bay): (x: number, y: number, z: number, n
   };
 }
 
-function shadowMesh(name: string, part: PartMesh, material: Material): Mesh {
-  const mesh = new Mesh(part.build(), material);
-  mesh.name = name;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
 /** 車內後視鏡：短桿黏在前擋玻璃內側的正中央；鏡面朝後、轉向駕駛、略往下俯。 */
 function createMirror({ eye, shape, high }: Bay, material: Material): Group {
   const { yawRad, tiltRad, bezelM } = VISUAL.rearViewMirror;
@@ -135,7 +127,7 @@ function createMirror({ eye, shape, high }: Bay, material: Material): Group {
   head.rotation.order = 'YXZ';
   head.rotation.set(tiltRad, -yawRad, 0);
   const housing = pillow([MIRROR_M.x, MIRROR_M.y, MIRROR_M.z], 0.013, shell, { steps: high ? [16, 3] : [8, 1], power: 3 });
-  head.add(shadowMesh('rearViewMirror:housing', housing, material));
+  head.add(shadowMesh('rearViewMirror:housing', housing.build(), material));
   const glass = new Mesh(
     new PlaneGeometry(MIRROR_M.x - 2 * bezelM - 0.012, MIRROR_M.y - 2 * bezelM),
     new MeshStandardMaterial({ color: VISUAL.mirrorGlassColor, roughness: VISUAL.minGlossRoughness, metalness: 1 }),
@@ -153,7 +145,7 @@ function createMirror({ eye, shape, high }: Bay, material: Material): Group {
   stem.append(pillow([0.045, 0.012, 0.06], 0.005, shell, { steps: [10, 2] }), place(pad, -lean));
   const mirror = new Group();
   mirror.name = 'rearViewMirror';
-  mirror.add(head, shadowMesh('rearViewMirror:stem', stem, material));
+  mirror.add(head, shadowMesh('rearViewMirror:stem', stem.build(), material));
   return mirror;
 }
 
@@ -212,11 +204,11 @@ export function createCabin(
     ['cabin:doors', sides],
     ['cabin:floor', floor],
   ] as const) {
-    root.add(shadowMesh(name, part.shade(light), material));
+    root.add(shadowMesh(name, part.shade(light).build(), material));
   }
   // 錶面在罩子裡，只照到三分之一。
   dash.glow.shade(() => ROOM_LIGHT / 3);
-  root.add(shadowMesh('cabin:gauges', dash.glow, createPartMaterial(ROOM_LIGHT, style.gauges.glow[lampsOn ? 1 : 0])));
+  root.add(shadowMesh('cabin:gauges', dash.glow.build(), createPartMaterial(ROOM_LIGHT, style.gauges.glow[lampsOn ? 1 : 0])));
   root.add(createMirror(bay, material));
 
   const column = new Group();
@@ -230,7 +222,7 @@ export function createCabin(
     facing.set(nx, ny, nz).transformDirection(columnAt);
     return light(spot.x, spot.y, spot.z, facing.x, facing.y, facing.z);
   });
-  steeringWheel.add(shadowMesh('steeringWheel:rim', rim, material));
+  steeringWheel.add(shadowMesh('steeringWheel:rim', rim.build(), material));
   column.add(steeringWheel);
   root.add(column);
   return { root, steeringWheel };

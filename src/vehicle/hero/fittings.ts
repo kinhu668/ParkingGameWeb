@@ -1,15 +1,7 @@
 // 每台車都有的配件：車窗、燈、輪拱的內襯、車底、雨刷、車牌、排氣管。尺寸由車子給，樣子在這裡。
-import {
-  Group,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-  type Material,
-} from 'three';
-import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
+import { Matrix4, Vector3, type Group, type Material } from 'three';
 import { createPlate } from '../carFittings';
-import { shadowMesh } from './assemble';
+import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
 import type { HeroPart } from './finish';
 import {
@@ -355,36 +347,15 @@ export function createDoorMirrors(
     [-hy + 0.013, hy - 0.013],
     0.014,
   );
-  const glass = new MeshStandardMaterial({
-    color: VISUAL.mirrorGlassColor,
-    roughness: VISUAL.minGlossRoughness,
-    metalness: 1,
-  });
-  return [-1, 1].map((side) => {
-    const body = new Buckets<'shell' | 'glass'>();
-    const placement = new Matrix4()
-      .makeScale(side, 1, 1)
-      .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
-    body.moved(placement, () => {
-      blob(body.of('shell'), field, [middleXM, 0, 0], half, fine ? 10 : 4);
-      const arm: Point[] = [
-        [foot[0], foot[1] - middleYM, foot[2] - middleZM],
-        [middleXM - 0.75 * hx, -0.25 * hy, 0],
-        [middleXM - 0.3 * hx, -0.25 * hy, 0],
-      ];
-      const stem = slab(...stemM, 0.3 * Math.min(...stemM), fine ? 2 : 0);
-      sweep(body.of('shell'), pathOf(arm, [0, 1, 0]), () => stem);
-      back.fill(body.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
-    });
-    const parts = body.build();
-    const mirror = new Group();
-    mirror.name = 'doorMirror';
-    mirror.position.set(side * middleXM, middleYM, middleZM);
-    const frame = shadowMesh(parts.get('shell')!, shell);
-    frame.name = 'doorMirror:frame';
-    const face = new Mesh(parts.get('glass')!, glass);
-    face.name = 'doorMirror:glass';
-    mirror.add(frame, face);
-    return mirror;
+  return createMirrorPair(at, shell, (parts) => {
+    blob(parts.of('shell'), field, [middleXM, 0, 0], half, fine ? 10 : 4);
+    const arm: Point[] = [
+      [foot[0], foot[1] - middleYM, foot[2] - middleZM],
+      [middleXM - 0.75 * hx, -0.25 * hy, 0],
+      [middleXM - 0.3 * hx, -0.25 * hy, 0],
+    ];
+    const stem = slab(...stemM, 0.3 * Math.min(...stemM), fine ? 2 : 0);
+    sweep(parts.of('shell'), pathOf(arm, [0, 1, 0]), () => stem);
+    back.fill(parts.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
   });
 }

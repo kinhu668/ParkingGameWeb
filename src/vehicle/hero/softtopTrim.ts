@@ -1,12 +1,11 @@
 // 敞篷雙座跑車的外部小零件：側燈、門把、鎖孔、噴水嘴、雨刷、天線、排氣管、車牌、後視鏡。
-import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three';
+import type { Group, Material } from 'three';
 import { DEFAULT_SEED } from '../../core/gameConfig';
-import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
 import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import { Buckets, type Point } from './bucket';
 import type { HeroPart } from './finish';
-import { shadowMesh } from './assemble';
+import { createMirrorPair } from './assemble';
 import { numberPlate, wiper } from './fittings';
 import { COARSE_GRAIN, FINE_GRAIN, Skin, type FlatKnot } from './panels';
 import { blob, boxField, cap, circle, pathOf, pod, slab, stud, sweep } from './parts';
@@ -114,16 +113,16 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
   // 外側的尖就是尺寸表的全寬；尖端磨圓少掉 1 公釐多，補回來。
   const middleXM = car.widthM / 2 - outM + 0.0012;
   const field: Field = (x, y, z) => {
-    const across = Math.max(x + inM, 0) / widthM;
+    const inward = middleXM - inM - x;
+    const across = Math.max(-inward, 0) / widthM;
     const fore = Math.max(-z, 0) / foreM;
     const up = Math.max(y, 0) / upM;
     const face = (across ** 2.5 + up ** 2.5) ** 0.4;
     const low = Math.max(-y, 0) / lowM;
     const round = (face ** 1.6 + fore ** 1.6) ** 0.625 + (0.06 + (0.42 * across) / Math.max(across + fore, 0.01)) * low;
     const dome = softMax((round - 1) * 0.09, -y - lowM, 0.012);
-    return softMax(softMax(dome, -x - inM, 0.03), z, 0.01);
+    return softMax(softMax(dome, inward, 0.03), z, 0.01);
   };
-  // 圖表只看右半邊（x > 0）：鏡面照車上的位置切，擺的時候再移回鏡子自己的原點。
   const back = new Skin((_x, _y, z) => z, fine ? FINE_GRAIN : COARSE_GRAIN);
   const inset = ([x, y]: FlatKnot): FlatKnot => [middleXM + pane * (x * widthM - inM), pane * y];
   const dome = Array.from({ length: 9 }, (_, i): FlatKnot => {
@@ -135,8 +134,8 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
   const lower = back.trace(REAR_VIEW, [inner.at(-1)!, inset([0.5, -lowM]), upper[0]!]);
   const opening = back.loop([upper, inner, lower], [0.004, 0.014, 0.01]);
   // 腳：一圈一圈的圓角方形往上疊，下面有一半埋在門裡，上面伸進殼裡；兩頭都收圓，駕駛從上面看得到。[高度, 大小]
-  const footXM = 0.79 - middleXM;
-  const topXM = outM - 0.14;
+  const footXM = 0.79;
+  const topXM = middleXM + outM - 0.14;
   const rings = ([[0.781, 0.4], [0.784, 0.68], [0.79, 0.87], [0.8, 0.97], [0.815, 1], [0.845, 0.95], [0.868, 0.88], [0.878, 0.78], [0.884, 0.6], [0.887, 0.35], [0.888, 0.02]] as const)
     .filter((_, i) => fine || i % 2 === 0)
     .map(([ringYM, size]) => {
@@ -151,32 +150,12 @@ export function createSofttopMirrors(car: PlayerCar, shell: Material, fine: bool
         return [cx + 0.041 * bulge * cos, ringYM - yM, cz + 0.044 * bulge * sin];
       });
     });
-  const glass = new MeshStandardMaterial({
-    color: VISUAL.mirrorGlassColor,
-    roughness: VISUAL.minGlossRoughness,
-    metalness: 1,
-  });
-  return [-1, 1].map((side) => {
-    const parts = new Buckets<'shell' | 'glass'>();
-    parts.moved(new Matrix4().makeScale(side, 1, 1), () => {
-      const around = fine
-        ? [0.7, 0.9, 1, 1.03, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85, 2]
-        : [0.7, 1, 1.1, 1.4, 1.7, 2];
-      pod(parts.of('shell'), field, [0, 0, -0.35 * foreM], -0.004, fine ? 48 : 16, around);
-      loft(parts.of('shell'), rings);
-    });
-    parts.moved(new Matrix4().makeScale(side, 1, 1).setPosition(-side * middleXM, 0, 0), () => {
-      back.fill(parts.of('glass'), REAR_VIEW, opening, [], 0, -0.0008);
-    });
-    const built = parts.build();
-    const mirror = new Group();
-    mirror.name = 'doorMirror';
-    mirror.position.set(side * middleXM, yM, zM);
-    const frame = shadowMesh(built.get('shell')!, shell);
-    frame.name = 'doorMirror:frame';
-    const face = new Mesh(built.get('glass')!, glass);
-    face.name = 'doorMirror:glass';
-    mirror.add(frame, face);
-    return mirror;
+  return createMirrorPair([middleXM, yM, zM], shell, (parts) => {
+    const around = fine
+      ? [0.7, 0.9, 1, 1.03, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85, 2]
+      : [0.7, 1, 1.1, 1.4, 1.7, 2];
+    pod(parts.of('shell'), field, [middleXM, 0, -0.35 * foreM], -0.004, fine ? 48 : 16, around);
+    loft(parts.of('shell'), rings);
+    back.fill(parts.of('glass'), REAR_VIEW, opening, [], 0, -0.0008);
   });
 }

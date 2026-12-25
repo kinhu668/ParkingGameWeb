@@ -1,9 +1,8 @@
 // 水平對臥四門房車的後視鏡：四角很圓、像一塊墊子的殼（共用的後視鏡方得多）。
-import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three';
-import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
+import type { Group, Material } from 'three';
 import type { PlayerCar } from '../playerCars';
-import { shadowMesh } from './assemble';
-import { Buckets, type Bucket, type Point } from './bucket';
+import { createMirrorPair } from './assemble';
+import type { Bucket, Point } from './bucket';
 import { COARSE_GRAIN, FINE_GRAIN, Skin } from './panels';
 import { blob, pathOf, slab, sweep } from './parts';
 import { acrossWay, softMax, wallChart, type Field } from './surface';
@@ -48,29 +47,8 @@ export function createBoxersedanMirrors(car: PlayerCar, shell: Material, fine: b
     [-hy + insetM, hy - insetM],
     radiusM,
   );
-  const glass = new MeshStandardMaterial({
-    color: VISUAL.mirrorGlassColor,
-    roughness: VISUAL.minGlossRoughness,
-    metalness: 1,
-  });
-  return [-1, 1].map((side) => {
-    const body = new Buckets<'shell' | 'glass'>();
-    const placement = new Matrix4()
-      .makeScale(side, 1, 1)
-      .multiply(new Matrix4().makeTranslation(-middleXM, 0, 0));
-    body.moved(placement, () => {
-      blob(body.of('shell'), field, [middleXM, 0, 0], HALF, fine ? 10 : 4);
-      back.fill(body.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
-    });
-    const parts = body.build();
-    const mirror = new Group();
-    mirror.name = 'doorMirror';
-    mirror.position.set(side * middleXM, MIDDLE.yM, MIDDLE.zM);
-    const frame = shadowMesh(parts.get('shell')!, shell);
-    frame.name = 'doorMirror:frame';
-    const face = new Mesh(parts.get('glass')!, glass);
-    face.name = 'doorMirror:glass';
-    mirror.add(frame, face);
-    return mirror;
+  return createMirrorPair([middleXM, MIDDLE.yM, MIDDLE.zM], shell, (parts) => {
+    blob(parts.of('shell'), field, [middleXM, 0, 0], HALF, fine ? 10 : 4);
+    back.fill(parts.of('glass'), MIRROR_BACK, pane, [], 0, -0.0008);
   });
 }
