@@ -4,15 +4,18 @@ import {
   CubeCamera,
   HalfFloatType,
   LinearFilter,
+  PerspectiveCamera,
   PMREMGenerator,
   WebGLCubeRenderTarget,
   type Object3D,
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { compileTogether } from './compileTogether';
+import { SKY_CONFIG } from './renderConfig';
 
-/** 每一面的邊長（像素）。 */
-const FACE_SIZE_PX = 512;
+/** 每一面的邊長（像素）：與天空的環境貼圖一樣大，材質的著色器才不必因為換了環境貼圖再編譯一次。 */
+const FACE_SIZE_PX = SKY_CONFIG.environmentCubeSizePx;
 
 /**
  * 把場景的環境貼圖換成在 position 拍到的四周。
@@ -36,6 +39,7 @@ export function captureLocalReflection(
   for (const mover of shown) {
     mover.visible = false;
   }
+  compileTogether(renderer, scene, new PerspectiveCamera(), target);
   probe.update(renderer, scene);
   for (const mover of shown) {
     mover.visible = true;

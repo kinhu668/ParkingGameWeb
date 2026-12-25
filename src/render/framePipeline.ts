@@ -57,6 +57,7 @@ import { createRng } from '../core/rng';
 import { AMBIENT_OCCLUSION_GEOMETRY, SKIP_AMBIENT_OCCLUSION } from './ambientOcclusionFlag';
 import { DepthOfFieldPass, type LensFocus } from './depthOfField';
 import { groundReflectionOf } from './groundReflection';
+import { compileTogether } from './compileTogether';
 import { LensFlarePass } from './lensFlare';
 import { beginShaftDepth, endShaftDepth } from './lightShaft';
 import { MotionBlurPass, type MotionSubject } from './motionBlur';
@@ -415,6 +416,15 @@ export function createFramePipeline(
   // 自動歸零的話 renderer.info 只會留下最後那一次。
   renderer.info.autoReset = false;
 
+  /** 上一幀畫的場景；換了場景，第一次畫之前先把它的著色器一起送去編譯。 */
+  let shownScene: Scene | undefined;
+  const prepare = (scene: Scene, camera: PerspectiveCamera, target: WebGLRenderTarget | null): void => {
+    if (scene !== shownScene) {
+      shownScene = scene;
+      compileTogether(renderer, scene, camera, target);
+    }
+  };
+
   if (!usesHdrChain(quality)) {
     // A：直接畫到畫面上；有暈影就再疊一張乘法混合的全螢幕四邊形。
     const lens = quality.lens;
@@ -427,6 +437,7 @@ export function createFramePipeline(
       },
       render(scene, camera) {
         fitRenderer(camera);
+        prepare(scene, camera, null);
         renderer.info.reset();
         // 濕地的倒影（有的話）：先用鏡像鏡頭把場景畫進倒影貼圖，主畫面的地面才取樣得到。
         groundReflectionOf(scene)?.render(renderer, scene, camera);
@@ -572,6 +583,7 @@ export function createFramePipeline(
       // 每幀開頭重設，場景才永遠畫進有多重取樣的那一張。
       composer.readBuffer = sceneBuffer;
       composer.writeBuffer = filterBuffer;
+      prepare(scene, camera, sceneBuffer);
       renderer.info.reset();
       // 濕地的倒影（有的話）：先用鏡像鏡頭把場景畫進倒影貼圖，主畫面的地面才取樣得到。
       groundReflectionOf(scene)?.render(renderer, scene, camera);
