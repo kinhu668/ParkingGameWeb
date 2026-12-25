@@ -29,7 +29,7 @@ function drawShadow(scene: Scene, sun: DirectionalLight): { drawn: string[]; cop
   return { drawn, copied, bound };
 }
 
-function setup(): { scene: Scene; sun: DirectionalLight; redraw: () => void } {
+function setup(walls: number): { scene: Scene; sun: DirectionalLight; redraw: () => void } {
   const caster = (name: string): Mesh => {
     const mesh = new Mesh();
     mesh.name = name;
@@ -39,15 +39,15 @@ function setup(): { scene: Scene; sun: DirectionalLight; redraw: () => void } {
   const sun = new DirectionalLight();
   // 車先放進場景：呼叫之後它要排到靜物與記號的後面。
   const car = new Group().add(caster('body'), new Group().add(caster('wheel')));
-  const scene = new Scene().add(sun, car, caster('tree'), caster('wall'));
+  const scene = new Scene().add(sun, car, caster('tree'), ...Array.from({ length: walls }, () => caster('wall')));
   const { redraw } = keepStaticShadow(scene, sun, car);
   return { scene, sun, redraw };
 }
 
 test('第一幀全部都畫，在畫車之前把靜物存起來；之後拷回來、只補畫車', () => {
-  const { scene, sun } = setup();
+  const { scene, sun } = setup(20);
   const first = drawShadow(scene, sun);
-  expect(first.drawn).toEqual(['tree', 'wall', 'staticShadowMarker', 'body', 'wheel']);
+  expect(first.drawn).toEqual(['tree', ...Array<string>(20).fill('wall'), 'staticShadowMarker', 'body', 'wheel']);
   const [shown, saved] = first.copied[0] ?? [];
   expect(shown).toBe(sun.shadow.map?.depthTexture);
 
@@ -61,7 +61,7 @@ test('第一幀全部都畫，在畫車之前把靜物存起來；之後拷回�
 });
 
 test('靜物動了就整張重畫一次，存下新的', () => {
-  const { scene, sun, redraw } = setup();
+  const { scene, sun, redraw } = setup(20);
   drawShadow(scene, sun);
   drawShadow(scene, sun);
   redraw();
@@ -69,4 +69,14 @@ test('靜物動了就整張重畫一次，存下新的', () => {
   expect(again.drawn).toContain('tree');
   expect(again.copied[0]?.[0]).toBe(sun.shadow.map?.depthTexture);
   expect(drawShadow(scene, sun).drawn).not.toContain('tree');
+});
+
+test('靜物很少的關照舊每一幀全部重畫', () => {
+  const { scene, sun, redraw } = setup(3);
+  for (let frame = 0; frame < 2; frame += 1) {
+    const { drawn, copied } = drawShadow(scene, sun);
+    expect(drawn).toEqual(['tree', 'wall', 'wall', 'wall', 'body', 'wheel']);
+    expect(copied).toEqual([]);
+    redraw();
+  }
 });

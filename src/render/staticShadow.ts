@@ -21,6 +21,9 @@ import {
 /** 會動的東西多在這一層；平常的幀，陰影只畫這一層。主畫面的鏡頭看的是第 0 層，不受影響。 */
 export const MOVING_LAYER = 1;
 
+/** 會投影的靜物少於這麼多樣（車庫、巷子）就照舊每一幀全部重畫：拷貝整張貼圖反而比較慢。 */
+const WORTH_KEEPING = 14;
+
 export interface StaticShadow {
   /** 靜物的影子過期了：下一幀整張重畫、重新存一次。 */
   redraw(): void;
@@ -44,6 +47,16 @@ function createShadowMap(widthPx: number, heightPx: number): { target: WebGLRend
  * @param mover 會動、會投影的東西（場景的直接子物件）
  */
 export function keepStaticShadow(scene: Scene, sun: DirectionalLight, mover: Object3D): StaticShadow {
+  mover.removeFromParent();
+  let casters = 0;
+  scene.traverse((object) => {
+    casters += object instanceof Mesh && object.castShadow ? 1 : 0;
+  });
+  if (casters < WORTH_KEEPING) {
+    scene.add(mover);
+    return { redraw: () => undefined };
+  }
+
   const { shadow } = sun;
   const shown = createShadowMap(shadow.mapSize.width, shadow.mapSize.height);
   const saved = createShadowMap(shadow.mapSize.width, shadow.mapSize.height);
