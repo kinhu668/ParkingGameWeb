@@ -5,6 +5,7 @@
 //    （離車位中心 12 ft 內、車已經在車位上或正要進去時除外；倒車時指標收起、倒車輔助層接手，也除外）。
 // 3. 要找車位的只有 w1_l02：其餘各關在橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，
 //    發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到）。
+// 分成幾個檔案跑（targetVisibility*.test.ts）：一個檔案只用得到一個核心。
 // 不開 WebGL：場景照 createGameScene 的組法在 Node 裡組出來（tests/levelWorld.ts），視線用真的網格打 Raycaster。
 import { Vector3, type Mesh, type PerspectiveCamera } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -145,22 +146,6 @@ function cameraAtStart(
   return game;
 }
 
-describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 開場', (_id, level) => {
-  const world = worldOf(level);
-  const { spot } = level.layout;
-
-  describe.each(ASPECTS)('%s', (_label, aspect) => {
-    test.each(GAME_CAMERA_VIEWS)('%s：看得到車位的發光標記，不然 HUD 有指標', (view) => {
-      const game = cameraAtStart(view, level, world, aspect);
-      const session = startSession(level.layout);
-      const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes);
-      const pointer = targetPointerReadout(session, 'forward', targetView(game, spot), false) !== null;
-      const hint = spotHintVisible(session, 'forward', false);
-      expect(seen || pointer || hint).toBe(true);
-    });
-  });
-});
-
 /** 地面上一個矩形（出口帶或地面標示）裡的取樣點：橫向 3 格 × 縱向 5 格，貼地。 */
 function footprintPoints(center: { x: number; z: number }, headingRad: number, widthM: number, lengthM: number): Vector3[] {
   const ahead = forward(headingRad);
@@ -182,49 +167,6 @@ function footprintPoints(center: { x: number; z: number }, headingRad: number, w
 
 /** 出口箭頭要有這麼多比例的取樣點在畫面裡、沒被擋住，才算「看得到往哪裡出去」。 */
 const EXIT_ARROW_SEEN_FRACTION = 0.5;
-
-// 開出去的關（第 4 世界）：出口常常在車的後方或側面，往前看的鏡頭照不到出口帶。
-// 所以每一關在起點附近的地上另外漆一個出口箭頭（markings 的 exit_arrow：EXIT 字＋指向出口的箭頭），
-// 預設鏡頭（遠距離跟車）與俯視開場就看得到它（或出口帶本身）；其餘鏡頭靠 HUD 的出口方向（上面那一組測試）。
-describe.each(
-  worldLevels(4)
-    .filter((level) => level.goal === 'exit')
-    .map((level) => [level.id, level] as const),
-)('%s 開場（開出去的關）', (_id, level) => {
-  const world = worldOf(level);
-  const { spot } = level.layout;
-  const arrows = level.markingsFt
-    .filter((marking) => marking.type === 'exit_arrow')
-    .map((marking) =>
-      footprintPoints(
-        { x: ftToM(marking.centerXFt), z: ftToM(marking.centerZFt) },
-        (marking.headingDeg * Math.PI) / 180,
-        ftToM(marking.widthFt),
-        ftToM(marking.lengthFt),
-      ),
-    );
-  const band = footprintPoints(spot, spot.headingRad, spot.widthM, spot.lengthM);
-
-  test('地上的出口箭頭都指向出口帶（與開出去的方向差不到 90°，而且箭頭前方就是出口線那一側）', () => {
-    for (const marking of level.markingsFt.filter((candidate) => candidate.type === 'exit_arrow')) {
-      const headingRad = (marking.headingDeg * Math.PI) / 180;
-      const ahead = forward(headingRad);
-      const toBand = { x: spot.x - ftToM(marking.centerXFt), z: spot.z - ftToM(marking.centerZFt) };
-      expect(ahead.x * toBand.x + ahead.z * toBand.z).toBeGreaterThan(0);
-      expect(Math.abs(radToDeg(headingDelta(headingRad, spot.headingRad)))).toBeLessThanOrEqual(90);
-    }
-  });
-
-  describe.each(ASPECTS)('%s', (_label, aspect) => {
-    test.each(['chase_far', 'top'] as const)('%s：地上看得到出口帶或一個出口箭頭（一半以上在畫面裡、沒被擋住）', (view) => {
-      const { camera } = cameraAtStart(view, level, world, aspect);
-      camera.updateMatrixWorld(true);
-      camera.updateProjectionMatrix();
-      const fractions = [band, ...arrows].map((points) => seenCount(camera, points, world.hardMeshes) / points.length);
-      expect(Math.max(...fractions)).toBeGreaterThanOrEqual(EXIT_ARROW_SEEN_FRACTION);
-    });
-  });
-});
 
 interface RouteLog {
   /** 參考路線轉完第一個彎（車頭方向離起點超過 80°）的時間；沒有這樣的彎是 null。 */
@@ -313,26 +255,91 @@ function driveRoute(
 /** 轉完第一個彎之後多久之內要看過發光標記（秒）。 */
 const SEEN_WITHIN_S = 1;
 
-describe.each(worldLevels(1).map((level) => [level.id, level] as const))(
-  '%s 沿參考路線',
-  (id, level) => {
+/** 開場看得到車位，開出去的關看得到出口（檔頭的 1）。 */
+export function targetAtStart(): void {
+  describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 開場', (_id, level) => {
     const world = worldOf(level);
+    const { spot } = level.layout;
 
-    describe.each(ASPECTS)('%s', (label, aspect) => {
-      test.each(GAME_CAMERA_VIEWS)('%s：一路上看得到發光標記，不然有車位方向指標', (view) => {
-        // 「第一個彎之後就看得到」只要求橫式畫面的行車鏡頭：俯視只看得到車四周 33 ft，直式畫面左右很窄，靠指標。
-        const mustSeeEarly = id !== 'w1_l02' && label.startsWith('橫式') && view !== 'top';
-        const log = driveRoute(level, world, view, aspect, mustSeeEarly);
-        expect(log.parked).toBe(true);
-        expect(log.unmarkedS).toEqual([]);
-        // 第一個彎的定義沒有落空：只有 w1_l09（整條路線只換車道）沒有 80° 以上的彎。
-        expect(log.firstTurnS === null).toBe(id === 'w1_l09');
-        if (mustSeeEarly) {
-          // 沒有彎的 w1_l09：開場就要看得到。
-          const deadlineS = log.firstTurnS === null ? 0 : log.firstTurnS + SEEN_WITHIN_S;
-          expect(log.firstSeenS ?? Infinity).toBeLessThanOrEqual(deadlineS);
-        }
+    describe.each(ASPECTS)('%s', (_label, aspect) => {
+      test.each(GAME_CAMERA_VIEWS)('%s：看得到車位的發光標記，不然 HUD 有指標', (view) => {
+        const game = cameraAtStart(view, level, world, aspect);
+        const session = startSession(level.layout);
+        const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes);
+        const pointer = targetPointerReadout(session, 'forward', targetView(game, spot), false) !== null;
+        const hint = spotHintVisible(session, 'forward', false);
+        expect(seen || pointer || hint).toBe(true);
       });
     });
-  },
-);
+  });
+
+  // 開出去的關（第 4 世界）：出口常常在車的後方或側面，往前看的鏡頭照不到出口帶。
+  // 所以每一關在起點附近的地上另外漆一個出口箭頭（markings 的 exit_arrow：EXIT 字＋指向出口的箭頭），
+  // 預設鏡頭（遠距離跟車）與俯視開場就看得到它（或出口帶本身）；其餘鏡頭靠 HUD 的出口方向（上面那一組測試）。
+  describe.each(
+    worldLevels(4)
+      .filter((level) => level.goal === 'exit')
+      .map((level) => [level.id, level] as const),
+  )('%s 開場（開出去的關）', (_id, level) => {
+    const world = worldOf(level);
+    const { spot } = level.layout;
+    const arrows = level.markingsFt
+      .filter((marking) => marking.type === 'exit_arrow')
+      .map((marking) =>
+        footprintPoints(
+          { x: ftToM(marking.centerXFt), z: ftToM(marking.centerZFt) },
+          (marking.headingDeg * Math.PI) / 180,
+          ftToM(marking.widthFt),
+          ftToM(marking.lengthFt),
+        ),
+      );
+    const band = footprintPoints(spot, spot.headingRad, spot.widthM, spot.lengthM);
+
+    test('地上的出口箭頭都指向出口帶（與開出去的方向差不到 90°，而且箭頭前方就是出口線那一側）', () => {
+      for (const marking of level.markingsFt.filter((candidate) => candidate.type === 'exit_arrow')) {
+        const headingRad = (marking.headingDeg * Math.PI) / 180;
+        const ahead = forward(headingRad);
+        const toBand = { x: spot.x - ftToM(marking.centerXFt), z: spot.z - ftToM(marking.centerZFt) };
+        expect(ahead.x * toBand.x + ahead.z * toBand.z).toBeGreaterThan(0);
+        expect(Math.abs(radToDeg(headingDelta(headingRad, spot.headingRad)))).toBeLessThanOrEqual(90);
+      }
+    });
+
+    describe.each(ASPECTS)('%s', (_label, aspect) => {
+      test.each(['chase_far', 'top'] as const)('%s：地上看得到出口帶或一個出口箭頭（一半以上在畫面裡、沒被擋住）', (view) => {
+        const { camera } = cameraAtStart(view, level, world, aspect);
+        camera.updateMatrixWorld(true);
+        camera.updateProjectionMatrix();
+        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, world.hardMeshes) / points.length);
+        expect(Math.max(...fractions)).toBeGreaterThanOrEqual(EXIT_ARROW_SEEN_FRACTION);
+      });
+    });
+  });
+}
+
+/** 沿這幾關的參考路線開一趟（檔頭的 2、3）。 */
+export function targetAlongRoute(levels: readonly LevelDefinition[]): void {
+  describe.each(levels.map((level) => [level.id, level] as const))(
+    '%s 沿參考路線',
+    (id, level) => {
+      const world = worldOf(level);
+
+      describe.each(ASPECTS)('%s', (label, aspect) => {
+        test.each(GAME_CAMERA_VIEWS)('%s：一路上看得到發光標記，不然有車位方向指標', (view) => {
+          // 「第一個彎之後就看得到」只要求橫式畫面的行車鏡頭：俯視只看得到車四周 33 ft，直式畫面左右很窄，靠指標。
+          const mustSeeEarly = id !== 'w1_l02' && label.startsWith('橫式') && view !== 'top';
+          const log = driveRoute(level, world, view, aspect, mustSeeEarly);
+          expect(log.parked).toBe(true);
+          expect(log.unmarkedS).toEqual([]);
+          // 第一個彎的定義沒有落空：只有 w1_l09（整條路線只換車道）沒有 80° 以上的彎。
+          expect(log.firstTurnS === null).toBe(id === 'w1_l09');
+          if (mustSeeEarly) {
+            // 沒有彎的 w1_l09：開場就要看得到。
+            const deadlineS = log.firstTurnS === null ? 0 : log.firstTurnS + SEEN_WITHIN_S;
+            expect(log.firstSeenS ?? Infinity).toBeLessThanOrEqual(deadlineS);
+          }
+        });
+      });
+    },
+  );
+}
