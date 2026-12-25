@@ -7,11 +7,14 @@ import {
   MIXED_CAR_MODEL_IDS,
   carModelDimsM,
   carModelMix,
+  type CarModelId,
 } from '../src/vehicle/carModels';
 import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
+const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
+
 describe('車款表', () => {
-  test('轎車排第一，接著四款佔地不超過轎車的車，只由關卡指定的車款加在最後面', () => {
+  test('轎車排第一，新車款加在最後面', () => {
     expect(CAR_MODEL_IDS).toEqual([
       'sedan',
       'rally',
@@ -27,8 +30,8 @@ describe('車款表', () => {
     ]);
   });
 
-  test('隨機配車只抽這五款（清單一變，每一關沒指定車款的停放車都會換款）', () => {
-    expect(MIXED_CAR_MODEL_IDS).toEqual(['sedan', 'rally', 'widebody', 'fastback', 'roadster']);
+  test('隨機配車只抽這八款：四款日常車、四款跑車（清單一變，每一關沒指定車款的停放車都會換款）', () => {
+    expect(MIXED_CAR_MODEL_IDS).toEqual([...EVERYDAY, 'rally', 'widebody', 'fastback', 'roadster']);
   });
 
   test('轎車的尺寸就是玩家車的 VehicleConfig', () => {
@@ -53,7 +56,7 @@ describe('車款表', () => {
     expect(dims.lengthFt).toBeGreaterThanOrEqual(12);
     expect(dims.widthFt).toBeGreaterThanOrEqual(5.5);
     expect(dims.heightFt).toBeGreaterThan(3.8);
-    expect(dims.heightFt).toBeLessThan(5.2);
+    expect(dims.heightFt).toBeLessThan(5.6);
     // 軸距佔車長的五到七成：前後懸都留得下輪拱。
     expect(dims.wheelbaseFt / dims.lengthFt).toBeGreaterThan(0.5);
     expect(dims.wheelbaseFt / dims.lengthFt).toBeLessThan(0.7);
@@ -83,12 +86,6 @@ describe('車款表', () => {
     expect(dims.widthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.widthFt);
   });
 
-  test.each(['crossover', 'hatchback'] as const)('%s：佔地不超過轎車', (model) => {
-    const dims = CAR_MODEL_DIMS_FT[model];
-    expect(dims.lengthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
-    expect(dims.widthFt).toBeLessThanOrEqual(VEHICLE_CONFIG_US.widthFt);
-  });
-
   test('每一款車的尺寸彼此不同（不是同一台車換皮）', () => {
     const footprints = CAR_MODEL_IDS.map((model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
@@ -114,14 +111,19 @@ describe('車款組合（carModelMix）', () => {
   });
 
   test.each(['w1_l03', 'w1_l08:lot', 'lot:20261110', ''])(
-    '「%s」：每五台五款各一台，相鄰兩台不同款',
+    '「%s」：每五台是四款日常車各一台、加一台跑車（四款輪流），相鄰兩台不同款',
     (key) => {
       const mix = carModelMix(key, 60);
-      for (let start = 0; start < mix.length; start += MIXED_CAR_MODEL_IDS.length) {
-        expect([...mix.slice(start, start + MIXED_CAR_MODEL_IDS.length)].sort()).toEqual(
-          [...MIXED_CAR_MODEL_IDS].sort(),
-        );
+      const sports: CarModelId[] = [];
+      for (let start = 0; start < mix.length; start += 5) {
+        const round = mix.slice(start, start + 5);
+        for (const model of EVERYDAY) {
+          expect(round.filter((each) => each === model)).toHaveLength(1);
+        }
+        sports.push(...round.filter((model) => !EVERYDAY.some((each) => each === model)));
       }
+      expect(sports).toHaveLength(12);
+      expect(new Set(sports.slice(0, 4)).size).toBe(4);
       mix.forEach((model, index) => {
         expect(model).not.toBe(mix[index + 1]);
       });

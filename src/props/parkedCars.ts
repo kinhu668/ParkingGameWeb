@@ -60,15 +60,13 @@ const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, Res
   trim: { color: VISUAL.trimColor, roughness: VISUAL.trimRoughness, metalness: 0 },
   chrome: { color: VISUAL.chromeColor, roughness: VISUAL.chromeRoughness, metalness: 1 },
   headlight: { color: VISUAL.headlightColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.headlight },
-  taillight: { color: VISUAL.taillightColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
+  /** 沒亮的尾燈是暗紅色。 */
+  taillight: { color: 0x8c0a10, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
   reverseLight: { color: VISUAL.reverseLightOffColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
   indicator: { color: VISUAL.indicatorColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
   plate: { color: VISUAL.plateColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
   upholstery: { color: LOT.carUpholsteryColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
 };
-/** 1-1 的四款日常車：沒亮的尾燈是暗紅色。其他車款等樣板關通過再一起換。 */
-const UNLIT_TAILLIGHT: RestLook = { ...REST_LOOKS.taillight, color: 0x8c0a10 };
-const EVERYDAY_MODELS: readonly CarModelId[] = ['midsize', 'pickup', 'crossover', 'hatchback'];
 const TIRE_LOOK: RestLook = {
   color: VISUAL.tireColor,
   roughness: VISUAL.tireRoughness,
@@ -169,12 +167,11 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4): Bu
  * 一款車烤漆以外的全部東西（玻璃、黑飾條、鍍鉻、燈殼、牌面、座椅、四個輪胎與輪圈）併成一個幾何：
  * 每多一款車只多一個 draw call，不是八個。輪子不轉，所以直接擺在輪心；幾何的外側面朝 +X，左側的轉半圈。
  */
-function createRestGeometry(model: CarModelId, parts: CarModelParts): BufferGeometry {
+function createRestGeometry(parts: CarModelParts): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   for (const [part, geometry] of parts.body) {
     if (part !== 'paint' && part !== 'accent') {
-      const unlit = part === 'taillight' && EVERYDAY_MODELS.includes(model);
-      pieces.push(restPiece(geometry, unlit ? UNLIT_TAILLIGHT : REST_LOOKS[part]));
+      pieces.push(restPiece(geometry, REST_LOOKS[part]));
     }
   }
   const { wheel } = parts;
@@ -303,7 +300,7 @@ export function createParkedCars(
       });
     }
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
-    add('rest', createRestGeometry(model, parts), restMaterial).userData.body = parts.body;
+    add('rest', createRestGeometry(parts), restMaterial).userData.body = parts.body;
     members.forEach((car) => {
       plateGeometries[car] = parts
         .plateText(plates[car] ?? '')

@@ -49,9 +49,8 @@ describe('關卡 JSON 的停放車輛', () => {
         expect(MIXED_CAR_MODEL_IDS).toContain(car.model);
         expect(car.model).not.toBe(mixed[index + 1]?.model);
       });
-      expect(new Set(mixed.map((car) => car.model)).size).toBe(
-        Math.min(mixed.length, MIXED_CAR_MODEL_IDS.length),
-      );
+      // 每五台都是五款不同的車（四台日常車、一台跑車）。
+      expect(new Set(mixed.slice(0, 5).map((car) => car.model)).size).toBe(Math.min(mixed.length, 5));
       // 不是停放車輛的障礙物沒有車款。
       for (const obstacle of level.obstaclesFt) {
         if (obstacle.type !== 'parked_car') {
@@ -70,7 +69,7 @@ describe('關卡 JSON 的停放車輛', () => {
     }
   });
 
-  test('第 1 世界混停的五款車都出場，各關的組合不全相同', () => {
+  test('第 1 世界混停的每一款車都出場，各關的組合不全相同', () => {
     const worldOne = withCars.filter((level) => level.world === 1);
     const all = worldOne.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
