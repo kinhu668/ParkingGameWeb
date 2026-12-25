@@ -140,9 +140,14 @@ function slowEnough(vehicle: VehicleState): boolean {
   return Math.abs(vehicle.speedMps) < MAX_PARKED_SPEED_MPS;
 }
 
+/** 車已經擺好了（條件 1、2），只差停住。 */
+export function alignedInSpot(vehicle: VehicleState, spot: ParkingSpot): boolean {
+  return headingAligned(vehicle, spot) && allCornersInside(vehicle, spot);
+}
+
 /** 這一步的三個條件是否同時成立。 */
 export function parkingConditionsMet(vehicle: VehicleState, spot: ParkingSpot): boolean {
-  return slowEnough(vehicle) && headingAligned(vehicle, spot) && allCornersInside(vehicle, spot);
+  return slowEnough(vehicle) && alignedInSpot(vehicle, spot);
 }
 
 /** 跑完一步物理後更新「已連續成立幾步」：這一步成立就加 1，不成立歸零。 */

@@ -43,6 +43,7 @@ import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { HeadlightQualitySettings } from '../render/quality';
 import type { CarModelPart } from '../vehicle/carModelParts';
 import { CAR_MODEL_IDS } from '../vehicle/carModels';
+import type { Seat } from '../render/terrainView';
 
 const BEACON = {
   /** 亮起來的鏡片的亮度倍數：走高動態範圍後製鏈的級別調高，泛光才帶得出光暈。 */
@@ -310,12 +311,14 @@ function createPool(color: number, brightness: number): Mesh<BufferGeometry, Mes
  * @param lights 這個畫質級別的照地做法：groundPool 決定救護車有沒有地上的光，spotLights > 0 才有點光源
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定鏡片、光暈與光斑的亮度）
  * @param night 天黑、路燈亮著的天氣：光暈全開；白天只留淡淡的一圈
+ * @param seat 斜坡關：把地上的光斑貼到坡面上；不給 = 平地
  */
 export function createVehicleBeacons(
   obstacles: Group,
   lights: HeadlightQualitySettings,
   hdr: boolean,
   night: boolean,
+  seat?: Seat,
 ): VehicleBeacons {
   const root = new Group();
   root.name = 'vehicleBeacons';
@@ -417,6 +420,9 @@ export function createVehicleBeacons(
           .set(side * BEACON.poolOffsetM, 0, -BEACON.barAheadM)
           .applyMatrix4(matrix)
           .setY(BEACON.poolLiftM);
+        if (seat !== undefined) {
+          pool.applyMatrix4(seat(pool.position.x, pool.position.z));
+        }
         const base = pool.material.color.clone();
         root.add(pool);
         barGlows.push({

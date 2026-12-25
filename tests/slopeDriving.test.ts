@@ -88,7 +88,7 @@ describe('stepVehicle 的 slopeAccelMps2', () => {
 describe('從靜止溜車', () => {
   const GRADES = [0, 8, 12, 13, 14, 15, 18, 20, 25];
 
-  // 量測表（docs/web-c3-plan.md §6）：坡度、放開踏板 2 秒與 5 秒溜多遠（ft）、5 秒時的車速（mph）。
+  // 量測表（docs/web-c3-plan.md §6；撐得住 14% 之後重量過）：坡度、放開踏板 2 秒與 5 秒溜多遠（ft）、5 秒時的車速（mph）。
   // 車頭朝上坡時往後溜的數字相同（25% 到 4 秒左右碰到倒車的最高車速 9 mph 為止）。
   test.each([
     [15, 0.75, 4.65, 1.27],

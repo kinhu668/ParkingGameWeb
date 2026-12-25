@@ -216,6 +216,19 @@ body {
   color: #ffb24a;
 }
 
+/* 有坡的關多一格：橫拿的小手機排緊一點，左邊才不會壓到車速。 */
+@media (max-width: 850px) {
+  .hud-stats:has(#hud-grade) {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .hud-stats:has(#hud-grade) .hud-stat-value {
+    min-width: 0;
+    font-size: 17px;
+  }
+}
+
 /* 坡上路邊停車的提示：停妥時方向盤要按住哪一邊。放在車的下方、按鈕上方：倒車時上面是倒車輔助的小畫面。 */
 .hud-curb-hint {
   position: absolute;

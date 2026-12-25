@@ -803,6 +803,7 @@ export function createGameScene(
           quality.headlights,
           usesHdrChain(quality),
           preset.lampsOn,
+          seat,
         );
   if (obstacles !== undefined && beacons !== undefined) {
     beacons.update(NO_ALARMS, 'frozen');

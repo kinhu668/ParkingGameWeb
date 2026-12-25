@@ -211,7 +211,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
   const { x, z, headingRad } = session.vehicle;
   const slopeAccel =
     layout.terrain === undefined ? 0 : slopeAccelMps2(layout.terrain, x, z, headingRad);
-  // 坡上等第一個駕駛輸入的時候踩著剎車：計時還沒開始，車也不溜走。
+  // 等第一個駕駛輸入的時候踩著剎車：計時還沒開始，停在坡上的車也不溜走（平地上本來就不動）。
   const waiting = session.status === 'ready' && !hasDriveInput(input);
   const moved = stepVehicle(
     session.vehicle,

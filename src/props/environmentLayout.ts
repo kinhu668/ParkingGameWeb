@@ -945,6 +945,38 @@ export const SIDEWALK_HEIGHT_FT = 0.48;
 /** 街道往 bounds 兩端之外延伸多遠。 */
 export const STREET_OVERRUN_FT = 70;
 
+/** 路邊平行停車格的標線：停車帶的內緣線，以及每一格頭尾的短線。垂直車位的線由車排（stallsFt）自己畫。 */
+function addParallelBayLines(
+  builder: Builder,
+  source: EnvironmentSource,
+  laneZ: number,
+  curbZ: number,
+  fromX: number,
+  toX: number,
+): void {
+  const spot = source.spotFt;
+  const toward = Math.sign(curbZ - laneZ);
+  groundLine(builder, { x: fromX, z: laneZ - LINE_WIDTH_FT / 2 }, { x: toX, z: laneZ + LINE_WIDTH_FT / 2 });
+  // 格線：相鄰兩台（或車位）的中點各一條，頭尾再各一條。
+  const bays = [
+    { center: spot.centerXFt, half: spot.lengthFt / 2 },
+    ...source.obstaclesFt
+      .filter((obstacle) => obstacle.type === 'parked_car' && (obstacle.centerZFt - laneZ) * toward > 0)
+      .map((car) => ({ center: car.centerXFt, half: car.lengthFt / 2 + 2 })),
+  ].sort((a, b) => a.center - b.center);
+  const ticks: number[] = [];
+  bays.forEach((bay, index) => {
+    const previous = bays[index - 1];
+    ticks.push(previous === undefined ? bay.center - bay.half : (previous.center + previous.half + bay.center - bay.half) / 2);
+    if (index === bays.length - 1) {
+      ticks.push(bay.center + bay.half);
+    }
+  });
+  for (const tick of ticks) {
+    groundLine(builder, { x: tick - LINE_WIDTH_FT / 2, z: laneZ }, { x: tick + LINE_WIDTH_FT / 2, z: curbZ });
+  }
+}
+
 /**
  * 街道：bounds 是一段沿 X 的馬路。兩旁是人行道，北側一整排店面、南側是矮牆與公園，路面有黃色中線、
  * 路邊停車格的白線（依目標車位與 JSON 裡的停放車輛畫格子），人行道上有路燈、行道樹與路牌。
@@ -1015,26 +1047,11 @@ function addCityStreet(builder: Builder, source: EnvironmentSource, bounds: Boun
   const toward = spot.centerZFt > middleZ ? 1 : -1;
   const curbZ = toward > 0 ? bounds.maxZFt : bounds.minZFt;
   const farCurbZ = toward > 0 ? bounds.minZFt : bounds.maxZFt;
-  // 平行停車：車位的「寬」垂直於路。停車帶的內緣線。
-  const laneZ = spot.centerZFt - (toward * spot.widthFt) / 2;
-  groundLine(builder, { x: fromX, z: laneZ - LINE_WIDTH_FT / 2 }, { x: toX, z: laneZ + LINE_WIDTH_FT / 2 });
-  // 格線：相鄰兩台（或車位）的中點各一條，頭尾再各一條。
-  const bays = [
-    { center: spot.centerXFt, half: spot.lengthFt / 2 },
-    ...source.obstaclesFt
-      .filter((obstacle) => obstacle.type === 'parked_car' && (obstacle.centerZFt - laneZ) * toward > 0)
-      .map((car) => ({ center: car.centerXFt, half: car.lengthFt / 2 + 2 })),
-  ].sort((a, b) => a.center - b.center);
-  const ticks: number[] = [];
-  bays.forEach((bay, index) => {
-    const previous = bays[index - 1];
-    ticks.push(previous === undefined ? bay.center - bay.half : (previous.center + previous.half + bay.center - bay.half) / 2);
-    if (index === bays.length - 1) {
-      ticks.push(bay.center + bay.half);
-    }
-  });
-  for (const tick of ticks) {
-    groundLine(builder, { x: tick - LINE_WIDTH_FT / 2, z: laneZ }, { x: tick + LINE_WIDTH_FT / 2, z: curbZ });
+  // 停車帶的內緣：平行停車的車位是「寬」垂直於路，垂直車位是「長」垂直於路。
+  const parallel = Math.abs(forward(degToRad(spot.headingDeg)).x) > 0.5;
+  const laneZ = spot.centerZFt - (toward * (parallel ? spot.widthFt : spot.lengthFt)) / 2;
+  if (parallel) {
+    addParallelBayLines(builder, source, laneZ, curbZ, fromX, toX);
   }
   // 黃色的虛線中線：行車的那一段路面的中間。
   const centerZ = (farCurbZ + laneZ) / 2;

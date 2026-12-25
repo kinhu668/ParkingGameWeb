@@ -9,8 +9,8 @@ export const STARS_TO_UNLOCK_NEXT = 1;
 /**
  * 解鎖某個世界要在「編號比它小的世界」累計拿到幾顆星（可調）。
  * 沒列的世界（第 1 世界、原型關的世界 0）一開始就開著。
- * 第 4 世界（窄位脫困）只要 10 顆：大約是第 1 世界每關 1 星全過。它比第 2、3 世界低，
- * 因為第 2、3 世界還沒有關卡，第 4 世界是玩家接下來會玩到的內容（docs/web-c1-plan.md）。
+ * 第 4 世界（窄位脫困）只要 10 顆：大約是第 1 世界每關 1 星全過。它比第 2、3 世界低：
+ * 定門檻時第 2、3 世界還沒有關卡（docs/web-c1-plan.md）。
  */
 export const WORLD_UNLOCK_TOTAL_STARS: Readonly<Record<number, number>> = { 2: 12, 3: 18, 4: 10 };
 

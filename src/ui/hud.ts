@@ -14,10 +14,10 @@ import {
   type TargetView,
 } from '../core/targetPointer';
 import { SLOPE_RULES } from '../core/gameConfig';
-import { forward, right } from '../core/heading';
+import { forward } from '../core/heading';
 import { degToRad, mphPerSToMps2, mpsToMph, radToDeg } from '../core/units';
 import type { HitWarning, HitWarningLook } from '../level/hitWarning';
-import { angleErrorRad } from '../level/parkingJudge';
+import { alignedInSpot, angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session, SessionLayout } from '../level/session';
 import { slopeAccelMps2 } from '../level/terrain';
@@ -158,21 +158,21 @@ export function gradeReadout(session: Session): GradeReadout | null {
 }
 
 /**
- * 坡上路邊停車的提示（停妥時方向盤要按住哪一邊）：車身中心進了車位才顯示。
- * 回傳前輪是不是已經打夠了；不顯示是 null。
+ * 坡上路邊停車的提示（停妥時方向盤要按住哪一邊）：車已經擺正在車位裡才顯示，
+ * 太早顯示的話，還在倒車入位的人會跟著打錯邊。回傳前輪是不是已經打夠了；不顯示是 null。
  */
 export function curbHint(session: Session): { readonly turned: boolean } | null {
   const { curbSteer, spot } = session.layout;
-  const { x, z, steerRad } = session.vehicle;
-  if (curbSteer === undefined || (session.status !== 'ready' && session.status !== 'driving')) {
+  if (
+    curbSteer === undefined ||
+    session.status !== 'driving' ||
+    !alignedInSpot(session.vehicle, spot)
+  ) {
     return null;
   }
-  const ahead = forward(spot.headingRad);
-  const across = right(spot.headingRad);
-  const inside =
-    Math.abs((x - spot.x) * ahead.x + (z - spot.z) * ahead.z) <= spot.lengthM / 2 &&
-    Math.abs((x - spot.x) * across.x + (z - spot.z) * across.z) <= spot.widthM / 2;
-  return inside ? { turned: steerRad * curbSteer >= degToRad(SLOPE_RULES.curbMinSteerDeg) } : null;
+  return {
+    turned: session.vehicle.steerRad * curbSteer >= degToRad(SLOPE_RULES.curbMinSteerDeg),
+  };
 }
 
 /**
@@ -283,7 +283,7 @@ export function createHud(
   let goalArrowDeg: number | undefined;
   const gradeValue = layout.terrain === undefined ? null : stat('hud-grade', 'hud.grade');
 
-  // 坡上路邊停車：車進了車位就提示停妥時方向盤要按住哪一邊；打夠了變綠。
+  // 坡上路邊停車：車擺正在車位裡就提示停妥時方向盤要按住哪一邊；打夠了變綠。
   const curbPanel =
     layout.curbSteer === undefined
       ? null
@@ -491,9 +491,14 @@ export function createHud(
         }
       }
       const grade = gradeReadout(session);
-      if (gradeValue !== null && grade !== null && grade.text !== gradeValue.textContent) {
-        gradeValue.textContent = grade.text;
-        gradeValue.dataset.rolls = String(grade.rolls);
+      if (gradeValue !== null && grade !== null) {
+        if (grade.text !== gradeValue.textContent) {
+          gradeValue.textContent = grade.text;
+        }
+        const rolls = String(grade.rolls);
+        if (rolls !== gradeValue.dataset.rolls) {
+          gradeValue.dataset.rolls = rolls;
+        }
       }
       if (curbPanel !== null) {
         const curb = curbHint(session);
