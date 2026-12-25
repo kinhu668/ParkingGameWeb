@@ -16,6 +16,8 @@ export const CAR_MODEL_IDS = [
   'roadster',
   'suv',
   'minivan',
+  'midsize',
+  'pickup',
 ] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
@@ -59,6 +61,10 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   suv: { lengthFt: 17, widthFt: 6.8, heightFt: 6.2, wheelbaseFt: 9.8 },
   /** 多功能休旅車（MPV，有滑門）：比轎車長、寬、高，比全尺寸休旅車小一點；同樣只由關卡指定。 */
   minivan: { lengthFt: 16.5, widthFt: 6.5, heightFt: 5.7, wheelbaseFt: 9.9 },
+  /** 現代的家用中型房車：與轎車同樣的長寬，軸距長、車頂一路弧到短而高的車尾；同樣只由關卡指定。 */
+  midsize: { lengthFt: 15, widthFt: 6, heightFt: 4.75, wheelbaseFt: 9.2 },
+  /** 雙排座短斗皮卡：全部車款裡最長、最寬、最高（車寬含拖車用的大後視鏡）；同樣只由關卡指定。 */
+  pickup: { lengthFt: 18, widthFt: 6.9, heightFt: 6.3, wheelbaseFt: 11.6 },
 };
 
 /** 一款車的外框與軸距（公尺）。 */

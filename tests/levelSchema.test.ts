@@ -306,7 +306,7 @@ describe('parseLevel：指定停放車的車款（obstacles[].model）', () => {
 
   test('model 的錯誤：不認得的車款、用在不是車的障礙物上', () => {
     expect(errorOf(sampleWith({ obstacles: cars(['limo']) }))).toContain(
-      'sample.json: obstacles[0].model 必須是 sedan、rally、widebody、fastback、roadster、suv、minivan 其中之一',
+      'sample.json: obstacles[0].model 必須是 sedan、rally、widebody、fastback、roadster、suv、minivan、midsize、pickup 其中之一',
     );
     expect(
       errorOf(sampleWith({ obstacles: [{ type: 'cone', pos: [0, 0, 30], model: 'suv' }] })),

@@ -1,6 +1,6 @@
 // 停放用的車款幾何：每一款的外框剛好是車款表的長寬高（碰撞盒讀的就是那張表），輪子在軸距上，
 // 車上唯一的字是車牌號碼，面數不比轎車多太多。不開 WebGL。
-import { Box3, Color, Matrix4, Vector3, type BufferGeometry } from 'three';
+import { Box3, Color, Matrix4, Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { parkedCarPaint } from '../src/props/parkedCars';
 import { PARKED_CAR_PAINTS } from '../src/render/renderConfig';
@@ -257,6 +257,35 @@ describe('轎車以外的車款', () => {
     };
     expect(glassFrontZ('suv')).toBeGreaterThan(-carModelDimsM('suv').wheelbaseM / 2 + 0.1);
     expect(glassFrontZ('minivan')).toBeLessThan(-carModelDimsM('minivan').wheelbaseM / 2);
+  });
+
+  /** 從正上方往下看，(x, z) 那裡第一個碰到的車身表面有多高。 */
+  const topYM = (parts: CarModelParts, xM: number, zM: number): number => {
+    const down = new Raycaster(new Vector3(xM, 5, zM), new Vector3(0, -1, 0));
+    const hits = down.intersectObjects([...parts.body.values()].map((geometry) => new Mesh(geometry)));
+    return hits[0]?.point.y ?? 0;
+  };
+
+  test.each(DETAILS)('%s：中型房車是引擎蓋低、車頂一路弧下來、行李廂蓋短而高的三廂車', (detail) => {
+    const { lengthM } = carModelDimsM('midsize');
+    const parts = createCarModelParts('midsize', detail);
+    const [hood, roof, rearGlass, deck] = [-0.42, 0.06, 0.3, 0.44].map((at) => topYM(parts, 0, at * lengthM));
+    expect(hood).toBeLessThan(deck ?? 0);
+    expect(deck).toBeLessThan((rearGlass ?? 0) - 0.05);
+    expect(rearGlass).toBeLessThan((roof ?? 0) - 0.05);
+  });
+
+  test.each(DETAILS)('%s：皮卡的貨斗是開口的，地板比圍欄低四成公尺以上；車室與貨斗之間有縫', (detail) => {
+    const { lengthM, wheelbaseM } = carModelDimsM('pickup');
+    const parts = createCarModelParts('pickup', detail);
+    const bedZM = wheelbaseM / 2;
+    const floor = topYM(parts, 0, bedZM);
+    const rail = topYM(parts, 0.84, bedZM);
+    expect(rail - floor).toBeGreaterThan(0.4);
+    // 尾門與圍欄一樣高，把貨斗圍起來。
+    expect(topYM(parts, 0, lengthM / 2 - 0.16) - floor).toBeGreaterThan(0.4);
+    const gap = Math.min(...Array.from({ length: 40 }, (_, step) => topYM(parts, 0, 1 + step * 0.005)));
+    expect(rail - gap).toBeGreaterThan(0.05);
   });
 });
 

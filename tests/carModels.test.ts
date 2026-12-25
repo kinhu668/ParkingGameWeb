@@ -11,7 +11,7 @@ import {
 import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
 describe('車款表', () => {
-  test('轎車排第一，接著四款佔地不超過轎車的車，比轎車大的車款（只由關卡指定）加在最後面', () => {
+  test('轎車排第一，接著四款佔地不超過轎車的車，只由關卡指定的車款加在最後面', () => {
     expect(CAR_MODEL_IDS).toEqual([
       'sedan',
       'rally',
@@ -20,6 +20,8 @@ describe('車款表', () => {
       'roadster',
       'suv',
       'minivan',
+      'midsize',
+      'pickup',
     ]);
   });
 
@@ -57,11 +59,12 @@ describe('車款表', () => {
   });
 
   test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model)))(
-    '%s：不進隨機配車的車款比轎車長、寬、高，比例仍像一台車',
+    '%s：不進隨機配車的車款不比轎車小，比例仍像一台車',
     (model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
-      expect(dims.lengthFt).toBeGreaterThan(VEHICLE_CONFIG_US.lengthFt);
-      expect(dims.widthFt).toBeGreaterThan(VEHICLE_CONFIG_US.widthFt);
+      // 家用房車（midsize）與轎車同樣的長寬、高一點；其餘的長寬高都比轎車大。
+      expect(dims.lengthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.lengthFt);
+      expect(dims.widthFt).toBeGreaterThanOrEqual(VEHICLE_CONFIG_US.widthFt);
       expect(dims.heightFt).toBeGreaterThan(VEHICLE_CONFIG_US.heightFt);
       expect(dims.lengthFt).toBeLessThanOrEqual(18);
       expect(dims.widthFt).toBeLessThanOrEqual(7);

@@ -111,10 +111,26 @@ export function createQuadPatch(
   rows = 1,
 ): BufferGeometry {
   const [a, b, c, d] = corners;
-  const at = (s: number, t: number): [number, number] => [
-    (1 - t) * ((1 - s) * a[0] + s * b[0]) + t * ((1 - s) * d[0] + s * c[0]),
-    (1 - t) * ((1 - s) * a[1] + s * b[1]) + t * ((1 - s) * d[1] + s * c[1]),
-  ];
+  return createPatch(
+    place,
+    (s, t) => [
+      (1 - t) * ((1 - s) * a[0] + s * b[0]) + t * ((1 - s) * d[0] + s * c[0]),
+      (1 - t) * ((1 - s) * a[1] + s * b[1]) + t * ((1 - s) * d[1] + s * c[1]),
+    ],
+    proudM,
+    columns,
+    rows,
+  );
+}
+
+/** 貼在曲面上、外形任意的一片：at 把 (s, t)（各 0–1，左下到右上）換成曲面上的 (u, v)；四周一圈裙邊。 */
+export function createPatch(
+  place: Place,
+  at: (s: number, t: number) => readonly [number, number],
+  proudM: number,
+  columns: number,
+  rows: number,
+): BufferGeometry {
   const ss = steps(0, 1, columns);
   const ts = steps(0, 1, rows);
   const middle = at(0.5, 0.5);
