@@ -66,21 +66,18 @@ export const DINER_LOT: SitePlan = {
       at(-40.5, 13, 3),
       ...throatCorner(STREET, 13, 1),
     ],
-    // 餐館西邊：中間是露台，南邊留一個進出的缺口。
+    // 餐館西邊：露台的西邊與北邊，缺口兩側的南邊。
     [
       at(WALK_BACK_X, WALK_NORTH_Z, 0),
       at(-44, WALK_NORTH_Z, 0),
       at(-44, -42, 0),
       at(-52, -42, 0),
       at(-52, -66, 0),
-      at(-30, -66, 0),
-      at(-30, -42, 0),
-      at(-38, -42, 0),
-      at(-38, WALK_NORTH_Z, 0),
-      at(DINER_X[0], WALK_NORTH_Z, 0),
+      at(DINER_X[0], -66, 0),
       at(DINER_X[0], LAWN_NORTH_Z, 0),
       at(WALK_BACK_X, LAWN_NORTH_Z, 0),
     ],
+    [at(-38, WALK_NORTH_Z, 0), at(DINER_X[0], WALK_NORTH_Z, 0), at(DINER_X[0], -42, 0), at(-38, -42, 0)],
     // 餐館東邊。
     [at(DINER_X[1], WALK_NORTH_Z, 0), at(EAST_X, WALK_NORTH_Z, 0), at(EAST_X, LAWN_NORTH_Z, 0), at(DINER_X[1], LAWN_NORTH_Z, 0)],
   ],
@@ -89,9 +86,9 @@ export const DINER_LOT: SitePlan = {
     { rect: [WALK_BACK_X + 0.1, WALK_NORTH_Z, DINER_X[0], WALK_FRONT_Z], jointX: 5 },
     { rect: [DINER_X[0], WALK_NORTH_Z - 7.2, DINER_X[1], WALK_FRONT_Z], jointX: 5, jointZ: 7.6 },
     { rect: [DINER_X[1], WALK_NORTH_Z, EAST_X, WALK_FRONT_Z], jointX: 5 },
-    // 露台與它的進出口。
+    // 露台鋪到餐館的牆腳（側門從這裡出來）；南邊是進出口。
     { rect: [-44, -42, -38, WALK_NORTH_Z] },
-    { rect: [-52, -66, -30, -42], jointX: 7.45, jointZ: 8.4 },
+    { rect: [-52, -66, DINER_X[0] + 0.3, -42], jointX: 7.45, jointZ: 8.4 },
   ],
   ramps: [{ x: 0, z: WALK_FRONT_Z, half: 3 }],
   warningTiles: [[-3, WALK_FRONT_Z - 3, 3, WALK_FRONT_Z]],
