@@ -34,7 +34,7 @@ const GROOVE_M = VISUAL.treadDepthM;
 /**
  * 停放的車的輪胎與輪圈一圈的段數（偶數），依擺設的細分。輪胎是沒有胎紋的光面，橫截面的點數比玩家車的少四成。
  */
-export const PARKED_WHEEL_SEGMENTS = { low: 12, high: 36 } as const;
+export const PARKED_WHEEL_SEGMENTS = { low: 16, high: 36 } as const;
 
 /**
  * 輪胎橫截面（繞輪軸一圈的封閉輪廓）：[沿輪軸的位置, 半徑, 是不是胎肩花塊]。
@@ -277,23 +277,4 @@ export function createBrakeDiscGeometry(segments: number): BufferGeometry {
   return new CircleGeometry(SEDAN_WHEEL.rimRadiusM, segments)
     .rotateY(Math.PI / 2)
     .translate((RIM_FACE_SHARE * SEDAN_WHEEL.widthM) / 2 - RIM_BARREL_DEPTH_M + 0.004, 0, 0);
-}
-
-/** 低細分的背景車用的輪蓋：一片略凸的圓盤蓋住整個輪圈（沒有輪輻），用輪圈的材質畫。 */
-export function createHubcapGeometry(
-  segments: number,
-  size: WheelSize = SEDAN_WHEEL,
-): BufferGeometry {
-  const rimM = size.rimRadiusM;
-  const faceXM = (RIM_FACE_SHARE * size.widthM) / 2;
-  return revolve(
-    [
-      [faceXM - 0.012, rimM],
-      [faceXM, 0.9 * rimM],
-      [faceXM + 0.008, 0.3 * rimM],
-      [faceXM + 0.01, 0],
-    ],
-    segments,
-    false,
-  );
 }

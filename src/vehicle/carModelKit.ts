@@ -18,7 +18,6 @@ import type { CarModelDimsM } from './carModels';
 import type { CarModelPart, CarModelParts, CarModelWheel } from './carModelParts';
 import type { CarShell } from './carShell';
 import {
-  createHubcapGeometry,
   createRimGeometry,
   createTireGeometry,
   PARKED_WHEEL_SEGMENTS,
@@ -497,10 +496,7 @@ export function assembleCarModel(
     ...wheel,
     rimColor: rim.color,
     tire: createTireGeometry(segments, false, wheel),
-    rim:
-      detail === 'high'
-        ? createRimGeometry(segments, { size: wheel, spokes: rim.spokes, spokeWidth: rim.spokeWidth })
-        : createHubcapGeometry(segments, wheel),
+    rim: createRimGeometry(segments, { size: wheel, spokes: rim.spokes, spokeWidth: rim.spokeWidth }),
     centers: [
       [wheelXM[0], wheel.radiusM, -dims.wheelbaseM / 2],
       [wheelXM[1], wheel.radiusM, dims.wheelbaseM / 2],

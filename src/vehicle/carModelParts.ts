@@ -15,7 +15,6 @@ import { createPickupParts } from './carPickup';
 import { createBodyGeometries, createPlateTextGeometry } from './carFittings';
 import type { CarModelId } from './carModels';
 import {
-  createHubcapGeometry,
   createRimGeometry,
   createTireGeometry,
   PARKED_WHEEL_SEGMENTS,
@@ -87,7 +86,7 @@ function createSedanParts(detail: VehicleDetail): CarModelParts {
       rimRadiusM: VISUAL.rimRadiusM,
       rimColor: VISUAL.rimColor,
       tire: createTireGeometry(segments, false),
-      rim: detail === 'high' ? createRimGeometry(segments) : createHubcapGeometry(segments),
+      rim: createRimGeometry(segments),
       centers: [
         [wheelXM, VISUAL.wheelRadiusM, -halfWheelbaseM],
         [wheelXM, VISUAL.wheelRadiusM, halfWheelbaseM],
