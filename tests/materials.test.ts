@@ -173,14 +173,18 @@ describe('烘焙著色器 createBakeFragmentShader', () => {
       expect(createBakeFragmentShader('glass', true), SURFACE_IDS[index]).toContain(`Surf ${name}(vec2 uv`);
     }
     expect(OVERLAY_BAKE_INDEX).toBe(SURFACE_IDS.length);
-    expect(createBakeFragmentShader('overlays', true)).toContain('oColor = overlays(vUv);');
+    expect(createBakeFragmentShader('overlays', true)).toContain('oMap = overlays(vUv);');
   });
 
-  test('不烘法線的版本不輸出、也不多算法線', () => {
-    const lean = createBakeFragmentShader('brick', false);
-    expect(lean).not.toContain('oNormal');
-    expect(lean).not.toContain('float hU');
-    expect(createBakeFragmentShader('brick', true)).toContain('layout(location = 2) out vec4 oNormal;');
+  test('一次只輸出一張貼圖：一次輸出好幾張的著色器，Windows 的瀏覽器第一次畫時會從頭再編譯一次', () => {
+    for (const target of [...SURFACE_IDS, 'overlays'] as const) {
+      expect(createBakeFragmentShader(target, true).match(/layout\(location/g), target).toHaveLength(1);
+    }
+  });
+
+  test('不烘法線的版本不多算法線', () => {
+    expect(createBakeFragmentShader('brick', false)).not.toContain('float hU');
+    expect(createBakeFragmentShader('brick', true)).toContain('float hU');
   });
 
   test('貼圖接得起來：格點對周期取餘數，取餘數前先加一個周期（不對負數取餘數）', () => {

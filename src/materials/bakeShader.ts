@@ -1,8 +1,9 @@
 // 烘焙著色器：把每一種表面畫成可以無縫重複的貼圖。只有字串，不 import three：可以純函式測試。
-// 一種表面一支程式；一次輸出三張：
+// 一種表面一支程式，三張貼圖各畫一次（uMap 選哪一張；髒污疊加只有一張）：
 //   0 顏色：rgb = 不跟著底色走的顏色（灰縫、鏽、露出來的柏油），a = 它蓋住多少
 //   1 ORM ：r = AO、g = 粗糙度倍率 ÷ 2、b = 金屬度倍率、a = 底色的明暗倍率 ÷ 2
 //   2 法線：rg = 切線空間法線的 xy、b = z、a = 高度
+// 不一次輸出三張：那樣的著色器 Windows 的瀏覽器（ANGLE）會在第一次畫的時候從頭再編譯一次，一支等一支。
 // 亂數全部來自整數雜湊（不用 sin 雜湊，各家顯示卡算出來才會一樣），格點座標對周期取餘數，所以貼圖四邊接得起來。
 import { SURFACE_IDS, SURFACE_SEED, type SurfaceId } from './surfaces';
 
@@ -484,15 +485,11 @@ export function createBakeFragmentShader(target: SurfaceId | 'overlays', normals
 precision highp float;
 precision highp int;
 in vec2 vUv;
-layout(location = 0) out vec4 oColor;
-layout(location = 1) out vec4 oOrm;
-${normals ? 'layout(location = 2) out vec4 oNormal;' : ''}
+layout(location = 0) out vec4 oMap;
 ${NOISE}
 ${SURFACES}
 void main() {
-  oColor = overlays(vUv);
-  oOrm = vec4(1.0, 0.5, 1.0, 0.5);
-  ${normals ? 'oNormal = vec4(0.5, 0.5, 1.0, 0.5);' : ''}
+  oMap = overlays(vUv);
 }
 `;
   }
@@ -501,24 +498,27 @@ precision highp float;
 precision highp int;
 in vec2 vUv;
 uniform float uTexel;
-layout(location = 0) out vec4 oColor;
-layout(location = 1) out vec4 oOrm;
-${normals ? 'layout(location = 2) out vec4 oNormal;' : ''}
+uniform int uMap;
+layout(location = 0) out vec4 oMap;
 ${NOISE}
 ${SURFACES}
 Surf surfaceAt(vec2 uv) { return ${SURFACE_CALLS[target]}; }
 void main() {
   Surf s = surfaceAt(vUv);
-  oColor = vec4(clamp(s.over, 0.0, 1.0), clamp(s.cov, 0.0, 1.0));
-  oOrm = vec4(clamp(s.ao, 0.0, 1.0), clamp(s.rough * 0.5, 0.0, 1.0), clamp(s.metal, 0.0, 1.0), clamp(s.tint * 0.5, 0.0, 1.0));
-  ${
+  if (uMap == 0) {
+    oMap = vec4(clamp(s.over, 0.0, 1.0), clamp(s.cov, 0.0, 1.0));
+  } else if (uMap == 1) {
+    oMap = vec4(clamp(s.ao, 0.0, 1.0), clamp(s.rough * 0.5, 0.0, 1.0), clamp(s.metal, 0.0, 1.0), clamp(s.tint * 0.5, 0.0, 1.0));
+  }${
     normals
-      ? `// 法線：高度在一個像素的距離上的斜率，再加上金屬片自己的偏移。
-  float hU = surfaceAt(vUv + vec2(uTexel, 0.0)).h;
-  float hV = surfaceAt(vUv + vec2(0.0, uTexel)).h;
-  vec2 slope = clamp(vec2(s.h - hU, s.h - hV) / uTexel, -2.0, 2.0);
-  vec3 n = normalize(vec3(slope + s.nrm, 1.0));
-  oNormal = vec4(n * 0.5 + 0.5, clamp(s.h * 100.0 + 0.5, 0.0, 1.0));`
+      ? ` else {
+    // 法線：高度在一個像素的距離上的斜率，再加上金屬片自己的偏移。
+    float hU = surfaceAt(vUv + vec2(uTexel, 0.0)).h;
+    float hV = surfaceAt(vUv + vec2(0.0, uTexel)).h;
+    vec2 slope = clamp(vec2(s.h - hU, s.h - hV) / uTexel, -2.0, 2.0);
+    vec3 n = normalize(vec3(slope + s.nrm, 1.0));
+    oMap = vec4(n * 0.5 + 0.5, clamp(s.h * 100.0 + 0.5, 0.0, 1.0));
+  }`
       : ''
   }
 }

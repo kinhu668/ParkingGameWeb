@@ -91,20 +91,26 @@ export function surfaceLibraryDetail(): Readonly<LibraryDetail> {
 interface BakedSet {
   readonly sizePx: number;
   readonly normals: boolean;
-  /** 烘焙索引（表面在 SURFACE_IDS 裡的索引；OVERLAY_BAKE_INDEX = 髒污疊加）→ 烘好的那一張。沒烘的不在裡面。 */
-  readonly targets: Map<number, WebGLRenderTarget>;
+  /** 烘焙索引（表面在 SURFACE_IDS 裡的索引；OVERLAY_BAKE_INDEX = 髒污疊加，只有一張）→ 烘好的顏色、ORM、法線。沒烘的不在裡面。 */
+  readonly targets: Map<number, readonly WebGLRenderTarget[]>;
 }
 const BAKED = new WeakMap<WebGLRenderer, BakedSet>();
 
 function useBaked(set: BakedSet): void {
   SURFACE_IDS.forEach((id) => {
-    const target = set.targets.get(surfaceIndex(id));
+    const [color, orm, normal] = set.targets.get(surfaceIndex(id)) ?? [];
     const maps = surfaceMaps(id);
-    maps.color.value = target?.textures[0] ?? FALLBACK.color;
-    maps.orm.value = target?.textures[1] ?? FALLBACK.orm;
-    maps.normal.value = (set.normals ? target?.textures[2] : undefined) ?? FALLBACK.normal;
+    maps.color.value = color?.texture ?? FALLBACK.color;
+    maps.orm.value = orm?.texture ?? FALLBACK.orm;
+    maps.normal.value = normal?.texture ?? FALLBACK.normal;
   });
-  SURFACE_OVERLAY_MAP.value = set.targets.get(OVERLAY_BAKE_INDEX)?.textures[0] ?? FALLBACK.overlay;
+  SURFACE_OVERLAY_MAP.value = set.targets.get(OVERLAY_BAKE_INDEX)?.[0]?.texture ?? FALLBACK.overlay;
+}
+
+function disposeBaked(set: BakedSet): void {
+  for (const target of [...set.targets.values()].flat()) {
+    target.dispose();
+  }
 }
 
 /**
@@ -145,9 +151,9 @@ export function prepareSurfaceLibrary(
   configureSurfaceLibrary(settings);
   let set = BAKED.get(renderer);
   if (set === undefined || set.sizePx !== settings.textureSizePx || set.normals !== settings.normals) {
-    set?.targets.forEach((target) => {
-      target.dispose();
-    });
+    if (set !== undefined) {
+      disposeBaked(set);
+    }
     set = { sizePx: settings.textureSizePx, normals: settings.normals, targets: new Map() };
     BAKED.set(renderer, set);
   }
@@ -161,12 +167,14 @@ export function prepareSurfaceLibrary(
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), settings.maxAnisotropy);
   const plane = new PlaneGeometry(2, 2);
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  /** 現在畫哪一張：全部的烘焙材質共用。 */
+  const uMap = { value: 0 };
   const bakes = missing.map((index) => {
     const material = new RawShaderMaterial({
       glslVersion: GLSL3,
       vertexShader: BAKE_VERTEX_SHADER,
       fragmentShader: createBakeFragmentShader(SURFACE_IDS[index] ?? 'overlays', settings.normals),
-      uniforms: { uTexel: { value: 1 / sizePx } },
+      uniforms: { uTexel: { value: 1 / sizePx }, uMap },
       depthTest: false,
       depthWrite: false,
     });
@@ -179,20 +187,25 @@ export function prepareSurfaceLibrary(
   });
 
   const previousTarget = renderer.getRenderTarget();
-  for (const { index, scene } of bakes) {
-    const target = new WebGLRenderTarget(sizePx, sizePx, {
-      count: settings.normals ? 3 : 2,
-      depthBuffer: false,
-      generateMipmaps: true,
-      minFilter: LinearMipmapLinearFilter,
-      magFilter: LinearFilter,
-      wrapS: RepeatWrapping,
-      wrapT: RepeatWrapping,
-      anisotropy,
+  for (const { index, material, scene } of bakes) {
+    const count = index === OVERLAY_BAKE_INDEX ? 1 : settings.normals ? 3 : 2;
+    const maps = Array.from({ length: count }, (_, map) => {
+      const target = new WebGLRenderTarget(sizePx, sizePx, {
+        depthBuffer: false,
+        generateMipmaps: true,
+        minFilter: LinearMipmapLinearFilter,
+        magFilter: LinearFilter,
+        wrapS: RepeatWrapping,
+        wrapT: RepeatWrapping,
+        anisotropy,
+      });
+      uMap.value = map;
+      material.uniformsNeedUpdate = true;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      return target;
     });
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    set.targets.set(index, target);
+    set.targets.set(index, maps);
   }
   renderer.setRenderTarget(previousTarget);
   plane.dispose();
@@ -219,15 +232,13 @@ export function surfaceChecksum(renderer: WebGLRenderer): number | undefined {
   const buffer = new Uint8Array(set.sizePx * set.sizePx * 4);
   let sum = 0;
   // 依烘焙索引的順序讀（不是烘的先後）：分幾次烘出來的檢查碼也一樣。
-  const ordered = [...set.targets.entries()].sort(([a], [b]) => a - b).map(([, target]) => target);
-  ordered.forEach((target) => {
-    for (let texture = 0; texture < target.textures.length; texture += 1) {
-      renderer.readRenderTargetPixels(target, 0, 0, set.sizePx, set.sizePx, buffer, undefined, texture);
-      for (let index = 0; index < buffer.length; index += 1) {
-        sum = (Math.imul(sum, 31) + (buffer[index] ?? 0)) | 0;
-      }
+  const ordered = [...set.targets.entries()].sort(([a], [b]) => a - b).flatMap(([, maps]) => maps);
+  for (const target of ordered) {
+    renderer.readRenderTargetPixels(target, 0, 0, set.sizePx, set.sizePx, buffer);
+    for (let index = 0; index < buffer.length; index += 1) {
+      sum = (Math.imul(sum, 31) + (buffer[index] ?? 0)) | 0;
     }
-  });
+  }
   return sum >>> 0;
 }
 
@@ -237,9 +248,7 @@ export function disposeSurfaceLibrary(renderer: WebGLRenderer): void {
   if (set === undefined) {
     return;
   }
-  set.targets.forEach((target) => {
-    target.dispose();
-  });
+  disposeBaked(set);
   BAKED.delete(renderer);
   SURFACE_IDS.forEach((id) => {
     const maps = surfaceMaps(id);
