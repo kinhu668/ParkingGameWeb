@@ -413,7 +413,7 @@ export const REVERSE_ASSIST_CONFIG = {
   },
   /**
    * 各畫質的成本：緩衝區解析度的倍率、多重取樣數、每幀最多重畫幾個視口（其餘沿用上一張，輪流更新）。
-   * low、medium 沒有顯示卡也要跑得動：解析度減半或每幀只重畫一半。
+   * low、medium 沒有顯示卡也要跑得動：解析度減半或每幀只重畫一半。主畫面自動降了解析度的手機每幀只重畫一個。
    */
   quality: {
     low: { resolutionScale: 0.5, msaaSamples: 0, viewsPerFrame: 2 },

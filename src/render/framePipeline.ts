@@ -91,6 +91,8 @@ export interface FramePipeline {
    * @param lens 這一幀的對焦與動態模糊的主體；不給 = 兩樣都不做（定格、展示台、關卡選擇的背景、效能測試）
    */
   render(scene: Scene, camera: PerspectiveCamera, lens?: FrameLens): void;
+  /** 像素比再乘上這個倍率（預設 1）；下一次 render() 生效。 */
+  setResolutionScale(scale: number): void;
   /**
    * 上一次 render() 的 draw calls：場景、陰影貼圖，加上每個全螢幕濾鏡各一次
    * （環境光遮蔽還會把場景多畫一遍法線）。比「場景裡的物件數」多，這是後製真實的成本。
@@ -375,6 +377,10 @@ export function createFramePipeline(
   quality: QualitySettings,
 ): FramePipeline {
   let drawCalls = 0;
+  let resolutionScale = 1;
+  const setResolutionScale = (scale: number): void => {
+    resolutionScale = scale;
+  };
 
   /** 畫布大小或像素比變了就重設 renderer；回傳有沒有變。鏡頭長寬比一併更新。 */
   const fitRenderer = (camera: PerspectiveCamera): boolean => {
@@ -385,7 +391,7 @@ export function createFramePipeline(
       return false;
     }
 
-    const pixelRatio = effectivePixelRatio(quality, window.devicePixelRatio);
+    const pixelRatio = effectivePixelRatio(quality, window.devicePixelRatio) * resolutionScale;
     const resized =
       canvas.width !== Math.floor(width * pixelRatio) ||
       canvas.height !== Math.floor(height * pixelRatio);
@@ -432,6 +438,7 @@ export function createFramePipeline(
         }
         drawCalls = renderer.info.render.calls;
       },
+      setResolutionScale,
       drawCalls: () => drawCalls,
       ready: Promise.resolve(),
     };
@@ -584,6 +591,7 @@ export function createFramePipeline(
       endShaftDepth(scene);
       depthScene = aoPass === undefined ? undefined : scene;
     },
+    setResolutionScale,
     drawCalls: () => drawCalls,
     ready,
   };

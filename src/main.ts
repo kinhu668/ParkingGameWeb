@@ -99,7 +99,7 @@ import {
   type CameraSnapshot,
 } from './render/gameCamera';
 import { motionSubjectAt } from './render/motionBlur';
-import { resolveQuality } from './render/quality';
+import { adaptsResolution, resolveQuality } from './render/quality';
 import {
   createRenderContext,
   detectQualityHints,
@@ -220,7 +220,10 @@ function createLevelScene(
  * 一般遊戲：固定步長物理迴圈 + 算圖內插 + 鍵盤開車（按鍵可自訂）+ 碰撞／計時／停車判定 + 可切換的鏡頭 + HUD
  * + 暫停 + 過關寫存檔 + 倒車輔助層 + 檔位（一個鍵在 D↔R 之間切換，油門往目前檔位的方向推）+ 螢幕操作層（方向盤、踏板、切換檔位與鏡頭鍵；滑鼠或手指）。
  */
-function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDefinition): void {
+function runGame(
+  { renderer, quality, pipeline, resolution }: RenderContext,
+  level: LevelDefinition,
+): void {
   const { layout } = level;
   const hudRoot = document.querySelector<HTMLElement>('#hud');
   if (hudRoot === null) {
@@ -570,6 +573,9 @@ function runGame({ renderer, quality, pipeline }: RenderContext, level: LevelDef
     // 景深對焦在玩家車上（俯視不做），鏡頭移動時有很輕的動態模糊；沒開這兩項的畫質級別不算這些。
     const eye = gameCamera.camera.position;
     const groundYM = gameCamera.groundYM(pose.x, pose.z);
+    if (resolution !== undefined) {
+      pipeline.setResolutionScale(resolution.frame(frameSeconds));
+    }
     pipeline.render(
       gameScene.scene,
       gameCamera.camera,
@@ -745,10 +751,15 @@ onLocaleChange(() => {
 
 // 畫質：有效的 ?quality= 優先，否則依裝置自動選。只在這裡讀一次網址；每種模式都用同一份設定。
 // 決議結果寫在 <html data-quality>，方便除錯與 e2e 確認。
-const resolvedQuality = resolveQuality(window.location.search, detectQualityHints());
+const qualityHints = detectQualityHints();
+const resolvedQuality = resolveQuality(window.location.search, qualityHints);
 document.documentElement.dataset.quality = resolvedQuality.settings.level;
 document.documentElement.dataset.qualitySource = resolvedQuality.source;
-const renderContext = createRenderContext(canvas, resolvedQuality.settings);
+const renderContext = createRenderContext(
+  canvas,
+  resolvedQuality.settings,
+  adaptsResolution(window.location.search, qualityHints),
+);
 
 /**
  * 需要關卡的模式（一般遊戲、?cam、?bench）共用：`?level=<id>` 指定關卡，沒給就進原型關

@@ -1,6 +1,7 @@
 // 進入點用：在瀏覽器裡蒐集自動選畫質的線索，並建立四種模式共用的算圖環境（renderer + 畫一幀的管線）。
 // 這個檔案會碰 DOM 與 WebGL；純邏輯（解析、選擇、各級別的設定）在 quality.ts。
 import type { WebGLRenderer } from 'three';
+import { createAdaptiveResolution, type AdaptiveResolution } from './adaptiveResolution';
 import { createFramePipeline, type FramePipeline } from './framePipeline';
 import type { QualityHints, QualitySettings } from './quality';
 import { createRenderer } from './renderer';
@@ -10,6 +11,8 @@ export interface RenderContext {
   readonly renderer: WebGLRenderer;
   readonly quality: QualitySettings;
   readonly pipeline: FramePipeline;
+  /** 依幀率自動調整解析度；不調的裝置沒有。 */
+  readonly resolution: AdaptiveResolution | undefined;
 }
 
 /**
@@ -44,11 +47,20 @@ export function detectQualityHints(): QualityHints {
   };
 }
 
-/** 用決議好的畫質建立 renderer 與畫一幀的管線。 */
+/**
+ * 用決議好的畫質建立 renderer 與畫一幀的管線。
+ * @param adaptive 要不要自動調整解析度（quality.ts 的 adaptsResolution）
+ */
 export function createRenderContext(
   canvas: HTMLCanvasElement,
   quality: QualitySettings,
+  adaptive: boolean,
 ): RenderContext {
   const renderer = createRenderer(canvas, quality);
-  return { renderer, quality, pipeline: createFramePipeline(renderer, quality) };
+  return {
+    renderer,
+    quality,
+    pipeline: createFramePipeline(renderer, quality),
+    resolution: adaptive ? createAdaptiveResolution() : undefined,
+  };
 }

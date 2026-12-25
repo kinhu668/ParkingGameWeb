@@ -307,6 +307,10 @@ export function createReverseAssistViews(
   /** 輪流更新：下一個要重畫的視口。 */
   let nextView = 0;
 
+  /** 主畫面自動降了解析度（adaptiveResolution.ts）：這台裝置畫不動，小畫面也省一點。 */
+  const reduced = (): boolean =>
+    renderer.getPixelRatio() < effectivePixelRatio(quality, window.devicePixelRatio);
+
   function resizeTarget(target: WebGLRenderTarget, rect: Rect): boolean {
     const scale = effectivePixelRatio(quality, window.devicePixelRatio) * cost.resolutionScale;
     const width = Math.max(Math.round(rect.width * scale), 1);
@@ -340,7 +344,8 @@ export function createReverseAssistViews(
           redraw.add(id);
         }
       }
-      for (let count = 0; count < cost.viewsPerFrame; count += 1) {
+      const viewsPerFrame = reduced() ? 1 : cost.viewsPerFrame;
+      for (let count = 0; count < viewsPerFrame; count += 1) {
         const id = ASSIST_VIEW_IDS[nextView % ASSIST_VIEW_IDS.length];
         nextView += 1;
         if (id !== undefined) {

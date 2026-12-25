@@ -387,6 +387,19 @@ export function resolveQuality(urlSearch: string, hints: QualityHints): Resolved
 }
 
 /**
+ * 要不要依幀率自動調整解析度（adaptiveResolution.ts）：只有自動選畫質的手機與平板。
+ * `?quality=` 明確指定的照表給；`?fx=off` 每次畫面要相同，所以不調；CPU 軟體算圖怎麼降都不順，也不調。
+ */
+export function adaptsResolution(urlSearch: string, hints: QualityHints): boolean {
+  return (
+    hints.coarsePointer === true &&
+    !isSoftwareRenderer(hints.rendererName) &&
+    parseQualityParam(urlSearch) === undefined &&
+    parseLensFxParam(urlSearch) !== 'off'
+  );
+}
+
+/**
  * 這個級別要不要走高動態範圍的後製鏈（EffectComposer + 半浮點緩衝區）：
  * 環境光遮蔽、泛光、SMAA 任一個開了就要。都沒開時場景直接畫到畫面上，暈影（如果有）只是事後疊上去的一層。
  */

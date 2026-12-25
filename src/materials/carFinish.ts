@@ -72,6 +72,9 @@ float carDust() {
     // 玩家車的烤漆在 0.12 m 以下只有後視鏡（它的座標以自己為原點），不算。
     low *= step( 0.12, vCarPos.y );
   #endif
+  if ( low <= 0.0 ) {
+    return 0.0; // 車身上半部沒有路塵：噪聲不必算
+  }
   float patches = 0.45 + 0.9 * carNoise( vCarPos.xyz * vec3( 5.0, 9.0, 5.0 ) ) * carNoise( vCarPos.xyz * 23.0 );
   return clamp( low * patches * mix( 0.12, 0.6, vCarPos.w ), 0.0, 1.0 );
 }
