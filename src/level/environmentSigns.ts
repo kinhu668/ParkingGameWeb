@@ -11,14 +11,23 @@ export interface EnvironmentSigns {
 }
 
 export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSigns>> = {
-  // 停車場盡頭的一排店面（props/storefront.ts）與入口的店名矮牌。
+  // 街邊的停車場：1-1 的一排店面（props/storefront.ts）與入口的店名矮牌、1-2 的三間店、1-3 的餐館。
   open_lot: {
     main: 'MAPLE HOLLOW MARKET',
-    secondary: ["HANK'S HARDWARE", 'SUDS LAUNDROMAT', 'BLUE KETTLE CAFE', 'ICE'],
+    secondary: [
+      "HANK'S HARDWARE",
+      'SUDS LAUNDROMAT',
+      'BLUE KETTLE CAFE',
+      'ICE',
+      'PAPER CRANE NOODLES',
+      'TIDEPOOL BOOKS',
+      'BUTTERCUP BAKERY',
+      'PINWHEEL DINER',
+    ],
   },
   warehouse_club: {
     main: 'BULKWORTH WHOLESALE CLUB',
-    secondary: ['MEMBERS ENTRANCE', 'TIRE CENTER', 'CART RETURN'],
+    secondary: ['MEMBERS ENTRANCE', 'TIRE CENTER', 'CART RETURN', 'BULKWORTH FUEL'],
   },
   post_office: {
     main: 'MAPLE HOLLOW POST OFFICE',

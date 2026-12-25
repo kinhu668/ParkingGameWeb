@@ -46,6 +46,7 @@ import {
   stoneBase,
   tube,
   wall,
+  type BuildingOptions,
   type Opening,
   type Parts,
 } from './storefrontKit';
@@ -704,10 +705,8 @@ function walkway(parts: Parts, detail: VehicleDetail): void {
 
 /**
  * 一整排店面（公尺，本地座標見檔頭）。
- * @param options.detail low：字沒有側面、推車與葉子少、窗格較疏
- * @param options.lampsLit 天黑了：招牌的字與牆上的燈亮著
  */
-export function createStorefrontRow({ detail, lampsLit }: { detail: VehicleDetail; lampsLit: boolean }): Group {
+export function createStorefrontRow({ detail, lampsLit }: BuildingOptions): Group {
   const parts = createParts();
   hardware(parts, lampsLit, detail);
   market(parts, lampsLit, detail);

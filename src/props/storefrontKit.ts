@@ -606,6 +606,14 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
   };
 }
 
+/** 每一棟建築的產生器都收這兩個。 */
+export interface BuildingOptions {
+  /** low：字沒有側面、小東西少、窗格較疏。 */
+  readonly detail: VehicleDetail;
+  /** 天黑了：招牌的字與牆上的燈亮著。 */
+  readonly lampsLit: boolean;
+}
+
 /** 一種材質一疊空的零件。 */
 export function createParts(): Parts {
   return Object.fromEntries(KINDS.map((kind) => [kind, [] as BufferGeometry[]])) as Parts;
@@ -628,9 +636,7 @@ export interface BuildingBlock {
 export function assembleBuilding(
   name: string,
   parts: Parts,
-  { detail, lampsLit, covers = [], blocks }: {
-    readonly detail: VehicleDetail;
-    readonly lampsLit: boolean;
+  { detail, lampsLit, covers = [], blocks }: BuildingOptions & {
     readonly covers?: readonly Cover[];
     readonly blocks: readonly BuildingBlock[];
   },

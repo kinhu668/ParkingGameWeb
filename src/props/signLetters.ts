@@ -36,6 +36,7 @@ function glyphTable(steps: number): Readonly<Record<string, Glyph>> {
     D: { width: 0.64, strokes: [stem, [[0.05, high], ...bend(0.3, 0.64, 0.24, 0.27, 90, 0), ...bend(0.3, 0.36, 0.24, 0.27, 0, -90), [0.05, low]]] },
     E: { width: 0.54, strokes: [stem, flat(high, 0.52), flat(0.5, 0.47), flat(low, 0.52)] },
     F: { width: 0.53, strokes: [stem, flat(high, 0.52), flat(0.48, 0.46)] },
+    G: { width: 0.64, strokes: [[...upper, ...under, [0.52, 0.48]], [[0.32, 0.46], [0.61, 0.46]]] },
     H: { width: 0.63, strokes: [stem, [[0.53, 0], [0.53, 1]], flat(0.5, 0.6)] },
     I: { width: 0.2, strokes: [stem] },
     K: { width: 0.66, strokes: [stem, [[0.13, 0.32], [0.54, 1]], [[0.55, 0], [0.29, 0.6]]] },
@@ -52,6 +53,7 @@ function glyphTable(steps: number): Readonly<Record<string, Glyph>> {
     T: { width: 0.58, strokes: [flat(high, 0.56), [[0.29, 0], [0.29, 1]]] },
     U: { width: 0.62, strokes: [[[0.1, 1], ...under, [0.52, 1]]] },
     W: { width: 0.94, strokes: [[[0.1, 1], [0.28, 0]], [[0.47, 0.9], [0.28, 0]], [[0.47, 0.9], [0.66, 0]], [[0.84, 1], [0.66, 0]]] },
+    Y: { width: 0.68, strokes: [[[0.34, 0.46], [0.11, 1]], [[0.34, 0.46], [0.57, 1]], [[0.34, 0], [0.34, 0.5]]] },
     "'": { width: 0.2, strokes: [[[0.1, 0.66], [0.1, 1]]] },
     ' ': { width: 0.3, strokes: [] },
   };

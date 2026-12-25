@@ -107,11 +107,14 @@ describe('招牌與鏡頭', () => {
     vi.mocked(signText).mockClear();
   });
 
-  test('招牌的字全部來自空地的招牌表，表裡的每一塊都用到一次', () => {
+  test('招牌的字全部來自空地的招牌表，每一塊用一次', () => {
     createStorefrontRow({ detail: 'low', lampsLit: false });
     const calls = vi.mocked(signText).mock.calls;
     expect(calls.every(([environment]) => environment === 'open_lot')).toBe(true);
-    expect(calls.map(([, text]) => text).sort()).toEqual([...signTextsFor('open_lot')].sort());
+    const texts = calls.map(([, text]) => text);
+    expect(texts).toHaveLength(5);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(texts.every((text) => signTextsFor('open_lot').includes(text))).toBe(true);
   });
 
   test('三棟各登記一塊擋鏡頭的方塊，前緣就是正面、左右相接', () => {
