@@ -164,7 +164,7 @@ function createHeadlightShafts(car: PlayerCar, hdr: boolean, shafts: ShaftSetup)
  * @param settings 這個畫質級別的頭燈做法
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定光斑的亮度）
  * @param shafts 光柱所在的空氣與畫質做法；不給（或空氣的亮度倍率是 0）= 不建立光柱
- * @param poolScale 車頭前方光斑亮度的倍率（室內車庫的淺色地坪上要淡一些）
+ * @param poolScale 車頭前方光斑亮度的倍率（室內車庫的淺色地坪上要淡一些）；0 = 沒開大燈，只有倒車燈的光
  * @param car 裝在哪一台車上（車長、燈殼的位置）
  */
 export function createCarHeadlights(
@@ -176,7 +176,8 @@ export function createCarHeadlights(
 ): CarHeadlights {
   const root = new Group();
   root.name = 'headlights';
-  const spotLights = Math.min(Math.max(Math.round(settings.spotLights), 0), 2);
+  const lit = poolScale > 0;
+  const spotLights = lit ? Math.min(Math.max(Math.round(settings.spotLights), 0), 2) : 0;
   if (shafts !== undefined) {
     for (const shaft of createHeadlightShafts(car, hdr, shafts)) {
       root.add(shaft);
@@ -185,15 +186,17 @@ export function createCarHeadlights(
 
   let reversePool: Mesh | undefined;
   if (settings.groundPool) {
-    const front = (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) * poolScale;
-    const headlightPool = createPool(
-      'headlightPool',
-      CONFIG.frontPool,
-      CONFIG.color,
-      spotLights > 0 ? front * CONFIG.poolWithLightScale : front,
-    );
-    headlightPool.position.set(0, CONFIG.poolLiftM, -car.lengthM / 2);
-    root.add(headlightPool);
+    if (lit) {
+      const front = (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) * poolScale;
+      const headlightPool = createPool(
+        'headlightPool',
+        CONFIG.frontPool,
+        CONFIG.color,
+        spotLights > 0 ? front * CONFIG.poolWithLightScale : front,
+      );
+      headlightPool.position.set(0, CONFIG.poolLiftM, -car.lengthM / 2);
+      root.add(headlightPool);
+    }
 
     // 倒車燈的光：同一種面片轉半圈，從車尾往後（+Z）伸出去；平常藏著。
     reversePool = createPool(
