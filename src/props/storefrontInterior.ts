@@ -210,16 +210,19 @@ export function createInteriorMaterial(detail: VehicleDetail): MeshBasicMaterial
 }
 
 /**
- * 店面的玻璃：後面的店內照樣看得到、略暗一點，上面疊著天空的倒影（倒影不因透明而變淡）。
+ * 店面的玻璃：後面的店內看得到、但暗一截，上面疊著停車場與天空的倒影（倒影不因透明而變淡）。
+ * 真的白天，外面比店裡亮幾十倍，玻璃只反射幾 % 也很明顯；畫面上兩邊差不多亮，所以倒影放大。
+ * low 只有天空的環境貼圖（沒有拍下四周，見 localReflection.ts），放大只會是一片白霧：照原本的反射率。
  */
-export function createStorefrontGlass(): MeshPhysicalMaterial {
+export function createStorefrontGlass(detail: 'low' | 'high'): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: 0x000000,
     roughness: 0.04,
     metalness: 0,
     ior: 1.6,
+    specularIntensity: detail === 'high' ? 9 : 1,
     transparent: true,
-    opacity: 0.12,
+    opacity: detail === 'high' ? 0.5 : 0.2,
     depthWrite: false,
     blending: CustomBlending,
     blendSrc: OneFactor,

@@ -1368,7 +1368,7 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
     matte: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, ...parameters }),
     letters,
     inside: createInteriorMaterial(detail),
-    glass: createStorefrontGlass(),
+    glass: createStorefrontGlass(detail),
     leaves: createLeafMaterial(),
     stains: new MeshStandardMaterial({ color: 0x2e281f, roughness: 1, transparent: true, depthWrite: false, ...parameters }),
   };
