@@ -4,7 +4,6 @@ import { driveRoute, installSteppedFrames, nextSnapshot, stepFrame, STEPPED_FRAM
 import { expect, OUTPUT_DIR, test } from './fixtures';
 
 const DRIVE_VIEWPORT = { width: 480, height: 270 };
-const FULL_VIEWPORT = { width: 1280, height: 720 };
 
 test('w3_l06：借坡道調頭停妥，零碰撞', async ({ page }) => {
   test.slow();
@@ -28,9 +27,7 @@ test('w3_l06：借坡道調頭停妥，零碰撞', async ({ page }) => {
       climbed = true;
       await expect(grade).toHaveAttribute('data-rolls', 'true');
       await expect(page.locator('#reverse-assist')).toHaveAttribute('data-visible', 'true');
-      await page.setViewportSize(FULL_VIEWPORT);
       await page.screenshot({ path: `${OUTPUT_DIR}/w3-l06-ramp-zh.png` });
-      await page.setViewportSize(DRIVE_VIEWPORT);
     }
     return snapshot;
   });
