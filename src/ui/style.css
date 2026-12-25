@@ -649,6 +649,49 @@ body {
   }
 }
 
+/* 直拿的手機：面板要矮，才不會蓋住停好的車。標題與星星同一行，字與間距收小（沒有鍵盤，按鍵提示不顯示）。 */
+@media (max-width: 480px) and (orientation: portrait) {
+  [data-results='side'] #hud-status .hud-status-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
+    padding: 14px 18px 16px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-title {
+    font-size: 24px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-detail {
+    margin-top: 0;
+    font-size: 22px;
+  }
+
+  [data-results='side'] #hud-status .hud-status-hint {
+    display: none;
+  }
+
+  [data-results='side'] #hud-status :is(.result-challenges, .result-rows, .result-moves, .panel-actions) {
+    flex: 1 0 100%;
+    margin-top: 10px;
+  }
+
+  [data-results='side'] #hud-status .result-value {
+    font-size: 18px;
+  }
+
+  [data-results='side'] #hud-status .panel-actions {
+    gap: 8px;
+  }
+
+  [data-results='side'] #hud-status .panel-button {
+    flex: 1 0 auto;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
+
 /* 橫拿的手機：高度只有三百多，挑戰排成兩欄、字與間距收小，三顆按鈕都要在畫面裡（沒有鍵盤，按鍵提示不顯示）。 */
 @media (max-height: 480px) and (orientation: landscape) {
   [data-results='side'] #hud-status .hud-status-panel {
