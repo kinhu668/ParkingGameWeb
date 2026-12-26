@@ -584,7 +584,7 @@ function runGame(
     gameScene.setHoodView(!fromOutside && view === 'hood');
     gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     // 跟車與過關鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
-    gameScene.fadeOccluders(camera.position, pose, fromOutside, frameSeconds);
+    gameScene.fadeOccluders(camera.position, pose, fromOutside, frameSeconds, !fromOutside && view === 'top');
     // 目標車位的發光標記：停妥後變綠再淡出，重來後回來（暫停時也照真實時間走）。
     gameScene.updateSpotGlow(session.parked, frameSeconds);
     // 被撞的車晃動；它亮著的警報燈跟著車身走，所以排在燈之前。
@@ -673,6 +673,10 @@ function runCameraShot(
   if (terrain !== undefined) {
     const { x, z } = camera.position;
     shearCamera(camera, terrain, Math.max(Math.hypot(vehicle.x - x, vehicle.z - z), 1));
+  }
+  if (preset === 'top') {
+    // 俯視：車位上面的屋頂立刻拿掉（時間給無限長，一次淡完）。
+    gameScene.fadeOccluders(camera.position, vehicle, false, Infinity, true);
   }
   // 雨絲平常跟著車；定格的鏡頭可能離車很遠（車位旁、車位正上方），改成以鏡頭為中心才看得到雨。
   gameScene.centerRainOn(camera.position.x, camera.position.z);

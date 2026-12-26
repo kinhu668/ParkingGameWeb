@@ -176,17 +176,19 @@ export interface GameScene {
   /** 燈號：煞車燈、倒車燈。 */
   setLights(lights: CarLights): void;
   /**
-   * 遮擋半透明：把擋在鏡頭與車之間的擺設（路燈、樹、背景車、建築塊…）淡成半透明，不擋了再淡回來。
-   * 每個畫面幀、鏡頭就位之後呼叫。`?fx=off` 時什麼都不做。
+   * 遮擋半透明：把擋在鏡頭與車之間的擺設（路燈、樹、背景車、建築塊…）淡成半透明，不擋了再淡回來；
+   * 車開得到它底下的屋頂整個看穿。每個畫面幀、鏡頭就位之後呼叫。`?fx=off` 時只有屋頂會。
    * @param cameraPosition 鏡頭位置（世界座標）
    * @param enabled 這個鏡頭模式要不要做（只有跟車鏡頭要）；false 時已經淡掉的會淡回來
    * @param frameSeconds 距離上一幀多久
+   * @param fromAbove 從正上方往下看的鏡頭：屋頂一直看穿
    */
   fadeOccluders(
     cameraPosition: Point3,
     pose: VehiclePose,
     enabled: boolean,
     frameSeconds: number,
+    fromAbove?: boolean,
   ): void;
   /**
    * 用「倒車輔助層的小畫面該看到的場景」跑 draw（跑完恢復）：
@@ -990,11 +992,11 @@ export function createGameScene(
   if (onGround !== scene) {
     scene.add(onGround);
   }
-  const occlusion = ambientFx ? createOcclusionFade(scene) : undefined;
+  const occlusion = createOcclusionFade(scene, !ambientFx);
   const staticShadow = keepStaticShadow(scene, lights.sun, carSeat ?? car.root);
   // 被撞的車晃動：實例的矩陣經過遮擋半透明改（正淡著的車動的是替身）。`?fx=off` 不晃，也就不建立。
   const swayMeshes =
-    occlusion === undefined || obstacles === undefined || level === undefined
+    !ambientFx || obstacles === undefined || level === undefined
       ? undefined
       : createSwayMeshes(obstacles, level, occlusion, (index, matrix) => {
           beacons?.move(index, matrix);
@@ -1035,13 +1037,14 @@ export function createGameScene(
   return {
     scene,
     cameraBlockers,
-    fadeOccluders(cameraPosition, pose, enabled, frameSeconds) {
+    fadeOccluders(cameraPosition, pose, enabled, frameSeconds, fromAbove) {
       const { x, y, z } = cameraPosition;
-      occlusion?.update(
+      occlusion.update(
         terrain === undefined ? cameraPosition : { x, y: y - viewHeightAt(terrain, x, z), z },
         pose,
         enabled,
         frameSeconds,
+        fromAbove,
       );
     },
     drawAssistViews(draw) {
@@ -1055,11 +1058,7 @@ export function createGameScene(
       };
       glow.drawHidden(() => {
         effects.drawWithoutDust(() => {
-          if (occlusion === undefined) {
-            drawViews();
-          } else {
-            occlusion.drawUnfaded(drawViews);
-          }
+          occlusion.drawUnfaded(drawViews);
         });
       });
     },

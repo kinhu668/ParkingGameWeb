@@ -3,6 +3,7 @@
 // 線段到車身為止，所以車後面（更遠處）的建築不會被淡掉。鏡頭貼在擺設旁邊或裡面時也算。
 // 做法：InstancedMesh 沒辦法只讓一個實例半透明，所以把那個實例縮成零（藏起來），原地放一個
 // 同幾何、半透明材質的替身；恢復時把實例的矩陣放回去、替身藏起來。沒有東西被擋時場景與原本完全相同。
+// 車開得到它底下的屋頂（Occluder.roof）整個看穿，不是留三成；俯視鏡頭一直看穿它，才看得到底下的車位。
 // 淡出只屬於跟車鏡頭的主畫面：同一個場景還要給倒車輔助層的四個小畫面畫（後視鏡、鳥瞰、倒後鏡頭），
 // 那些鏡頭沒有被擋，要用 drawUnfaded 暫時把擺設放回不透明再畫。
 import {
@@ -161,11 +162,11 @@ export function nearSightLine(camera: Point3, pose: VehiclePose, box: SightBox):
 }
 
 /**
- * 不透明度走一幀：擋住就往 CONFIG.opacity 淡，沒擋就往 1 淡回去；速度固定（全程 fadeSeconds）。
+ * 不透明度走一幀：擋住就往 faded 淡，沒擋就往 1 淡回去；速度固定（全程 fadeSeconds）。
  */
-export function nextOpacity(opacity: number, blocked: boolean, dtSeconds: number): number {
-  const step = ((1 - CONFIG.opacity) * Math.max(dtSeconds, 0)) / CONFIG.fadeSeconds;
-  return blocked ? Math.max(CONFIG.opacity, opacity - step) : Math.min(1, opacity + step);
+export function nextOpacity(opacity: number, blocked: boolean, dtSeconds: number, faded: number = CONFIG.opacity): number {
+  const step = ((1 - faded) * Math.max(dtSeconds, 0)) / CONFIG.fadeSeconds;
+  return blocked ? Math.max(faded, opacity - step) : Math.min(1, opacity + step);
 }
 
 export interface OcclusionFade {
@@ -177,8 +178,9 @@ export interface OcclusionFade {
    * @param pose 玩家車的算圖姿態
    * @param active 這個鏡頭要不要做遮擋半透明；false 時已經淡掉的會淡回來
    * @param dtSeconds 距離上一幀多久
+   * @param fromAbove 從正上方往下看：屋頂不管有沒有擋到車都看穿
    */
-  update(camera: Point3, pose: VehiclePose, active: boolean, dtSeconds: number): void;
+  update(camera: Point3, pose: VehiclePose, active: boolean, dtSeconds: number, fromAbove?: boolean): void;
   /** 目前不是完全不透明的有幾樣（測試與除錯用）。 */
   fadedCount(): number;
   /**
@@ -314,12 +316,14 @@ function swapStandIns(group: FadeGroup, swapped: boolean): void {
   group.occluder.setHidden?.(swapped);
 }
 
-/** 不是實例的網格（招牌的牌面）：只改它專用材質的不透明度。 */
+/** 不是實例的網格（招牌的牌面、屋頂）：只改它專用材質的不透明度；全透明的不佔深度，但照樣投影。 */
 function setMeshOpacity(group: FadeGroup, opacity: number): void {
   for (const mesh of group.occluder.meshes ?? []) {
     const material = singleMaterial(mesh.material);
     if (material !== undefined) {
       material.opacity = opacity;
+      material.colorWrite = opacity > 0;
+      material.depthWrite = opacity > 0;
     }
   }
 }
@@ -343,6 +347,7 @@ function applyOpacity(group: FadeGroup, opacity: number): void {
         material.transparent = faded;
         material.needsUpdate = true;
       }
+      mesh.userData[SKIP_AMBIENT_OCCLUSION] = faded;
     }
   }
   for (const standIn of standIns) {
@@ -354,12 +359,16 @@ function applyOpacity(group: FadeGroup, opacity: number): void {
 /**
  * 收集 root 底下登記過的擺設（props/occluders.ts），建立遮擋半透明。
  * 佔地方塊在這裡換成世界座標，所以要在場景組好、擺設都就位之後才呼叫。
+ * @param onlyRoofs 只收屋頂（`?fx=off`：別的不淡，但屋頂底下的車與車位還是要看得到）
  */
-export function createOcclusionFade(root: Object3D): OcclusionFade {
+export function createOcclusionFade(root: Object3D, onlyRoofs = false): OcclusionFade {
   root.updateMatrixWorld(true);
   const groups: FadeGroup[] = [];
   root.traverse((object) => {
     for (const occluder of occludersOf(object)) {
+      if (onlyRoofs && occluder.roof !== true) {
+        continue;
+      }
       groups.push({
         occluder,
         boxes: occluder.boxes.map((box) =>
@@ -379,21 +388,23 @@ export function createOcclusionFade(root: Object3D): OcclusionFade {
 
   return {
     count: groups.length,
-    update(camera, pose, active, dtSeconds) {
+    update(camera, pose, active, dtSeconds, fromAbove = false) {
       const targets = active ? sightTargets(pose) : NO_TARGETS;
       for (const group of groups) {
         // 正在晃的車不看視線，只看鏡頭是不是貼著它。
         const sight = group.moving ? NO_TARGETS : targets;
+        const roof = group.occluder.roof === true;
         const blocked =
-          active &&
-          group.boxes.some(
-            (box) => nearSightLine(camera, pose, box) && blocksView(camera, sight, box),
-          );
+          (roof && fromAbove) ||
+          (active &&
+            group.boxes.some(
+              (box) => nearSightLine(camera, pose, box) && blocksView(camera, sight, box),
+            ));
         // 沒被擋、也已經完全不透明：什麼都不必做（絕大多數的擺設每一幀都走這裡）。
         if (!blocked && group.opacity >= 1) {
           continue;
         }
-        const opacity = nextOpacity(group.opacity, blocked, dtSeconds);
+        const opacity = nextOpacity(group.opacity, blocked, dtSeconds, roof ? 0 : CONFIG.opacity);
         if (opacity !== group.opacity) {
           applyOpacity(group, opacity);
         }

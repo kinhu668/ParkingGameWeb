@@ -29,6 +29,11 @@ export interface Occluder {
    * 不給 = 實心的（樓、牆、車、子母車…），鏡頭會避開。
    */
   readonly passable?: boolean;
+  /**
+   * 車開得到它底下的屋頂或樓上（車庫的屋頂、電影院架空的影廳）：擋到時整個看穿、只留影子，從正上方看的鏡頭一直看穿。
+   * 只能用 meshes 畫，而且要標成 passable。
+   */
+  readonly roof?: boolean;
 }
 
 const registry = new WeakMap<Object3D, Occluder[]>();
