@@ -200,10 +200,11 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   nightNorth: {
     environment: 'city_street',
     left: -125,
-    right: 97,
+    // 旅館的東牆朝著橫街：簷口與牆上的燈凸出去。
+    right: 98.5,
     back: -50,
     top: 36,
-    signs: [],
+    signs: ['PINCUSHION ARMS', 'THE TEACUP THEATRE', 'TONIGHT', 'WAITING FOR A SPOT', 'TICKETS', 'EIGHT CORNERS BILLIARDS', 'LOOSE STRING GUITARS', 'CLOSED', 'THE NIGHT LADLE', 'OPEN 24 HOURS', 'THIMBLE HOTEL'],
     triangles: { low: 16_000, high: 55_000 },
     reach: { ground: 3, letters: 6, above: 6 },
   },
