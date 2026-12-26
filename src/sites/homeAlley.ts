@@ -129,9 +129,9 @@ export const HOME_ALLEY: SitePlan = {
   shadow: { minXFt: -40, maxXFt: 104, minZFt: -84, maxZFt: 136 },
   // 站在巷子裡、從門外看進車庫。
   resultShot: {
-    eyeFt: [-7, 5.5, -8],
-    landscape: { carX: 0.3, carY: -0.2, fovDeg: 46 },
-    portrait: { carX: 0, carY: 0.3, fovDeg: 60 },
+    eyeFt: [-8.5, 3.6, -9.5],
+    landscape: { carX: 0.34, carY: -0.18, fovDeg: 45 },
+    portrait: { carX: 0, carY: 0.26, fovDeg: 72 },
   },
   night: {
     area: [-70, -100, 122, 158],
