@@ -137,12 +137,12 @@ test('車庫、側向停車、低畫質、?fx=off：進場都有標記，圍著�
   expectGlowAround(await glowSnapshot(page), { xFt: 28.4, zFt: -13.2, widthFt: 8.6, lengthFt: 18 });
   await expectCanvasDrawn(page);
 
-  // 側向停車（heading 90°、車位長 21.5 ft；晴天，畫面統計才不受夜色影響）：一樣貼著車位、方向跟著車位；低畫質也有。
+  // 側向停車（heading 90°、車位長 22 ft；晴天，畫面統計才不受夜色影響）：一樣貼著車位、方向跟著車位；低畫質也有。
   await page.goto('/?level=w1_l09&lang=zh-TW&view=chase_near&quality=low&weather=clear');
   await expect(page.locator('html')).toHaveAttribute('data-quality', 'low');
   await expect(page.locator('#game-canvas')).toBeVisible();
   const parallel = await glowSnapshot(page);
-  expectGlowAround(parallel, { xFt: 0, zFt: 9.5, widthFt: 8, lengthFt: 21.5 });
+  expectGlowAround(parallel, { xFt: 24, zFt: 15, widthFt: 8, lengthFt: 22 });
   expect(Math.abs(parallel.headingDeg - 90)).toBeLessThan(1e-6);
   await expectCanvasDrawn(page);
 

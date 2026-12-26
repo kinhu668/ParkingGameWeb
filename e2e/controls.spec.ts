@@ -656,29 +656,29 @@ test('回歸：倒車關按空白鍵切到 R 檔後按住油門是倒車（不�
   await page.screenshot({ path: `${OUTPUT_DIR}/controls-restart-backspace.png` });
 });
 
-test('回歸：起點車頭朝東的關（w1_l09）切到 R 檔後按住油門，車沿車尾方向後退', async ({ page }) => {
-  await page.goto('/?level=w1_l09&view=chase_near&lang=zh-TW');
+test('回歸：起點車頭朝西的關（w1_l05）切到 R 檔後按住油門，車沿車尾方向後退', async ({ page }) => {
+  await page.goto('/?level=w1_l05&view=chase_near&lang=zh-TW');
   const gear = page.locator('#hud-gear');
   await expect(gear).toHaveAttribute('data-gear', 'forward');
   const start = await nextSnapshot(page);
-  // 起點車頭朝 +X（heading 90°）：往後走是 x 變小。
-  expect(start.headingDeg).toBeCloseTo(90, 6);
+  // 起點車頭朝 −X（heading 270°）：往後走是 x 變大。
+  expect(start.headingDeg).toBeCloseTo(270, 6);
 
   await page.keyboard.press('Space');
   await expect(gear).toHaveAttribute('data-gear', 'reverse');
   const reversing = await holdUntil(page, 'Slash', (snapshot) => snapshot.speedMph < -1);
   expect(reversing.status).toBe('driving');
-  expect(reversing.xFt).toBeLessThan(start.xFt);
+  expect(reversing.xFt).toBeGreaterThan(start.xFt);
   const stopped = await holdUntil(page, 'Period', (snapshot) => snapshot.speedMph === 0);
   expect(stopped.status).toBe('driving');
-  expect(stopped.xFt).toBeLessThan(start.xFt);
+  expect(stopped.xFt).toBeGreaterThan(start.xFt);
   await expect(gear).toHaveAttribute('data-gear', 'reverse');
 
-  // 切回 D 檔按住油門：往前（x 變大）。
+  // 切回 D 檔按住油門：往前（x 變小）。
   await page.keyboard.press('KeyR');
   await expect(gear).toHaveAttribute('data-gear', 'forward');
   const forward = await holdUntil(page, 'KeyW', (snapshot) => snapshot.speedMph > 1);
-  expect(forward.xFt).toBeGreaterThan(stopped.xFt);
+  expect(forward.xFt).toBeLessThan(stopped.xFt);
   const end = await holdUntil(page, 'KeyS', (snapshot) => snapshot.speedMph === 0);
   expect(end.status).toBe('driving');
 });

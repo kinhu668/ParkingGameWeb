@@ -17,9 +17,9 @@ import {
 const SHOT_READY = 'body[data-shot-ready="true"]';
 /** 位置與角度比對的容許誤差（ft、度）。 */
 const TOLERANCE = 0.01;
-/** w1_l05 的起點（ft、度）：在南邊的車道上，heading 90 = 朝 +X（面向郵局），前面 40 多 ft 都是空的。 */
-const W1_L05_START = { xFt: -20, zFt: 52, headingDeg: 90 };
-/** 按住 W 之後車至少要往前（+X）走這麼遠才算數。 */
+/** w1_l05 的起點（ft、度）：在往西的車道上，heading 270 = 朝 −X；前面那台併排停的送貨車還有 20 ft。 */
+const W1_L05_START = { xFt: 58, zFt: -6.5, headingDeg: 270 };
+/** 按住 W 之後車至少要往前（−X）走這麼遠才算數。 */
 const MIN_ADVANCE_FT = 3;
 /** 等車開出去的真實時間上限；軟體算圖幀率低也綽綽有餘。 */
 const DRIVE_DEADLINE_MS = 30_000;
@@ -46,7 +46,7 @@ async function nextState(page: Page): Promise<GameState> {
   );
 }
 
-test('?level=w1_l05：車在起點、車頭朝 +X（heading 90），按 W 沿車頭方向前進', async ({ page }) => {
+test('?level=w1_l05：車在起點、車頭朝 −X（heading 270），按 W 沿車頭方向前進', async ({ page }) => {
   await page.goto('/?level=w1_l05&view=top&lang=zh-TW');
 
   await expect(page.locator('html')).toHaveAttribute('data-level', 'w1_l05');
@@ -65,13 +65,13 @@ test('?level=w1_l05：車在起點、車頭朝 +X（heading 90），按 W 沿車
   expect(stats.dominantFraction).toBeLessThan(MAX_DOMINANT_FRACTION);
   await page.screenshot({ path: `${OUTPUT_DIR}/level-w1_l05-top.png` });
 
-  // 只踩油門、不轉向：車沿車頭方向走。heading 90 → x 變大，z 不動。
+  // 只踩油門、不轉向：車沿車頭方向走。heading 270 → x 變小，z 不動。
   await page.keyboard.down('KeyW');
   const deadlineMs = performance.now() + DRIVE_DEADLINE_MS;
   let state = await nextState(page);
-  while (state.snapshot.xFt < W1_L05_START.xFt + MIN_ADVANCE_FT) {
+  while (state.snapshot.xFt > W1_L05_START.xFt - MIN_ADVANCE_FT) {
     if (performance.now() > deadlineMs) {
-      throw new Error(`車沒有往 +X 前進，最後狀態：${JSON.stringify(state.snapshot)}`);
+      throw new Error(`車沒有往 −X 前進，最後狀態：${JSON.stringify(state.snapshot)}`);
     }
     state = await nextState(page);
   }

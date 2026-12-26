@@ -15,6 +15,8 @@ const DEADLINE_MS = 60_000;
 /** 警報長度（ALARM_RULES.durationS）與救護車的警戒長度（sirenYelpS）。 */
 const ALARM_S = 6;
 const SIREN_S = 2.5;
+/** 救護車在 w2_l03 的障礙物清單裡是第幾個（src/levels/w2_l03.json，從 0 數）。 */
+const AMBULANCE_INDEX = 5;
 
 interface GameState {
   readonly snapshot: SessionSnapshot;
@@ -250,27 +252,27 @@ test('倒車嗶聲：只有 R 檔會嗶，一切到 R 就先嗶一聲；暫停�
   expect((await nextState(page)).audio.thuds).toBe(0);
 });
 
-test('救護車（w1_l09）：燈條平常左右交替；撞上車尾短鳴警笛、改成警戒，約 2.5 秒後回到待機', async ({ page }) => {
-  await page.goto('/?level=w1_l09&lang=zh-TW&quality=low');
+test('救護車（w2_l03）：燈條平常左右交替；撞上車尾短鳴警笛、改成警戒，約 2.5 秒後回到待機', async ({ page }) => {
+  test.slow();
+  await page.goto('/?level=w2_l03&lang=zh-TW&quality=low');
   const first = await nextState(page);
   expect(first.lightbars).toHaveLength(1);
-  expect(first.lightbars[0]).toMatchObject({ index: 0, mode: 'idle' });
+  expect(first.lightbars[0]).toMatchObject({ index: AMBULANCE_INDEX, mode: 'idle' });
   expect(first.alarms).toEqual([]);
   await watchUntil(page, '左組亮', (state) => state.lightbars[0]?.left === true && state.lightbars[0].right === false);
   await watchUntil(page, '右組亮', (state) => state.lightbars[0]?.right === true && state.lightbars[0].left === false);
   await watchUntil(page, '又換回左組', (state) => state.lightbars[0]?.left === true && state.lightbars[0].right === false);
 
-  // 起點在救護車正後方約 30 ft：直直往前開就撞上車尾（車尾在 x = −60 ft）。
-  // 離車尾還有十幾英尺就放開油門，讓車滑行撞上去：撞到之後沒有按著油門，車彈開就停，
-  // 不會因為這台機器畫得慢、放開得晚而在冷卻結束後又撞第二次。
+  // 救護車在同一條車道的坡底（車尾在 x = −73.5 ft）：往前開一點就放開，車自己沿著 20% 的坡溜下去撞上車尾。
+  // 撞到之後車靠在車尾上，一直貼著只算那一次。
   await page.keyboard.down('KeyW');
-  await watchUntil(page, '開到救護車後方', (state) => state.snapshot.xFt > -82 || state.snapshot.collisions >= 1);
+  await watchUntil(page, '開始往下坡走', (state) => state.snapshot.xFt < 60);
   await page.keyboard.up('KeyW');
   const hit = await watchUntil(page, '撞上救護車', (state) => state.snapshot.collisions >= 1);
   expect(hit.snapshot.collisions).toBe(1);
-  expect(hit.snapshot.xFt).toBeLessThan(-60);
+  expect(hit.snapshot.xFt).toBeGreaterThan(-73.5);
   expect(hit.lightbars[0]?.mode).toBe('alert');
-  expect(hit.audio.voices).toEqual(['siren:0']);
+  expect(hit.audio.voices).toEqual([`siren:${AMBULANCE_INDEX}`]);
   expect(hit.audio.thuds).toBe(1);
   // 救護車不是車輛警報：alarms() 裡沒有它。
   expect(hit.alarms).toEqual([]);
@@ -288,16 +290,16 @@ test('救護車（w1_l09）：燈條平常左右交替；撞上車尾短鳴警�
 });
 
 test('?fx=off：燈條的相位固定（只有左組亮），同一個網址每次畫面相同', async ({ page }) => {
-  await page.goto('/?level=w1_l09&lang=zh-TW&quality=low&fx=off');
+  await page.goto('/?level=w2_l03&lang=zh-TW&quality=low&fx=off');
   const first = await nextState(page);
-  expect(first.lightbars).toEqual([{ index: 0, mode: 'idle', left: true, right: false, rear: false }]);
+  expect(first.lightbars).toEqual([{ index: AMBULANCE_INDEX, mode: 'idle', left: true, right: false, rear: false }]);
   await page.waitForTimeout(1300);
   expect((await nextState(page)).lightbars).toEqual(first.lightbars);
   await page.waitForTimeout(700);
   expect((await nextState(page)).lightbars).toEqual(first.lightbars);
 });
 
-test('截圖：救護車三個角度、w1_l09 夜晚開場、被撞的車亮著警報燈', async ({ page }) => {
+test('截圖：救護車三個角度、w2_l03 黃昏開場、被撞的車亮著警報燈', async ({ page }) => {
   for (const [name, query] of [
     ['front', ''],
     ['side', '&az=90'],
@@ -308,9 +310,9 @@ test('截圖：救護車三個角度、w1_l09 夜晚開場、被撞的車亮著�
     await page.screenshot({ path: `${OUTPUT_DIR}/audio-ambulance-${name}.png` });
   }
 
-  await page.goto('/?level=w1_l09&lang=zh-TW&fx=off');
+  await page.goto('/?level=w2_l03&lang=zh-TW&fx=off');
   await nextState(page);
-  await page.screenshot({ path: `${OUTPUT_DIR}/audio-l09-night-opening.png` });
+  await page.screenshot({ path: `${OUTPUT_DIR}/audio-w2_l03-opening.png` });
 
   // ?fx=off：警報燈恆亮到警報結束，所以這一張每次都一樣。
   await page.goto('/?level=w1_l03&lang=zh-TW&fx=off');
