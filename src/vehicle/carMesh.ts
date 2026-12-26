@@ -3,6 +3,7 @@
 // 外框（含後視鏡與輪胎）是 playerCars.ts 的長寬高；碰撞與停車判定用那裡的數值，不讀模型。
 import { MeshPhysicalMaterial, MeshStandardMaterial, type Group, type Mesh } from 'three';
 import { forward, headingToRotationY } from '../core/heading';
+import { mphToMps } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { DriveInput, VehiclePose } from './bicycleModel';
@@ -119,13 +120,16 @@ export function setCarHoodView(car: CarMesh, enabled: boolean): void {
   paint.clearcoat = enabled ? hood.clearcoat : VISUAL.clearcoat;
 }
 
+/** 比這慢不算往反方向滑：頂著東西踩油門時，車每一步都被彈回一點點，煞車燈不跟著閃。 */
+const ROLLING_BACK_MPS = mphToMps(0.5);
+
 /**
  * 由駕駛輸入、車速與檔位決定燈號（與 bicycleModel 的車速規則一致，但不影響物理）：
  * 剎車、或油門與行進方向相反（正在煞車）→ 煞車燈；掛著 R 檔 → 倒車燈（停著沒踩油門也亮）。
  */
 export function carLightsFor(input: DriveInput, speedMps: number, gear: Gear): CarLights {
   return {
-    braking: input.brake === true || speedMps * input.throttle < 0,
+    braking: input.brake === true || speedMps * input.throttle < -ROLLING_BACK_MPS,
     reversing: gear === 'reverse',
   };
 }

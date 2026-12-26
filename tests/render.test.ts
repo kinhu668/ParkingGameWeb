@@ -692,6 +692,8 @@ describe('燈號 carLightsFor / setCarLights', () => {
     expect(carLightsFor(drive(1), 3, 'forward').braking).toBe(false);
     expect(carLightsFor(drive(-1), -2, 'reverse').braking).toBe(false);
     expect(carLightsFor(drive(0), 0, 'reverse').braking).toBe(false);
+    // 頂著東西踩油門：每一步被彈回一點點，不算煞車。
+    expect(carLightsFor(drive(1), -0.05, 'forward').braking).toBe(false);
   });
 
   test('倒車燈：掛著 R 檔就亮（停著沒踩油門也亮）；D 檔不亮', () => {
