@@ -432,7 +432,8 @@ describe('場景裡的物件換成了庫材質', () => {
     expect(WALL_SURFACES.narrow_alley).toBe('brick');
     expect(WALL_SURFACES.post_office).toBe('brick');
     expect(OBSTACLE_SURFACES.cone).toBe('plastic');
-    expect(OBSTACLE_SURFACES.dumpster).toBe('rustedIron');
+    // 子母車的鏽畫在模型的頂點顏色裡：表面自己不能再加斑點。
+    expect(OBSTACLE_SURFACES.dumpster).toBe('plastic');
     const alley = createObstacleMeshes(requireLevel('w4_l07'));
     const bounds = alley.getObjectByName('bounds');
     expect(surfaceOf((bounds as InstancedMesh).material as Material)).toBe('brick');

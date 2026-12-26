@@ -43,6 +43,7 @@ import { createParkedCars } from './parkedCars';
 import { assemble, bar, box, cylinder, lerp, roller, type Point } from './partShapes';
 import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
 import { createDeliveryVanGeometry } from './deliveryVan';
+import { createDumpsterGeometry } from './dumpster';
 import { createFireHydrantGeometry } from './fireHydrant';
 import { FINE_LEAVES, SHRUB_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { createFoodTruckGeometry } from './foodTruck';
@@ -53,6 +54,7 @@ import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
 import { createUmbrellaTableGeometry } from './umbrellaTable';
+import { CART_COLORS, createWheeledCartGeometry } from './wheeledCart';
 
 /** 要畫的東西：關卡的障礙物、（選填的）可行駛範圍與環境。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
@@ -207,29 +209,6 @@ function cartCorralParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 垃圾子母車：深綠色的箱體、黑色的掀蓋、兩側的叉槽、四個小輪。長邊沿 X。 */
-function dumpsterParts(): BufferGeometry[] {
-  const body = 0x2f5d50;
-  const trim = 0x234a3f;
-  const parts: BufferGeometry[] = [
-    box(5.4, 3.2, 3.3, 0, 0.45, 0, body),
-    box(5.6, 0.2, 3.5, 0, 3.65, 0, trim),
-    box(2.72, 0.16, 3.4, -1.39, 3.85, 0, 0x1e2022),
-    box(2.72, 0.16, 3.4, 1.39, 3.85, 0, 0x26282b),
-    box(5.5, 0.3, 0.3, 0, 3.85, 1.55, 0x1e2022),
-  ];
-  for (const side of [-1, 1]) {
-    parts.push(box(0.3, 0.6, 2.6, side * 2.85, 1.9, 0, trim));
-    for (const z of [-1.3, 1.3]) {
-      parts.push(roller(0.26, 0.2, side * 2.3, 0.26, z, 0x1a1b1c));
-    }
-    for (const x of [-1.8, 0, 1.8]) {
-      parts.push(box(0.16, 2.8, 0.1, x, 0.6, side * 1.7, trim));
-    }
-  }
-  return parts;
-}
-
 /** 投遞箱：四支腳、深綠色的箱體、圓頂、米白色的腰帶、前面的投信口。字（MAIL）另外貼。 */
 function mailboxParts(): BufferGeometry[] {
   const green = 0x1f5b3a;
@@ -358,7 +337,7 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
     case 'cart_corral':
       return assemble(cartCorralParts());
     case 'dumpster':
-      return assemble(dumpsterParts());
+      return createDumpsterGeometry();
     case 'mailbox':
       return assemble(mailboxParts());
     case 'pallet':
@@ -410,7 +389,8 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   shopping_cart: 'galvanized',
   cart_corral: 'galvanized',
   trash_bin: 'paintedMetal',
-  dumpster: 'rustedIron',
+  // 鏽畫在頂點顏色裡：不要另外加自己的斑點。
+  dumpster: 'plastic',
   mailbox: 'paintedMetal',
   pallet: 'plaster',
   pallet_stack: 'plaster',
@@ -786,11 +766,13 @@ export function createObstacleMeshes(
       group.add(cars);
       continue;
     }
-    const geometry = createObstacleGeometry(type);
+    // 後巷的垃圾桶是各家推出來的、有輪子的那一種：黑、綠、藍照出現的順序。
+    const wheeled = type === 'trash_bin' && environment === 'narrow_alley';
+    const geometry = wheeled ? createWheeledCartGeometry() : createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(
       geometry,
-      materialFor(type === 'wall' ? wallSurface : OBSTACLE_SURFACES[type]),
+      materialFor(type === 'wall' ? wallSurface : wheeled ? 'plastic' : OBSTACLE_SURFACES[type]),
       indices.length,
     );
     const wall = WALL_STYLES[environment];
@@ -840,6 +822,8 @@ export function createObstacleMeshes(
       }
       if (type === 'wall') {
         mesh.setColorAt(instance, new Color(wall.color));
+      } else if (wheeled) {
+        mesh.setColorAt(instance, new Color(CART_COLORS[instance % CART_COLORS.length]));
       }
     });
     mesh.instanceMatrix.needsUpdate = true;

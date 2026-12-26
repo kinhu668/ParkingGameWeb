@@ -58,9 +58,10 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       '2 HR PARKING',
     ],
   },
+  // 後巷：街角的店（店名、櫥窗裡與牆上的霓虹）、倉庫的卸貨門、鄰居的車庫門。
   narrow_alley: {
-    main: null,
-    secondary: ['LOADING ZONE', 'DELIVERIES ONLY', 'NO PARKING'],
+    main: 'TIN ROBIN MARKET',
+    secondary: ['MARKET', 'DELI', 'OPEN LATE', 'LOADING ZONE', 'DELIVERIES ONLY', 'NO PARKING'],
   },
   // 室內車庫：全部是通用字（限高、小車位、出口、樓層、慢行），沒有店名或單位名。
   parking_garage: {
