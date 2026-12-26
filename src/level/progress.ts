@@ -73,6 +73,7 @@ export function isWorldUnlocked(world: number, save: SaveData, unlockAll = false
 
 /**
  * 目錄裡的某一關有沒有解鎖：它的世界要解鎖，而且同一個世界的前一關至少 1 星。
+ * 過過的關一直開著：改了順序、前一關重做而清掉紀錄、世界的門檻變了，都不會把它鎖回去。
  * `?unlock=all`（unlockAll）時目錄裡的每一關都算解鎖；這只影響畫面，不會寫進存檔。
  */
 export function isUnlocked(levelId: string, save: SaveData, unlockAll = false): boolean {
@@ -80,7 +81,7 @@ export function isUnlocked(levelId: string, save: SaveData, unlockAll = false): 
   if (level === undefined) {
     return false;
   }
-  if (unlockAll) {
+  if (unlockAll || bestStars(save, levelId) > 0) {
     return true;
   }
   return (

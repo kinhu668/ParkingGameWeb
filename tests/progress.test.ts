@@ -111,6 +111,18 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
     expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, save))).toBe(true);
   });
 
+  test('過過的關一直開著：前一關沒有星、世界還鎖著也一樣；它後面的關照規則', () => {
+    const [first, second] = worldLevels(2).map((level) => level.id);
+    const last = world1.at(-1);
+    if (first === undefined || second === undefined || last === undefined) {
+      expect.fail('世界裡的關不夠');
+    }
+    const save = [last, second].reduce((earlier, id) => recordResult(earlier, id, { stars: 1, timeS: 30, challenges: [] }), EMPTY_SAVE);
+    expect(isWorldUnlocked(2, save)).toBe(false);
+    expect(world1.filter((id) => isUnlocked(id, save))).toEqual([world1[0], last]);
+    expect(worldLevels(2).filter(({ id }) => isUnlocked(id, save)).map(({ id }) => id)).toEqual([second]);
+  });
+
   test('unlockAll：不看星數，每個世界都解鎖', () => {
     expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
   });
