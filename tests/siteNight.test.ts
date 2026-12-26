@@ -122,7 +122,8 @@ describe('著色器', () => {
     }
     const light = installSiteLight(bakeLight(inputOf(entry, 'low').input));
     expect(ShaderChunk.lights_pars_begin).toContain('vec3 siteLight(');
-    expect(ShaderChunk.lights_fragment_maps).toContain('iblIrradiance = siteLight(');
+    expect(ShaderChunk.lights_fragment_maps).toMatch(/iblIrradiance = siteShare \* siteLight\(/);
+    expect(ShaderChunk.lights_fragment_maps).toContain('#ifdef CAR_CABIN');
     light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.8, 4);
     const car = light.uniforms.siteCar?.value as Float32Array;
     expect([...car.slice(0, 6)].map((value) => Math.round(value * 10) / 10)).toEqual([9.8, 19.7, 0, 1, 3, 6.6]);
