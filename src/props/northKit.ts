@@ -211,7 +211,7 @@ export function roofing(parts: Parts, [x0, x1]: Spot, [back, front]: Spot, deck:
     const rng = createRng(Math.round(Math.abs(x0) * 31 + deck * 7));
     for (let patch = 0; patch < 4; patch += 1) {
       const [x, z, wide, deep] = [left + 2 + rng() * (right - left - 9), far + 2 + rng() * (near - far - 8), 2.5 + rng() * 3, 1.6 + rng() * 2.4];
-      parts.gravel.push(strip(x, x + wide, z, z + deep, 0.06, 0.74 + 0.4 * rng()));
+      parts.gravel.push(strip(x, x + wide, z, z + deep, 0.06 + 0.01 * patch, 0.74 + 0.4 * rng()));
     }
   }
 }

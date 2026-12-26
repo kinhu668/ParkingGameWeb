@@ -5,9 +5,12 @@ import {
   BufferGeometry,
   CircleGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   Mesh,
+  MeshNormalMaterial,
   MeshStandardMaterial,
+  NoBlending,
   Vector3,
   type Material,
   type MeshPhysicalMaterial,
@@ -768,11 +771,16 @@ export function assembleBuilding(
     const mesh = new Mesh(geometry.scale(scale, scale, scale), materials[kind]);
     mesh.name = `${name}:${kind}`;
     mesh.castShadow = solid;
+    // 屋頂與後牆只有朝外的一面：兩面都投影，陽光才不會從背後穿過店面。
+    materials[kind].shadowSide = DoubleSide;
     mesh.receiveShadow = solid || kind === 'stains';
     // 玻璃後面才是要算遮蔽的東西，水痕沒有實體表面。
     mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'glass' || kind === 'stains';
     if (kind === 'leaves') {
       mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(materials.leaves);
+    } else if (kind === 'inside') {
+      // 室內自己發光，不吃環境光遮蔽（法線那一遍的 A 寫 0）：不然窗框邊會有一圈雜點。
+      mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = new MeshNormalMaterial({ opacity: 0, blending: NoBlending, allowOverride: false });
     }
     group.add(mesh);
   }
