@@ -182,7 +182,8 @@ function toTexture<T extends DataTexture | Data3DTexture>(texture: T): T {
   texture.minFilter = LinearFilter;
   texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
-  return texture;
+  // three 替每個材質複製一份 uniform，貼圖也跟著複製，而每複製一次整張就重傳一次：大家用同一個。
+  return Object.assign(texture, { clone: () => texture });
 }
 
 export interface SiteLight {

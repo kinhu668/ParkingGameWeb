@@ -9,6 +9,7 @@ import {
   ShaderChunk,
   ShaderLib,
   Texture,
+  UniformsUtils,
   type ShaderMaterial,
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
@@ -138,6 +139,19 @@ describe('著色器', () => {
     expect(shader.vertexShader).toContain('vRainLight = siteRainLight(');
     expect(shader.fragmentShader).toContain('vRainLight');
     expect(rain.toneMapped).toBe(false);
+  });
+
+  it('three 替每個材質複製一份 uniform 時，光的資料表還是同一張貼圖：不會多一個材質就整張重傳一次', () => {
+    const [entry] = NIGHT_LEVELS;
+    if (entry === undefined) {
+      throw new Error('沒有晚上的場地');
+    }
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), false);
+    const own = UniformsUtils.clone(ShaderLib.physical.uniforms);
+    for (const table of ['siteCells', 'siteFloor']) {
+      expect(own[table], table).not.toBe(light.uniforms[table]);
+      expect(own[table]?.value, table).toBe(light.uniforms[table]?.value);
+    }
   });
 
   it('裝上之後查表，拆掉就是 three 原本的片段', () => {
