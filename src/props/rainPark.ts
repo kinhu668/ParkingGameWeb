@@ -43,7 +43,7 @@ const RETURN_X = PARK[0] + 0.6;
 const PIERS: readonly number[] = [PARK[0] + 1.41, STAIR[0] - 1.15, STAIR[1] + 1.15];
 /** 小徑邊的燈柱在哪裡（離樹幹 15 ft 以上，不會插在樹冠裡）、多高；門柱頂端多高。 */
 const LAMPS: readonly Spot[] = [[-97, -20.6], [-21, -28.7], [31.5, -21.6], [108, -22.6]];
-const POST_FT = 9.4;
+const POST_FT = 7.8;
 const pierTop = (x: number, sill: Sill): number => sill(x) + 6.7;
 
 /** 石階：從人行道最低的那一角（西邊）爬到草地；landing 是最上面一階的 z、top 是它的高度。 */
