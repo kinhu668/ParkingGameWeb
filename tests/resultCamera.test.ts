@@ -84,9 +84,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     ['手機直式', 390 / 844, shot.portrait],
   ])('%s', (_, aspect, framing) => {
     test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
-      const camera = createResultCamera(shot).update(gameCamera(aspect, spot), true, spot, 1, true);
+      const { terrain } = level.layout;
+      const ground = (x: number, z: number): number => terrain?.heightAt(x, z) ?? 0;
+      const camera = createResultCamera(shot, terrain).update(gameCamera(aspect, spot), true, spot, 1, true);
       camera.updateMatrixWorld(true);
-      const middle = new Vector3(spot.x, 0.7, spot.z).project(camera);
+      const middle = new Vector3(spot.x, 0.7 + ground(spot.x, spot.z), spot.z).project(camera);
       expect(middle.x).toBeCloseTo(framing.carX, 1);
       expect(middle.y).toBeCloseTo(framing.carY, 1);
       const heading = spot.headingRad + (turnDeg * Math.PI) / 180;
@@ -95,11 +97,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       for (const along of [-0.5, 0.5]) {
         for (const across of [-0.5, 0.5]) {
           for (const y of [0, VEHICLE_CONFIG_SI.heightM]) {
-            const corner = new Vector3(
-              spot.x + ahead.x * along * VEHICLE_CONFIG_SI.lengthM + side.x * across * VEHICLE_CONFIG_SI.widthM,
-              y,
-              spot.z + ahead.z * along * VEHICLE_CONFIG_SI.lengthM + side.z * across * VEHICLE_CONFIG_SI.widthM,
-            ).project(camera);
+            const x = spot.x + ahead.x * along * VEHICLE_CONFIG_SI.lengthM + side.x * across * VEHICLE_CONFIG_SI.widthM;
+            const z = spot.z + ahead.z * along * VEHICLE_CONFIG_SI.lengthM + side.z * across * VEHICLE_CONFIG_SI.widthM;
+            const corner = new Vector3(x, y + ground(x, z), z).project(camera);
             expect(Math.abs(corner.y)).toBeLessThan(0.95);
             expect(corner.x).toBeLessThan(0.95);
             // 橫式的面板在左邊三成、直式的在下面。

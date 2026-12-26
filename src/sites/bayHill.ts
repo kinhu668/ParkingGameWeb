@@ -78,7 +78,7 @@ export const BAY_HILL: SitePlan = {
   cars: [
     // 路口對面等著過來的、往坡底開的；兩側一路停滿。
     { x: 176, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
-    { x: -120, z: -15.1, headingDeg: 270, model: 'suv', variant: 0.55 },
+    { x: -122, z: -15.1, headingDeg: 270, model: 'suv', variant: 0.55 },
     { x: 214, z: 5.5, headingDeg: 90, model: 'midsize', variant: 0.15 },
     { x: 176, z: 15.1, headingDeg: 90, model: 'hatchback', variant: 0.7 },
     { x: -121, z: 15.1, headingDeg: 90, model: 'suv', variant: 0.25 },

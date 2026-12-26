@@ -111,7 +111,7 @@ export const DUSK_HILL: SitePlan = {
     { x: 127.5, z: -21.2, headingDeg: 0, model: 'suv', variant: 0.45 },
     { x: 137, z: 17.1, headingDeg: 90, model: 'crossover', variant: 0.65 },
     { x: 145.5, z: -22.2, headingDeg: 180, model: 'midsize', variant: 0.2 },
-    { x: -186, z: 17.1, headingDeg: 90, model: 'hatchback', variant: 0.5 },
+    { x: -190.5, z: 17.1, headingDeg: 90, model: 'hatchback', variant: 0.5 },
     { x: -184, z: -17.1, headingDeg: 270, model: 'suv', variant: 0.1 },
     { x: 154.5, z: -22.2, headingDeg: 0, model: 'crossover', variant: 0.95 },
     { x: 156, z: 17.1, headingDeg: 90, model: 'pickup', variant: 0.35 },

@@ -53,7 +53,7 @@ export const STREET_GUTTER: readonly ProfilePoint[] = [
 /** 地面的零件，依材質分開。 */
 export interface GroundParts {
   readonly concrete: BufferGeometry[];
-  /** 漆了顏色的路緣（紅、白）。 */
+  /** 漆了顏色的路緣（紅、白、綠、藍）。 */
   readonly paintedCurbs: BufferGeometry[];
   readonly mulch: BufferGeometry[];
   readonly paint: BufferGeometry[];

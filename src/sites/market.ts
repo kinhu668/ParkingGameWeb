@@ -198,8 +198,8 @@ export const MARKET: SitePlan = {
     ],
   },
   bollards: LOTS.flatMap((lot) => [3, 8, 13, 18].map((x) => ({ x: lot + x, z: -54.4 }))),
-  // 都種在路緣後面的花圃裡。目標車位旁邊的綠帶空出一段，過關鏡頭從那裡看得到車與店面。
   furniture: [],
+  // 都種在路緣後面的花圃裡。目標車位旁邊的綠帶空出一段，過關鏡頭從那裡看得到車與店面。
   trees: [
     { x: -34.5, z: 26, crown: 14, height: 19 },
     { x: -34.5, z: -30, crown: 15, height: 20 },

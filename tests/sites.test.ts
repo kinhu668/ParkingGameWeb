@@ -18,8 +18,9 @@ import { createStreetFurniture } from '../src/props/streetFurniture';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { HEADLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
-import { sectionOf, type BlockPlan, type LineFt, type PointFt, type SitePlan, type StreetPlan } from '../src/sites/sitePlan';
+import { sectionOf, type BlockPlan, type CurbRun, type LineFt, type PointFt, type SitePlan, type StreetPlan } from '../src/sites/sitePlan';
 import type { ObstacleType } from '../src/level/obstacleTypes';
+import { carModelDimsM } from '../src/vehicle/carModels';
 import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { reachOf } from './reach';
 import { SITE_LEVELS } from './siteLevels';
@@ -774,6 +775,47 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       for (const { x, z } of obbCorners({ ...car, halfLengthM: car.halfLengthM - ftToM(1.5) })) {
         const raised = [...plan.beds, ...plan.blocks.map(blockOutline)];
         expect(!inOpening(mToFt(x), mToFt(z)) && raised.some((outline) => insideOutline(outline, mToFt(x), mToFt(z))), `(${mToFt(x)}, ${mToFt(z)}) 在花圃或人行道上`).toBe(false);
+      }
+    });
+  });
+
+  describe.runIf(plan.blocks.length > 0)('沿著路緣停的車', () => {
+    const curbLines = (runs: readonly CurbRun[]): LineFt[] => runs.flatMap(({ points }) => segmentsOf(traceCurb(points)));
+    const curbs = curbLines(plan.blocks.flatMap((block) => block.curbs));
+    const cars = [
+      ...level.obstaclesFt.filter(({ type }) => type === 'parked_car'),
+      ...plan.cars.map(({ x, z, headingDeg, model }) => {
+        const { widthM, lengthM } = carModelDimsM(model);
+        return { centerXFt: x, centerZFt: z, widthFt: mToFt(widthM), lengthFt: mToFt(lengthM), headingDeg };
+      }),
+    ];
+    // 街都是東西向。車道上等紅燈的離路緣遠得多；斜著、橫著停的不算。
+    const parked = cars
+      .filter(({ centerXFt, centerZFt, headingDeg }) => headingDeg % 180 === 90 && curbs.some((line) => distanceTo(line, centerXFt, centerZFt) < 4.6))
+      .map(({ centerXFt: x, centerZFt: z, lengthFt, headingDeg }) => ({ x, z, half: lengthFt / 2, east: headingDeg === 90 ? 1 : -1 }));
+
+    test('不壓到紅線，也不擋住車庫口', () => {
+      const red = curbLines(CURBS.filter(({ paint }) => paint === 'red'));
+      const mouths = plan.ramps.filter(({ run, parallel }) => run !== undefined || parallel === true);
+      for (const { x, z, half } of parked) {
+        const beside = red.filter(([x0, z0, x1, z1]) => Math.min(Math.abs(z0 - z), Math.abs(z1 - z)) < 4.6 && Math.min(x0, x1) < x + half - 0.01 && Math.max(x0, x1) > x - half + 0.01);
+        expect(beside, `(${x}, ${z}) 壓到紅線`).toEqual([]);
+        expect(mouths.filter((mouth) => mouth.z * z > 0 && Math.abs(mouth.x - x) < half + mouth.half + (mouth.flare ?? 0)), `(${x}, ${z}) 擋住車庫口`).toEqual([]);
+      }
+    });
+
+    test('離消防栓至少 15 ft；行人穿越道前面空出 20 ft', () => {
+      const hydrants = plan.furniture.filter(({ kind }) => kind === 'hydrant');
+      const crossings = plan.stripes.filter(({ color, width }) => color === 'white' && width === 2).map(({ line: [x0, , x1] }) => [Math.min(x0, x1), Math.max(x0, x1)] as const);
+      expect(hydrants.length * crossings.length).toBeGreaterThan(0);
+      for (const { x, z, half, east } of parked) {
+        for (const hydrant of hydrants) {
+          expect(hydrant.z * z < 0 || Math.abs(hydrant.x - x) - half >= 15, `(${x}, ${z}) 離消防栓太近`).toBe(true);
+        }
+        for (const [west, end] of crossings) {
+          const ahead = east > 0 ? west - (x + half) : x - half - end;
+          expect(ahead >= 20 || ahead <= west - end - 2 * half, `(${x}, ${z}) 離行人穿越道太近`).toBe(true);
+        }
       }
     });
   });
