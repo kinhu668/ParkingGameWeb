@@ -89,12 +89,30 @@ vec3 siteRearLight( vec3 at, vec3 normal ) {
 }
 vec3 siteLight( vec3 at, vec3 normal ) {
 	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, at.y ) : 0.0;
-	vec2 floorAt = ( at.xz - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
+	// 房間的牆比地面圖的一格還薄：貼著牆的地面往自己那一側挪半格再查，光才不會漏到牆的另一邊。
+	vec2 floorAt = at.xz;
+	vec2 off;
+	vec2 beyond;
+	float gap;
+${rooms
+  .map((room) => {
+    const [[x0, , z0], [x1 = 0, , z1 = 0]] = [room.low, highOf(room)];
+    return `	off = at.xz - ${vec([(x0 + x1) / 2, (z0 + z1) / 2])};
+	beyond = abs( off ) - ${vec([(x1 - x0) / 2, (z1 - z0) / 2])};
+	gap = max( beyond.x, beyond.y );
+	if ( abs( gap ) < ${glslFloat(floorTexelFt / 2)} ) {
+		floorAt += sign( off ) * step( beyond.yx, beyond ) * ( sign( gap ) * ${glslFloat(floorTexelFt / 2)} - gap );
+	}`;
+  })
+  .join('\n')}
+	floorAt = ( floorAt - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
 	vec3 floorLight = textureLod( siteFloor, floorAt, 0.0 ).rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
 	vec3 rear = siteRearLight( at, normal );
+	// 自己與往外站一步的位置都在房間裡，才查房間的格子：外牆腳下斜斜的土坡不會借到裡面的光。
+	vec3 beside = vec3( at.x, from.y, at.z );
 ${rooms
-  .map((room) => `	if ( all( greaterThan( from, ${vec(room.low)} ) ) && all( lessThan( from, ${vec(highOf(room))} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
+  .map((room) => `	if ( all( greaterThan( min( from, beside ), ${vec(room.low)} ) ) && all( lessThan( max( from, beside ), ${vec(highOf(room))} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
   .join('\n')}
 	vec2 inside = min( at.xz - ${vec([lowX, lowZ])}, ${vec([highX, highZ])} - at.xz );
 	return rear + smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};
@@ -123,7 +141,7 @@ const USE_LIGHT = /* glsl */ `
 	vec3 siteAt = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz * ${glslFloat(mToFt(1))};
 	float siteShare = 1.0;
 	#ifdef CAR_CABIN
-		// 頂篷與門板：有車頂擋著，只剩窗戶進來的光。
+		// 車艙裡：有車頂擋著，只剩窗戶進來的光。
 		siteShare = 0.25;
 	#endif
 	iblIrradiance = siteShare * siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) );
