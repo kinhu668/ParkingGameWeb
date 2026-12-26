@@ -21,6 +21,7 @@ const STALL_EDGES_Z = [18, 9, 0, -9, -18] as const;
 
 export const PLAZA: SitePlan = {
   street: STREET,
+  blocks: [],
   curbs: [
     // 西邊的花圃：車道開口、走道，到第一格車格；車格與無障礙通道；再到店前走道。
     { paint: 'red', points: [{ ...at(-12, WALK_BACK_Z), ...flush }, at(-12, WALK_BACK_Z - 3), at(-12, 30)] },
@@ -86,6 +87,7 @@ export const PLAZA: SitePlan = {
     [at(12, 36, 3), at(48, 36, 3), at(48, 27, 2), at(12, 27, 2)],
     [at(12, -27, 2), at(48, -27, 2), at(48, -36, 3), at(12, -36, 3)],
   ],
+  planters: [],
   walks: [
     // 店前 10 ft，鋪進店面底下 3 ft（門與櫥窗退在正面後面）；車道以外的兩段往前補到花圃的邊。
     { rect: [-75, STORE_FACE_Z - 3.2, 135, WALK_FRONT_Z], jointX: 5, jointZ: 5 },
@@ -138,6 +140,7 @@ export const PLAZA: SitePlan = {
     ],
   },
   bollards: [],
+  furniture: [],
   trees: [
     { x: -22, z: 40, crown: 14, height: 19 },
     { x: 19, z: 31.5, crown: 7.4, height: 10.6 },

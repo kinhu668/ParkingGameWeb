@@ -125,7 +125,7 @@ export function createSitePlanting(plan: SitePlan, detail: VehicleDetail, keepCl
   // 店名矮牌占一整條，底下也不種。
   const { monument } = plan;
   const clear = [...(monument === null ? [] : [-4, -2, 0, 2, 4].map((dx) => ({ x: monument.x + dx, z: monument.z }))), ...keepClear];
-  const bushes = [...plan.hedges, ...medianHedges(plan.street)]
+  const bushes = [...plan.hedges, ...(plan.street === null ? [] : medianHedges(plan.street))]
     .flatMap((row) => hedge(rng, row, clear))
     .filter((_, index) => detail === 'high' || index % 2 === 0);
   const trees = plan.treeLines.flatMap((line) => treeLine(rng, line));

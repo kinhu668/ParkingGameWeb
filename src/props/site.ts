@@ -9,7 +9,10 @@ import type { PropPlacement } from './lotLayout';
 import { createSiteBuilding } from './siteBuildings';
 import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
+import { blockCurb } from './siteBlocks';
 import { createSiteSigns } from './siteSigns';
+import { createStreetFurniture } from './streetFurniture';
+import { walkHeight } from './walkRamps';
 
 /**
  * @param environment 停車場的擺設（燈桿從這裡拿來換材質）
@@ -26,11 +29,13 @@ export function createSite(
   rain?: SiteRain,
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
+  const options = { detail, lampsLit: lampsOn };
   return [
     createSiteGround(plan, detail, environment, rain),
     createSitePlanting(plan, detail, keepClear),
     createSiteSigns(plan),
-    ...plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: lampsOn })),
+    ...(plan.furniture.length === 0 ? [] : [createStreetFurniture(plan.furniture, options, (x, z) => walkHeight(plan.ramps, x, z))]),
+    ...plan.buildings.map((building) => createSiteBuilding(building, options)),
   ];
 }
 
@@ -45,6 +50,9 @@ export interface RaisedRect {
 
 /** 這裡是鋪面，與路緣一樣高；不是的話就是花圃，覆土隆起來再高一點。 */
 function isPaved({ walks, cornerFills, street }: SitePlan, x: number, z: number): boolean {
+  if (street === null) {
+    return true;
+  }
   // 離街邊的路緣多遠：在街邊人行道裡的也是鋪面。
   const back = street.curb - (street.side === 'south' ? z : -x);
   return (
@@ -69,21 +77,22 @@ export function raisedRectsM(plan: SitePlan): RaisedRect[] {
 
 /** 車燈照在路緣上要的另外兩樣（raised 只給直線段的頂面）：圓角的頂面，與沿著路線的正面，大約每 stepFt 一個點。 */
 export function raisedEdgesM(plan: SitePlan, stepFt: number): RaisedEdges {
-  const { curbs, raised, street } = plan;
+  const { curbs, blocks, raised, street } = plan;
+  const blockCurbs = blocks.flatMap((block) => block.curbs);
   const toM = ({ x, z }: PointFt): PointFt => ({ x: ftToM(x), z: ftToM(z) });
-  // 街邊的路緣不在 curbs 裡：碰到那一條線的矮塊就是。
+  // 停車場旁邊那條街的路緣不在 curbs 裡：碰到那一條線的矮塊就是。
   const streetCurbs = raised.flatMap(([x0, z0, x1, z1]): (readonly CurbPoint[])[] => {
-    if (street.side === 'south') {
+    if (street?.side === 'south') {
       return z1 === street.curb ? [[{ x: x0, z: z1 }, { x: x1, z: z1 }]] : [];
     }
-    return x0 === -street.curb ? [[{ x: x0, z: z0 }, { x: x0, z: z1 }]] : [];
+    return street !== null && x0 === -street.curb ? [[{ x: x0, z: z0 }, { x: x0, z: z1 }]] : [];
   });
   return {
-    corners: curbs
+    corners: [...curbs, ...blockCurbs]
       .flatMap(({ points }) => roundedCorners(points))
       .map(({ corner, apex, rim }) => ({ apex: toM(apex), rim: rim.map(toM), heightM: topM(plan, corner.x, corner.z) })),
-    faces: [...curbs.map(({ points }) => points), ...streetCurbs].map((points) =>
-      traceCurb(points).flatMap((from, index, samples) => {
+    faces: [...[...curbs.map(({ points }) => points), ...streetCurbs].map((points) => traceCurb(points)), ...blockCurbs.map((run) => blockCurb(plan, run))].map((line) =>
+      line.flatMap((from, index, samples) => {
         const to = samples[index + 1] ?? from;
         const pieces = Math.max(1, Math.ceil((to.along - from.along) / stepFt));
         return Array.from({ length: pieces }, (_, piece) => {

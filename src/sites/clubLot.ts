@@ -38,6 +38,7 @@ const WEST_STALL_EDGES_Z = Array.from({ length: 16 }, (_, index) => 60 - index *
 
 export const CLUB_LOT: SitePlan = {
   street: STREET,
+  blocks: [],
   curbs: [
     // 大路的西側、橫向走道，到第一格車格；車格頭上的路緣在無障礙通道的地方降到平。
     {
@@ -155,6 +156,7 @@ export const CLUB_LOT: SitePlan = {
       at(WEST_X, STORE_CURB_Z, 0),
     ],
   ],
+  planters: [],
   walks: [
     // 店前 12 ft；車道以外的地方往前補到花圃的邊。
     { rect: [WEST_X, WALK_NORTH_Z, 47.55, WALK_FRONT_Z], jointX: 5, jointZ: 5 },
@@ -231,6 +233,7 @@ export const CLUB_LOT: SitePlan = {
     ],
   },
   bollards: [-9, -3, 3, 9].map((x) => ({ x, z: -95 })),
+  furniture: [],
   trees: [
     { x: 4, z: 66, crown: 16, height: 21 },
     { x: 79, z: 34, crown: 10, height: 17 },

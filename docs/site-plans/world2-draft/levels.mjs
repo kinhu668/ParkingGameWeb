@@ -33,7 +33,7 @@ export const stall45 = (a) => ({ x: a + P45 / 2 + 13.5 * S, z: -32 + 13.5 * S })
 /** 車頭離路緣 m ft 停在格子的中線上。 */
 const park45 = (model, a, m, crooked = 0) => { const [l, w] = DIM[model], c = stall45(a), z = -32 + m + ((l + w) / 2) * S; return car(model, +(c.x + z - c.z).toFixed(2), +z.toFixed(2), 315 + crooked); };
 /** 45° 的路緣：從 (x, −32) 斜到車道邊；solid 在哪一側（−1 = 西南、1 = 東北）。 */
-const edge45 = (x, solid) => { const n = [S * solid, -S * solid], u = 0.4, c = [x + 9.35, -22.65]; return { type: 'lamp_island', pos: [+(c[0] + n[0] * u).toFixed(2), 0, +(c[1] + n[1] * u).toFixed(2)], heading: 135, size: [0.8, 26.2] }; };
+const edge45 = (x, solid) => { const to = solid < 0 ? 14.4 : 18.7, u = 1.4; return { type: 'lamp_island', pos: [+(x + to / 2 + S * solid * u).toFixed(2), 0, +(to / 2 - 32 - S * solid * u).toFixed(2)], heading: 135, size: [2 * u, +(to / S).toFixed(2)] }; };
 /** 北側的格子由西往東：綠色 ×3、無障礙、8 ft 通道、一般 ×6。 */
 export const MAIN = { west: -80, ada: -80 + 3 * P45, aisle: -80 + 4 * P45, rest: -80 + 4 * P45 + 8 / S, walk: 12, curb: 32, lane: 13 };
 const A = (k) => (k < 3 ? MAIN.west + P45 * k : MAIN.rest + P45 * (k - 3));

@@ -1,4 +1,4 @@
-// 個別關卡的太陽方位（店面朝南的基地從西南照過來、郵局 w1_l05 的樓影落在場地上）。不開 WebGL：只測方位與影子的方向。
+// 個別關卡的太陽方位（店面朝南的停車場從西南照過來、郵局前的大街是早上的太陽）。不開 WebGL：只測方位與影子的方向。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad } from '../src/core/units';
@@ -43,8 +43,8 @@ function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): 
 }
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
-  test('白天有基地的關與 w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
-    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual([...SUNLIT_SITES.map(({ id }) => id), 'w1_l05'].sort());
+  test('白天有基地的關有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
+    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual(SUNLIT_SITES.map(({ id }) => id).sort());
     expect(sunAzimuthDeg('clear', 'c3_slope')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
     expect(sunAzimuthDeg('clear', 'c3_slope', true)).toBe(232);
     for (const weather of WEATHER_IDS) {
@@ -59,7 +59,7 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test.each(SUNLIT_SITES.map(({ id, level }) => [id, level.weather] as const))(
+  test.each(SUNLIT_SITES.filter(({ plan }) => plan.street !== null).map(({ id, level }) => [id, level.weather] as const))(
     '%s（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北',
     (id, weather) => {
       const toSun = forward(degToRad(sunAzimuthDeg(weather, id)));
@@ -69,22 +69,19 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     },
   );
 
-  test('w1_l05（樓在東邊）：預設的晴天影子落在樓後面；覆寫後朝西落進場地', () => {
+  test('w1_l05（往西開）：早上的太陽在車的左後方，北側的店面斜斜地照得到', () => {
     const level = levelById('w1_l05');
-    expect(facingSide(level?.startFt.headingDeg ?? 0)).toBe('e');
-    const preset = shadowDirection(WEATHER_PRESETS.clear.sun.azimuthDeg);
-    expect(-preset.x).toBeLessThan(0.7);
-    expect(shadowIntoLot('w1_l05', 'clear')).toBeGreaterThan(0.9);
-    expect(shadowDirection(sunAzimuthDeg('clear', 'w1_l05')).x).toBeLessThan(-0.9);
-    // 不在正東：起點的車頭朝東，太陽偏到樓的一側，不會正好壓在樓頂上把整個畫面洗白。
-    expect(Math.abs(sunAzimuthDeg('clear', 'w1_l05') - 90)).toBeGreaterThanOrEqual(15);
+    const toSun = forward(degToRad(sunAzimuthDeg('clear', 'w1_l05')));
+    const ahead = forward(degToRad(level?.startFt.headingDeg ?? 0));
+    expect(toSun.x * ahead.x + toSun.z * ahead.z).toBeLessThan(-0.8);
+    expect(toSun.z).toBeGreaterThan(0.3);
+    expect(toSun.z).toBeLessThan(0.8);
   });
 
   test('`?weather=` 換了天氣，方位的覆寫仍然適用（樓的位置沒變）', () => {
     for (const weather of WEATHER_IDS) {
       expect(sunAzimuthDeg(weather, 'w1_l03')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l03);
       expect(sunAzimuthDeg(weather, 'w1_l05')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l05);
-      expect(shadowIntoLot('w1_l05', weather), weather).toBeGreaterThan(0.9);
     }
   });
 

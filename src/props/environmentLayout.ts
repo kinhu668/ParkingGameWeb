@@ -76,8 +76,6 @@ export interface EnvironmentSlab {
   readonly facingRad?: number;
   /** 牆面上的窗與門燈：亮度（0 = 沒開燈的深色玻璃）。有這個欄位就不吃光，顏色由亮度決定。 */
   readonly lit?: number;
-  /** 整棟的磚造建築：上面是平屋頂（flatRoofs.ts）。同一關的磚只能都有或都沒有。 */
-  readonly roofed?: true;
 }
 
 /** 一個環境的全部擺設。 */
@@ -187,7 +185,7 @@ class Builder {
     minY: number,
     maxY: number,
     color: number,
-    extra: Pick<EnvironmentSlab, 'facingRad' | 'lit' | 'roofed'> = {},
+    extra: Pick<EnvironmentSlab, 'facingRad' | 'lit'> = {},
   ): void {
     this.slabs.push({
       ...extra,
@@ -902,42 +900,6 @@ function addWarehouseClub(builder: Builder, frame: SideFrame): void {
   builder.sign(frame, signText('warehouse_club', 'TIRE CENTER'), 'clubMinor', tire, facade, 15.5, 22, 3.2, 0.3);
 }
 
-const POSTAL = { brick: 0x9a5a44, cream: 0xe9e2cf, green: 0x1f5b3a, walkway: 0xc2bdb1 } as const;
-
-/** 郵局：磚造的小建築、米白色的橫額、深綠色的飾帶與雨遮；門口一個大投遞箱與限時停車告示。 */
-function addPostOffice(builder: Builder, frame: SideFrame): void {
-  const facade = 14;
-  const height = 19;
-  const center = (frame.from + frame.to) / 2;
-  const half = 33;
-  const walkHalf = Math.max((frame.to - frame.from) / 2 + 20, half + 10);
-  builder.sideSlab('solid', frame, center - walkHalf, center + walkHalf, CURB_FT, facade, 0, 0.45, POSTAL.walkway);
-  builder.slab('solid', frame.point(center - half, facade), frame.point(center + half, facade + 42), 0, height, POSTAL.brick, { roofed: true });
-  builder.sideSlab('solid', frame, center - half - 0.5, center + half + 0.5, facade - 0.4, facade, 11.6, height + 1.2, POSTAL.cream);
-  builder.sideSlab('solid', frame, center - half - 0.5, center + half + 0.5, facade - 0.5, facade, 10.8, 11.6, POSTAL.green);
-  builder.sign(frame, signText('post_office', 'MAPLE HOLLOW POST OFFICE'), 'postal', center, facade - 0.4, 15.8, 50, 6.6, 0.7);
-  // 門與雨遮、兩側的窗。
-  builder.glass(frame, center - 4, center + 4, facade, 0.4, 8.2, 0.9);
-  builder.sideSlab('solid', frame, center - 6.5, center + 6.5, facade - 3.5, facade, 8.8, 9.5, POSTAL.green);
-  for (const side of [-1, 1]) {
-    builder.glass(frame, center + side * 12, center + side * 24, facade, 3, 8.6, side > 0 ? 0.75 : 0.5);
-  }
-  // 門口的大投遞箱（在 bounds 外的人行道上）。
-  const box0 = frame.point(center - 9.5, facade - 2.4);
-  const box1 = frame.point(center - 6.5, facade - 0.4);
-  builder.slab('solid', box0, box1, 0, 4.4, POSTAL.green);
-  builder.sign(frame, signText('post_office', 'MAIL'), 'mail', center - 8, facade - 2.4 + DECAL_DEPTH_FT, 3.2, 2.4, 1);
-  builder.poleSign(
-    frame.point(center + 18, CURB_FT + 1.2),
-    signText('post_office', '15 MIN PARKING'),
-    'notice',
-    frame.inwardDeg,
-    3,
-    2.2,
-    7.2,
-  );
-}
-
 const STREET = {
   sidewalk: 0xb3afa4,
   yellow: 0xd6b23a,
@@ -1211,11 +1173,6 @@ const SLAB_SURFACES: ReadonlyMap<number, SurfaceId> = new Map<number, SurfaceId>
   [CLUB_ENTRANCE.frameColor, 'paintedMetal'],
   [CLUB_ENTRANCE.kickColor, 'paintedMetal'],
   [CLUB_ENTRANCE.handleColor, 'chrome'],
-  // 郵局：磚牆、粉刷的橫額、塗裝鋼的飾帶／雨遮／投遞箱、水泥人行道。
-  [POSTAL.brick, 'brick'],
-  [POSTAL.cream, 'plaster'],
-  [POSTAL.green, 'paintedMetal'],
-  [POSTAL.walkway, 'concrete'],
   // 街道：水泥人行道、磚矮牆、草地（粉刷的顆粒當草皮的雜色）、店面磚／粉刷／水泥混用、帆布雨遮。
   [STREET.sidewalk, 'concrete'],
   [STREET.parkWall, 'brick'],
@@ -1380,15 +1337,14 @@ export function createEnvironmentLayout(
       addLotSurroundings(builder, bounds, rng, buildingSide, 0.7, fencePostSpacingFt);
       addWarehouseClub(builder, sideFrame(bounds, buildingSide));
       break;
-    case 'post_office':
-      addLotSurroundings(builder, bounds, rng, buildingSide, 0.35, fencePostSpacingFt);
-      addPostOffice(builder, sideFrame(bounds, buildingSide));
-      break;
     case 'city_street':
       addCityStreet(builder, source, bounds, rng);
       break;
     case 'narrow_alley':
       addNarrowAlley(builder, source, bounds, rng);
+      break;
+    case 'post_office':
+      // 郵局前的大街整條是基地資料（sites/mainStreet.ts）。
       break;
     case 'parking_garage':
       // 室內車庫：牆外沒有東西可看。天花板、樑、燈管與牆上的佈景是 garageShell.ts 畫的。

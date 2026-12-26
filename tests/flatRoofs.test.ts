@@ -7,8 +7,8 @@ import { surfaceOf } from '../src/materials/surfaceMaterial';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { buildLevelWorld, solidMeshes } from './levelWorld';
 
-// 巷子：三面 JSON 的牆加四面邊界；郵局：一棟。
-test.each([['w4_l07', 7], ['w1_l05', 1]] as const)('%s 的 %i 棟磚造建築：女兒牆頂就是原來的牆頂，裡面是退下去的屋面', (id, count) => {
+// 巷子：三面 JSON 的牆加四面邊界。
+test.each([['w4_l07', 7]] as const)('%s 的 %i 棟磚造建築：女兒牆頂就是原來的牆頂，裡面是退下去的屋面', (id, count) => {
   const level = levelById(id);
   if (level === undefined) {
     throw new Error(`找不到 ${id}`);

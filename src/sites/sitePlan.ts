@@ -1,9 +1,10 @@
 // 基地平面圖的資料格式（docs/web-rollout-plan.md §5.2）：一關一個檔，同一套程式（props/site*.ts）照著蓋。
 // 單位是英尺，北是 −Z。會擋車的東西只在關卡 JSON；這裡的路緣要畫在它的邊上（tests/sites.test.ts 比對）。
 import type { LevelBoundsFt } from '../level/levelSchema';
-import type { CurbPoint } from '../props/curbs';
+import type { CurbPaint, CurbPoint } from '../props/curbs';
 import type { SignStyleId } from '../props/signs';
 import type { SiteBuildingId } from '../props/siteBuildings';
+import type { FurnitureKind } from '../props/streetFurniture';
 import type { ResultShot } from '../render/resultCamera';
 import type { CarModelId } from '../vehicle/carModels';
 
@@ -16,10 +17,22 @@ export type RectFt = readonly [x0: number, z0: number, x1: number, z1: number];
 /** 一條線的兩端。 */
 export type LineFt = readonly [x0: number, z0: number, x1: number, z1: number];
 
-/** 停車場裡的一段路緣：沿著它走，車道在右手邊。紅 = 面向車道、不能停車；白 = 上下客；貼著車格的不漆。 */
+/** 一段路緣：沿著它走，車道在右手邊。紅 = 不能停車；白 = 上下客；綠 = 限停 15 分鐘；藍 = 無障礙；貼著一般車格的不漆。 */
 export interface CurbRun {
-  readonly paint: 'plain' | 'red' | 'white';
+  readonly paint: 'plain' | CurbPaint;
   readonly points: readonly CurbPoint[];
+}
+
+/**
+ * 街廓：路緣圍起來的人行道（街道本身就能開的關）。curbs 是靠車道的那一邊，一段接一段、漆各自不同；
+ * back 是背後的邊，從最後一段的終點繞回起點（藏在建築底下）。不給 back = 路緣自己繞一圈（行人庇護島）。
+ * 路緣與鋪面的高度都照坡道（ramps）算，不寫在路緣的點上。
+ */
+export interface BlockPlan {
+  readonly curbs: readonly CurbRun[];
+  readonly back?: readonly PointFt[];
+  /** 隔著路口的下一個街廓：遠到看不出縫與溝緣，不畫。 */
+  readonly far?: true;
 }
 
 /** 街道的斷面（從停車場這一側的路緣正面往外量）。 */
@@ -96,15 +109,21 @@ export interface GutterPlan {
 }
 
 /**
- * 無障礙坡道：坡底的前緣在 z、中心在 x，往北 6 ft 升到人行道的高度（1:12），兩側的斜翼 1:10。
- * parallel：走道不夠深、往北沒有地方斜上去的，整個走道往兩側斜（1:12）。
+ * 從路面斜上人行道的地方：無障礙坡道、車道的開口。坡底的前緣在 z、中心在 x、平的部分半寬 half；往北（up 給了就是往南）
+ * 走 run ft 升到人行道的高度，兩側各一片 flare ft 寬的斜翼。都不給 = 無障礙坡道：6 ft（1:12）、斜翼 5 ft（1:10）。
+ * parallel：走道不夠深、往裡面沒有地方斜上去的，整個走道往兩側斜（1:12）。
+ * 坡底往車道那邊 RAMP_FOOT_FT 以內都是平的（在圓弧上，坡底是離車道最遠的那一點）；再過去是街道對面，不歸它管。
  */
 export interface RampPlan extends PointFt {
   readonly half: number;
+  readonly up?: 'south';
+  readonly run?: number;
+  readonly flare?: number;
   readonly parallel?: true;
 }
 export const RAMP_RUN_FT = 6;
 export const RAMP_FLARE_FT = 5;
+export const RAMP_FOOT_FT = 12;
 
 /**
  * 路緣的圓角後面補的水泥：直角的位置，與水泥在它的哪一側（1 = 東、南）。
@@ -152,6 +171,8 @@ export interface SiteTree extends PointFt {
   /** 樹冠直徑、樹高。 */
   readonly crown: number;
   readonly height: number;
+  /** 種在街邊的人行道上：腳下一個四尺見方的樹穴，每種畫質都有這棵樹。 */
+  readonly pit?: true;
 }
 
 export interface SiteLamp extends PointFt {
@@ -192,6 +213,12 @@ export interface BackdropPlan extends PointFt {
   readonly accent: number;
 }
 
+/** 街上的設備（props/streetFurniture.ts）；headingDeg 是正面朝的方向。 */
+export interface FurnitureItem extends PointFt {
+  readonly kind: FurnitureKind;
+  readonly headingDeg: number;
+}
+
 /** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。 */
 export interface SiteBuilding extends PointFt {
   readonly id: SiteBuildingId;
@@ -215,24 +242,29 @@ export interface NightPlan {
 
 /** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
 export interface SitePlan {
-  readonly street: StreetPlan;
+  /** 停車場旁邊的街；null = 街道本身就是能開的地方，人行道是 blocks。 */
+  readonly street: StreetPlan | null;
   readonly curbs: readonly CurbRun[];
+  readonly blocks: readonly BlockPlan[];
   /** 花圃的外框（從上面看逆時針一圈）：靠車道的轉角跟著路緣走，貼著人行道的是直角。 */
   readonly beds: readonly (readonly CurbPoint[])[];
+  /** 人行道上的花圃（走向同上）：一圈矮邊，中間是土。 */
+  readonly planters: readonly (readonly CurbPoint[])[];
   readonly walks: readonly WalkPlan[];
   readonly ramps: readonly RampPlan[];
   /** 坡道底的黃色警示磚。 */
   readonly warningTiles: readonly RectFt[];
   readonly cornerFills: readonly CornerFill[];
-  /** 走道中間的水泥 V 溝，與它流進去的集水井。 */
+  /** 走道中間的水泥 V 溝，與集水井的格柵（V 溝中間的 3 ft 見方；街邊的貼著路緣，depth 比較淺）。 */
   readonly gutters: readonly GutterPlan[];
-  readonly inlets: readonly PointFt[];
+  readonly inlets: readonly (PointFt & { readonly depth?: number })[];
   readonly stripes: readonly StripePlan[];
   readonly marks: readonly GroundMark[];
   readonly posts: readonly SignPost[];
   readonly monument: MonumentPlan | null;
   /** 立在人行道上的防撞柱。 */
   readonly bollards: readonly PointFt[];
+  readonly furniture: readonly FurnitureItem[];
   readonly trees: readonly SiteTree[];
   readonly lamps: readonly SiteLamp[];
   readonly cars: readonly SiteCar[];

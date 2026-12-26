@@ -5,7 +5,7 @@ import { DIP_RUN_FT, STREET_GUTTER_FT, sectionOf, type HedgePlan, type RectFt, t
 import {
   CURB_FLUSH_FT,
   CURB_HEIGHT_FT,
-  CURB_RED,
+  CURB_PAINTS,
   curbProfile,
   sweepProfile,
   traceCurb,
@@ -43,8 +43,15 @@ function curbLine(
   });
 }
 
-/** 街道的零件，依材質分開。 */
-export interface StreetParts {
+/** 街邊的 curb 與 24 吋的 gutter 一起澆：路緣正面到柏油之間的那一條。 */
+export const STREET_GUTTER: readonly ProfilePoint[] = [
+  { inFt: -STREET_GUTTER_FT, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
+  { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
+  { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
+];
+
+/** 地面的零件，依材質分開。 */
+export interface GroundParts {
   readonly concrete: BufferGeometry[];
   /** 漆了顏色的路緣（紅、白）。 */
   readonly paintedCurbs: BufferGeometry[];
@@ -63,7 +70,7 @@ export function createStreetParts(
   mulchColor: number,
   coverColor: number,
   coverHeightFt: number,
-): StreetParts {
+): GroundParts {
   const near = street.curb;
   const section = sectionOf(street);
   const farCurb = near + section.farCurb;
@@ -73,13 +80,7 @@ export function createStreetParts(
   const dips = street.driveways.flatMap(([from, to]) => [from - DIP_RUN_FT, from, to, to + DIP_RUN_FT]);
   const height = (along: number): number => frontageHeight(street, along);
   const curb = curbProfile(CONCRETE);
-  const red = curbProfile(CURB_RED);
-  // 街邊的 curb 與 24 吋的 gutter 一起澆。
-  const gutter = [
-    { inFt: -STREET_GUTTER_FT, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
-    { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
-    { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
-  ];
+  const red = curbProfile(CURB_PAINTS.red);
   const stripes = (outs: readonly number[], color: keyof typeof PAINT_COLORS): BufferGeometry[] =>
     outs.map((out) => paintStripe(across(near + out, near + out), 0.33, PAINT_COLORS[color]));
   // 這一側的路緣：漆紅的幾段，與中間沒漆的。
@@ -87,12 +88,12 @@ export function createStreetParts(
   const plain = [...painted, [HALF_FT, HALF_FT] as const].map(([to], index) => [painted[index - 1]?.[1] ?? -HALF_FT, to] as const);
   const nearCurb = (strips: readonly (readonly ProfilePoint[])[], ranges: readonly (readonly [number, number])[]): BufferGeometry[] =>
     ranges.flatMap((range) => curbLine(near, 1, strips, height, dips, range));
-  const parts: StreetParts = {
+  const parts: GroundParts = {
     concrete: [
-      ...nearCurb([gutter, ...curb], plain),
-      ...nearCurb([gutter], painted),
+      ...nearCurb([STREET_GUTTER, ...curb], plain),
+      ...nearCurb([STREET_GUTTER], painted),
       pave(across(near - section.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true, holes: treeWells }),
-      ...curbLine(farCurb, -1, [gutter, ...curb]),
+      ...curbLine(farCurb, -1, [STREET_GUTTER, ...curb]),
       pave(across(farCurb + 0.5, farCurb + 0.5 + section.farWalk), { jointX: 5 }),
     ],
     paintedCurbs: [

@@ -29,7 +29,6 @@ import {
   SPOT_MARKING_CONFIG,
 } from '../render/renderConfig';
 import type { EnvironmentLayout, EnvironmentSlab } from './environmentLayout';
-import { createFlatRoofs, openTop } from './flatRoofs';
 import { createSpotFrame } from './lotEdges';
 import { createLotProps } from './lotProps';
 import { occluderBox, registerOccluders, type Occluder } from './occluders';
@@ -129,12 +128,7 @@ export function createEnvironment(
   const slabParts = new Map<EnvironmentSlab, { mesh: InstancedMesh; index: number }>();
   for (const surface of boxSurfaces) {
     const members = boxes.filter((slab) => slab.surface === surface);
-    const box = new BoxGeometry(1, 1, 1);
-    const mesh = new InstancedMesh(
-      members.some((slab) => slab.roofed) ? openTop(box) : box,
-      createScenerySurface(surface, { color: 0xffffff }),
-      members.length,
-    );
+    const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), createScenerySurface(surface, { color: 0xffffff }), members.length);
     members.forEach((slab, index) => {
       mesh.setMatrixAt(
         index,
@@ -253,13 +247,6 @@ export function createEnvironment(
       parts: [part],
       ...(signMesh === undefined ? {} : { meshes: [signMesh] }),
     });
-    if (slab.roofed) {
-      // 屋頂佔的是同一塊方塊，和牆一起淡；擋鏡頭的是牆。
-      const roof = createFlatRoofs([space]);
-      roof.castShadow = true;
-      group.add(roof);
-      occluders.push({ boxes: [space], parts: [], meshes: [roof], passable: true });
-    }
   }
   if (occluders.length > 0) {
     registerOccluders(group, occluders);

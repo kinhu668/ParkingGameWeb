@@ -1,4 +1,4 @@
-// 關卡四周的環境：bounds 裡沒有「看得見、穿得過」的東西（計畫 §6.2）；四個環境各有自己的建築與招牌；
+// 關卡四周的環境：bounds 裡沒有「看得見、穿得過」的東西（計畫 §6.2）；各個環境有自己的建築與招牌；
 // 招牌文字只來自 environmentSigns 的表；原型關不走這裡。不開 WebGL。
 import { InstancedMesh } from 'three';
 import { describe, expect, test, vi } from 'vitest';
@@ -147,7 +147,7 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
   });
 });
 
-describe('四個環境各自認得出來', () => {
+describe('照環境排的四周各自認得出來', () => {
   const texts = (id: string): string[] => layoutOf(id).signs.map((sign) => sign.text);
 
   test('大賣場：主招牌 BULKWORTH WHOLESALE CLUB 自發光，還有會員入口與輪胎中心；有一棟大建築', () => {
@@ -158,14 +158,6 @@ describe('四個環境各自認得出來', () => {
       expect(texts(id)).toEqual(expect.arrayContaining(['MEMBERS ENTRANCE', 'TIRE CENTER']));
       const biggest = Math.max(...layout.slabs.map((slab) => (slab.maxX - slab.minX) * (slab.maxZ - slab.minZ)));
       expect(biggest).toBeGreaterThan(ftToM(100) * ftToM(100));
-    }
-  });
-
-  test('郵局：主招牌 MAPLE HOLLOW POST OFFICE，還有 MAIL 與 15 MIN PARKING', () => {
-    for (const id of ['w1_l05']) {
-      expect(texts(id)).toEqual(
-        expect.arrayContaining(['MAPLE HOLLOW POST OFFICE', 'MAIL', '15 MIN PARKING']),
-      );
     }
   });
 

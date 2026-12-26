@@ -3,6 +3,7 @@ import { CINEMA } from './cinema';
 import { CLUB_LOT } from './clubLot';
 import { DINER_LOT } from './dinerLot';
 import { HOME_ALLEY } from './homeAlley';
+import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
 import { PLAZA } from './plaza';
 import type { SitePlan } from './sitePlan';
@@ -12,6 +13,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w1_l02: PLAZA,
   w1_l03: DINER_LOT,
   w1_l04: CLUB_LOT,
+  w1_l05: MAIN_STREET,
   w1_l08: HOME_ALLEY,
   w1_l10: CINEMA,
 };

@@ -38,6 +38,7 @@ const at = (x: number, z: number, radius?: number): CurbPoint => (radius === und
 
 export const CINEMA: SitePlan = {
   street: STREET,
+  blocks: [],
   curbs: [
     // 出入口的西側、花圃、樓梯間前面，到最後一格車格的柱子。
     {
@@ -121,6 +122,7 @@ export const CINEMA: SitePlan = {
     // 大廳的東邊。
     [at(LOBBY_EAST_X, NORTH_Z, 0), at(LOBBY_EAST_X, AISLE_NORTH_Z, 0), at(EAST_AISLE_X, AISLE_NORTH_Z, 6), at(EAST_AISLE_X, NORTH_Z, 0)],
   ],
+  planters: [],
   walks: [
     // 樓下車格的地坪；有頂的走道；樓梯間前面（轉角另外補）。
     { rect: [STALLS_WEST_X, STALL_HEAD_Z, STALLS_EAST_X, AISLE_NORTH_Z], jointX: 9.67, jointZ: 9, flush: true },
@@ -174,6 +176,7 @@ export const CINEMA: SitePlan = {
   ],
   monument: null,
   bollards: [],
+  furniture: [],
   trees: [
     { x: 0, z: 27, crown: 7.2, height: 11 },
     { x: -80, z: 34.8, crown: 8.4, height: 13 },

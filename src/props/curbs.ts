@@ -9,10 +9,9 @@ export const CURB_HEIGHT_FT = 0.5;
 /** 車道開口與坡道底那裡，路緣降到幾乎與地面齊平。 */
 export const CURB_FLUSH_FT = 0.02;
 const CURB_WIDTH_FT = 0.5;
-/** 紅色路緣 = 禁止停車：面向車道的那一側漆紅，貼著車格的維持素的水泥。 */
-export const CURB_RED = 0x9c3531;
-/** 白色路緣 = 上下客。 */
-export const CURB_WHITE = 0xf2f0ea;
+/** 路緣漆：紅 = 禁止停車（面向車道的那一側；貼著車格的維持素的水泥）、白 = 上下客、綠 = 限停 15 分鐘、藍 = 無障礙。 */
+export const CURB_PAINTS = { red: 0x9c3531, white: 0xf2f0ea, green: 0x3f7a4e, blue: 0x2c5b9c } as const;
+export type CurbPaint = keyof typeof CURB_PAINTS;
 
 /** 路線上的一個點。 */
 export interface CurbPoint {
@@ -194,6 +193,23 @@ export function sampleAt(samples: readonly CurbSample[], along: number): CurbSam
     along,
     shade: 1,
   };
+}
+
+/** 路緣的高度跟著後面的人行道走：坡道轉折的地方（cutsX、cutsZ）各插一個截面，兩個截面之間均勻變化。 */
+export function drapeCurb(
+  samples: readonly CurbSample[],
+  heightAt: (x: number, z: number) => number,
+  cutsX: readonly number[],
+  cutsZ: readonly number[],
+): CurbSample[] {
+  return samples.flatMap((from, index) => {
+    const to = samples[index + 1] ?? from;
+    const crossings = [...cutsX.map((at) => (at - from.x) / (to.x - from.x)), ...cutsZ.map((at) => (at - from.z) / (to.z - from.z))]
+      .filter((t) => t > 1e-6 && t < 1 - 1e-6)
+      .sort((a, b) => a - b)
+      .map((t) => ({ ...sampleAt(samples, from.along + (to.along - from.along) * t), shade: from.shade }));
+    return [from, ...crossings].map((sample) => ({ ...sample, height: heightAt(sample.x, sample.z) }));
+  });
 }
 
 /** 路線往高的那一側平移 inFt 之後的點（花圃、人行道的鋪面從這裡開始）。 */

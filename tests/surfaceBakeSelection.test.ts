@@ -55,15 +55,15 @@ describe('場景用到哪些表面 surfacesUsedIn', () => {
     expect(surfacesUsedIn(new Group()).size).toBe(0);
   });
 
-  test('玩家車＋郵局關的環境與障礙物：用到的是庫的一部分，沒有東西用柏油與環氧地坪', () => {
-    const level = levelById('w1_l05');
+  test('玩家車＋街道的環境與障礙物：用到的是庫的一部分，沒有東西用柏油與環氧地坪', () => {
+    const level = levelById('w4_l03');
     if (level === undefined) {
-      throw new Error('沒有 w1_l05');
+      throw new Error('沒有 w4_l03');
     }
     const props = QUALITY_PRESETS.high.props;
     const layout = createEnvironmentLayout(level, props);
     if (layout === undefined) {
-      throw new Error('w1_l05 應該有環境佈局');
+      throw new Error('w4_l03 應該有環境佈局');
     }
     const scene = new Group();
     scene.add(

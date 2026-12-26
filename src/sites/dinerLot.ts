@@ -27,6 +27,7 @@ const STALL_EDGES_X = [-31.5, -22.5, -13.5, -4.5, 4.5, 13.5, 22.5, 31.5] as cons
 
 export const DINER_LOT: SitePlan = {
   street: STREET,
+  blocks: [],
   // 從街道進來沿著北邊繞一圈，回到街道。
   curbs: [
     { paint: 'red', points: [{ ...at(WALK_BACK_X, -13), ...flush }, at(WALK_BACK_X + 3, -13), at(-40.5, -13, 3), at(-40.5, -16.5)] },
@@ -88,6 +89,7 @@ export const DINER_LOT: SitePlan = {
       at(DINER_X[1], LAWN_NORTH_Z, 0),
     ],
   ],
+  planters: [],
   walks: [
     // 店前 8 ft，一路接到街上；餐館前面鋪進雨棚與門口底下。
     { rect: [WALK_BACK_X + 0.1, WALK_NORTH_Z, DINER_X[0], WALK_FRONT_Z], jointX: 5 },
@@ -127,6 +129,7 @@ export const DINER_LOT: SitePlan = {
   ],
   monument: null,
   bollards: [],
+  furniture: [],
   trees: [
     { x: 51.6, z: 1, crown: 10, height: 15 },
     { x: -9, z: 33.8, crown: 6.4, height: 11 },

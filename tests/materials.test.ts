@@ -383,7 +383,6 @@ describe('場景裡的物件換成了庫材質', () => {
 
   test.each([
     ['w4_l02', ['concrete', 'paintedMetal', 'corrugated']],
-    ['w1_l05', ['brick', 'concrete', 'paintedMetal', 'plaster']],
     ['w1_l09', ['brick', 'concrete', 'plaster', 'wornPaint']],
     ['w4_l07', ['paintedMetal', 'wornPaint']],
   ] as const)('%s 的環境用到這些表面', (id, expected) => {
@@ -394,7 +393,7 @@ describe('場景裡的物件換成了庫材質', () => {
   });
 
   test('環境方塊：每種表面一個 InstancedMesh（最多六個），實例總數等於方塊數；亮著的窗仍是不吃光的玻璃', () => {
-    for (const id of ['w4_l02', 'w1_l05', 'w1_l09', 'w4_l07']) {
+    for (const id of ['w4_l02', 'w1_l09', 'w4_l07']) {
       const level = requireLevel(id);
       const layout = createEnvironmentLayout(level, QUALITY_PRESETS.high.props);
       if (layout === undefined) {
@@ -425,7 +424,7 @@ describe('場景裡的物件換成了庫材質', () => {
   test('方塊的表面：標線是磨損的漆，沒登記的顏色當粉刷牆', () => {
     expect(slabSurface('flat', 0xffffff)).toBe('wornPaint');
     expect(slabSurface('solid', 0x123456)).toBe('plaster');
-    expect(slabSurface('solid', 0x9a5a44)).toBe('brick');
+    expect(slabSurface('solid', 0x8c4a3c)).toBe('brick');
   });
 
   test('障礙物：每一種各有表面；巷子與郵局的牆是磚，矮路緣是水泥', () => {

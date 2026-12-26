@@ -2,18 +2,20 @@
 // 基地資料（src/sites/）；會擋車的只有關卡 JSON，路緣畫在它的邊上（tests/sites.test.ts 比對）。單位是英尺，北是 −Z。
 import { Group, InstancedMesh, Matrix4, Mesh, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ftToM, mToFt } from '../core/units';
+import { degToRad, ftToM, mToFt } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { VehicleDetail } from '../render/quality';
-import { RAMP_FLARE_FT, RAMP_RUN_FT, sectionOf, type BackdropPlan, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
-import { CURB_FLUSH_FT, CURB_HEIGHT_FT, CURB_RED, CURB_WHITE, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
+import { sectionOf, type BackdropPlan, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
+import { CURB_HEIGHT_FT, CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
-import { createStreetParts, type StreetParts } from './siteStreet';
+import { createBlockParts } from './siteBlocks';
+import { createStreetParts, type GroundParts } from './siteStreet';
+import { rampCuts, walkHeight } from './walkRamps';
 import { mirrorWetPaving } from './wetPaving';
 
 const BOLLARD_YELLOW = 0xd8a62a;
@@ -30,7 +32,7 @@ export interface SiteRain {
   readonly reflection: GroundReflectionUniforms | undefined;
 }
 
-/** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
+/** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺）。 */
 function dressLamps(environment: Object3D): PointFt[] {
   const posts = environment.getObjectByName('lampPosts');
   if (!(posts instanceof InstancedMesh)) {
@@ -43,18 +45,6 @@ function dressLamps(environment: Object3D): PointFt[] {
     const at = new Vector3().setFromMatrixPosition(matrix);
     return { x: mToFt(at.x), z: mToFt(at.z) };
   });
-}
-
-/** 人行道的高度：無障礙坡道 1:12 往下到路緣，兩側的斜翼 1:10；parallel 的只往兩側斜，1:12。 */
-function walkHeight({ ramps }: SitePlan, x: number, z: number): number {
-  return Math.min(
-    CURB_HEIGHT_FT,
-    ...ramps.map((ramp) => {
-      const across = Math.max(Math.abs(x - ramp.x) - ramp.half, 0);
-      const slope = CURB_HEIGHT_FT / RAMP_RUN_FT;
-      return CURB_FLUSH_FT + (ramp.parallel === undefined ? across / 10 + Math.max(ramp.z - z, 0) * slope : across * slope);
-    }),
-  );
 }
 
 /** 路緣的圓角後面，水泥補滿到直角（內凹）或圓心（外凸）。 */
@@ -71,18 +61,18 @@ function cornerFill({ x, z, radius, sideX, sideZ, convex, color = CONCRETE }: Co
   return fillOutline([...back, new Vector2(x + sideX * inside, z + sideZ * inside)], CURB_HEIGHT_FT, color);
 }
 
+/** 停車場的燈桿站在水泥墩上：露出地面 2 ft 多，免得被車撞到；街燈直接鎖在人行道上。 */
+const LAMP_PIER_FT = 2.4;
+const lampFootFt = ({ street }: SitePlan): number => (street === null ? CURB_HEIGHT_FT : LAMP_PIER_FT + 0.08);
+
 /** 燈桿的水泥墩、沒漆的路緣、V 溝、人行道。 */
 function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometry[] {
   const curb = curbProfile(CONCRETE);
-  // 坡道附近的切點：斜翼與坡道面都要落在格線上。
-  const breaksX = plan.ramps.flatMap(({ x, half, parallel }) => {
-    const reach = half + (parallel === undefined ? RAMP_FLARE_FT : RAMP_RUN_FT);
-    return Array.from({ length: 2 * reach + 1 }, (_, step) => x - reach + step);
-  });
-  const breaksZ = plan.ramps.flatMap(({ z }) => Array.from({ length: RAMP_RUN_FT + 1 }, (_, step) => z - step));
   return [
-    // 水泥墩露出地面 2 ft 多，免得燈桿被車撞到。
-    ...lamps.flatMap(({ x, z }) => [cylinder(1, 1, 2.4, x, 0, z, CONCRETE, 24), cylinder(0.92, 1, 0.08, x, 2.4, z, CONCRETE, 24)]),
+    ...(plan.street === null ? [] : lamps).flatMap(({ x, z }) => [
+      cylinder(1, 1, LAMP_PIER_FT, x, 0, z, CONCRETE, 24),
+      cylinder(0.92, 1, 0.08, x, LAMP_PIER_FT, z, CONCRETE, 24),
+    ]),
     ...plan.curbs.filter(({ paint }) => paint === 'plain').map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), curb)),
     ...plan.gutters.map(({ line: [x0, z0, x1, z1], width = 3 }) =>
       sweepProfile(traceCurb([{ x: x0, z: z0 }, { x: x1, z: z1 }], { jointFt: 10 }), [
@@ -96,7 +86,7 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
     ),
     ...plan.walks.map(({ rect, jointX, jointZ, color, flush }) =>
       flush === undefined
-        ? pave(rect, { heightAt: (x, z) => walkHeight(plan, x, z), jointX, jointZ, breaksX, breaksZ, color, skirt: true })
+        ? pave(rect, { heightAt: (x, z) => walkHeight(plan.ramps, x, z), jointX, jointZ, ...rampCuts(plan.ramps), color, skirt: true })
         : pave(rect, { heightAt: () => SLAB_LIFT_FT, jointX, jointZ, color }),
     ),
     ...plan.cornerFills.map(cornerFill),
@@ -104,8 +94,7 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
 }
 
 function paintedCurbParts(plan: SitePlan): BufferGeometry[] {
-  const profiles = { red: curbProfile(CURB_RED), white: curbProfile(CURB_WHITE) };
-  return plan.curbs.flatMap(({ paint, points }) => (paint === 'plain' ? [] : [sweepProfile(traceCurb(points, { jointFt: 10 }), profiles[paint])]));
+  return plan.curbs.flatMap(({ paint, points }) => (paint === 'plain' ? [] : [sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_PAINTS[paint]))]));
 }
 
 /** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。貼著鋪面、牆腳的邊沒有路緣擋著，直立的側面封到地面。 */
@@ -134,8 +123,11 @@ function mulchParts({ beds }: SitePlan): BufferGeometry[] {
   });
 }
 
-/** 種在街邊人行道上的樹（街在南邊的基地才有）：腳下留一塊土，5 ft 長、2 ft 寬，貼著路緣。 */
+/** 種在停車場旁邊人行道上的樹（街在南邊的基地才有）：腳下留一塊土，5 ft 長、2 ft 寬，貼著路緣。 */
 export function treeWells({ street, trees }: SitePlan): RectFt[] {
+  if (street === null) {
+    return [];
+  }
   const back = street.curb - sectionOf(street).walk;
   return trees.filter(({ z }) => street.side === 'south' && z > back && z < street.curb).map(({ x, z }) => [x - 2.5, z - 1, x + 2.5, z + 1]);
 }
@@ -144,40 +136,46 @@ export function treeWells({ street, trees }: SitePlan): RectFt[] {
 function paintParts({ stripes, marks }: SitePlan): BufferGeometry[] {
   return [
     ...stripes.map(({ line, width, color }) => paintStripe(line, width, PAINT_COLORS[color])),
-    ...marks.filter(({ kind }) => kind === 'access').map(({ x, z }) => paintStripe([x - 2.1, z, x + 2.1, z], 4.2, PAINT_COLORS.blue)),
+    ...marks
+      .filter(({ kind }) => kind === 'access')
+      .map(({ x, z, headingDeg }) => {
+        const [dx, dz] = [2.1 * Math.cos(degToRad(headingDeg)), 2.1 * Math.sin(degToRad(headingDeg))];
+        return paintStripe([x - dx, z - dz, x + dx, z + dz], 4.2, PAINT_COLORS.blue);
+      }),
   ];
 }
 
 /** 防撞柱、集水井的格柵、坡道底的黃色警示磚、燈桿的底板。 */
 function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly PointFt[]): BufferGeometry[] {
   const parts: BufferGeometry[] = [];
-  // 燈桿的鋼底板與四根錨栓，鎖在水泥墩上。
+  // 燈桿的鋼底板與四根錨栓。
+  const foot = lampFootFt(plan);
   for (const { x, z } of lamps) {
-    parts.push(box(1.2, 0.08, 1.2, x, 2.48, z, 0x8c8f8d));
+    parts.push(box(1.2, 0.08, 1.2, x, foot, z, 0x8c8f8d));
     for (const [sideX, sideZ] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
-      parts.push(cylinder(0.05, 0.05, 0.2, x + sideX * 0.47, 2.56, z + sideZ * 0.47, 0x6f7274, 6));
+      parts.push(cylinder(0.05, 0.05, 0.2, x + sideX * 0.47, foot + 0.08, z + sideZ * 0.47, 0x6f7274, 6));
     }
   }
   // 頂端一樣高；站在坡道斜翼上的，腳往下伸到斜面。
   for (const { x, z } of plan.bollards) {
-    const [foot, top] = [walkHeight(plan, x, z) - 0.05, CURB_HEIGHT_FT + 3.2];
+    const [foot, top] = [walkHeight(plan.ramps, x, z) - 0.05, CURB_HEIGHT_FT + 3.2];
     parts.push(cylinder(0.3, 0.3, top - foot, x, foot, z, BOLLARD_YELLOW, 16), cylinder(0.05, 0.3, 0.16, x, top, z, BOLLARD_YELLOW, 16));
   }
   // 格柵：深色的井口，上面一排鐵條。
-  for (const { x, z } of plan.inlets) {
-    parts.push(box(3, 0.004, 3, x, SLAB_LIFT_FT, z, 0x0c0d0e));
+  for (const { x, z, depth = 3 } of plan.inlets) {
+    parts.push(box(3, 0.004, depth, x, SLAB_LIFT_FT, z, 0x0c0d0e));
     for (let index = 0; index <= 10; index += 1) {
-      parts.push(box(0.1, 0.02, 3, x - 1.45 + index * 0.29, SLAB_LIFT_FT, z, 0x4a4d50));
+      parts.push(box(0.1, 0.02, depth, x - 1.45 + index * 0.29, SLAB_LIFT_FT, z, 0x4a4d50));
     }
-    for (const dz of [-1.45, 0, 1.45]) {
-      parts.push(box(3, 0.021, 0.12, x, SLAB_LIFT_FT, z + dz, 0x4a4d50));
+    for (const side of [-1, 0, 1]) {
+      parts.push(box(3, 0.021, 0.12, x, SLAB_LIFT_FT, z + side * (depth / 2 - 0.05), 0x4a4d50));
     }
   }
   // 警示磚：3 ft 深，整個坡道寬；近看有一顆顆的圓突。
   for (const tile of plan.warningTiles) {
     const [x0, z0, x1, z1] = tile;
     const middle = (x0 + x1) / 2;
-    const top = (z: number): number => walkHeight(plan, middle, z) + 0.012;
+    const top = (z: number): number => walkHeight(plan.ramps, middle, z) + 0.012;
     parts.push(pave(tile, { heightAt: (_, z) => top(z), color: DOME_YELLOW }));
     const pitch = 0.2;
     for (let x = x0 + pitch / 2; detail === 'high' && x < x1; x += pitch) {
@@ -222,9 +220,10 @@ function backdropBuilding({ x, z, facingX, facingZ, width, depth, height, wall, 
   return parts;
 }
 
-/** 依材質分開的全部零件；街道的併在一起。 */
-function siteParts(plan: SitePlan, lamps: readonly PointFt[]): StreetParts {
-  const street = createStreetParts(plan.street, treeWells(plan), MULCH, GROUND_COVER, GROUND_COVER_FT);
+/** 依材質分開的全部零件；停車場旁邊的街（或這條街的街廓）併在一起。 */
+function siteParts(plan: SitePlan, lamps: readonly PointFt[]): GroundParts {
+  const street =
+    plan.street === null ? createBlockParts(plan, MULCH) : createStreetParts(plan.street, treeWells(plan), MULCH, GROUND_COVER, GROUND_COVER_FT);
   const cover = { heightAt: () => GROUND_COVER_FT, color: GROUND_COVER };
   return {
     concrete: [...street.concrete, ...concreteParts(plan, lamps)],

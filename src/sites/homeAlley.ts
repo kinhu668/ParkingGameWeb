@@ -24,8 +24,10 @@ const YARDS_EAST_X = 110;
 
 export const HOME_ALLEY: SitePlan = {
   street: STREET,
+  blocks: [],
   curbs: [],
   beds: [],
+  planters: [],
   walks: [
     // 車庫前面的水泥，與停皮卡的那一格。
     { rect: [ALLEY_EAST_X, 48, 17, 70], jointZ: 11, flush: true },
@@ -47,6 +49,7 @@ export const HOME_ALLEY: SitePlan = {
   posts: [],
   monument: null,
   bollards: [],
+  furniture: [],
   trees: [
     // 街邊人行道上的兩棵，種在路緣後面的樹穴裡：樹穴每個畫質都有，所以排最前面。
     { x: -47, z: 97, crown: 7, height: 14 },

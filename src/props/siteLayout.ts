@@ -21,7 +21,7 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): E
         const { widthM, heightM, lengthM } = carModelDimsM(car.model);
         return { ...placed(car, { x: widthM, y: heightM, z: lengthM }, car.headingDeg, car.variant), model: car.model };
       }),
-      trees: plan.trees.slice(0, props.trees).map((tree, index) =>
+      trees: plan.trees.filter(({ pit }, index) => pit === true || index < props.trees).map((tree, index) =>
         placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
       ),
       lamps,
@@ -38,9 +38,9 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): E
       trafficCones: [],
       signs: [],
       drains: [],
-      // 最前面的兩根燈桿上各掛一台監視器。
+      // 停車場最前面的兩根燈桿上各掛一台監視器；街燈上沒有。
       cameras: lamps
-        .slice(0, 2)
+        .slice(0, plan.street === null ? 0 : 2)
         .map((lamp) => ({ ...lamp, sizeX: ftToM(0.7), sizeY: ftToM(1), sizeZ: ftToM(1.8) })),
       payStations: [],
     },

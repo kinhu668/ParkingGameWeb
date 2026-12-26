@@ -3,7 +3,7 @@
 //    不然 HUD 有指標（車位方向指標，或「車位在後方」的提示）。
 // 2. 沿參考路線開一趟（平地各關）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
 //    （離車位中心 12 ft 內、車已經在車位上或正要進去時除外；倒車時指標收起、倒車輔助層接手，也除外）。
-// 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到；
+// 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的關是開場不久就看得到；
 //    w1_l08 的車位在自己家的車庫裡，從巷子看到的是亮著的門口與指標：停妥前至少 3 秒看得到標記）。
 // 分成幾個檔案跑（targetVisibility*.test.ts）：一個檔案只用得到一個核心。
 // 不開 WebGL：場景照 createGameScene 的組法在 Node 裡組出來（tests/levelWorld.ts），視線用真的網格打 Raycaster。
@@ -260,6 +260,8 @@ function driveRoute(
 
 /** 轉完第一個彎之後多久之內要看過發光標記（秒）。 */
 const SEEN_WITHIN_S = 1;
+/** 沒有 80° 以上的彎的關：開場之後多久之內要看過發光標記（秒）。w1_l05 的前面一開始有一台貨車擋著。 */
+const NO_TURN: ReadonlyMap<string, number> = new Map([['w1_l05', 2], ['w1_l09', 0]]);
 /** 車位在自己家的車庫裡：從巷子看不進去，要轉到門口才看得到標記；離停妥至少還有這麼多秒。 */
 const INDOOR_SPOT = { id: 'w1_l08', seenBeforeParkedS: 3 };
 
@@ -339,11 +341,10 @@ export function targetAlongRoute(levels: readonly LevelDefinition[]): void {
           const log = driveRoute(level, world, view, aspect, mustSeeEarly);
           expect(log.parked).toBe(true);
           expect(log.unmarkedS).toEqual([]);
-          // 第一個彎的定義沒有落空：只有 w1_l09（整條路線只換車道）沒有 80° 以上的彎。
-          expect(log.firstTurnS === null).toBe(id === 'w1_l09');
+          // 第一個彎的定義沒有落空：只有這幾關沒有 80° 以上的彎。
+          expect(log.firstTurnS === null).toBe(NO_TURN.has(id));
           if (mustSeeEarly) {
-            // 沒有彎的 w1_l09：開場就要看得到。
-            const afterTurnS = log.firstTurnS === null ? 0 : log.firstTurnS + SEEN_WITHIN_S;
+            const afterTurnS = log.firstTurnS === null ? (NO_TURN.get(id) ?? 0) : log.firstTurnS + SEEN_WITHIN_S;
             const deadlineS = id === INDOOR_SPOT.id ? log.parkedS - INDOOR_SPOT.seenBeforeParkedS : afterTurnS;
             expect(log.firstSeenS ?? Infinity).toBeLessThanOrEqual(deadlineS);
           }

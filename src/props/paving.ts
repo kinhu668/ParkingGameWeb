@@ -1,5 +1,5 @@
 // 基地的鋪面與漆：有接縫、高度可以變化的水泥，以及貼在地上的漆條。單位是英尺，北是 −Z。
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2 } from 'three';
 import type { LineFt, RectFt } from '../sites/sitePlan';
 import { CURB_HEIGHT_FT, sweepProfile, traceCurb } from './curbs';
 
@@ -29,8 +29,14 @@ export interface PaveOptions {
 
 const JOINT_HALF_FT = 0.035;
 
-/** 一個方向的切點，與每一段是不是縫、是第幾塊。 */
-function cuts(from: number, to: number, joint: number | undefined, breaks: readonly number[]): { at: number; seam: boolean; slab: number }[] {
+/** 一個方向的切點：從這裡到下一個切點是不是縫、是第幾塊。 */
+interface Cut {
+  readonly at: number;
+  readonly seam: boolean;
+  readonly slab: number;
+}
+
+function cuts(from: number, to: number, joint: number | undefined, breaks: readonly number[]): Cut[] {
   const edges = [{ at: from, seam: false }];
   if (joint !== undefined) {
     for (let at = Math.ceil((from + 0.2) / joint) * joint; at < to - 0.2; at += joint) {
@@ -43,27 +49,56 @@ function cuts(from: number, to: number, joint: number | undefined, breaks: reado
   return [...edges, ...extra, { at: to, seam: false }].sort((a, b) => a.at - b.at).map((cut) => ({ ...cut, slab: slabOf(cut.at) }));
 }
 
-/** 一片鋪面：縫是暗的細條，每一塊水泥的深淺差一點。 */
+/** 一格鋪面的顏色：縫是暗的細條，每一塊水泥的深淺差一點。 */
+function cellColor(column: Cut, row: Cut, color: number): Color {
+  const tone = 1 + 0.1 * (Math.abs(Math.sin(column.slab * 12.9898 + row.slab * 78.233) * 43758.5453) % 1 - 0.5);
+  return column.seam || row.seam ? new Color(JOINT) : new Color(color).multiplyScalar(tone);
+}
+
+type HeightAt = NonNullable<PaveOptions['heightAt']>;
+
+/** 一格鋪面的法線：四個角的高度決定往哪邊斜。 */
+function cellNormal(heightAt: HeightAt, left: number, top: number, right: number, bottom: number): readonly [number, number, number] {
+  const y = [heightAt(left, top), heightAt(right, top), heightAt(left, bottom), heightAt(right, bottom)] as const;
+  const slopeX = (y[1] - y[0] + y[3] - y[2]) / 2 / (right - left);
+  const slopeZ = (y[2] - y[0] + y[3] - y[1]) / 2 / (bottom - top);
+  const unit = Math.hypot(slopeX, 1, slopeZ);
+  return [-slopeX / unit, 1 / unit, -slopeZ / unit];
+}
+
+/** 每一個面自己的頂點：顏色與法線不跟隔壁的混在一起。 */
+function facets() {
+  const [positions, normals, colors, indices]: [number[], number[], number[], number[]] = [[], [], [], []];
+  return {
+    add(corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], paint: Color, triangles: readonly number[]): void {
+      const first = positions.length / 3;
+      for (const corner of corners) {
+        positions.push(...corner);
+        normals.push(...normal);
+        colors.push(paint.r, paint.g, paint.b);
+      }
+      indices.push(...triangles.map((index) => first + index));
+    },
+    geometry(): BufferGeometry {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+      geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+      geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+      geometry.setIndex(indices);
+      return geometry;
+    },
+  };
+}
+
+/** 四個角（從外面看是左上、右上、左下、右下）的兩個三角形。 */
+const QUAD = [0, 2, 1, 1, 2, 3] as const;
+
+/** 一片矩形的鋪面。 */
 export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): BufferGeometry {
   const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE, skirt = false, holes = [] } = options;
   const xs = cuts(x0, x1, jointX, [...breaksX, ...holes.flatMap(([west, , east]) => [west, east])]);
   const zs = cuts(z0, z1, jointZ, [...breaksZ, ...holes.flatMap(([, north, , south]) => [north, south])]);
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const seam = new Color(JOINT);
-  const slab = new Color();
-  /** 四個角：從外面看是左上、右上、左下、右下。 */
-  const quad = (corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], paint: Color): void => {
-    const first = positions.length / 3;
-    for (const corner of corners) {
-      positions.push(...corner);
-      normals.push(...normal);
-      colors.push(paint.r, paint.g, paint.b);
-    }
-    indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
-  };
+  const mesh = facets();
   xs.slice(0, -1).forEach((left, column) => {
     zs.slice(0, -1).forEach((top, row) => {
       const right = xs[column + 1]?.at ?? left.at;
@@ -72,22 +107,18 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
       if (holes.some(([west, north, east, south]) => x > west && x < east && z > north && z < south)) {
         return;
       }
-      const y = [heightAt(left.at, top.at), heightAt(right, top.at), heightAt(left.at, bottom), heightAt(right, bottom)] as const;
-      const slopeX = (y[1] - y[0] + y[3] - y[2]) / 2 / (right - left.at);
-      const slopeZ = (y[2] - y[0] + y[3] - y[1]) / 2 / (bottom - top.at);
-      const unit = Math.hypot(slopeX, 1, slopeZ);
-      const tone = 1 + 0.1 * (Math.abs(Math.sin(left.slab * 12.9898 + top.slab * 78.233) * 43758.5453) % 1 - 0.5);
-      const paint = left.seam || top.seam ? seam : slab.setHex(color).multiplyScalar(tone);
-      quad(
-        [[left.at, y[0], top.at], [right, y[1], top.at], [left.at, y[2], bottom], [right, y[3], bottom]],
-        [-slopeX / unit, 1 / unit, -slopeZ / unit],
-        paint,
+      mesh.add(
+        ([[left.at, top.at], [right, top.at], [left.at, bottom], [right, bottom]] as const).map(([cornerX, cornerZ]) => [cornerX, heightAt(cornerX, cornerZ), cornerZ]),
+        cellNormal(heightAt, left.at, top.at, right, bottom),
+        cellColor(left, top, color),
+        QUAD,
       );
     });
   });
   if (skirt) {
+    const paint = new Color(color);
     const side = (ax: number, az: number, bx: number, bz: number, normalX: number, normalZ: number): void =>
-      quad([[ax, heightAt(ax, az), az], [bx, heightAt(bx, bz), bz], [ax, 0, az], [bx, 0, bz]], [normalX, 0, normalZ], slab.setHex(color));
+      mesh.add([[ax, heightAt(ax, az), az], [bx, heightAt(bx, bz), bz], [ax, 0, az], [bx, 0, bz]], [normalX, 0, normalZ], paint, QUAD);
     xs.slice(0, -1).forEach(({ at }, index) => {
       const next = xs[index + 1]?.at ?? at;
       side(next, z0, at, z0, 0, -1);
@@ -99,12 +130,45 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
       side(x1, next, x1, at, 1, 0);
     });
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  return geometry;
+  return mesh.geometry();
+}
+
+/** 多邊形（y 是地面的 z）切掉直線另一邊的部分；留下 side 那一側。 */
+function clip(points: readonly Vector2[], axis: 'x' | 'y', at: number, side: 1 | -1): Vector2[] {
+  return points.flatMap((point, index) => {
+    const next = points[(index + 1) % points.length] ?? point;
+    const [here, there] = [side * (point[axis] - at), side * (next[axis] - at)];
+    const crossing = here > 0 === there > 0 ? [] : [point.clone().lerp(next, here / (here - there)).setComponent(axis === 'x' ? 0 : 1, at)];
+    return here > 0 ? [point, ...crossing] : crossing;
+  });
+}
+
+/** 任意形狀的鋪面（街角、外推的路口）：格子與縫同 pave，每一格只留外框裡面的部分。 */
+export function paveOutline(outline: readonly Vector2[], options: Omit<PaveOptions, 'skirt' | 'holes'> = {}): BufferGeometry {
+  const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE } = options;
+  const [xs, zs] = [outline.map(({ x }) => x), outline.map(({ y }) => y)];
+  const columns = cuts(Math.min(...xs), Math.max(...xs), jointX, breaksX);
+  const rows = cuts(Math.min(...zs), Math.max(...zs), jointZ, breaksZ);
+  const mesh = facets();
+  columns.slice(0, -1).forEach((left, column) => {
+    const right = columns[column + 1]?.at ?? left.at;
+    const strip = clip(clip(outline, 'x', left.at, 1), 'x', right, -1);
+    rows.slice(0, -1).forEach((top, row) => {
+      const bottom = rows[row + 1]?.at ?? top.at;
+      const cell = clip(clip(strip, 'y', top.at, 1), 'y', bottom, -1);
+      const points = cell.filter((point, index) => point.distanceTo(cell[(index + cell.length - 1) % cell.length] ?? point) > 1e-4);
+      const triangles = points.length > 2 ? ShapeUtils.triangulateShape(points, []).flatMap(([a = 0, b = 0, c = 0]) => [a, c, b]) : [];
+      // 切凹的外框時，會沿著格子的邊伸出去又折回來：沒有面積的那幾點不用。
+      const used = [...new Set(triangles)];
+      mesh.add(
+        used.flatMap((index) => points[index] ?? []).map(({ x, y: z }) => [x, heightAt(x, z), z]),
+        cellNormal(heightAt, left.at, top.at, right, bottom),
+        cellColor(left, top, color),
+        triangles.map((index) => used.indexOf(index)),
+      );
+    });
+  });
+  return mesh.geometry();
 }
 
 /** 一條平貼地面的漆：從一點到另一點，寬 width。 */
