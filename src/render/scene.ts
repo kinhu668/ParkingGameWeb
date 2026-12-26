@@ -75,7 +75,7 @@ import {
 } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createHillStreet } from '../props/hillStreet';
-import { createSite, raisedRectsM } from '../props/site';
+import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
 import { createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
 import type { PointFt } from '../props/streetDetails';
@@ -963,6 +963,7 @@ export function createGameScene(
           quality.headlights,
           usesHdrChain(quality),
           headlightPoolScale,
+          site === undefined ? undefined : raisedEdgesM(site, mToFt(HEADLIGHT_CONFIG.raisedSurfaces.cellM)),
         )
       : undefined;
   if (raisedPool !== undefined) {

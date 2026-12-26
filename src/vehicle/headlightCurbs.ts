@@ -38,6 +38,26 @@ export interface RaisedBox {
   readonly heightM: number;
 }
 
+interface GroundPoint {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** 立面上的一點；(outX, outZ) 是朝外的方向。 */
+interface FacePoint extends GroundPoint {
+  readonly outX: number;
+  readonly outZ: number;
+  readonly heightM: number;
+}
+
+/** 有基地資料的關卡（props/site.ts）：路緣的圓角與正面照實際的路線給（世界座標，公尺），矩形只管頂面。 */
+export interface RaisedEdges {
+  /** 圓角的頂面：從 apex 到 rim 上每一點的扇形。 */
+  readonly corners: readonly { readonly apex: GroundPoint; readonly rim: readonly GroundPoint[]; readonly heightM: number }[];
+  /** 路緣的正面，一條一串。 */
+  readonly faces: readonly (readonly FacePoint[])[];
+}
+
 /** 與座標軸平行的矩形（世界座標）當成矮東西。 */
 export function raisedBoxFromRect(
   rect: { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number },
@@ -111,16 +131,24 @@ interface Corner {
   readonly reverse: number;
 }
 
+/** 高起來的面上的一個格點，與那裡的亮度。 */
+type LitPoint = Omit<Corner, 'y'>;
+
+/** 這麼長的一段切成幾格。 */
+const cellsIn = (lengthM: number): number => Math.max(1, Math.ceil(lengthM / RAISED.cellM));
+
 /**
  * 這些矮東西在車燈光斑範圍裡要補哪些光（頂面與朝著車的立面）。純函式：單元測試直接檢查。
  * @param reversing 倒車燈亮不亮；不亮就只算頭燈
  * @param maxPatches 最多幾片（緩衝區的大小）；超過就不再加
+ * @param edges 有給的話，立面照這裡的，矩形的四邊不補（兩塊相接的地方不是立面）
  */
 export function raisedLightPatches(
   boxes: readonly RaisedBox[],
   pose: VehiclePlacement,
   reversing: boolean,
   maxPatches: number = RAISED.maxPatches,
+  edges?: RaisedEdges,
 ): LightPatch[] {
   const patches: LightPatch[] = [];
   const liftM = RAISED.liftM;
@@ -128,7 +156,7 @@ export function raisedLightPatches(
   const ahead = forward(pose.headingRad);
   const sideways = right(pose.headingRad);
   const halfLengthM = carOf(pose).lengthM / 2;
-  const poolCorners: { x: number; z: number }[] = [];
+  const poolCorners: GroundPoint[] = [];
   const addPool = (shape: { readonly lengthM: number; readonly halfWidthM: number }, sign: 1 | -1): void => {
     for (const aheadM of [halfLengthM, halfLengthM + shape.lengthM]) {
       for (const lateralM of [-shape.halfWidthM, shape.halfWidthM]) {
@@ -143,15 +171,52 @@ export function raisedLightPatches(
   if (reversing) {
     addPool(CONFIG.reversePool, -1);
   }
+
+  const lightOn = (x: number, z: number): LitPoint => {
+    const { front, reverse } = lampLightAt(pose, x, z);
+    return { x, z, front, reverse: reversing ? reverse : 0 };
+  };
+  const push = (face: LightPatch['face'], corners: LightPatch['corners']): void => {
+    if (patches.length < maxPatches && corners.some(({ front, reverse }) => front > 0 || reverse > 0)) {
+      patches.push({ corners, face });
+    }
+  };
+  /** 頂面：格點一列一列排，每一格一片。 */
+  const addTop = (rows: readonly (readonly LitPoint[])[], heightM: number): void => {
+    const y = heightM + liftM;
+    for (const [row, near] of rows.entries()) {
+      const far = rows[row + 1];
+      for (const [column, a] of near.entries()) {
+        const [b, c, d] = [near[column + 1], far?.[column + 1], far?.[column]];
+        if (b !== undefined && c !== undefined && d !== undefined) {
+          push('top', [{ ...a, y }, { ...b, y }, { ...c, y }, { ...d, y }]);
+        }
+      }
+    }
+  };
+  /** 立面上的一段。背對車的那一面本來就該是暗的。 */
+  const addSide = (from: LitPoint & FacePoint, to: LitPoint & FacePoint): void => {
+    if (from.outX * (pose.x - from.x) + from.outZ * (pose.z - from.z) <= 0) {
+      return;
+    }
+    // 從貼地光斑的高度開始：再往下那一小截已經被貼地的光斑照到了，重疊會亮成一條線。
+    const at = ({ x, z, front, reverse, heightM }: LitPoint & FacePoint, top: boolean): Corner => ({
+      x,
+      y: top ? heightM + liftM : Math.min(CONFIG.poolLiftM, heightM),
+      z,
+      front,
+      reverse,
+    });
+    push('side', [at(from, false), at(to, false), at(to, true), at(from, true)]);
+  };
+
   for (const box of boxes) {
-    // 車與光斑在這塊矩形自己的座標裡的位置：(u, v) = 沿第一條邊、沿垂直方向。
-    const toBox = (x: number, z: number): { u: number; v: number } => {
+    // 光斑在這塊矩形自己的座標裡的位置：(u, v) = 沿第一條邊、沿垂直方向。
+    const pool = poolCorners.map(({ x, z }) => {
       const relX = x - box.centerX;
       const relZ = z - box.centerZ;
       return { u: relX * box.axisX + relZ * box.axisZ, v: -relX * box.axisZ + relZ * box.axisX };
-    };
-    const { u: carU, v: carV } = toBox(pose.x, pose.z);
-    const pool = poolCorners.map((corner) => toBox(corner.x, corner.z));
+    });
     const minU = Math.max(-box.halfAlongM, Math.min(...pool.map((corner) => corner.u)));
     const maxU = Math.min(box.halfAlongM, Math.max(...pool.map((corner) => corner.u)));
     const minV = Math.max(-box.halfAcrossM, Math.min(...pool.map((corner) => corner.v)));
@@ -159,103 +224,58 @@ export function raisedLightPatches(
     if (minU >= maxU || minV >= maxV) {
       continue;
     }
-    const cellsU = Math.max(1, Math.ceil((maxU - minU) / RAISED.cellM));
-    const cellsV = Math.max(1, Math.ceil((maxV - minV) / RAISED.cellM));
-    // 格點上的亮度先算好（相鄰的格子共用）。
-    const nodes: { x: number; z: number; front: number; reverse: number }[] = [];
-    for (let row = 0; row <= cellsV; row += 1) {
+    const [cellsU, cellsV] = [cellsIn(maxU - minU), cellsIn(maxV - minV)];
+    const rows = Array.from({ length: cellsV + 1 }, (_row, row) => {
       const v = minV + ((maxV - minV) * row) / cellsV;
-      for (let column = 0; column <= cellsU; column += 1) {
+      return Array.from({ length: cellsU + 1 }, (_column, column) => {
         const u = minU + ((maxU - minU) * column) / cellsU;
-        const x = box.centerX + box.axisX * u - box.axisZ * v;
-        const z = box.centerZ + box.axisZ * u + box.axisX * v;
-        const light = lampLightAt(pose, x, z);
-        nodes.push({ x, z, front: light.front, reverse: reversing ? light.reverse : 0 });
-      }
-    }
-    const node = (column: number, row: number): (typeof nodes)[number] | undefined =>
-      nodes[row * (cellsU + 1) + column];
-    const lit = (corner: { front: number; reverse: number } | undefined): boolean =>
-      corner !== undefined && (corner.front > 0 || corner.reverse > 0);
-    const topY = box.heightM + liftM;
-    // 立面從貼地光斑的高度開始：再往下那一小截已經被貼地的光斑照到了，重疊會亮成一條線。
-    const baseY = Math.min(CONFIG.poolLiftM, box.heightM);
-    const push = (
-      a: (typeof nodes)[number] | undefined,
-      b: (typeof nodes)[number] | undefined,
-      c: (typeof nodes)[number] | undefined,
-      d: (typeof nodes)[number] | undefined,
-      yA: number,
-      yB: number,
-      yC: number,
-      yD: number,
-      face: LightPatch['face'],
-      // 立面往外推一點點，不與路緣的面共面。
-      offsetX = 0,
-      offsetZ = 0,
-    ): void => {
-      if (a === undefined || b === undefined || c === undefined || d === undefined) {
-        return;
-      }
-      if (patches.length >= maxPatches || !(lit(a) || lit(b) || lit(c) || lit(d))) {
-        return;
-      }
-      const corner = (source: (typeof nodes)[number], y: number): Corner => ({
-        x: source.x + offsetX,
-        y,
-        z: source.z + offsetZ,
-        front: source.front,
-        reverse: source.reverse,
+        return lightOn(box.centerX + box.axisX * u - box.axisZ * v, box.centerZ + box.axisZ * u + box.axisX * v);
       });
-      patches.push({ corners: [corner(a, yA), corner(b, yB), corner(c, yC), corner(d, yD)], face });
-    };
-
-    // 頂面。
-    for (let row = 0; row < cellsV; row += 1) {
-      for (let column = 0; column < cellsU; column += 1) {
-        push(
-          node(column, row),
-          node(column + 1, row),
-          node(column + 1, row + 1),
-          node(column, row + 1),
-          topY,
-          topY,
-          topY,
-          topY,
-          'top',
-        );
+    });
+    addTop(rows, box.heightM);
+    if (edges !== undefined) {
+      continue;
+    }
+    // 立面：那一面要真的是矩形的邊（沒有被「光斑範圍」裁掉）。
+    for (const [onEdge, normalU, normalV, edge] of [
+      [minV <= -box.halfAcrossM, 0, -1, rows[0] ?? []],
+      [maxV >= box.halfAcrossM, 0, 1, rows[cellsV] ?? []],
+      [minU <= -box.halfAlongM, -1, 0, rows.flatMap((row) => row.slice(0, 1))],
+      [maxU >= box.halfAlongM, 1, 0, rows.flatMap((row) => row.slice(-1))],
+    ] as const) {
+      if (onEdge) {
+        const [outX, outZ] = [box.axisX * normalU - box.axisZ * normalV, box.axisZ * normalU + box.axisX * normalV];
+        // 往外推一點點，不與矩形的面共面。
+        const face = edge.map((point) => ({ ...point, x: point.x + outX * liftM, z: point.z + outZ * liftM, outX, outZ, heightM: box.heightM }));
+        face.slice(1).forEach((to, index) => {
+          addSide(face[index] ?? to, to);
+        });
       }
     }
+  }
 
-    // 立面：只補朝著車的那幾面（背光面本來就該是暗的），而且那一面要真的是矩形的邊（沒有被「光斑範圍」裁掉）。
-    const sides: readonly {
-      readonly onEdge: boolean;
-      /** 這一面的外法線（矩形自己的座標）。 */
-      readonly normalU: number;
-      readonly normalV: number;
-      readonly count: number;
-      readonly at: (index: number) => (typeof nodes)[number] | undefined;
-    }[] = [
-      { onEdge: minV <= -box.halfAcrossM, normalU: 0, normalV: -1, count: cellsU, at: (i) => node(i, 0) },
-      { onEdge: maxV >= box.halfAcrossM, normalU: 0, normalV: 1, count: cellsU, at: (i) => node(i, cellsV) },
-      { onEdge: minU <= -box.halfAlongM, normalU: -1, normalV: 0, count: cellsV, at: (i) => node(0, i) },
-      { onEdge: maxU >= box.halfAlongM, normalU: 1, normalV: 0, count: cellsV, at: (i) => node(cellsU, i) },
-    ];
-    for (const side of sides) {
-      const edgeU = side.normalU * box.halfAlongM;
-      const edgeV = side.normalV * box.halfAcrossM;
-      const facesCar = side.normalU * (carU - edgeU) + side.normalV * (carV - edgeV) > 0;
-      if (!side.onEdge || !facesCar) {
-        continue;
-      }
-      const normalX = box.axisX * side.normalU - box.axisZ * side.normalV;
-      const normalZ = box.axisZ * side.normalU + box.axisX * side.normalV;
-      for (let index = 0; index < side.count; index += 1) {
-        const from = side.at(index);
-        const to = side.at(index + 1);
-        push(from, to, to, from, baseY, baseY, topY, topY, 'side', normalX * liftM, normalZ * liftM);
-      }
+  const [minX, maxX] = [Math.min(...poolCorners.map(({ x }) => x)), Math.max(...poolCorners.map(({ x }) => x))];
+  const [minZ, maxZ] = [Math.min(...poolCorners.map(({ z }) => z)), Math.max(...poolCorners.map(({ z }) => z))];
+  const inReach = ({ x, z }: GroundPoint): boolean => x > minX && x < maxX && z > minZ && z < maxZ;
+  for (const { apex, rim, heightM } of edges?.corners ?? []) {
+    if (rim.some(inReach)) {
+      const rings = cellsIn(Math.max(...rim.map(({ x, z }) => Math.hypot(x - apex.x, z - apex.z))));
+      addTop(
+        rim.map(({ x, z }) =>
+          Array.from({ length: rings + 1 }, (_ring, ring) => lightOn(apex.x + ((x - apex.x) * ring) / rings, apex.z + ((z - apex.z) * ring) / rings)),
+        ),
+        heightM,
+      );
     }
+  }
+  // 路緣的正面微微往後斜，貼著底下那條線就不會共面。
+  for (const face of edges?.faces ?? []) {
+    face.forEach((to, index) => {
+      const from = face[index - 1];
+      if (from !== undefined && (inReach(from) || inReach(to))) {
+        addSide({ ...from, ...lightOn(from.x, from.z) }, { ...to, ...lightOn(to.x, to.z) });
+      }
+    });
   }
   return patches;
 }
@@ -276,12 +296,14 @@ const PATCH_RENDER_ORDER = 2;
  * 建立「光斑打在路緣上」的貼片。這個畫質級別沒有貼地光斑（low）或場景裡沒有矮東西就回傳 undefined。
  * @param boxes 場景裡的路緣石、車擋、人行道（世界座標）
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定亮度，與貼地光斑相同）
+ * @param edges 有基地資料的關卡才給：路緣實際的路線
  */
 export function createRaisedPoolLight(
   boxes: readonly RaisedBox[],
   settings: HeadlightQualitySettings,
   hdr: boolean,
   poolScale = 1,
+  edges?: RaisedEdges,
 ): RaisedPoolLight | undefined {
   if (!settings.groundPool || boxes.length === 0) {
     return undefined;
@@ -353,7 +375,7 @@ export function createRaisedPoolLight(
         return;
       }
       shown = { x: pose.x, z: pose.z, headingRad: pose.headingRad, reversing };
-      const patches = raisedLightPatches(boxes, pose, reversing, maxPatches);
+      const patches = raisedLightPatches(boxes, pose, reversing, maxPatches, edges);
       patches.forEach((patch, patchIndex) => {
         patch.corners.forEach((corner, cornerIndex) => {
           const offset = (patchIndex * VERTICES_PER_PATCH + cornerIndex) * 3;

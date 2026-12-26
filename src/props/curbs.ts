@@ -2,6 +2,7 @@
 // 轉角是真的圓弧、前緣磨圓，伸縮縫跟著路線走，高度可以沿路變化（車道開口、無障礙坡道那裡降下去）。
 // 單位是英尺。沿著路線前進，車道在右手邊、高的那一側（花圃、人行道）在左手邊。
 import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from 'three';
+import type { PointFt } from '../sites/sitePlan';
 
 /** 標準路緣：高 6 吋、頂寬 6 吋。 */
 export const CURB_HEIGHT_FT = 0.5;
@@ -11,7 +12,7 @@ const CURB_WIDTH_FT = 0.5;
 /** 紅色路緣 = 禁止停車：面向車道的那一側漆紅，貼著車格的維持素的水泥。 */
 export const CURB_RED = 0x9c3531;
 /** 白色路緣 = 上下客。 */
-export const CURB_WHITE = 0xd8d4c8;
+export const CURB_WHITE = 0xf2f0ea;
 
 /** 路線上的一個點。 */
 export interface CurbPoint {
@@ -59,24 +60,63 @@ const POUR_SHADES = [1, 0.955, 1.025, 0.975, 1.035, 0.965, 1.01];
 /** 轉的角度小於這個值就當成直線上的點。 */
 const STRAIGHT_RAD = 1e-6;
 
+/** 走到這一點的方向，與在這裡轉多少（弧度，正的往右）。端點只有一個方向，不轉。 */
+function turnAt(before: CurbPoint | undefined, point: CurbPoint, after: CurbPoint | undefined): { start: number; turn: number } {
+  const from = before ?? point;
+  const to = after ?? point;
+  const arrive = Math.atan2(point.z - from.z, point.x - from.x);
+  const leave = Math.atan2(to.z - point.z, to.x - point.x);
+  const start = before === undefined ? leave : arrive;
+  const end = after === undefined ? arrive : leave;
+  return { start, turn: Math.atan2(Math.sin(end - start), Math.cos(end - start)) };
+}
+
+/** 轉角磨圓：圓心在轉過去的那一側；圓弧切成小段，每一點帶著走的方向。 */
+function roundOff({ x, z }: CurbPoint, radius: number, start: number, turn: number, stepDeg = 7.5): { readonly center: PointFt; readonly arc: readonly (PointFt & { readonly direction: number })[] } {
+  const tangent = radius * Math.tan(Math.abs(turn) / 2);
+  const side = Math.sign(turn);
+  const center = {
+    x: x - Math.cos(start) * tangent - Math.sin(start) * radius * side,
+    z: z - Math.sin(start) * tangent + Math.cos(start) * radius * side,
+  };
+  const steps = Math.ceil(Math.abs(turn) / ((stepDeg * Math.PI) / 180) - 1e-9);
+  const arc = Array.from({ length: steps + 1 }, (_, step) => {
+    const direction = start + (turn * step) / steps;
+    return { x: center.x + Math.sin(direction) * radius * side, z: center.z - Math.cos(direction) * radius * side, direction };
+  });
+  return { center, arc };
+}
+
+/** 磨圓的轉角後面高起來的那一塊：從 apex 到圓弧上每一點的扇形。外凸的 apex 是圓心，內凹的是沒磨圓時的角。 */
+export interface RoundedCorner {
+  readonly corner: CurbPoint;
+  readonly apex: PointFt;
+  readonly rim: readonly PointFt[];
+}
+
+/** 一條路線（不繞回起點的）上所有磨圓的轉角。 */
+export function roundedCorners(points: readonly CurbPoint[]): RoundedCorner[] {
+  return points.flatMap((corner, index) => {
+    const { start, turn } = turnAt(points[index - 1], corner, points[index + 1]);
+    const { radius = 0 } = corner;
+    if (Math.abs(turn) < STRAIGHT_RAD || radius === 0) {
+      return [];
+    }
+    const { center, arc } = roundOff(corner, radius, start, turn);
+    // 高的那一側在左手邊，所以往左轉的是外凸。
+    return [{ corner, apex: turn < 0 ? center : corner, rim: arc }];
+  });
+}
+
 /** 把路線攤成一個個截面：直線只留兩端，轉角切成細的圓弧，再插進伸縮縫。 */
 export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = {}): CurbSample[] {
-  const { closed = false, jointFt, arcStepDeg = 7.5 } = options;
+  const { closed = false, jointFt, arcStepDeg } = options;
   const line: Omit<CurbSample, 'along' | 'shade'>[] = [];
   const at = (index: number): CurbPoint | undefined =>
     closed ? points[(index + points.length) % points.length] : points[index];
   points.forEach((point, index) => {
     const height = point.height ?? CURB_HEIGHT_FT;
-    const before = at(index - 1);
-    const after = at(index + 1);
-    const from = before ?? point;
-    const to = after ?? point;
-    const arrive = Math.atan2(point.z - from.z, point.x - from.x);
-    const leave = Math.atan2(to.z - point.z, to.x - point.x);
-    // 端點只有一個方向。
-    const start = before === undefined ? leave : arrive;
-    const end = after === undefined ? arrive : leave;
-    const turn = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+    const { start, turn } = turnAt(at(index - 1), point, at(index + 1));
     const push = (x: number, z: number, direction: number): void => {
       line.push({ x, z, inX: Math.sin(direction), inZ: -Math.cos(direction), height });
     };
@@ -95,15 +135,8 @@ export function traceCurb(points: readonly CurbPoint[], options: TraceOptions = 
       line.push({ x: point.x, z: point.z, inX: Math.sin(middle) * stretch, inZ: -Math.cos(middle) * stretch, height });
       return;
     }
-    const tangent = radius * Math.tan(Math.abs(turn) / 2);
-    const steps = Math.ceil(Math.abs(turn) / ((arcStepDeg * Math.PI) / 180) - 1e-9);
-    // 圓心在轉彎的那一側。
-    const side = Math.sign(turn);
-    const centerX = point.x - Math.cos(start) * tangent - Math.sin(start) * radius * side;
-    const centerZ = point.z - Math.sin(start) * tangent + Math.cos(start) * radius * side;
-    for (let step = 0; step <= steps; step += 1) {
-      const direction = start + (turn * step) / steps;
-      push(centerX + Math.sin(direction) * radius * side, centerZ - Math.cos(direction) * radius * side, direction);
+    for (const { x, z, direction } of roundOff(point, radius, start, turn, arcStepDeg).arc) {
+      push(x, z, direction);
     }
   });
   const [first] = line;

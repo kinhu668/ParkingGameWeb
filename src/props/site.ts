@@ -2,8 +2,9 @@
 import type { Object3D } from 'three';
 import { ftToM, mToFt } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
-import { sectionOf, type SitePlan } from '../sites/sitePlan';
-import { CURB_HEIGHT_FT } from './curbs';
+import { sectionOf, type PointFt, type SitePlan } from '../sites/sitePlan';
+import type { RaisedEdges } from '../vehicle/headlightCurbs';
+import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from './curbs';
 import type { PropPlacement } from './lotLayout';
 import { createSiteBuilding } from './siteBuildings';
 import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
@@ -42,21 +43,61 @@ export interface RaisedRect {
   readonly topM: number;
 }
 
+/** 這裡是鋪面，與路緣一樣高；不是的話就是花圃，覆土隆起來再高一點。 */
+function isPaved({ walks, cornerFills, street }: SitePlan, x: number, z: number): boolean {
+  // 離街邊的路緣多遠：在街邊人行道裡的也是鋪面。
+  const back = street.curb - (street.side === 'south' ? z : -x);
+  return (
+    (back > 0 && back < sectionOf(street).walk) ||
+    walks.some(({ rect: [west, north, east, south] }) => x > west && x < east && z > north && z < south) ||
+    cornerFills.some((fill) => Math.abs(x - fill.x) < fill.radius && Math.abs(z - fill.z) < fill.radius)
+  );
+}
+
+const topM = (plan: SitePlan, x: number, z: number): number => ftToM(isPaved(plan, x, z) ? CURB_HEIGHT_FT : MULCH_TOP_FT);
+
 /** 路緣後面高起來的地方（公尺）：地面的影子與車燈的光斑要用。 */
-export function raisedRectsM({ raised, walks, street }: SitePlan): RaisedRect[] {
-  return raised.map(([x0, z0, x1, z1]) => {
-    const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    // 離街邊的路緣多遠：在街邊人行道裡的也是鋪面。
-    const back = street.curb - (street.side === 'south' ? z : -x);
-    const paved =
-      (back > 0 && back < sectionOf(street).walk) ||
-      walks.some(({ rect: [west, north, east, south] }) => x > west && x < east && z > north && z < south);
-    return {
-      minX: ftToM(x0),
-      maxX: ftToM(x1),
-      minZ: ftToM(z0),
-      maxZ: ftToM(z1),
-      topM: ftToM(paved ? CURB_HEIGHT_FT : MULCH_TOP_FT),
-    };
+export function raisedRectsM(plan: SitePlan): RaisedRect[] {
+  return plan.raised.map(([x0, z0, x1, z1]) => ({
+    minX: ftToM(x0),
+    maxX: ftToM(x1),
+    minZ: ftToM(z0),
+    maxZ: ftToM(z1),
+    topM: topM(plan, (x0 + x1) / 2, (z0 + z1) / 2),
+  }));
+}
+
+/** 車燈照在路緣上要的另外兩樣（raised 只給直線段的頂面）：圓角的頂面，與沿著路線的正面，大約每 stepFt 一個點。 */
+export function raisedEdgesM(plan: SitePlan, stepFt: number): RaisedEdges {
+  const { curbs, raised, street } = plan;
+  const toM = ({ x, z }: PointFt): PointFt => ({ x: ftToM(x), z: ftToM(z) });
+  // 街邊的路緣不在 curbs 裡：碰到那一條線的矮塊就是。
+  const streetCurbs = raised.flatMap(([x0, z0, x1, z1]): (readonly CurbPoint[])[] => {
+    if (street.side === 'south') {
+      return z1 === street.curb ? [[{ x: x0, z: z1 }, { x: x1, z: z1 }]] : [];
+    }
+    return x0 === -street.curb ? [[{ x: x0, z: z0 }, { x: x0, z: z1 }]] : [];
   });
+  return {
+    corners: curbs
+      .flatMap(({ points }) => roundedCorners(points))
+      .map(({ corner, apex, rim }) => ({ apex: toM(apex), rim: rim.map(toM), heightM: topM(plan, corner.x, corner.z) })),
+    faces: [...curbs.map(({ points }) => points), ...streetCurbs].map((points) =>
+      traceCurb(points).flatMap((from, index, samples) => {
+        const to = samples[index + 1] ?? from;
+        const pieces = Math.max(1, Math.ceil((to.along - from.along) / stepFt));
+        return Array.from({ length: pieces }, (_, piece) => {
+          const mix = (key: 'x' | 'z' | 'inX' | 'inZ' | 'height'): number => from[key] + ((to[key] - from[key]) * piece) / pieces;
+          const [x, z, inX, inZ, height] = [mix('x'), mix('z'), mix('inX'), mix('inZ'), mix('height')];
+          return {
+            ...toM({ x, z }),
+            outX: -inX,
+            outZ: -inZ,
+            // 後面的頂面多高，正面就到多高；往下斜的地方照路緣自己的高度。
+            heightM: height < CURB_HEIGHT_FT ? ftToM(height) : topM(plan, x + inX, z + inZ),
+          };
+        });
+      }),
+    ),
+  };
 }

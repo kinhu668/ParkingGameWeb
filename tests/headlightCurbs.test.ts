@@ -28,6 +28,7 @@ import {
   raisedLightPatches,
   type LightPatch,
   type RaisedBox,
+  type RaisedEdges,
 } from '../src/vehicle/headlightCurbs';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
@@ -161,6 +162,68 @@ describe('路緣上的貼片', () => {
     }
     // 貼片數有上限。
     expect(raisedLightPatches([CURB_AHEAD], POSE, false, 5)).toHaveLength(5);
+  });
+});
+
+describe('照路緣實際的路線', () => {
+  /** 車頭前方 12 ft、偏左一點、半徑 3 ft 的四分之一圓，整段都朝著車。 */
+  const RADIUS_M = ftToM(3);
+  const CENTER = { x: ftToM(-4), z: -HALF_LENGTH_M - ftToM(15) };
+  const FACE = Array.from({ length: 13 }, (_, step) => {
+    const angle = (Math.PI / 2) * (1 - step / 12);
+    const [outX, outZ] = [Math.cos(angle), Math.sin(angle)];
+    return { x: CENTER.x + outX * RADIUS_M, z: CENTER.z + outZ * RADIUS_M, outX, outZ, heightM: CURB_CONFIG.heightM };
+  });
+  const EDGES: RaisedEdges = { corners: [{ apex: CENTER, rim: FACE, heightM: CURB_CONFIG.heightM }], faces: [FACE] };
+  const lit = (edges: RaisedEdges): { readonly tops: LightPatch[]; readonly sides: LightPatch[] } => {
+    const patches = raisedLightPatches([], POSE, true, undefined, edges);
+    return { tops: patches.filter(({ face }) => face === 'top'), sides: patches.filter(({ face }) => face === 'side') };
+  };
+  const areaOf = (patches: readonly LightPatch[]): number =>
+    Math.abs(
+      patches.reduce(
+        (sum, { corners }) => sum + corners.reduce((part, { x, z }, index) => part + (x * (corners[(index + 1) % 4]?.z ?? z) - (corners[(index + 1) % 4]?.x ?? x) * z) / 2, 0),
+        0,
+      ),
+    );
+
+  test('外凸的圓角：頂面鋪滿四分之一圓，亮度就是那裡的車燈', () => {
+    const { tops } = lit(EDGES);
+    expect(areaOf(tops)).toBeCloseTo((Math.PI * RADIUS_M ** 2) / 4, 2);
+    for (const { x, y, z, front } of tops.flatMap(({ corners }) => corners)) {
+      expect(y).toBeCloseTo(CURB_CONFIG.heightM + RAISED.liftM, 9);
+      expect(Math.hypot(x - CENTER.x, z - CENTER.z)).toBeLessThanOrEqual(RADIUS_M + 1e-9);
+      expect(front).toBeCloseTo(lampLightAt(POSE, x, z).front, 9);
+    }
+    expect(peak(tops, 'front')).toBeGreaterThan(0.3);
+  });
+
+  test('內凹的圓角：頂面是圓弧與直角之間那一塊', () => {
+    const { tops } = lit({ faces: [], corners: [{ apex: { x: CENTER.x + RADIUS_M, z: CENTER.z + RADIUS_M }, rim: FACE, heightM: CURB_CONFIG.heightM }] });
+    expect(areaOf(tops)).toBeCloseTo(RADIUS_M ** 2 * (1 - Math.PI / 4), 2);
+  });
+
+  test('正面沿著圓弧連成一條；背對車的不補', () => {
+    const { sides } = lit(EDGES);
+    expect(sides).toHaveLength(12);
+    sides.forEach(({ corners }, index) => {
+      for (const { x, z } of corners) {
+        expect(Math.hypot(x - CENTER.x, z - CENTER.z)).toBeCloseTo(RADIUS_M, 9);
+      }
+      // 上一段的終點就是這一段的起點。
+      expect(corners[0]).toEqual(sides[index - 1]?.corners[1] ?? corners[0]);
+    });
+    expect(lit({ corners: [], faces: [FACE.map((point) => ({ ...point, outX: -point.outX, outZ: -point.outZ }))] }).sides).toEqual([]);
+  });
+
+  test('有路線的時候，矩形只補頂面', () => {
+    const faces = raisedLightPatches([CURB_AHEAD], POSE, false, undefined, { corners: [], faces: [] }).map(({ face }) => face);
+    expect(new Set(faces)).toEqual(new Set(['top']));
+  });
+
+  test('照不到的一片都沒有', () => {
+    const away = <T extends { readonly x: number }>(point: T): T => ({ ...point, x: point.x + 60 });
+    expect(lit({ corners: [{ apex: away(CENTER), rim: FACE.map(away), heightM: CURB_CONFIG.heightM }], faces: [FACE.map(away)] })).toEqual({ tops: [], sides: [] });
   });
 });
 

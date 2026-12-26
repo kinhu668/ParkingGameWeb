@@ -5,6 +5,7 @@ import {
   curbProfile,
   fillOutline,
   insetLine,
+  roundedCorners,
   sampleAt,
   sweepProfile,
   traceCurb,
@@ -83,6 +84,28 @@ describe('traceCurb：路線', () => {
     expect(sampleAt(samples, 5).height).toBeCloseTo(0.5, 9);
     expect(sampleAt(samples, 13).height).toBeCloseTo(0.25, 9);
     expect(sampleAt(samples, 20).height).toBe(0);
+  });
+
+  it('磨圓的轉角：圓弧上的點就是路緣走的那條線，扇形的尖端在高的那一側', () => {
+    // 往北走、右轉往東（內凹）、左轉往北、左轉往西、再左轉往南。
+    const line: CurbPoint[] = [
+      { x: 0, z: 20 },
+      { x: 0, z: 0, radius: 3 },
+      { x: 10, z: 0, radius: 2 },
+      { x: 10, z: -20, radius: 4 },
+      { x: -20, z: -20, radius: 4 },
+      { x: -20, z: 20 },
+    ];
+    const samples = traceCurb(line);
+    const corners = roundedCorners(line);
+    expect(corners.map(({ apex }) => [Math.round(apex.x * 1e9) / 1e9, Math.round(apex.z * 1e9) / 1e9])).toEqual([[0, 0], [8, -2], [6, -16], [-16, -16]]);
+    for (const { corner, rim } of corners) {
+      expect(rim).toHaveLength(13);
+      for (const { x, z } of rim) {
+        expect(Math.min(...samples.map((sample) => Math.hypot(sample.x - x, sample.z - z)))).toBeLessThan(1e-9);
+        expect(Math.hypot(x - corner.x, z - corner.z)).toBeLessThanOrEqual((corner.radius ?? 0) + 1e-9);
+      }
+    }
   });
 
   it('伸縮縫等分整圈，縫是暗的；轉彎沒給半徑就丟錯誤', () => {

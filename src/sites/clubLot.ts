@@ -340,7 +340,7 @@ export const CLUB_LOT: SitePlan = {
     [-44, -81, -36, -63.5],
     [-44, STORE_CURB_Z, -30, -81],
     [-30, 15, -15, 24],
-    [14, 15, 45, 24],
+    [15, 15, 45, 24],
     [-30, STORE_CURB_Z, -14, -84],
     [14, STORE_CURB_Z, 46, -84],
     [WEST_X, STORE_FACE_Z, -7.5, STORE_CURB_Z],

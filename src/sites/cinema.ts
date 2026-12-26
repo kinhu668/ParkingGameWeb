@@ -28,6 +28,8 @@ const NORTH_Z = -150;
 const [BED_TURN, PLAZA_TURN, STALL_TURN] = [3, 2.5, 1.5];
 /** 花圃島靠走道的那一端漆紅，轉過彎再一點點就到車格。 */
 const PAINT_ENDS_Z = 17.6;
+/** 門口廣場的磚。 */
+const PAVER = 0xcfc4ae;
 /** 水泥從路緣的背面開始。 */
 const CURB_BACK = 0.45;
 
@@ -89,7 +91,7 @@ export const CINEMA: SitePlan = {
       ],
     },
     // 出入口中間的小島，繞一圈。
-    { paint: 'red', points: [at(-99, 13), at(-101, 13, 1.9), at(-101, WALK_BACK_Z, 1.9), at(-97, WALK_BACK_Z, 1.9), at(-97, 13, 1.9), at(-99, 13)] },
+    { paint: 'red', points: [at(-99, 13), at(-101, 13, 2), at(-101, WALK_BACK_Z, 2), at(-97, WALK_BACK_Z, 2), at(-97, 13, 2), at(-99, 13)] },
   ],
   beds: [
     // 出入口以西的綠帶，與樓梯間西邊的花圃。
@@ -115,7 +117,7 @@ export const CINEMA: SitePlan = {
       at(-76, AISLE_SOUTH_Z, BED_TURN),
       at(DRIVEWAY[1], AISLE_SOUTH_Z, BED_TURN),
     ],
-    [at(-101, 13, 1.9), at(-101, WALK_BACK_Z, 1.9), at(-97, WALK_BACK_Z, 1.9), at(-97, 13, 1.9)],
+    [at(-101, 13, 2), at(-101, WALK_BACK_Z, 2), at(-97, WALK_BACK_Z, 2), at(-97, 13, 2)],
     // 大廳的東邊。
     [at(LOBBY_EAST_X, NORTH_Z, 0), at(LOBBY_EAST_X, AISLE_NORTH_Z, 0), at(EAST_AISLE_X, AISLE_NORTH_Z, 6), at(EAST_AISLE_X, NORTH_Z, 0)],
   ],
@@ -134,18 +136,18 @@ export const CINEMA: SitePlan = {
         [POCKET_EAST_X + CURB_BACK, POCKET_Z - CURB_BACK, LOBBY_EAST_X, AISLE_NORTH_Z - PLAZA_TURN],
         [POCKET_EAST_X + PLAZA_TURN, AISLE_NORTH_Z - PLAZA_TURN, LOBBY_EAST_X, AISLE_NORTH_Z - CURB_BACK],
       ] as const
-    ).map((rect) => ({ rect, jointX: 4, jointZ: 4, color: 0xcfc4ae })),
+    ).map((rect) => ({ rect, jointX: 4, jointZ: 4, color: PAVER })),
   ],
   ramps: [{ x: 23, z: STALL_HEAD_Z - CURB_BACK, half: 3, parallel: true }],
   warningTiles: [[20, STALL_HEAD_Z - CURB_BACK - 3, 26, STALL_HEAD_Z - CURB_BACK]],
   cornerFills: [
     { x: STALLS_WEST_X, z: AISLE_NORTH_Z, radius: STALL_TURN, sideX: -1, sideZ: -1, convex: true },
     { x: STALLS_EAST_X, z: STALL_HEAD_Z, radius: STALL_TURN, sideX: 1, sideZ: -1 },
-    { x: STALLS_EAST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1, convex: true },
-    { x: POCKET_WEST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: -1, sideZ: -1, convex: true },
-    { x: POCKET_WEST_X, z: POCKET_Z, radius: PLAZA_TURN, sideX: -1, sideZ: -1 },
-    { x: POCKET_EAST_X, z: POCKET_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1 },
-    { x: POCKET_EAST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1, convex: true },
+    { x: STALLS_EAST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1, convex: true, color: PAVER },
+    { x: POCKET_WEST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: -1, sideZ: -1, convex: true, color: PAVER },
+    { x: POCKET_WEST_X, z: POCKET_Z, radius: PLAZA_TURN, sideX: -1, sideZ: -1, color: PAVER },
+    { x: POCKET_EAST_X, z: POCKET_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1, color: PAVER },
+    { x: POCKET_EAST_X, z: AISLE_NORTH_Z, radius: PLAZA_TURN, sideX: 1, sideZ: -1, convex: true, color: PAVER },
   ],
   gutters: [],
   inlets: [],
@@ -265,16 +267,18 @@ export const CINEMA: SitePlan = {
   ],
   raised: [
     [-130, FACE_Z, -114, 36],
-    [-114, FACE_Z, -84, -16],
-    [-111, -16, -84, AISLE_NORTH_Z],
+    [-114, FACE_Z, -84, AISLE_NORTH_Z],
     [-84, -17, -62.67, AISLE_NORTH_Z],
+    [-62.67, -17, STALLS_WEST_X, -14.5],
     [STALLS_WEST_X, FACE_Z, 14, STALL_HEAD_Z],
     [32, FACE_Z, STALLS_EAST_X, STALL_HEAD_Z],
     [STALLS_EAST_X, FACE_Z, LOBBY_EAST_X, POCKET_Z],
     [STALLS_EAST_X, POCKET_Z, POCKET_WEST_X, -15.5],
+    [STALLS_EAST_X + PLAZA_TURN, -15.5, POCKET_WEST_X - PLAZA_TURN, AISLE_NORTH_Z],
     [POCKET_EAST_X, POCKET_Z, LOBBY_EAST_X, -15.5],
-    [112.5, -15.5, 168, AISLE_NORTH_Z],
-    [-81, SOUTH_HEAD_Z, EAST_X, 36],
+    [POCKET_EAST_X + PLAZA_TURN, -15.5, LOBBY_EAST_X, AISLE_NORTH_Z],
+    [LOBBY_EAST_X, -60, 168, AISLE_NORTH_Z],
+    [-84, SOUTH_HEAD_Z, EAST_X, 36],
     [-84, 16, -76, SOUTH_HEAD_Z],
     [-81, AISLE_SOUTH_Z, -79, 16],
     [-4, 16, 4, SOUTH_HEAD_Z],

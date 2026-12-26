@@ -8,13 +8,14 @@ import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import type { PropPlacement } from '../src/props/lotLayout';
-import { raisedRectsM } from '../src/props/site';
+import { raisedEdgesM, raisedRectsM } from '../src/props/site';
 import { createSiteBuilding } from '../src/props/siteBuildings';
-import { createSiteGround } from '../src/props/siteGround';
+import { createSiteGround, treeWells } from '../src/props/siteGround';
 import { createSitePlanting } from '../src/props/sitePlanting';
 import { createSiteSigns } from '../src/props/siteSigns';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { QUALITY_PRESETS } from '../src/render/renderConfig';
+import { HEADLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import { sectionOf, type LineFt, type PointFt, type SitePlan } from '../src/sites/sitePlan';
 import type { ObstacleType } from '../src/level/obstacleTypes';
 import { reachOf } from './reach';
@@ -377,6 +378,51 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const corners = [[rect.minX, rect.minZ], [rect.maxX, rect.minZ], [rect.minX, rect.maxZ], [rect.maxX, rect.maxZ]] as const;
       for (const [x, z] of corners) {
         expect(freeFt(mToFt(x), mToFt(z)), `(${mToFt(x)}, ${mToFt(z)})`).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  test.runIf(WEATHER_PRESETS[level.weather].lampsOn)('車燈照在路緣上的光：圓角接著旁邊的頂面，不漏也不重疊；每一段正面後面都有頂面', () => {
+    const rects = raisedRectsM(plan);
+    const { corners, faces } = raisedEdgesM(plan, 0.8);
+    /** 這一點補了幾層光。 */
+    const layers = (x: number, z: number): number =>
+      rects.filter((rect) => depthIn(rect, x, z) > 0).length + corners.filter(({ apex, rim }) => insideOutline([apex, ...rim], x, z)).length;
+    const expectLayers = (x: number, z: number, count: number): void => {
+      expect(layers(x, z), `(${mToFt(x).toFixed(2)}, ${mToFt(z).toFixed(2)})`).toBe(count);
+    };
+    // 離車開得到的地方太遠的，車燈照不到。
+    const lit = ({ x, z }: PointFt): boolean => depthIn(LOT, mToFt(x), mToFt(z)) > -mToFt(HEADLIGHT_CONFIG.frontPool.lengthM) * 0.8;
+    const near = ftToM(0.25);
+    for (const { apex, rim } of corners.filter((corner) => lit(corner.apex))) {
+      for (const end of [rim[0], rim.at(-1)]) {
+        const [dx, dz] = [(end?.x ?? NaN) - apex.x, (end?.z ?? NaN) - apex.z];
+        const length = Math.hypot(dx, dz);
+        for (const side of [-near, near]) {
+          expectLayers(apex.x + dx * 0.3 - (dz / length) * side, apex.z + dz * 0.3 + (dx / length) * side, 1);
+        }
+      }
+    }
+    // 斜下去的車道開口與坡道不算。
+    const full = faces.map((face) => face.map((point) => ({ ...point, full: point.heightM >= ftToM(CURB_HEIGHT_FT) })));
+    for (const face of full) {
+      face.forEach((from, index) => {
+        const to = face[index + 1];
+        if (to !== undefined && from.full && to.full && lit(from)) {
+          const [x, z] = [(from.x + to.x) / 2, (from.z + to.z) / 2];
+          expectLayers(x - from.outX * near, z - from.outZ * near, 1);
+          expectLayers(x + from.outX * near, z + from.outZ * near, 0);
+        }
+      });
+    }
+  });
+
+  test('人行道上的每一個樹穴，每種畫質都種著樹', () => {
+    for (const quality of QUALITY_LEVELS) {
+      const planted = createEnvironmentLayout(level, QUALITY_PRESETS[quality].props)?.lot.trees ?? [];
+      for (const [west, north, east, south] of treeWells(plan)) {
+        const inside = planted.filter(({ x, z }) => mToFt(x) > west && mToFt(x) < east && mToFt(z) > north && mToFt(z) < south);
+        expect(inside, `${quality} (${west}, ${north})`).toHaveLength(1);
       }
     }
   });
