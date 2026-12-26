@@ -19,7 +19,7 @@ import {
 } from 'three';
 
 /** 會動的東西多在這一層；平常的幀，陰影只畫這一層。主畫面的鏡頭看的是第 0 層，不受影響。 */
-export const MOVING_LAYER = 1;
+const MOVING_LAYER = 1;
 
 /** 會投影的靜物少於這麼多樣（車庫、巷子）就照舊每一幀全部重畫：拷貝整張貼圖反而比較慢。 */
 const WORTH_KEEPING = 14;

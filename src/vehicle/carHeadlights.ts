@@ -228,6 +228,8 @@ export function createCarHeadlights(
     light.name = 'headlightSpot';
     light.castShadow = false;
     light.map = pattern;
+    // three 只在這台相機的範圍裡套光形；近平面預設 0.5 m，更近的牆會照成一整個光錐。
+    light.shadow.camera.near = 0.01;
     const noseZM = -car.lengthM / 2 - CONFIG.lightAheadOfNoseM;
     light.position.set(lateralM, CONFIG.lightHeightM, noseZM);
     light.target.position.set(lateralM, CONFIG.lightHeightM, noseZM - 1);
