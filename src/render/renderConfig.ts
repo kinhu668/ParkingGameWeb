@@ -374,6 +374,56 @@ export const GAME_CAMERA_CONFIG = {
   },
 } as const;
 
+/** 開場的空拍鏡頭（introFlight.ts）：停在車位前面 → 升高、退回去 → 降到車後面。 */
+export const INTRO_FLIGHT_CONFIG = {
+  /** 先在車位前面停多久（秒）。 */
+  holdSeconds: 0.9,
+  /** 第一眼：離車位中心多遠、多高，看著地上的車位。 */
+  opening: { backM: ftToM(34), heightM: ftToM(14), lookYM: ftToM(2) },
+  /** 路邊的車位：從車道這一側斜斜看向路緣，轉這麼多。 */
+  curbsideTurnRad: degToRad(28),
+  /** 飛到一段路的中間時的擺位；有 PerLength 的跟著這一段的長度加。 */
+  cruise: {
+    /** 平常：退到這一段的後面，斜斜往下看。 */
+    behind: { backM: ftToM(14), backPerLength: 0.8, heightM: ftToM(18), heightPerLength: 0.35 },
+    /** 車頭背對車位、鏡頭要轉半圈：從幾乎正上方看，像看地圖，轉的時候才不會甩。 */
+    above: { backM: ftToM(12), heightM: ftToM(34), heightPerLength: 0.7 },
+    maxHeightM: ftToM(75),
+  },
+  /** 兩個擺位之間要轉超過這麼多：繞著看的點轉，不走直線。 */
+  wideTurnRad: degToRad(100),
+  /** 車頭與要去的方向差這麼多，開始／完全算是背對。 */
+  turnedAway: { fromRad: degToRad(95), toRad: degToRad(130) },
+  /** 有轉角的路線裡，比這短的一段不另外飛到它的中間。 */
+  minLegM: ftToM(40),
+  /** 飛行與轉向的平均速度，最短與最長的時間（不含停在車位前面的時間）。 */
+  speedMps: ftToM(60),
+  turnRadPerS: degToRad(60),
+  minFlySeconds: 2.4,
+  maxFlySeconds: 4,
+  /** 最後這幾秒慢慢併進遊戲鏡頭（位置、方向與視角）。 */
+  landSeconds: 1.2,
+  /** 減少動態效果時不飛，停在車位前面這麼久。 */
+  stillSeconds: 2,
+  /** 一幀最多往前走這麼久：載入後的第一幀可能卡很久。 */
+  maxStepSeconds: 0.1,
+  /** 垂直視角；直式的畫面很窄，加寬到左右至少看得到 minWidthDeg。 */
+  fovDeg: 50,
+  minWidthDeg: 31,
+  /** 「停在這裡」的標示指著車位中心上方這個高度。 */
+  pinHeightM: ftToM(5),
+  /** 曲線的控制點隔幾秒一個：越大越圓順。 */
+  controlSeconds: 0.4,
+  /** 比這高的（樓房）要繞過去；矮的（停著的車、圍牆）從上面飛過去。 */
+  goAroundTopM: ftToM(9),
+  /** 判斷要不要繞的那條線離地多高。 */
+  sightHeightM: ftToM(5),
+  /** 鏡頭離底下與旁邊的東西至少這麼遠。 */
+  clearanceM: ftToM(3),
+  /** 檢查底下有沒有東西：每隔幾分之幾個控制點看一次。 */
+  checkStep: 0.1,
+} as const;
+
 /**
  * 倒車輔助層的四台鏡頭（左右後視鏡、倒後鏡頭、鳥瞰）與各畫質的成本。
  * 四個畫面各畫進一張小的離屏緩衝區，再貼到主畫面上；長寬比在 core/assistLayout.ts。
