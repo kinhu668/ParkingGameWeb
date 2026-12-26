@@ -287,9 +287,9 @@ export const CINEMA: SitePlan = {
   shadow: { minXFt: -118, maxXFt: 132, minZFt: -40, maxZFt: 60 },
   // 站在走道上往樓下看：車停在兩根柱子中間，後面牆上是一排海報。
   resultShot: {
-    eyeFt: [-60, 6.5, 5],
-    landscape: { carX: 0.3, carY: -0.2, fovDeg: 46 },
-    portrait: { carX: 0, carY: 0.3, fovDeg: 72 },
+    eyeFt: [-51, 4.5, 6],
+    landscape: { carX: 0.35, carY: -0.3, fovDeg: 42 },
+    portrait: { carX: 0, carY: 0.26, fovDeg: 74 },
   },
   night: {
     area: [-138, -82, 216, 92],
