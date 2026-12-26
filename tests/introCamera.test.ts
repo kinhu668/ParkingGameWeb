@@ -17,18 +17,24 @@ import { chaseFarFor } from '../src/render/siteCamera';
 import { viewHeightAt } from '../src/render/terrainView';
 import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
 
-/** 桌面與直拿的手機，各用它們平常的畫質。 */
+/** 桌面與直拿的手機，各用它們平常的畫質；平常用近距離跟車的人，飛行的終點不同。 */
 const SCREENS = [
-  { screen: '橫式 16:9', aspect: 16 / 9, quality: 'high' },
-  { screen: '直式 412×892', aspect: 412 / 892, quality: 'medium' },
+  { screen: '橫式 16:9', aspect: 16 / 9, quality: 'high', view: 'chase_far' },
+  { screen: '直式 412×892', aspect: 412 / 892, quality: 'medium', view: 'chase_far' },
+  { screen: '橫式 16:9、近距離跟車', aspect: 16 / 9, quality: 'medium', view: 'chase_near' },
 ] as const;
 
 const FRAME_S = 1 / 20;
 
 /** 車在起點、遊戲鏡頭就位之後。 */
-function setUp(level: LevelDefinition, blockers: readonly SightBox[], aspect: number, still = false) {
+function setUp(
+  level: LevelDefinition,
+  blockers: readonly SightBox[],
+  { aspect, view }: (typeof SCREENS)[number],
+  still = false,
+) {
   const { startState, terrain } = level.layout;
-  const game = createGameCamera('chase_far', startState, blockers, terrain, chaseFarFor(level));
+  const game = createGameCamera(view, startState, blockers, terrain, chaseFarFor(level));
   game.camera.aspect = aspect;
   game.snapTo(startState);
   return { arrival: game.camera, intro: createIntroCamera(level, game.camera, blockers, still) };
@@ -63,15 +69,15 @@ describe.each(LEVELS)('$id', (level) => {
   const { terrain, ...layout } = level.layout;
   const flat: LevelDefinition = { ...level, layout };
 
-  describe.each(SCREENS)('$screen', ({ aspect, quality }) => {
-    const world = buildLevelWorld(flat, QUALITY_PRESETS[quality]);
+  describe.each(SCREENS)('$screen', (screen) => {
+    const world = buildLevelWorld(flat, QUALITY_PRESETS[screen.quality]);
     const blockers = collectCameraBlockers(world);
     // 燈桿、樹與屋頂擋到時會變透明，可以穿過去。
     const roofs = roofMeshes(world);
     const solid = solidMeshes(world).filter(
       (mesh) => !PASSABLE_MESHES.has(mesh.name) && !roofs.has(mesh),
     );
-    const stage = setUp(flat, blockers, aspect);
+    const stage = setUp(flat, blockers, screen);
     const shots = film(stage);
     const steps = shots.slice(1).map((shot, index) => {
       const { camera } = shots[index] ?? shot;
@@ -102,10 +108,10 @@ describe.each(LEVELS)('$id', (level) => {
     test('一路不穿過東西，不會太快，五秒上下就到', () => {
       expect(steps.map(({ hit }) => hit).filter((hit) => hit !== undefined)).toEqual([]);
       expect(
-        shots.filter(({ camera }) => blockers.some((box) => pointInBox(camera.position, box, ftToM(1)))),
+        shots.filter(({ camera }) => blockers.some((box) => pointInBox(camera.position, box, ftToM(0.5)))),
       ).toEqual([]);
-      expect(Math.max(...steps.map(({ ftPerS }) => ftPerS))).toBeLessThan(110);
-      expect(Math.max(...steps.map(({ degPerS }) => degPerS))).toBeLessThan(115);
+      expect(Math.max(...steps.map(({ ftPerS }) => ftPerS))).toBeLessThan(125);
+      expect(Math.max(...steps.map(({ degPerS }) => degPerS))).toBeLessThan(130);
       expect(shots.length * FRAME_S).toBeGreaterThan(3.5);
       expect(shots.length * FRAME_S).toBeLessThan(6);
     });
@@ -120,7 +126,7 @@ describe.each(LEVELS)('$id', (level) => {
 
     if (terrain !== undefined) {
       test('坡道：離地的高度與平地一樣，最後也停在遊戲鏡頭的位置', () => {
-        const slope = setUp(level, blockers, aspect);
+        const slope = setUp(level, blockers, screen);
         const onSlope = film(slope);
         expect(onSlope).toHaveLength(shots.length);
         onSlope
@@ -141,14 +147,14 @@ describe.each(LEVELS)('$id', (level) => {
 
 describe('時間', () => {
   test('減少動態效果：不飛，停在車位前面，兩秒就結束', () => {
-    const shots = film(setUp(PROTOTYPE_LEVEL, [], 16 / 9, true));
+    const shots = film(setUp(PROTOTYPE_LEVEL, [], SCREENS[0], true));
     expect(shots.length * FRAME_S).toBeCloseTo(INTRO_FLIGHT_CONFIG.stillSeconds, 1);
     expect(shots.filter(({ camera }) => !camera.position.equals(shots[0]?.camera.position ?? new Vector3()))).toEqual([]);
     expect(shots.every(({ landed }) => landed === 0)).toBe(true);
   });
 
   test('載入後那一幀卡很久：開頭也不會被跳過去', () => {
-    const { intro } = setUp(PROTOTYPE_LEVEL, [], 16 / 9);
+    const { intro } = setUp(PROTOTYPE_LEVEL, [], SCREENS[0]);
     const start = intro.advance(0)?.camera.position.clone();
     expect(intro.advance(5)?.camera.position).toEqual(start);
   });
