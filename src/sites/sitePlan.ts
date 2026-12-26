@@ -244,11 +244,13 @@ export interface NightPlan {
 /**
  * 斜坡上的街（關卡 JSON 的 grade）：坡面從哪個 x 到哪個 x，再過去是平地（props/hillVista.ts）；人行道與房子也只蓋到這裡。
  * 坡底是草地、海灣與遠山，坡頂是橫街與公園。bridge：海灣上有吊橋、對岸有房子。
+ * hazeScale：霾比這種天氣原本的退遠幾倍，從坡上才看得到坡底的海灣；不填 = 1。
  */
 export interface HillPlan {
   readonly fromX: number;
   readonly toX: number;
   readonly bridge?: true;
+  readonly hazeScale?: number;
 }
 
 /** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */

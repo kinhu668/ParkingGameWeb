@@ -633,7 +633,7 @@ export function createGameScene(
 ): GameScene {
   // 這種天氣的全部數值；太陽（夜晚是月亮）的方向與天空裡的圓盤位置是同一個向量。
   const site = sitePlanOf(level);
-  const preset = weatherPreset(weather);
+  const preset = weatherPreset(weather, site?.hill?.hazeScale);
   const split = terrain?.split;
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
