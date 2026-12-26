@@ -221,7 +221,7 @@ function front(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
 }
 
 /** A 字黑板：木框、粉筆畫的一杯咖啡與兩道線，沒有字。 */
-function sandwichBoard(parts: Parts, x: number, z: number): void {
+export function sandwichBoard(parts: Parts, x: number, z: number): void {
   const at = (u: number, v: number, out = 0): Vector3 => new Vector3(x + u, v * 0.98, z + 0.5 - v * 0.18 + out);
   const patch = (u0: number, u1: number, v0: number, v1: number, out: number): Vector3[] => [at(u0, v0, out), at(u1, v0, out), at(u1, v1, out), at(u0, v1, out)];
   const chalk = 0xd9d6c8;

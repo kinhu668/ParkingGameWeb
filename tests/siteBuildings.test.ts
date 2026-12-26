@@ -1,6 +1,6 @@
 // 基地上的建築（src/props/siteBuildings.ts）：佔的範圍、法線、招牌的字、繪製數與三角形數、鏡頭的擋塊。
 // 這裡沒有 DOM，跑得起來就代表招牌與貼圖都不靠 canvas。
-import { InstancedMesh, Matrix4, Mesh, Vector3, type Group } from 'three';
+import { DoubleSide, InstancedMesh, Matrix4, Mesh, Vector3, type Group, type Material } from 'three';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
@@ -150,7 +150,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 300,
     back: -47,
     top: 60,
-    signs: [],
+    signs: ['SLIDING SAUCER CAFE'],
     triangles: { low: 30_000, high: 100_000 },
     reach: { ground: 5, letters: 1, above: 6 },
   },
@@ -369,10 +369,14 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     const meshes = meshesOf(building);
     expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
     expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
-    for (const { name, castShadow, receiveShadow } of meshes) {
+    for (const { name, castShadow, receiveShadow, material } of meshes) {
       const solid = !['inside', 'glass', 'stains'].includes(kindOf(name));
       expect(castShadow, name).toBe(solid);
       expect(receiveShadow, name).toBe(solid || kindOf(name) === 'stains');
+      // 屋頂與後牆只有一面：背面也要投影，不然陽光會從背後穿過去。
+      if (['stucco', 'brick', 'stone', 'gravel', 'trim'].includes(kindOf(name))) {
+        expect((material as Material).shadowSide, name).toBe(DoubleSide);
+      }
     }
   });
 

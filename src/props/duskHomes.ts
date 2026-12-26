@@ -1,31 +1,48 @@
-// 2-4 陡坡兩側的房子：北側是轉角咖啡店與公寓，南側是排屋。單位是英尺，本地座標同 siteBuildings.ts。
+// 2-4 陡坡兩側的房子：北側是坡底的轉角咖啡店與一棟一棟的公寓，南側是灰泥排屋。
+// 每一棟各是一個函式，站在自己的一階上；樣式在 duskApartments、duskCafe、duskRowHouses 與 duskFar，共用的零件在 duskKit。
+// 單位是英尺，本地座標同 siteBuildings.ts。
 import type { Group } from 'three';
-import { homes, type Lot } from './bayHomes';
-import type { BuildingOptions } from './storefrontKit';
+import { burntOrange, dustyRose, paleYellow, terracotta } from './duskApartments';
+import { slidingSaucer } from './duskCafe';
+import { farRow } from './duskFar';
+import type { Street } from './duskKit';
+import { beigePair, creamCorner, pinkMission, paleBlue, sageStreamline, tanMediterranean, yellowBow } from './duskRowHouses';
+import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
-const NORTH: readonly Lot[] = [
-  [-300, -163, 34, 0xbfa58c, null],
-  [-96, -62, 24, 0xd6c4a4, null],
-  [-62, -12, 42, 0xc9ab92, -35],
-  [-12, 26, 38, 0xded2b0, null],
-  [26, 78, 44, 0xe0a27c, 31],
-  [78, 126, 40, 0xc9ab92, null],
-  [126, 300, 38, 0xc2b09c, null],
+type House = (street: Street) => BuildingBlock;
+
+/** 遠處的牆色：北側的公寓與南側的排屋。 */
+const APARTMENTS = [0xb9694c, 0xe3cfa6, 0x9fa99a, 0xc89a80, 0xe6d6bb, 0xb08a78, 0xd8b48c];
+const ROW_HOUSES = [0xb7c3a6, 0xe6d3ac, 0xd8a794, 0xaebfc8, 0xe2c68c, 0xd2b392, 0xeadcc4];
+
+const NORTH: readonly House[] = [
+  ...farRow({ x0: -300, x1: -163, houses: 5, height: 34, storeys: 2, storey: 10.4, seed: 0x2460, end: 'right', bodies: APARTMENTS }),
+  slidingSaucer,
+  terracotta,
+  paleYellow,
+  burntOrange,
+  dustyRose,
+  ...farRow({ x0: 126, x1: 300, houses: 6, height: 38, storeys: 3, storey: 9.2, seed: 0x2470, bodies: APARTMENTS.slice(1) }),
 ];
-/** 南側轉了 180°：本地的 x 是世界的 −x。 */
-const SOUTH: readonly Lot[] = (
-  [
-    [-300, -163, 31, 0xb8b0a4, null],
-    [-96, -62, 30, 0xded2b0, null],
-    [-62, -34, 33, 0xa8ccb4, -58],
-    [-34, -6, 31, 0xc9b09c, null],
-    [-6, 22, 34, 0xdca6b0, null],
-    [22, 50, 32, 0xaccbe0, 26],
-    [50, 78, 34, 0xe2d08c, null],
-    [78, 126, 31, 0xcfc0a8, null],
-    [126, 300, 31, 0xbdb3a2, null],
-  ] as const
-).map(([x0, x1, height, color, garage]) => [-x1, -x0, height, color, garage === null ? null : -garage - 10]);
+/** 南側轉了 180°：本地的 x 是世界的 −x，坡頂在左邊。 */
+const SOUTH: readonly House[] = [
+  ...farRow({ x0: -300, x1: -126, houses: 7, height: 31, storeys: 2, storey: 9.6, seed: 0x2570, bodies: ROW_HOUSES }),
+  ...beigePair,
+  yellowBow,
+  paleBlue,
+  pinkMission,
+  tanMediterranean,
+  sageStreamline,
+  creamCorner,
+  ...farRow({ x0: 163, x1: 300, houses: 5, height: 31, storeys: 2, storey: 9.6, seed: 0x2560, end: 'left', bodies: ROW_HOUSES.slice(3) }),
+];
 
-export const createDuskNorth = (options: BuildingOptions): Group => homes('duskNorth', NORTH, options);
-export const createDuskSouth = (options: BuildingOptions): Group => homes('duskSouth', SOUTH, options);
+function row(name: string, houses: readonly House[], options: BuildingOptions): Group {
+  const { rise = 0 } = options;
+  const parts = createParts();
+  const blocks = houses.map((house) => house({ ...options, parts, sill: (x) => rise * x }));
+  return assembleBuilding(name, parts, { ...options, blocks });
+}
+
+export const createDuskNorth = (options: BuildingOptions): Group => row('duskNorth', NORTH, options);
+export const createDuskSouth = (options: BuildingOptions): Group => row('duskSouth', SOUTH, options);

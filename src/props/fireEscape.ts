@@ -18,7 +18,7 @@ const beam = (parts: AlleyParts, from: Point, to: Point, thick: number, color = 
 };
 
 /** 欄杆：上下兩道橫桿、柱子，與中間細的直桿。from、to 是腳下兩點（可以一高一低）。 */
-function railing(parts: AlleyParts, from: Point, to: Point, detail: VehicleDetail, pickets: boolean): void {
+export function railing(parts: AlleyParts, from: Point, to: Point, detail: VehicleDetail, pickets: boolean): void {
   const at = (t: number, up: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + up, from[2] + (to[2] - from[2]) * t];
   const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
   beam(parts, at(0, RAIL), at(1, RAIL), 0.11);
@@ -37,7 +37,7 @@ function railing(parts: AlleyParts, from: Point, to: Point, detail: VehicleDetai
 }
 
 /** 平台：一條一條的扁鋼（看得穿）、外框、底下三角形的托架。 */
-function platform(parts: AlleyParts, [x0, x1]: Span, y: number, brackets: readonly number[], detail: VehicleDetail): void {
+export function platform(parts: AlleyParts, [x0, x1]: Span, y: number, brackets: readonly number[], detail: VehicleDetail): void {
   const [z0, z1] = [GAP, GAP + DEPTH];
   const low = detail === 'low';
   const [count, half] = low ? [7, 0.13] : [15, 0.06];
@@ -59,7 +59,7 @@ function platform(parts: AlleyParts, [x0, x1]: Span, y: number, brackets: readon
 }
 
 /** 斜梯：兩根側板、一階一階的踏板、兩側的扶手。 */
-function stair(parts: AlleyParts, from: readonly [x: number, y: number], to: readonly [x: number, y: number], [z0, z1]: Span, detail: VehicleDetail): void {
+export function stair(parts: AlleyParts, from: readonly [x: number, y: number], to: readonly [x: number, y: number], [z0, z1]: Span, detail: VehicleDetail): void {
   const steps = Math.round((to[1] - from[1]) / 0.76);
   const at = (t: number, up: number, z: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + up, z];
   const lean = Math.atan2(to[1] - from[1], to[0] - from[0]);
@@ -82,7 +82,7 @@ function stair(parts: AlleyParts, from: readonly [x: number, y: number], to: rea
 }
 
 /** 直的爬梯：兩根邊柱與踏桿。 */
-function rungs(parts: AlleyParts, x: number, [y0, y1]: Span, z: number, wide: number, detail: VehicleDetail): void {
+export function rungs(parts: AlleyParts, x: number, [y0, y1]: Span, z: number, wide: number, detail: VehicleDetail): void {
   for (const side of [-wide / 2, wide / 2]) {
     beam(parts, [x + side, y0, z], [x + side, y1, z], 0.09, DARK);
   }

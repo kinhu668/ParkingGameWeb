@@ -9,7 +9,7 @@ import { pendant, person, round } from './plazaInterior';
 import { crate, spread, thin, type Spot } from './plazaStores';
 
 /** 照平面圖（逆時針，從上面看）做地板與天花板。 */
-function floorAndCeiling(plan: readonly Spot[], ceiling: number, floorColor: number, ceilingColor: number): BufferGeometry[] {
+export function floorAndCeiling(plan: readonly Spot[], ceiling: number, floorColor: number, ceilingColor: number): BufferGeometry[] {
   const at = (y: number) => plan.map(([x, z]) => new Vector3(x, y, z));
   return [plain(polygons([at(0.02)], floorColor)), plain(polygons([at(ceiling).reverse()], ceilingColor))];
 }
@@ -28,7 +28,7 @@ function checkered([x0, x1]: Spot, [back, front]: Spot, size: number, color: num
 }
 
 /** 吊燈一組：線、燈罩與罩口的光。 */
-function pendants(
+export function pendants(
   spots: readonly (readonly [x: number, y: number, z: number])[],
   radius: number,
   ceiling: number,
@@ -44,10 +44,10 @@ function pendants(
 const cycle = (colors: readonly number[], index: number): number => colors[index % colors.length] ?? 0xffffff;
 
 /** 貨品、椅腳這類小東西：low 只畫正面。 */
-const small = (detail: VehicleDetail, ...box: Parameters<typeof crate>): BufferGeometry => plain(thin(detail, crate, ...box));
+export const small = (detail: VehicleDetail, ...box: Parameters<typeof crate>): BufferGeometry => plain(thin(detail, crate, ...box));
 
 /** 左右兩面側牆的一塊：side 是它面向的那一邊。 */
-const sidePanel = (side: 'left' | 'right', x: number, [y0, y1]: Spot, [z0, z1]: Spot, color: number): BufferGeometry =>
+export const sidePanel = (side: 'left' | 'right', x: number, [y0, y1]: Spot, [z0, z1]: Spot, color: number): BufferGeometry =>
   plain(only(block(x - 0.05, x + 0.05, y0, y1, z0, z1, color), side));
 
 /** 店裡的人：low 是中間往前鼓的幾片，頭是圓的，從斜的方向看也不會是一張紙。 */
