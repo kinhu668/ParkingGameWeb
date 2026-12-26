@@ -224,12 +224,12 @@ async function expectCarShownInAlley(page: Page, view: GameCameraView): Promise<
   expect(Math.abs(carScreen.x), `${view}：車不在畫面中央`).toBeLessThan(0.2);
   expect(Math.abs(carScreen.y), `${view}：車不在畫面中央`).toBeLessThan(0.4);
 
-  // 車身中心那一塊是黑白的車——不是屋頂或牆的紅磚。
+  // 車身中心那一塊是黑白的車——不是牆的紅磚。屋頂是灰的，有沒有被它擋住在 tests/openingCameraSuite.ts 測。
   const paint = await canvasPatchColor(page, carScreen.x, carScreen.y);
   expect(paint.r - paint.b, `${view}：畫面中央是磚 ${JSON.stringify(paint)}`).toBeLessThan(15);
 }
 
-test('巷子關（w4_l07）開場：遠、近距離跟車都在巷子裡看得到車，不是只看到屋頂的磚；重來後也一樣', async ({
+test('巷子關（w4_l07）開場：遠、近距離跟車都在巷子裡看得到車，不是只看到磚牆；重來後也一樣', async ({
   page,
 }) => {
   // 關卡自己的天氣（雨）、不關特效：就是玩家回報的那個畫面。

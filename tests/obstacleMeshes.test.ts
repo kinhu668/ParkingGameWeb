@@ -455,7 +455,7 @@ describe('室內車庫的柱子與限高桿', () => {
       headingDeg: 0,
     };
     const fading = (group: Group): (string | undefined)[] =>
-      occludersOf(group).map((occluder) => occluder.parts[0]?.mesh.name);
+      occludersOf(group).map(({ parts, meshes }) => (parts[0]?.mesh ?? meshes?.[0])?.name);
     const garage = createObstacleMeshes({ obstaclesFt: [wall, column], environment: 'parking_garage' }, 'low');
     expect(fading(garage)).toEqual(['obstacle:garage_column']);
     // 擋塊就是整面牆：17 × 44 ft，從地坪到天花板。
@@ -464,7 +464,7 @@ describe('室內車庫的柱子與限高桿', () => {
     const size = new Vector3().setFromMatrixScale(blockers[0] ?? new Matrix4());
     expect(size.toArray().map(mToFt)).toEqual([17, GARAGE_CONFIG.ceilingFt, 44].map((value) => expect.closeTo(value, 5)));
     const alley = createObstacleMeshes({ obstaclesFt: [wall], environment: 'narrow_alley' }, 'low');
-    expect(fading(alley)).toEqual(['obstacle:wall']);
+    expect(fading(alley)).toEqual(['obstacle:wall', 'flatRoofs']);
     expect(cameraBlockerBoxesOf(alley)).toHaveLength(0);
   });
 

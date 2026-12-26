@@ -76,6 +76,8 @@ export interface EnvironmentSlab {
   readonly facingRad?: number;
   /** 牆面上的窗與門燈：亮度（0 = 沒開燈的深色玻璃）。有這個欄位就不吃光，顏色由亮度決定。 */
   readonly lit?: number;
+  /** 整棟的磚造建築：上面是平屋頂（flatRoofs.ts）。同一關的磚只能都有或都沒有。 */
+  readonly roofed?: true;
 }
 
 /** 一個環境的全部擺設。 */
@@ -185,7 +187,7 @@ class Builder {
     minY: number,
     maxY: number,
     color: number,
-    extra: { readonly facingRad?: number; readonly lit?: number } = {},
+    extra: Pick<EnvironmentSlab, 'facingRad' | 'lit' | 'roofed'> = {},
   ): void {
     this.slabs.push({
       ...extra,
@@ -634,13 +636,16 @@ function addLampFittings(builder: Builder, frame: SideFrame, spacingFt: number, 
   }
 }
 
-/** 一個邊外面、路緣旁的路燈：燈臂朝 bounds 裡面，光落在邊界內側。 */
-function addLamps(builder: Builder, frame: SideFrame, spacingFt: number, out = LAMP_OUT_FT): void {
+/**
+ * 一個邊外面、路緣旁的路燈：燈臂朝 bounds 裡面，光落在邊界內側。
+ * @param base 桿底的高度（負的 = 整盞往下沉）
+ */
+function addLamps(builder: Builder, frame: SideFrame, spacingFt: number, out = LAMP_OUT_FT, base = 0): void {
   const length = frame.to - frame.from;
   const count = Math.max(1, Math.round(length / spacingFt));
   for (let index = 0; index < count; index += 1) {
     const along = frame.from + ((index + 0.5) / count) * length;
-    builder.prop('lamps', frame.point(along, out), LAMP_SIZE_FT, frame.inwardDeg);
+    builder.prop('lamps', frame.point(along, out), { ...LAMP_SIZE_FT, y: LAMP_SIZE_FT.y + base }, frame.inwardDeg, 0, base);
   }
 }
 
@@ -907,7 +912,7 @@ function addPostOffice(builder: Builder, frame: SideFrame): void {
   const half = 33;
   const walkHalf = Math.max((frame.to - frame.from) / 2 + 20, half + 10);
   builder.sideSlab('solid', frame, center - walkHalf, center + walkHalf, CURB_FT, facade, 0, 0.45, POSTAL.walkway);
-  builder.sideSlab('solid', frame, center - half, center + half, facade, facade + 42, 0, height, POSTAL.brick);
+  builder.slab('solid', frame.point(center - half, facade), frame.point(center + half, facade + 42), 0, height, POSTAL.brick, { roofed: true });
   builder.sideSlab('solid', frame, center - half - 0.5, center + half + 0.5, facade - 0.4, facade, 11.6, height + 1.2, POSTAL.cream);
   builder.sideSlab('solid', frame, center - half - 0.5, center + half + 0.5, facade - 0.5, facade, 10.8, 11.6, POSTAL.green);
   builder.sign(frame, signText('post_office', 'MAPLE HOLLOW POST OFFICE'), 'postal', center, facade - 0.4, 15.8, 50, 6.6, 0.7);
@@ -1137,8 +1142,8 @@ function addNarrowAlley(builder: Builder, source: EnvironmentSource, bounds: Bou
         builder.wallGlass(frame, along - 2.2, along + 2.2, 10.5, 15, lit);
       }
     }
-    // 壁燈：桿子藏在建築裡，燈頭伸到巷子上方。
-    addLamps(builder, frame, 34, 2.5);
+    // 壁燈：桿子藏在建築裡，燈頭伸到巷子上方。燈頭與 JSON 的牆頂同高：沉到屋面底下，才不會有燈立在屋頂上。
+    addLamps(builder, frame, 34, 2.5, -2.4);
     // 地上的黃色邊線（沿著看得到的牆腳）。
     for (let along = frame.from; along < frame.to; along += 6) {
       if (visible(along + 3)) {
@@ -1148,7 +1153,7 @@ function addNarrowAlley(builder: Builder, source: EnvironmentSource, bounds: Bou
     // 屋頂上的設備（從上面看才看得到）。
     for (const offset of [0.25, 0.7]) {
       const along = frame.from + (frame.to - frame.from) * offset;
-      builder.sideSlab('solid', frame, along - 4, along + 4, 10 + 6 * rng(), 18 + 6 * rng(), 20, 29, ALLEY.roofUnit);
+      builder.sideSlab('solid', frame, along - 4, along + 4, 10 + 6 * rng(), 18 + 6 * rng(), 17, 29, ALLEY.roofUnit);
     }
   }
   // JSON 的牆朝巷子的那幾面也有後門與窗：找出牆的每一面，面在 bounds 裡面的才做。

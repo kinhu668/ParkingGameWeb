@@ -45,6 +45,7 @@ import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
 import { createDeliveryVanGeometry } from './deliveryVan';
 import { createDumpsterGeometry } from './dumpster';
 import { createFireHydrantGeometry } from './fireHydrant';
+import { createFlatRoofs, openTop } from './flatRoofs';
 import { FINE_LEAVES, SHRUB_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { createFoodTruckGeometry } from './foodTruck';
 import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
@@ -719,6 +720,8 @@ export function createObstacleMeshes(
     return created;
   };
   const wallSurface = WALL_SURFACES[environment];
+  // 巷子的牆與邊界是整棟的磚造建築：上面是平屋頂。
+  const roofed = environment === 'narrow_alley';
 
   const indicesByType = new Map<ObstacleType, number[]>();
   source.obstaclesFt.forEach((obstacle, index) => {
@@ -769,6 +772,9 @@ export function createObstacleMeshes(
     // 後巷的垃圾桶是各家推出來的、有輪子的那一種：黑、綠、藍照出現的順序。
     const wheeled = type === 'trash_bin' && environment === 'narrow_alley';
     const geometry = wheeled ? createWheeledCartGeometry() : createObstacleGeometry(type);
+    if (type === 'wall' && roofed) {
+      openTop(geometry);
+    }
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(
       geometry,
@@ -818,6 +824,12 @@ export function createObstacleMeshes(
             parts: [{ mesh, index: instance }],
             ...(labels.length > 0 ? { meshes: labels } : {}),
           });
+          if (type === 'wall' && roofed) {
+            // 屋頂佔的是同一塊方塊，和牆一起淡；擋鏡頭的是牆。
+            const roof = createFlatRoofs([space]);
+            group.add(roof);
+            occluders.push({ boxes: [space], parts: [], meshes: [roof], passable: true });
+          }
         }
       }
       if (type === 'wall') {
@@ -849,6 +861,9 @@ export function createObstacleMeshes(
   if (source.boundsFt !== undefined && !hasSite) {
     const style = BOUNDS_STYLES[environment];
     const geometry = createObstacleGeometry('wall');
+    if (roofed) {
+      openTop(geometry);
+    }
     const boxes = boundsVisualBoxesFt(source.boundsFt, style.depthFt);
     // 矮路緣是水泥；巷子的邊界是兩旁建築的牆，與 JSON 的牆同一種表面。
     const tall = style.heightFt > 10;
@@ -870,17 +885,18 @@ export function createObstacleMeshes(
     // 巷子兩旁的建築、車庫四周的牆：跟車鏡頭不能跑進去或跑到屋頂上（從屋頂往下看只看得到屋頂）。不登記成會淡的東西：
     // 車貼著牆開時整棟樓忽明忽暗比被擋住更糟。矮路緣擋不到鏡頭，不登記。
     if (ftToM(style.heightFt) >= FADE.minHeightM) {
-      registerCameraBlockers(
-        group,
-        boxes.map((wallBox, instance) => {
-          const heightM = ftToM(style.heightFt * (variations[instance]?.height ?? 1));
-          return occluderBox(
-            { x: ftToM(wallBox.centerXFt), y: heightM / 2, z: ftToM(wallBox.centerZFt) },
-            { x: ftToM(wallBox.widthFt), y: heightM, z: ftToM(wallBox.lengthFt) },
-            headingToRotationY(degToRad(wallBox.headingDeg)),
-          );
-        }),
-      );
+      const spaces = boxes.map((wallBox, instance) => {
+        const heightM = ftToM(style.heightFt * (variations[instance]?.height ?? 1));
+        return occluderBox(
+          { x: ftToM(wallBox.centerXFt), y: heightM / 2, z: ftToM(wallBox.centerZFt) },
+          { x: ftToM(wallBox.widthFt), y: heightM, z: ftToM(wallBox.lengthFt) },
+          headingToRotationY(degToRad(wallBox.headingDeg)),
+        );
+      });
+      registerCameraBlockers(group, spaces);
+      if (roofed) {
+        group.add(createFlatRoofs(spaces));
+      }
     }
   }
   return group;
