@@ -44,11 +44,13 @@ export function assembleRain(name: string, { rock, earth, wood, ...alley }: Rain
     wood: createStainedWood(),
   };
   for (const [kind, pieces] of [['rock', rock], ['earth', earth], ['wood', wood]] as const) {
-    const mesh = new Mesh(mergeGeometries(pieces).scale(ftToM(1), ftToM(1), ftToM(1)), materials[kind]);
-    mesh.name = `${name}:${kind}`;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    if (pieces.length > 0) {
+      const mesh = new Mesh(mergeGeometries(pieces).scale(ftToM(1), ftToM(1), ftToM(1)), materials[kind]);
+      mesh.name = `${name}:${kind}`;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
   }
   return group;
 }

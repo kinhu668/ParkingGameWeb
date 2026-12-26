@@ -241,20 +241,3 @@ export function surfaceChecksum(renderer: WebGLRenderer): number | undefined {
   }
   return sum >>> 0;
 }
-
-/** 丟掉這個算圖器烘好的貼圖（測試「重烘結果相同」用）；材質退回中性貼圖。 */
-export function disposeSurfaceLibrary(renderer: WebGLRenderer): void {
-  const set = BAKED.get(renderer);
-  if (set === undefined) {
-    return;
-  }
-  disposeBaked(set);
-  BAKED.delete(renderer);
-  SURFACE_IDS.forEach((id) => {
-    const maps = surfaceMaps(id);
-    maps.color.value = FALLBACK.color;
-    maps.orm.value = FALLBACK.orm;
-    maps.normal.value = FALLBACK.normal;
-  });
-  SURFACE_OVERLAY_MAP.value = FALLBACK.overlay;
-}

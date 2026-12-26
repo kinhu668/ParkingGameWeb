@@ -1313,7 +1313,9 @@ export const LOT_PROPS_CONFIG = {
    * （顯示亮度，同樣的數值看起來亮得多），所以兩邊各有自己的亮度。
    * 光錐的數值是黃昏（乾淨的空氣）的亮度；雨、雷雨、夜晚再乘上天氣的倍率（WeatherPreset.air.lampShaft）。
    */
-  lampConeBrightness: { hdr: 0.12, direct: 0.05 },
+  lampConeBrightness: { hdr: 0.12, direct: 0.035 },
+  /** 直接加到畫面上的光錐要更橘：疊在灰色的天空上才不會變成冷白色。 */
+  lampConeDirectColor: 0xffa85c,
   /** 地上的光暈（沒有真光源的燈才畫）：半徑與中心的亮度。 */
   lampPoolRadiusM: ftToM(14),
   lampPoolBrightness: { hdr: 0.32, direct: 0.085 },

@@ -1,6 +1,7 @@
 // 2-5 南側：公園的矮石牆、兩根門柱中間的寬石階、牆後面往上的草地（小徑、長椅、飲水台、樹下的土）。
 // 座標同 rainHomes.ts 的公園：z = 0 是牆的正面，往 −z 進公園；南側轉了 180°，本地的 x 是關卡的 −x。單位是英尺。
 import { Vector3, type BufferGeometry } from 'three';
+import type { Rng } from '../core/rng';
 import { EAST, turned, WEST } from './alleyKit';
 import { tinge } from './backyardHouses';
 import { sweep } from './cinemaKit';
@@ -165,29 +166,27 @@ function lawn(parts: RainParts, { xs, zs }: Grid, height: Height, landing: numbe
 }
 
 /** 樹下：一圈裸土與幾條半埋著的樹根。 */
-function roots(parts: RainParts, height: Height, { detail, rng }: Look): void {
-  const low = detail === 'low';
-  const sides = low ? 9 : 22;
+function roots(parts: RainParts, height: Height, rng: Rng): void {
   for (const [x, z] of TREES) {
-    const rim = spread(0, Math.PI * 2, sides).slice(0, -1).map((angle): Spot => {
+    const rim = spread(0, Math.PI * 2, 22).slice(0, -1).map((angle): Spot => {
       const out = 3.1 + 0.9 * Math.sin(angle * 3 + x) + 0.5 * rng();
       return [x + Math.cos(angle) * out, z + Math.sin(angle) * out];
     });
     const point = ([px, pz]: Spot, t: number): Vector3 => at(lerp(x, px, t), height(lerp(x, px, t), lerp(z, pz, t)) + 0.05 + 0.32 * (1 - t) ** 2, lerp(z, pz, t));
-    const rings = low ? [0, 1] : [0, 0.35, 0.7, 1];
+    const rings = [0, 0.35, 0.7, 1];
     const faces = rim.flatMap((from, index) => {
       const to = rim[(index + 1) % rim.length] ?? from;
       return rings.slice(1).map((outer, ring) => [point(to, outer), point(from, outer), point(from, rings[ring] ?? 0), point(to, rings[ring] ?? 0)]);
     });
     parts.earth.push(tinge(polygons(faces, 0x3a2e21), (px, _y, pz) => 0.8 + 0.5 * Math.abs(wave(px * 5, pz * 5))));
-    for (let root = 0; root < (low ? 4 : 7); root += 1) {
-      const angle = (root / (low ? 4 : 7)) * Math.PI * 2 + 0.6 * rng();
+    for (let root = 0; root < 7; root += 1) {
+      const angle = (root / 7) * Math.PI * 2 + 0.6 * rng();
       const along = (out: number, bend: number): Point => {
         const [px, pz] = [x + Math.cos(angle + bend) * out, z + Math.sin(angle + bend) * out];
         return [px, height(px, pz) + 0.4 * Math.max(0, 1 - out / 2.6), pz];
       };
       const [a, b, c] = [along(0.5, 0), along(1.7, 0.16), along(3.2, 0.34 * (rng() - 0.3))];
-      parts.wood.push(rod(a, b, 0.34, 0.24, 0x4c4238, low ? 4 : 6, 0.05), rod(b, c, 0.24, 0.07, 0x463c32, low ? 4 : 6, 0.05));
+      parts.wood.push(rod(a, b, 0.34, 0.24, 0x4c4238, 6, 0.05), rod(b, c, 0.24, 0.07, 0x463c32, 6, 0.05));
     }
   }
 }
@@ -455,7 +454,9 @@ export function rainParkParts(parts: RainParts, sill: Sill, look: Look): void {
   wall(near, [STAIR[1] + 2.3, 150], sill, 11, look);
   stairs(near, sill, look);
   lawn(near, grid, height, landing, look);
-  roots(near, height, look);
+  if (look.detail === 'high') {
+    roots(near, height, look.rng);
+  }
   trail(near, [[-44, landing - 5], [-43.4, -20.5], [-37, -23.6], [-20, -24.6], [6, -25], [40, -25.4], [90, -26], [160, -28]], 5, height, look);
   // 往東的這一條在牆前面轉彎，沿著橫街往裡走。
   trail(near, [[-44.6, landing - 6], [-47, -21.6], [-56, -24], [-72, -22.4], [-86, -21], [-93, -27], [-94.4, -42], [-91, -70], [-82, -110]], 4.4, height, look);

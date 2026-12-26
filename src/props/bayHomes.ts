@@ -9,34 +9,8 @@ import { stairGarden } from './bayGarden';
 import { createHomeParts, DEEP, type House } from './bayHouseKit';
 import { bowHouse, cornerHouse, craftsmanHouse, italianateHouse, mediterraneanHouse, queenAnneHouse, stickHouse, twinHouse } from './bayNorthHouses';
 import { colonialHouse, eastlakeHouse, gambrelHouse, mansardHouse, missionHouse, narrowHouse, romeoHouse, tudorHouse } from './baySouthHouses';
-import { block } from './partShapes';
-import { addParts, assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { addParts, assembleBuilding, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 import { createWindowMaterial } from './windowGlass';
-
-/** 一塊地：左、右（本地的 x）、屋頂比門口高多少、牆的顏色、車庫口的左端。 */
-export type Lot = readonly [x0: number, x1: number, height: number, color: number, garage: number | null];
-
-export function homes(name: string, lots: readonly Lot[], options: BuildingOptions): Group {
-  const { rise = 0 } = options;
-  const sill = (x: number): number => rise * x;
-  const parts = createParts();
-  const blocks: BuildingBlock[] = [];
-  for (const [x0, x1, height, color, garage] of lots) {
-    const steps = Math.max(1, Math.round((x1 - x0) / 30));
-    for (let step = 0; step < steps; step += 1) {
-      const [left, right] = [x0 + ((x1 - x0) * step) / steps, x0 + ((x1 - x0) * (step + 1)) / steps];
-      const foot = Math.min(sill(left), sill(right)) - 0.15;
-      const top = sill((left + right) / 2) + height;
-      parts.stucco.push(block(left + 0.1, right - 0.1, foot, top, -DEEP, 0, color));
-      parts.trim.push(block(left, right, top, top + 1, -DEEP, 0.8, 0xeee6d6), block(left + 4, left + 11, sill(left + 8) + 10, top - 4, 0, 2.4, 0xe8e0d0));
-      blocks.push({ x0: left, x1: right, front: 0, back: -DEEP, base: foot, top });
-    }
-    if (garage !== null) {
-      parts.metal.push(block(garage + 1.2, garage + 8.8, sill(garage + 5) - 0.15, sill(garage + 5) + 7.4, 0, 0.1, 0xe9e4d8));
-    }
-  }
-  return assembleBuilding(name, parts, { ...options, blocks });
-}
 
 /** 一塊地：左、右（本地的 x）、正面的簷與兩側的牆比門口高多少、怎麼蓋。 */
 interface Plot {

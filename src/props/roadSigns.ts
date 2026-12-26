@@ -134,15 +134,15 @@ export function fullSign(parts: FurnitureParts, options: BuildingOptions): void 
 /** 捲起來收的菱形布牌：中心的高度、中心到尖角。 */
 const DIAMOND = { y: 3.36, reach: 2 } as const;
 
-/** 布面上 (x, y) 的深度：四個角撐在十字的玻璃纖維條上，條與條之間的布微微鼓起。 */
-const billow = (x: number, y: number): number => 0.13 + 0.06 * Math.min(1, (9 * Math.abs(x * (y - DIAMOND.y))) / DIAMOND.reach ** 2);
+/** 布面上 (x, y) 的深度：四個角撐在十字的玻璃纖維條上，條與條之間的布微微鼓起。low 的格子太疏，鼓起來會蓋住字，所以是平的。 */
+const billow = (x: number, y: number, low: boolean): number => 0.13 + (low ? 0 : 0.06 * Math.abs(x * (y - DIAMOND.y)));
 
 /** 菱形上的一點：a、b 是沿著兩組邊的方向（−1 到 1）；沒有撐著的邊往裡收一點。 */
-function onDiamond(a: number, b: number, lift: number): Vector3 {
+function onDiamond(a: number, b: number, lift: number, low: boolean): Vector3 {
   const [wide, narrow] = [Math.max(Math.abs(a), Math.abs(b)), Math.min(Math.abs(a), Math.abs(b))];
   const reach = (DIAMOND.reach / 2) * (1 - 0.05 * wide ** 2 * (1 - narrow ** 2));
   const [x, y] = [(a - b) * reach, DIAMOND.y + (a + b) * reach];
-  return new Vector3(x, y, billow(x, y) + lift);
+  return new Vector3(x, y, billow(x, y, low) + lift);
 }
 
 /** 牌子頂上斜斜往外插的一面小旗：桿子從牌子的頂端上去，布從桿子的上半截垂下來。 */
@@ -161,22 +161,22 @@ export function roadWorkSign(parts: FurnitureParts, { detail }: BuildingOptions)
   const low = detail === 'low';
   const make = solid(detail);
   const steps = low ? 2 : 6;
-  parts.matte.push(cloth(steps, steps, (u, v) => onDiamond(u * 2 - 1, v * 2 - 1, 0), ORANGE));
+  parts.matte.push(cloth(steps, steps, (u, v) => onDiamond(u * 2 - 1, v * 2 - 1, 0, low), ORANGE));
   // 一圈黑框：四邊各一條，照著布的邊往裡退。
   for (let quarter = 0; quarter < 4; quarter += 1) {
     const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][quarter] as [number, number];
     const edge = (u: number, v: number): Vector3 => {
       const inset = 0.9 - 0.045 * v;
       const along = (u * 2 - 1) * inset;
-      return onDiamond(cos * inset - sin * along, sin * inset + cos * along, 0.012);
+      return onDiamond(cos * inset - sin * along, sin * inset + cos * along, 0.025, low);
     };
-    parts.matte.push(cloth(low ? 1 : 4, 1, edge, INK, false));
+    parts.matte.push(cloth(low ? 1 : 6, 1, edge, INK, false));
   }
   PROP_SIGNS.roadWork.split(' ').forEach((word, line) => {
-    const letters = lettering(word, { x: 0, y: DIAMOND.y + 0.42 - 0.63 * line, z: 0, height: 0.46, depth: 0, color: INK }, detail);
+    const letters = lettering(word, { x: 0, y: DIAMOND.y + 0.35 - 0.55 * line, z: 0, height: 0.4, depth: 0, color: INK }, detail);
     const positions = letters.getAttribute('position');
     for (let index = 0; index < positions.count; index += 1) {
-      positions.setZ(index, billow(positions.getX(index), positions.getY(index)) + 0.014);
+      positions.setZ(index, billow(positions.getX(index), positions.getY(index), low) + 0.014);
     }
     parts.matte.push(letters);
   });

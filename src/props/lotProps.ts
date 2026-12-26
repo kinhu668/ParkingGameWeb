@@ -399,7 +399,7 @@ function addLamps(
       createShaftGeometry(shape, shafts.quality.radialSegments),
       createShaftMaterial(
         shape,
-        LOT.lampConeColor,
+        hdr ? LOT.lampConeColor : LOT.lampConeDirectColor,
         hdr ? LOT.lampConeBrightness.hdr : LOT.lampConeBrightness.direct,
         shafts.air,
         shafts.quality,

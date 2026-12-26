@@ -368,7 +368,7 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     sun: { color: 0xc3ccd8, intensity: 0.9, azimuthDeg: -32, elevationDeg: 40 },
     fog: { color: 0x838a90, nearM: ftToM(80), farM: ftToM(460), groundColor: 0x30343a },
     hemisphere: { skyColor: 0xa9b6c6, groundColor: 0x4c4f55, intensity: 0.75 },
-    ground: { ...RAINY_GROUND, film: { reflectance: 0.05, grazing: 0.85, streak: 0.18, glints: 4, ripples: 3 } },
+    ground: { ...RAINY_GROUND, fallback: { colorScale: 0.45, roughness: 0.3 }, film: { reflectance: 0.05, grazing: 0.85, streak: 0.18, glints: 4, ripples: 3 } },
     rain: 0.6,
     lightning: false,
     lampsOn: true,
