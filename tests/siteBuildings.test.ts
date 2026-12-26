@@ -191,9 +191,9 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     left: -24,
     right: 30,
     back: -56,
-    top: 48,
-    signs: [],
-    triangles: { low: 14_000, high: 50_000 },
+    top: 58,
+    signs: ['PUBLIC PARKING', 'FULL', 'ENTER', 'EXIT', 'CLEARANCE 8 FT 2 IN'],
+    triangles: { low: 20_000, high: 50_000 },
     // 票亭島伸到人行道上：停在入口的車左邊就是它。
     reach: { ground: 4.1, letters: 2, above: 6 },
   },

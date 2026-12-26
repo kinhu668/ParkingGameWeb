@@ -230,8 +230,8 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
-/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門、電影院的樓下比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10 };
+/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門、電影院的樓下、停車場大樓的入口比較低。 */
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11 };
 
 test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
   expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04']);

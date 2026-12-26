@@ -12,7 +12,7 @@ import { createBackyards } from './backyards';
 import { createBayNorth, createBaySouth } from './bayHomes';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
 import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cinemaHall';
-import { CITY_GARAGE_LIGHTS, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
+import { CITY_GARAGE_LIGHTS, CITY_GARAGE_ROOM, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
 import { createClubFront } from './clubFront';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
@@ -57,7 +57,7 @@ const BUILDERS = {
   cinemaHall: { create: createCinemaHall, baseFt: 0, night: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
   mainNorth: { create: createMainNorth, baseFt: CURB_HEIGHT_FT },
   mainSouth: { create: createMainSouth, baseFt: CURB_HEIGHT_FT },
-  cityGarage: { create: createCityGarage, baseFt: 0, night: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS } },
+  cityGarage: { create: createCityGarage, baseFt: 0, night: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS, rooms: [CITY_GARAGE_ROOM] } },
   nightNorth: { create: createNightNorth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_NORTH_LIGHTS, solids: NIGHT_NORTH_SOLIDS } },
   nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
   bayNorth: { create: createBayNorth, baseFt: CURB_HEIGHT_FT },

@@ -46,6 +46,11 @@ export function createSite(
     const groundFt = ({ x, z }: PointFt): number => (onTheRoad ? 0 : mToFt(terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0));
     return items.length === 0 ? [] : [createStreetFurniture(items, options, (item) => furnitureFootFt(plan, item) + groundFt(item))];
   };
+  const lampPosts = environment.getObjectByName('lampPosts');
+  if (plan.night !== undefined && lampsOn && lampPosts !== undefined) {
+    // 燈光是算出來的：月亮再把燈桿的影子打在亮著的牆上，看起來像一塊髒污。
+    lampPosts.castShadow = false;
+  }
   const standing = [
     ...furniture(false),
     ...plan.buildings.map((building) => createSiteBuilding(building, options, terrain)),
