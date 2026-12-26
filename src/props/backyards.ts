@@ -378,7 +378,11 @@ export function createBackyards({ detail, lampsLit }: BuildingOptions): Group {
   const group = assembleBuilding('backyards', { ...rest, leaves: [] }, {
     detail,
     lampsLit,
-    blocks: HOUSE_WALLS.map(({ x0, x1, near, far, top }) => ({ x0: -x1, x1: -x0, front: -far, back: -near, top })),
+    blocks: [
+      ...HOUSE_WALLS.map(({ x0, x1, near, far, top }) => ({ x0: -x1, x1: -x0, front: -far, back: -near, top })),
+      { x0: -HALF_FT, x1: HALF_FT, front: FENCE.thick, back: 0, top: FENCE.top },
+      { x0: HALF_FT - FENCE.thick, x1: HALF_FT, front: 0, back: -EAST_FT, top: FENCE.top },
+    ],
   });
   // 套件沒有木紋，葉子也比停車場的灌木大：這兩種用自己的材質。
   const scale = ftToM(1);

@@ -905,6 +905,7 @@ export function createClubFront({ detail, lampsLit }: BuildingOptions): Group {
     blocks: [
       { x0: -68, x1: 68, front: 0, back: BACK, top: TOP },
       { x0: PORTAL.x0, x1: PORTAL.x1, front: 0, back: -17, top: PORTAL.top },
+      { x0: CANOPY.x0, x1: CANOPY.x1, front: CANOPY.z, back: 0, base: CANOPY.low, top: CANOPY.high },
     ],
   });
 }

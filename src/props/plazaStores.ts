@@ -1279,6 +1279,10 @@ export function createPlazaRow({ detail, lampsLit }: BuildingOptions): Group {
     detail,
     lampsLit,
     covers: COVERS,
-    blocks: [NOODLES, BOOKS, BAKERY, KITCHEN].map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top })),
+    blocks: [
+      ...[NOODLES, BOOKS, BAKERY, KITCHEN].map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top })),
+      // 麵館門口的雨遮。
+      { x0: -104, x1: -42.6, front: 3.9, back: 0, base: 10.5, top: 10.92 },
+    ],
   });
 }

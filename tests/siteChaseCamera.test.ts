@@ -1,0 +1,83 @@
+// 跟車鏡頭不會被基地的建築擋住：店面、雨棚、籬笆擋在中間時不會變半透明，鏡頭要自己讓開（建築登記的擋塊）。
+// 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角。不開 WebGL。
+import { Box3, Vector3, type PerspectiveCamera } from 'three';
+import { describe, expect, test } from 'vitest';
+import { forward, right } from '../src/core/heading';
+import { ftToM, mToFt, radToDeg } from '../src/core/units';
+import { obbCorners, obbFromFt, vehicleHits, vehicleObb } from '../src/level/collision';
+import type { LevelDefinition } from '../src/level/levelSchema';
+import { createSiteBuilding } from '../src/props/siteBuildings';
+import { collectCameraBlockers } from '../src/render/cameraBlockers';
+import { createGameCamera } from '../src/render/gameCamera';
+import { QUALITY_PRESETS } from '../src/render/renderConfig';
+import { chaseFarFor } from '../src/render/siteCamera';
+import type { VehiclePose } from '../src/vehicle/bicycleModel';
+import { carOf } from '../src/vehicle/playerCars';
+import { blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
+import { reachOf } from './reach';
+import { SITE_LEVELS } from './siteLevels';
+
+const STEP_FT = 4;
+const HEADINGS = 8;
+const LANDSCAPE = 16 / 9;
+/** 車身中心與往內縮一點的四角：往前、往右各佔半個車身的幾成。 */
+const POINTS = [[0, 0], [0.8, 0.8], [0.8, -0.8], [-0.8, 0.8], [-0.8, -0.8]] as const;
+
+/** 車停得下的位置：開得到、整台車在範圍裡、沒壓到障礙物。 */
+function posesOf(level: LevelDefinition): VehiclePose[] {
+  const { minXFt, maxXFt, minZFt, maxZFt } = level.boundsFt ?? { minXFt: 0, maxXFt: 0, minZFt: 0, maxZFt: 0 };
+  const reach = reachOf(level);
+  const obstacles = level.obstaclesFt.map(obbFromFt);
+  const poses: VehiclePose[] = [];
+  for (let xFt = minXFt; xFt < maxXFt; xFt += STEP_FT) {
+    for (let zFt = minZFt; zFt < maxZFt; zFt += STEP_FT) {
+      if (!reach.within(xFt, zFt, 1)) {
+        continue;
+      }
+      for (let turn = 0; turn < HEADINGS; turn += 1) {
+        const pose = { ...level.layout.startState, x: ftToM(xFt), z: ftToM(zFt), headingRad: (turn / HEADINGS) * 2 * Math.PI };
+        const inside = obbCorners(vehicleObb(pose)).every(
+          ({ x, z }) => mToFt(x) > minXFt && mToFt(x) < maxXFt && mToFt(z) > minZFt && mToFt(z) < maxZFt,
+        );
+        if (inside && vehicleHits(pose, obstacles).length === 0) {
+          poses.push(pose);
+        }
+      }
+    }
+  }
+  return poses;
+}
+
+describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
+  const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS.low));
+  const buildings = plan.buildings.flatMap((site) => {
+    const building = createSiteBuilding(site, { detail: 'low', lampsLit: false });
+    building.updateMatrixWorld(true);
+    return solidMeshes(building).map((mesh) => ({ mesh, box: new Box3().setFromObject(mesh) }));
+  });
+  const poses = posesOf(level);
+
+  /** 鏡頭與 point 之間有沒有建築。近平面以內的不會畫出來；範圍碰不到這條視線的不必細算。 */
+  const covered = ({ position, near }: PerspectiveCamera, point: Vector3): boolean => {
+    const from = position.clone().lerp(point, near / position.distanceTo(point));
+    const span = new Box3().setFromPoints([from, point]);
+    const between = buildings.filter(({ box }) => box.intersectsBox(span)).map(({ mesh }) => mesh);
+    return blockedBetween(from, point, between) !== undefined;
+  };
+
+  test.each(['chase_near', 'chase_far'] as const)('%s：開得到的地方，車都沒有被建築擋住', (view) => {
+    expect(poses.length).toBeGreaterThan(500);
+    const hidden = poses.flatMap((pose) => {
+      const game = createGameCamera(view, pose, blockers, undefined, chaseFarFor(level));
+      game.camera.aspect = LANDSCAPE;
+      game.snapTo(pose);
+      const [ahead, side, { lengthM, bodyWidthM, heightM }] = [forward(pose.headingRad), right(pose.headingRad), carOf(pose)];
+      const behind = POINTS.filter(([along, across]) => {
+        const [a, b] = [(along * lengthM) / 2, (across * bodyWidthM) / 2];
+        return covered(game.camera, new Vector3(pose.x + ahead.x * a + side.x * b, heightM * 0.6, pose.z + ahead.z * a + side.z * b));
+      });
+      return behind.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
+    });
+    expect(hidden).toEqual([]);
+  });
+});

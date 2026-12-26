@@ -723,6 +723,10 @@ export function createStorefrontRow({ detail, lampsLit }: BuildingOptions): Grou
     detail,
     lampsLit,
     covers: COVERS,
-    blocks: [HARDWARE, MARKET, TENANTS].map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top })),
+    blocks: [
+      ...[HARDWARE, MARKET, TENANTS].map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top })),
+      // 超市門口的雨遮。
+      { x0: -16.4, x1: 16.4, front: 5, back: 0, base: 10.2, top: 11.6 },
+    ],
   });
 }

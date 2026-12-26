@@ -199,8 +199,9 @@ describe('招牌與鏡頭', () => {
     expect(texts.every((text) => signTextsFor(environment).includes(text))).toBe(true);
   });
 
-  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach !== null))('%s：登記擋鏡頭的方塊，前緣就是正面，都在建築裡', (id) => {
-    const { left, right, back, top } = RULES[id];
+  // 夠不夠把鏡頭擋在外面，由 siteChaseCamera.test.ts 實際開一圈來看。
+  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach !== null))('%s：擋鏡頭的方塊都在建築裡：牆從地面到屋頂、前緣就是正面，雨棚與屋頂的招牌在高處', (id) => {
+    const { left, right, back, top, reach } = RULES[id];
     const boxes = cameraBlockerBoxesOf(build(id, 'low')).map((matrix) => {
       const [low, high] = [new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)].map((corner) => corner.applyMatrix4(matrix).multiplyScalar(mToFt(1)));
       return { low: low ?? new Vector3(), high: high ?? new Vector3() };
@@ -210,9 +211,14 @@ describe('招牌與鏡頭', () => {
       expect(low.x).toBeGreaterThanOrEqual(left - SLACK_FT);
       expect(high.x).toBeLessThanOrEqual(right + SLACK_FT);
       expect(low.z).toBeGreaterThanOrEqual(back - SLACK_FT);
-      expect(high.z).toBeCloseTo(0, 3);
-      expect(high.y - low.y).toBeLessThanOrEqual(top + SLACK_FT);
-      expect(high.y - low.y).toBeGreaterThan(9);
+      expect(high.y).toBeLessThanOrEqual(top + SLACK_FT);
+      expect(high.y).toBeGreaterThan(9);
+      if (low.y < SLACK_FT) {
+        expect(high.z).toBeCloseTo(0, 3);
+      } else {
+        expect(low.y).toBeGreaterThan(9);
+        expect(high.z).toBeLessThanOrEqual((reach?.above ?? 0) + SLACK_FT);
+      }
     }
   });
 });

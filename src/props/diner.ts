@@ -990,6 +990,10 @@ export function createDiner({ detail, lampsLit }: BuildingOptions): Group {
     detail,
     lampsLit,
     covers: [{ x0: -CORNER, x1: CORNER, y: 9.4 }],
-    blocks: [{ x0: -36, x1: 36, front: 0, back: -44, top: TOP }],
+    blocks: [
+      { x0: -36, x1: 36, front: 0, back: -44, top: TOP },
+      // 屋頂上的招牌。
+      { x0: 1, x1: 35, front: SIGN_Z + 0.8, back: SIGN_Z - 0.6, base: 17, top: 29 },
+    ],
   });
 }

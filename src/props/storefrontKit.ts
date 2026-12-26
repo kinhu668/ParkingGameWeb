@@ -621,13 +621,14 @@ export function createParts(): Parts {
   return Object.fromEntries(KINDS.map((kind) => [kind, [] as BufferGeometry[]])) as Parts;
 }
 
-/** 建築的實心部分：從地面到屋頂的方塊，擋鏡頭用。 */
+/** 擋鏡頭的方塊：建築的實心部分，從地面到屋頂；伸出店面的雨棚自己一塊，從底面（base）開始。 */
 export interface BuildingBlock {
   readonly x0: number;
   readonly x1: number;
   /** 正面與背面。 */
   readonly front: number;
   readonly back: number;
+  readonly base?: number;
   readonly top: number;
 }
 
@@ -669,10 +670,10 @@ export function assembleBuilding(
   }
   registerCameraBlockers(
     group,
-    blocks.map(({ x0, x1, front, back, top }) =>
+    blocks.map(({ x0, x1, front, back, base = 0, top }) =>
       occluderBox(
-        { x: ftToM((x0 + x1) / 2), y: ftToM(top / 2), z: ftToM((front + back) / 2) },
-        { x: ftToM(x1 - x0), y: ftToM(top), z: ftToM(front - back) },
+        { x: ftToM((x0 + x1) / 2), y: ftToM((base + top) / 2), z: ftToM((front + back) / 2) },
+        { x: ftToM(x1 - x0), y: ftToM(top - base), z: ftToM(front - back) },
       ),
     ),
   );
