@@ -16,6 +16,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
+import { glslFloat } from '../materials/shaderPatch';
 import type { LensFlareSettings } from './quality';
 import { POST_CONFIG } from './renderConfig';
 
@@ -111,11 +112,6 @@ const VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
   }
 `;
-
-/** 數字 → GLSL 的浮點數字面值（一定帶小數點）。 */
-function glslFloat(value: number): string {
-  return value.toFixed(5);
-}
 
 function glslVec3(color: { readonly r: number; readonly g: number; readonly b: number }): string {
   return `vec3( ${glslFloat(color.r)}, ${glslFloat(color.g)}, ${glslFloat(color.b)} )`;

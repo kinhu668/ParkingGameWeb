@@ -14,6 +14,7 @@ import {
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { GameCameraView } from '../core/cameraView';
 import type { CameraPreset } from '../core/urlParams';
+import { glslFloat } from '../materials/shaderPatch';
 import type { DepthOfFieldSettings } from './quality';
 import { POST_CONFIG } from './renderConfig';
 
@@ -81,11 +82,6 @@ const VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
   }
 `;
-
-/** 數字 → GLSL 的浮點數字面值（一定帶小數點）。 */
-function glslFloat(value: number): string {
-  return value.toFixed(5);
-}
 
 /** 兩個著色器共用：由深度貼圖算這個像素的模糊量（與 blurAmount 相同的式子）。 */
 const BLUR_AMOUNT_GLSL = /* glsl */ `

@@ -11,6 +11,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
+import { glslFloat } from '../materials/shaderPatch';
 import type { MotionBlurSettings } from './quality';
 import { POST_CONFIG } from './renderConfig';
 
@@ -68,11 +69,6 @@ const VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
   }
 `;
-
-/** 數字 → GLSL 的浮點數字面值（一定帶小數點）。 */
-function glslFloat(value: number): string {
-  return value.toFixed(5);
-}
 
 /**
  * 由深度把這個像素投回前一幀的鏡頭，得到它在畫面上的位移，沿位移方向取幾個樣本平均。

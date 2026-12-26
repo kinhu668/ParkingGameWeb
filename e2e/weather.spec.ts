@@ -1,8 +1,9 @@
-// 天氣的 e2e：同一關、同一個鏡頭，六種 `?weather=` 的定格兩兩不同、同一種重拍逐位元組相同；
+// 天氣的 e2e：同一關、同一個鏡頭，每一種 `?weather=` 的定格兩兩不同、同一種重拍逐位元組相同；
 // `?weather=` 蓋過關卡 JSON，不認得的值當作沒給。
 // 濕地／積水的倒影：有積水的天氣 medium 以上是平面反射（<html data-ground-mirror="planar">），low 與乾的天氣沒有；
 // 軟體算圖（與手機）自動選到的級別不多畫倒影那一遍（只映天空，data-ground-mirror="sky"）。
 import type { Page } from '@playwright/test';
+import { WEATHER_IDS } from '../src/core/weather';
 import {
   canvasStats,
   expect,
@@ -14,8 +15,6 @@ import {
 
 /** ?cam 畫完定格後在 <body> 設的旗標。 */
 const SHOT_READY = 'body[data-shot-ready="true"]';
-/** 六種天氣（與 src/core/weather.ts 的 WEATHER_IDS 相同）。 */
-const WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night'] as const;
 /** 拿來比的關卡：JSON 裡的天氣是 wet（雨後）。 */
 const LEVEL_SHOT = 'level=w1_l04&cam=spot_low&t=0';
 const LEVEL_WEATHER = 'wet';
@@ -30,9 +29,9 @@ async function captureShot(page: Page, url: string, fileName?: string): Promise<
   return png.toString('base64');
 }
 
-test('六種 ?weather= 的定格兩兩不同；同一種重拍逐位元組相同', async ({ page }) => {
+test('每一種 ?weather= 的定格兩兩不同；同一種重拍逐位元組相同', async ({ page }) => {
   const shots = new Map<string, string>();
-  for (const weather of WEATHERS) {
+  for (const weather of WEATHER_IDS) {
     const url = `/?${LEVEL_SHOT}&weather=${weather}`;
     const first = await captureShot(page, url, `weather-${weather}.png`);
     // 雨絲、落葉的位置只由種子與累積時間決定；定格的時間是 0，所以重拍一樣。
@@ -40,7 +39,7 @@ test('六種 ?weather= 的定格兩兩不同；同一種重拍逐位元組相同
     expect(second === first, `${weather}：兩次截圖必須完全相同`).toBe(true);
     shots.set(weather, first);
   }
-  expect(new Set(shots.values()).size).toBe(WEATHERS.length);
+  expect(new Set(shots.values()).size).toBe(WEATHER_IDS.length);
 });
 
 test('?weather= 蓋過關卡 JSON；沒給或不認得的值用關卡自己的天氣', async ({ page }) => {
