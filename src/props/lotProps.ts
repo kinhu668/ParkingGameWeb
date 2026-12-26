@@ -478,7 +478,7 @@ function addLamps(
 /** 停車場與街邊的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
 const YOUNG_GIRTH = 0.5;
 /** 比這還高的是長了很多年的大樹：樹幹粗得多，樹冠寬、好幾團。 */
-const GROWN_HEIGHT_M = ftToM(28);
+const GROWN_HEIGHT_M = ftToM(32);
 const GROWN_TRUNK = 2.6;
 
 /** 樹冠的一團葉子：從樹幹往哪一邊（弧度）、多遠（樹冠半徑的比例）、中心多高、半高（樹高的比例）、半徑（樹冠半徑的比例）。 */
