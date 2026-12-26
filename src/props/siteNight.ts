@@ -50,8 +50,8 @@ export function nightObjects(parkedCars: readonly ParkedCar[], obstacles: Obstac
   ];
 }
 
-/** 車：離地的車身，加上短一半的座艙；別的就是一個盒子。 */
-function blocksOf({ x, z, headingDeg, width, length, height, model }: NightObject): LightBlock[] {
+/** 擋光的盒子。車：離地的車身，加上短一半的座艙；別的就是一個盒子。 */
+export function blocksOf({ x, z, headingDeg, width, length, height, model }: NightObject): LightBlock[] {
   if (model === undefined) {
     return [carBlock(x, z, headingDeg, width, length, 0, height)];
   }

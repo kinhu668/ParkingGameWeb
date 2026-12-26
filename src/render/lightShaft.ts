@@ -238,6 +238,7 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
   uniform float farRadius;
   uniform float shaftLength;
   uniform float shaftReach;
+  uniform vec2 reachFade;
   uniform float riseFraction;
   uniform float falloffExponent;
   uniform float spreadExponent;
@@ -332,8 +333,9 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
     float thickness = min( pow( chord / ( 2.0 * radius ), edgeExponent ), maxThickness * max( 1.0 - offAxis * offAxis, 0.0 ) );
 
     float brightness = axial * thickness;
-    // 照到牆就停，不會從牆的另一邊穿出來。
+    // 照到牆就停，不會從牆的另一邊穿出來；牆就在眼前時只剩一小截，淡掉。
     brightness *= 1.0 - smoothstep( 0.85 * shaftReach, shaftReach, - middle.y );
+    brightness *= smoothstep( reachFade.x, reachFade.y, shaftReach );
     // 鏡頭快要穿進光柱時，貼近鏡頭的那一片先淡掉：穿進去的瞬間不會整片跳掉。
     brightness *= smoothstep( cameraFadeNear, cameraFadeFar, entry );
     // 遠處的光柱被霧吃掉。
@@ -395,6 +397,7 @@ export function createShaftMaterial(
       farRadius: { value: shape.farRadiusM },
       shaftLength: { value: shape.lengthM },
       shaftReach: reach,
+      reachFade: { value: new Vector2(...CONFIG.reachFadeM) },
       riseFraction: { value: shape.riseFraction },
       falloffExponent: { value: shape.falloffExponent },
       spreadExponent: { value: shape.spreadExponent },

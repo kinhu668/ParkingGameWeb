@@ -176,11 +176,11 @@ export interface OcclusionFade {
    * 每個畫面幀呼叫。
    * @param camera 鏡頭位置（世界座標）
    * @param pose 玩家車的算圖姿態
-   * @param active 這個鏡頭要不要做遮擋半透明；false 時已經淡掉的會淡回來
+   * @param active 這個鏡頭要不要做遮擋半透明：'passable' 只淡屋頂、樹與燈桿，車這些實心的不淡；false 時已經淡掉的會淡回來
    * @param dtSeconds 距離上一幀多久
    * @param fromAbove 從正上方往下看：屋頂不管有沒有擋到車都看穿
    */
-  update(camera: Point3, pose: VehiclePose, active: boolean, dtSeconds: number, fromAbove?: boolean): void;
+  update(camera: Point3, pose: VehiclePose, active: boolean | 'passable', dtSeconds: number, fromAbove?: boolean): void;
   /** 目前不是完全不透明的有幾樣（測試與除錯用）。 */
   fadedCount(): number;
   /**
@@ -399,14 +399,15 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
   return {
     count: groups.length,
     update(camera, pose, active, dtSeconds, fromAbove = false) {
-      const targets = active ? sightTargets(pose) : NO_TARGETS;
+      const targets = active === false ? NO_TARGETS : sightTargets(pose);
       for (const group of groups) {
+        const applies = active === true || (active === 'passable' && group.occluder.passable === true);
         // 正在晃的車不看視線，只看鏡頭是不是貼著它。
         const sight = group.moving ? NO_TARGETS : targets;
         const roof = group.occluder.roof === true;
         const blocked =
           (roof && fromAbove) ||
-          (active &&
+          (applies &&
             group.boxes.some(
               (box) => nearSightLine(camera, pose, box) && blocksView(camera, sight, box),
             ));

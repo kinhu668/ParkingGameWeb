@@ -631,6 +631,23 @@ describe('車開得到它底下的屋頂', () => {
     expect(drawnMaterial(roof)).toBe(roof.material);
   });
 
+  test('開場的空拍（passable）：屋頂與燈桿照樣看穿，實心的車不淡', () => {
+    const { root, roof, sign } = scene();
+    const car = new Mesh(new BoxGeometry(1, 1, 0.1), new MeshStandardMaterial());
+    car.position.set(0, 1.5, 4);
+    root.add(car);
+    registerOccluders(car, [{ boxes: [occluderBox(new Vector3(), new Vector3(1, 1, 0.1))], parts: [], meshes: [car] }]);
+    const fade = createOcclusionFade(root);
+    const fly = (camera: typeof ABOVE): void => fade.update(camera, POSE, 'passable', Infinity);
+    fly(CAMERA);
+    expect(drawnMaterial(sign).opacity).toBe(OCCLUSION_FADE_CONFIG.opacity);
+    expect(drawnMaterial(car)).toBe(car.material);
+    fly(ABOVE);
+    expect(drawnMaterial(roof).opacity).toBe(0);
+    fade.update(CAMERA, POSE, true, Infinity);
+    expect(drawnMaterial(car).opacity).toBe(OCCLUSION_FADE_CONFIG.opacity);
+  });
+
   test('只收屋頂的時候（?fx=off）：招牌擋住車也不淡，屋頂照樣看穿', () => {
     const { root, roof, sign } = scene();
     const both = createOcclusionFade(root);

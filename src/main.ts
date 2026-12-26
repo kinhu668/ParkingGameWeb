@@ -634,11 +634,11 @@ function runGame(
     gameScene.setHoodView(!fromOutside && view === 'hood');
     gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     // 跟車與過關鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
-    // 第一幀就淡完，才不會先看到屋頂、再看它消失。
+    // 第一幀就淡完，才不會先看到屋頂、再看它消失。開場的空拍要看清楚車位旁邊停著什麼車，車不淡。
     gameScene.fadeOccluders(
       camera.position,
       subject,
-      fromOutside,
+      fromOutside && (introShot === null || 'passable'),
       firstFrame ? Infinity : frameSeconds,
       !fromOutside && view === 'top',
     );

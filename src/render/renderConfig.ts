@@ -1615,6 +1615,8 @@ export const LIGHT_SHAFT_CONFIG = {
    */
   cameraFadeNearM: ftToM(1.5),
   cameraFadeFarM: ftToM(34),
+  /** 前面這麼近就有牆或前車：光柱短得只剩一小截，整道淡掉；遠到第二個值才是全亮。 */
+  reachFadeM: [ftToM(6), ftToM(20)],
   /** 遠處的光柱被線性遠霧吃掉的比例（1 = 到霧的遠端完全看不見）。 */
   fogFade: 0.85,
   /** 霧氣流動的噪聲：亮度上下的幅度（0–1）、一格的大小、流動的速度（世界座標，公尺／秒）。 */

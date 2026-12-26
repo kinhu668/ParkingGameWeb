@@ -76,7 +76,7 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
-import { createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
+import { blocksOf, createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
 import { createHillVista, hillEnds } from '../props/hillVista';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
@@ -177,14 +177,14 @@ export interface GameScene {
    * 遮擋半透明：把擋在鏡頭與車之間的擺設（路燈、樹、背景車、建築塊…）淡成半透明，不擋了再淡回來；
    * 車開得到它底下的屋頂整個看穿。每個畫面幀、鏡頭就位之後呼叫。`?fx=off` 時只有屋頂會。
    * @param cameraPosition 鏡頭位置（世界座標）
-   * @param enabled 這個鏡頭模式要不要做（只有跟車鏡頭要）；false 時已經淡掉的會淡回來
+   * @param enabled 這個鏡頭模式要不要做（只有跟車鏡頭要；'passable' = 車這些實心的不淡）；false 時已經淡掉的會淡回來
    * @param frameSeconds 距離上一幀多久
    * @param fromAbove 從正上方往下看的鏡頭：屋頂一直看穿
    */
   fadeOccluders(
     cameraPosition: Point3,
     pose: VehiclePose,
-    enabled: boolean,
+    enabled: boolean | 'passable',
     frameSeconds: number,
     fromAbove?: boolean,
   ): void;
@@ -689,17 +689,17 @@ export function createGameScene(
   const bounds = level?.boundsFt;
   const environmentLayout =
     level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
+  const objects =
+    level === undefined || environmentLayout === undefined
+      ? []
+      : nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt);
   // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。要算一秒左右，等編譯的時候才算。
   const night =
-    site?.night === undefined || level === undefined || environmentLayout === undefined || !preset.lampsOn
+    site?.night === undefined || environmentLayout === undefined || !preset.lampsOn
       ? undefined
-      : nightLightInput(
-          site,
-          site.night,
-          nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt),
-          environmentLayout.lot.lamps,
-          quality.siteLight,
-        );
+      : nightLightInput(site, site.night, objects, environmentLayout.lot.lamps, quality.siteLight);
+  /** 擋得住頭燈的東西：車與障礙物；晚上的場地還有建築的牆。 */
+  const headlightBlocks = night?.blocks ?? objects.flatMap(blocksOf);
   const baked = night === undefined ? undefined : layOutLight(night);
   const siteLight = installSiteLight(baked, preset.rain > 0);
   if (night !== undefined) {
@@ -1135,12 +1135,10 @@ export function createGameScene(
       }
       raisedPool?.update(pose, reversingLit);
       siteLight?.moveCar(pose, carOf(start).widthM, carOf(start).lengthM);
-      if (night !== undefined) {
-        // 光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
-        const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
-        headlightReachM += (clearAheadM(night.blocks, pose, carOf(start)) - headlightReachM) * follow;
-        headlights.setReach(headlightReachM);
-      }
+      // 頭燈照到前面的車或牆為止。光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
+      const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
+      headlightReachM += (clearAheadM(headlightBlocks, pose, carOf(start)) - headlightReachM) * follow;
+      headlights.setReach(headlightReachM);
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。
       if (ambientFx) {
