@@ -10,9 +10,9 @@ import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
-  MIXED_CAR_MODEL_IDS,
   carModelDimsM,
 } from '../src/vehicle/carModels';
+import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const rawLevels = import.meta.glob<unknown>('../src/levels/*.json', { eager: true, import: 'default' });
 

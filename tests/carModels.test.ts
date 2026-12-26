@@ -4,12 +4,12 @@ import { ftToM } from '../src/core/units';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
-  MIXED_CAR_MODEL_IDS,
   carModelDimsM,
   carModelMix,
   type CarModelId,
 } from '../src/vehicle/carModels';
 import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
+import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
 
@@ -31,7 +31,7 @@ describe('車款表', () => {
   });
 
   test('隨機配車只抽這八款：四款日常車、四款跑車（清單一變，每一關沒指定車款的停放車都會換款）', () => {
-    expect(MIXED_CAR_MODEL_IDS).toEqual([...EVERYDAY, 'rally', 'widebody', 'fastback', 'roadster']);
+    expect([...MIXED_CAR_MODEL_IDS].sort()).toEqual([...EVERYDAY, 'rally', 'widebody', 'fastback', 'roadster'].sort());
   });
 
   test('轎車的尺寸就是玩家車的 VehicleConfig', () => {

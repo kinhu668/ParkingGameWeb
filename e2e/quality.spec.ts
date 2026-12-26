@@ -92,7 +92,8 @@ for (const level of ['high', 'ultra'] as const) {
 }
 
 test('?fx=on：軟體算圖上也開景深與鏡頭光暈，定格截圖可重現，而且與沒開的不同', async ({ page }) => {
-  const url = `/?${SHOT_QUERY}&quality=high`;
+  // 晴、黃昏、雨後本來就沒有景深與光暈（weatherPresets.ts 的 weatherQuality），用晚上。
+  const url = `/?${SHOT_QUERY}&quality=high&weather=night`;
   const first = await captureShot(page, `${url}&fx=on`, 'quality-high-fx-1.png');
   const second = await captureShot(page, `${url}&fx=on`, 'quality-high-fx-2.png');
   expect(second === first, '兩次截圖必須完全相同').toBe(true);
@@ -103,7 +104,7 @@ test('?fx=on：軟體算圖上也開景深與鏡頭光暈，定格截圖可重�
 
 // 帶 fx=on：景深、動態模糊、鏡頭光暈的著色器在軟體算圖上也編譯、每幀都跑（著色器錯誤會是 console error）。
 test('?quality=high 的一般遊戲：後製鏈跟著鏡頭切換與視窗縮放', async ({ page }) => {
-  await page.goto('/?level=prototype&quality=high&fx=on&view=chase_far&lang=zh-TW');
+  await page.goto('/?level=prototype&quality=high&weather=night&fx=on&view=chase_far&lang=zh-TW');
   const label = page.locator('#hud-camera');
   await expect(label).toHaveAttribute('data-view', 'chase_far', { timeout: SLOW_READY_MS });
   await expectQuality(page, 'high', 'url');

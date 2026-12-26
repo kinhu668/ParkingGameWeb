@@ -1,5 +1,5 @@
 // 有葉子的樹與灌木：許多小片，每片貼一小枝葉子的貼圖（alpha test），法線照樹冠的球面給，整棵的明暗才平順。
-// 樹冠與灌木的單位幾何都大致是半徑 1 的球；位置、大小與淡出由擺的人給（lotProps.ts、marketPlanting.ts）。
+// 樹冠與灌木的單位幾何都大致是半徑 1 的球；位置、大小與淡出由擺的人給（lotProps.ts、sitePlanting.ts）。
 import {
   BufferAttribute,
   BufferGeometry,

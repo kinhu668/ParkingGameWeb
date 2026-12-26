@@ -155,6 +155,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       expect(straight).toBeGreaterThan(20);
     });
 
+    test('換漆的地方首尾相接；接不到別段的那一頭降到地面，或在車開不到的地方', () => {
+      const ends = plan.curbs.flatMap(({ points }) => [points[0], points.at(-1)]).filter((end) => end !== undefined);
+      for (const end of ends) {
+        const joined = ends.some((other) => other !== end && Math.hypot(other.x - end.x, other.z - end.z) < 1e-6);
+        expect(joined || (end.height ?? 1) < 0.05 || !ours(end.x, end.z), `(${end.x}, ${end.z})`).toBe(true);
+      }
+    });
+
     test('轉角是圓弧：相鄰兩點的方向最多差 7.5 度', () => {
       for (const { points } of plan.curbs) {
         const samples = traceCurb(points);

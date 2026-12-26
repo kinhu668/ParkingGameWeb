@@ -14,7 +14,7 @@ import {
   sessionChallenges,
   type ChallengeInput,
 } from '../src/level/challenges';
-import { LEVELS, levelById, worldLevels } from '../src/level/levelCatalog';
+import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import slopeJson from '../src/levels/dev/c3_slope.json';
@@ -22,6 +22,7 @@ import { parkingSpotFromFt, type ParkingSpot } from '../src/level/parkingJudge';
 import { secondsToSteps } from '../src/level/scoring';
 import { startSession, stepSession, type Session } from '../src/level/session';
 import { IDLE, inputsToStopAtSpotCenter } from './driveHelpers';
+import { FLAT_LEVELS } from './flatLevels';
 
 /** 測試用的「N 秒內」門檻。 */
 const TIME_S = 14;
@@ -230,8 +231,8 @@ describe('幾把內完成（few_moves）', () => {
     expect(sessionChallenges(backFirst, 60)).toEqual(['time', 'no_collisions']);
   });
 
-  test('第 1 世界沒有一關有把數門檻（挑戰清單與存檔都不變）', () => {
-    for (const level of worldLevels(1)) {
+  test('平地的關都沒有把數門檻（挑戰清單與存檔都不變）', () => {
+    for (const level of FLAT_LEVELS) {
       expect(level.layout.maxMoves, level.id).toBeUndefined();
       expect(challengesForLayout(level.layout), level.id).not.toContain('few_moves');
     }

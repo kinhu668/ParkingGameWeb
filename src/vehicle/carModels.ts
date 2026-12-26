@@ -1,7 +1,7 @@
 // 車款表：每一款車的外框尺寸（英尺）。不 import three、不碰 DOM——關卡的碰撞盒與程序化模型都讀這一份，
 // 所以「看到的車有多大」與「會撞到的範圍」是同一組數字。
 // 外框 = 整台車最外緣（含車外後視鏡、保險桿、尾翼、輪胎）；模型必須剛好填滿長與寬。
-// 隨機配車的車款（MIXED_CAR_MODEL_IDS）長寬都不超過轎車（15 × 6 ft）：照轎車大小排好的車位與路線，換成哪一款都開得過。
+// 隨機配車的車款（carModelMix）長寬都不超過轎車（15 × 6 ft）：照轎車大小排好的車位與路線，換成哪一款都開得過。
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
@@ -29,7 +29,6 @@ export type CarModelId = (typeof CAR_MODEL_IDS)[number];
  */
 const EVERYDAY_CAR_MODEL_IDS: readonly CarModelId[] = ['sedan', 'midsize', 'crossover', 'hatchback'];
 const SPORTS_CAR_MODEL_IDS: readonly CarModelId[] = ['rally', 'widebody', 'fastback', 'roadster'];
-export const MIXED_CAR_MODEL_IDS: readonly CarModelId[] = [...EVERYDAY_CAR_MODEL_IDS, ...SPORTS_CAR_MODEL_IDS];
 
 /** 一款車的外框與軸距（英尺）。 */
 export interface CarModelDimsFt {

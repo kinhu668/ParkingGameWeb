@@ -12,7 +12,7 @@ import { FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, right } from '../src/core/heading';
 import { ftToM, mToFt, radToDeg } from '../src/core/units';
 import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
-import { LEVELS, worldLevels } from '../src/level/levelCatalog';
+import { LEVELS } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { startSession, stepSession } from '../src/level/session';
@@ -26,6 +26,7 @@ import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { createCarMesh, updateCarMesh, type CarMesh } from '../src/vehicle/carMesh';
 import { carOf, type PlayerCarId } from '../src/vehicle/playerCars';
+import { FLAT_LEVELS } from './flatLevels';
 import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
 
 /** 橫式（e2e 與桌面）與直式手機（使用者回報用的視窗）。 */
@@ -399,7 +400,7 @@ export function reportsAndDrives(): void {
     });
   });
 
-  describe.each(worldLevels(1).map((level) => [level.id, level] as const))(
+  describe.each(FLAT_LEVELS.map((level) => [level.id, level] as const))(
     '%s：沿參考路線開一趟',
     (_id, level) => {
       const world = worldOf(level, 'medium');

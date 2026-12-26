@@ -8,11 +8,12 @@ import {
   type TargetView,
 } from '../src/core/targetPointer';
 import { degToRad, ftToM, radToDeg } from '../src/core/units';
-import { worldLevels } from '../src/level/levelCatalog';
+import { levelById } from '../src/level/levelCatalog';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
 import { startSession } from '../src/level/session';
 import { createGameCamera, targetView } from '../src/render/gameCamera';
 import { targetPointerReadout } from '../src/ui/hud';
+import { FLAT_LEVELS } from './flatLevels';
 
 const CAR = { x: 0, z: 0 };
 
@@ -97,7 +98,7 @@ describe('車位方向指標的規則', () => {
 });
 
 describe('HUD 的車位方向指標', () => {
-  const far = worldLevels(1).find((level) => level.id === 'w1_l04');
+  const far = levelById('w1_l04');
   if (far === undefined) {
     throw new Error('找不到 w1_l04');
   }
@@ -120,7 +121,7 @@ describe('HUD 的車位方向指標', () => {
   });
 
   test('鏡頭狀態：俯視是北方朝上；其餘鏡頭的畫面上方就是鏡頭朝向（開場時 = 車頭方向）', () => {
-    for (const level of worldLevels(1)) {
+    for (const level of FLAT_LEVELS) {
       const pose = level.layout.startState;
       const { spot } = level.layout;
       expect(targetView(createGameCamera('top', pose), spot).yawRad).toBe(0);

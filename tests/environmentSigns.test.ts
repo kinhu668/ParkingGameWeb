@@ -2,8 +2,8 @@
 // 貼在道具上的字（餐車的店名、貨車的字樣）也守同樣的規則。
 import { describe, expect, test } from 'vitest';
 import { ENVIRONMENT_SIGNS, PROP_SIGNS, signTextsFor } from '../src/level/environmentSigns';
-import { worldLevels } from '../src/level/levelCatalog';
 import { LEVEL_ENVIRONMENTS } from '../src/level/levelSchema';
+import { FLAT_LEVELS } from './flatLevels';
 
 /** 招牌只能用大寫英數、空白與 & ' . $ -（系統粗體 sans-serif 畫得出來、每台機器一樣）。 */
 const SIGN_PATTERN = /^[A-Z0-9&'. $-]+$/;
@@ -61,8 +61,8 @@ describe('環境招牌', () => {
     expect(signTextsFor('open_lot')[0]).toBe('MAPLE HOLLOW MARKET');
   });
 
-  test('第 1 世界用到的環境都至少有一塊招牌', () => {
-    for (const level of worldLevels(1)) {
+  test('平地的關用到的環境都至少有一塊招牌', () => {
+    for (const level of FLAT_LEVELS) {
       expect(signTextsFor(level.environment).length, level.id).toBeGreaterThan(0);
     }
   });

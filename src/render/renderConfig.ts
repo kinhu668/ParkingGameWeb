@@ -16,7 +16,8 @@ export const RENDERER_CONFIG = {
  * - medium：low 加上暈影，天空與陰影較細；仍然直接畫到畫面上，CPU 軟體算圖也跑得動。
  * - high：走高動態範圍的後製鏈：環境光遮蔽、泛光、色差、暈影、抖色，加上很輕的景深、動態模糊、鏡頭光暈。
  * - ultra：high 的全部再加強，另加 SMAA。對準高階顯示卡，只能由 `?quality=ultra` 開啟。
- * 景深、動態模糊、鏡頭光暈在手機、平板與 CPU 軟體算圖上一律關掉（quality.ts 的 resolveQuality；`?fx=on` 強制開、`?fx=off` 強制關）。
+ * 景深、動態模糊、鏡頭光暈在手機、平板與 CPU 軟體算圖上一律關掉（quality.ts 的 resolveQuality；`?fx=on` 強制開、`?fx=off` 強制關）；
+ * 晴、黃昏、雨後不管哪個級別都沒有景深與光暈（weatherPresets.ts 的 weatherQuality）。
  * 黃昏的色調分級併在色調映射裡，四個級別都有。
  * 車模（vehicleDetail）：low、medium 用較少的細分，high、ultra 用較多。
  * 材質庫（materials）：low 貼圖 128、沒有法線、只取樣最正對的一面；medium 256＋法線；high 512＋三面混合；ultra 1024。

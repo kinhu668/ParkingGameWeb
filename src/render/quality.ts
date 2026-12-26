@@ -291,6 +291,7 @@ export function parseQualityParam(urlSearch: string): QualityLevel | undefined {
 /**
  * `?fx=` 對景深、動態模糊、鏡頭光暈的意思：`off` 一律關（連同會自己動的環境效果，見 urlParams.parseFxOffParam）；
  * `on` 一律照畫質級別給，手機與軟體算圖也不例外（截圖、驗收用）；沒給或其他的值回傳 undefined，由裝置決定。
+ * 晴、黃昏、雨後不用景深與光暈（weatherPresets.ts 的 weatherQuality 在這之後拿掉），`on` 也不會打開。
  * 放在這裡而不是 urlParams.ts：這個檔案不能 import 它（e2e 的規格檔直接 import 這裡，而 urlParams 會帶進語系的 JSON）。
  */
 export function parseLensFxParam(urlSearch: string): 'on' | 'off' | undefined {

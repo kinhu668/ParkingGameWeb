@@ -1,10 +1,9 @@
 // 目標車位看得到、或有指標（關卡重做時的兩個決定）：
 // 1. 開場：每一關 × 每個遊戲鏡頭 × 橫式／直式——發光標記有一部分在畫面裡、沒被實心的東西擋住，
 //    不然 HUD 有指標（車位方向指標，或「車位在後方」的提示）。
-// 2. 沿參考路線開一趟（第 1 世界）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
+// 2. 沿參考路線開一趟（平地各關）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
 //    （離車位中心 12 ft 內、車已經在車位上或正要進去時除外；倒車時指標收起、倒車輔助層接手，也除外）。
-// 3. 要找車位的只有 w1_l02：其餘各關在橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，
-//    發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到）。
+// 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到）。
 // 分成幾個檔案跑（targetVisibility*.test.ts）：一個檔案只用得到一個核心。
 // 不開 WebGL：場景照 createGameScene 的組法在 Node 裡組出來（tests/levelWorld.ts），視線用真的網格打 Raycaster。
 import { Vector3, type Mesh, type PerspectiveCamera } from 'three';
@@ -327,7 +326,7 @@ export function targetAlongRoute(levels: readonly LevelDefinition[]): void {
       describe.each(ASPECTS)('%s', (label, aspect) => {
         test.each(GAME_CAMERA_VIEWS)('%s：一路上看得到發光標記，不然有車位方向指標', (view) => {
           // 「第一個彎之後就看得到」只要求橫式畫面的行車鏡頭：俯視只看得到車四周 33 ft，直式畫面左右很窄，靠指標。
-          const mustSeeEarly = id !== 'w1_l02' && label.startsWith('橫式') && view !== 'top';
+          const mustSeeEarly = label.startsWith('橫式') && view !== 'top';
           const log = driveRoute(level, world, view, aspect, mustSeeEarly);
           expect(log.parked).toBe(true);
           expect(log.unmarkedS).toEqual([]);

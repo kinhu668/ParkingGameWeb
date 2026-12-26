@@ -10,6 +10,7 @@ import { ROUTE_LEVEL_IDS, routeForLevel } from '../src/level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from '../src/level/levelSchema';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
+import { FLAT_LEVELS } from './flatLevels';
 
 /** 參考路線的時間必須不超過目標時間的這個比例。 */
 const TIME_MARGIN_RATIO = 0.85;
@@ -18,12 +19,10 @@ const TIME_MARGIN_RATIO = 0.85;
 const LOW_RATE_DECISION_STEPS = 3;
 
 /**
- * 平地的停車場、郵局與市區（w1_ 開頭）。其餘的在各自的檔案：坡道 tests/world2Levels.test.ts、車庫 tests/world3Levels.test.ts、
+ * 平地的關。其餘的在各自的檔案：坡道 tests/world2Levels.test.ts、車庫 tests/world3Levels.test.ts、
  * 窄位脫困（把數、N 秒內）tests/world4Levels.test.ts。
  */
-const CASES: readonly (readonly [string, LevelDefinition])[] = LEVELS.filter((level) =>
-  level.id.startsWith('w1_'),
-).map((level) => [level.id, level] as const);
+const CASES: readonly (readonly [string, LevelDefinition])[] = FLAT_LEVELS.map((level) => [level.id, level]);
 
 function drive(level: LevelDefinition, decisionEverySteps: number): Session {
   const route = routeForLevel(level.id);

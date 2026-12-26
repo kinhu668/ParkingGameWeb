@@ -12,10 +12,10 @@ import {
 } from '../src/vehicle/carModelParts';
 import {
   CAR_MODEL_IDS,
-  MIXED_CAR_MODEL_IDS,
   carModelDimsM,
   type CarModelId,
 } from '../src/vehicle/carModels';
+import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const DETAILS = ['low', 'high'] as const;
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan');
