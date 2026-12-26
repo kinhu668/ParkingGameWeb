@@ -359,7 +359,7 @@ export function createShrubCluster(rng: Rng, cards: number, cardSize: number): B
 }
 
 /** 一片葉子：中心、兩個方向（長度是半個邊長）、法線、每個角的明暗、偏黃多少。 */
-interface LeafCard {
+export interface LeafCard {
   readonly middle: Vector3;
   readonly across: Vector3;
   readonly up: Vector3;
@@ -368,7 +368,7 @@ interface LeafCard {
   readonly warm: number;
 }
 
-function cardGeometry(cards: readonly LeafCard[]): BufferGeometry {
+export function cardGeometry(cards: readonly LeafCard[]): BufferGeometry {
   const positions = new Float32Array(cards.length * 12);
   const normals = new Float32Array(cards.length * 12);
   const colors = new Float32Array(cards.length * 12);

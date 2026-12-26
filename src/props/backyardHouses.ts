@@ -205,10 +205,10 @@ function lowVent(parts: YardParts, x: number, y: number, z: number, pitch: numbe
 // ── 牆 ───────────────────────────────────────────────────────────────────
 
 /** 牆邊的燈：位置、照多遠、多亮。 */
-type Lamp = readonly [x: number, y: number, reach: number, strength: number];
+export type Lamp = readonly [x: number, y: number, reach: number, strength: number];
 
 /** 燈照在牆上的亮度：離燈越近越亮、越暖（牆上的燈不是真的光源，照亮的範圍畫在頂點顏色裡）。 */
-function lampGlow(lamps: readonly Lamp[], x: number, y: number): Rgb {
+export function lampGlow(lamps: readonly Lamp[], x: number, y: number): Rgb {
   const light = lamps.reduce((sum, [lampX, lampY, reach, strength]) => sum + strength / (1 + ((x - lampX) ** 2 + (y - lampY) ** 2) / reach ** 2) ** 2, 0);
   return [1 + light, 1 + 0.66 * light, 1 + 0.3 * light];
 }

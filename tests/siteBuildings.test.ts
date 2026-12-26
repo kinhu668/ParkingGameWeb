@@ -181,7 +181,8 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 300,
     back: -400,
     front: 1,
-    top: 12,
+    // 草地往南慢慢升高，最裡面的樹叢最高。
+    top: 24,
     signs: [],
     triangles: { low: 30_000, high: 100_000 },
     reach: null,
