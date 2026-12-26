@@ -117,20 +117,29 @@ ${rooms
 	vec2 inside = min( at.xz - ${vec([lowX, lowZ])}, ${vec([highX, highZ])} - at.xz );
 	return rear + smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};
 }
+// 六個方向的光加起來；way 是光主要從哪裡來。只查場地的大格子：房間裡差不多就好。
+vec3 siteLamp( vec3 at, out vec3 way ) {
+	vec3 cell = clamp( ( at - ${vec(site.low)} ) / ${glslFloat(site.cellFt)}, vec3( 0.5 ), ${vec(site.cells)} - 0.5 );
+	vec3 sum = vec3( 0.0 );
+	way = vec3( 0.0, 1e-3, 0.0 );
+	for ( int axis = 0; axis < 3; axis ++ ) {
+		vec3 ahead = siteTexel( cell, float( 2 * axis ) * ${glslFloat(site.cells[1])} );
+		vec3 behind = siteTexel( cell, float( 2 * axis + 1 ) * ${glslFloat(site.cells[1])} );
+		sum += ahead + behind;
+		way[ axis ] += dot( ahead - behind, vec3( 1.0 ) );
+	}
+	return sum;
+}
 // 一滴雨吃到的光：六個方向平均，再加上自己的車燈（在烘好的光之外）。車庫裡沒有雨。
 vec3 siteRainLight( vec3 at ) {
 ${rooms
   .map((room) => `	if ( all( greaterThan( at, ${vec(room.low)} ) ) && all( lessThan( at, ${vec(highOf(room))} ) ) ) {\n		return vec3( 0.0 );\n	}`)
   .join('\n')}
-	vec3 cell = clamp( ( at - ${vec(site.low)} ) / ${glslFloat(site.cellFt)}, vec3( 0.5 ), ${vec(site.cells)} - 0.5 );
-	vec3 sum = vec3( 0.0 );
-	for ( int face = 0; face < 6; face ++ ) {
-		sum += siteTexel( cell, float( face ) * ${glslFloat(site.cells[1])} );
-	}
+	vec3 way;
 	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
 	vec3 beam = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.2, off.x * siteCar[ 3 ] - off.y * siteCar[ 2 ] - siteCar[ 5 ] );
 	float away = length( beam );
-	return sum / 6.0 + ${vec(HEADLIGHT_IN_RAIN)} * pow( max( beam.z / away, 0.0 ), 60.0 ) / ( 1.0 + away * away * 0.01 );
+	return siteLamp( at, way ) / 6.0 + ${vec(HEADLIGHT_IN_RAIN)} * pow( max( beam.z / away, 0.0 ), 60.0 ) / ( 1.0 + away * away * 0.01 );
 }
 `;
 }
@@ -174,15 +183,18 @@ export interface SiteLight {
   moveCar(pose: { readonly x: number; readonly z: number; readonly headingRad: number }, widthM: number, lengthM: number): void;
 }
 
-/** 把烘好的光掛進 three（之後才編譯的材質都用它）；不給 = 用回 three 原本的。建立場景時、畫第一幀之前呼叫。 */
-export function installSiteLight(baked: BakedLight): SiteLight;
-export function installSiteLight(baked: BakedLight | undefined): SiteLight | undefined;
-export function installSiteLight(baked: BakedLight | undefined): SiteLight | undefined {
+/**
+ * 把烘好的光掛進 three（之後才編譯的材質都用它）；不給 = 用回 three 原本的。建立場景時、畫第一幀之前呼叫。
+ * @param raining 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）
+ */
+export function installSiteLight(baked: BakedLight, raining: boolean): SiteLight;
+export function installSiteLight(baked: BakedLight | undefined, raining: boolean): SiteLight | undefined;
+export function installSiteLight(baked: BakedLight | undefined, raining: boolean): SiteLight | undefined {
   if (baked === undefined) {
     Object.assign(ShaderChunk, STOCK_CHUNKS);
     return undefined;
   }
-  ShaderChunk.lights_pars_begin = STOCK_CHUNKS.lights_pars_begin + lookupGlsl(baked);
+  ShaderChunk.lights_pars_begin = STOCK_CHUNKS.lights_pars_begin + (raining ? '\n#define SITE_RAIN\n' : '') + lookupGlsl(baked);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
   const car = new Float32Array(9);

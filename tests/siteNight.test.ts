@@ -46,7 +46,7 @@ function floorAt({ floor, floorLow: [x0, z0], floorTexelFt }: BakedLight, x: num
 }
 
 afterEach(() => {
-  installSiteLight(undefined);
+  installSiteLight(undefined, false);
 });
 
 describe.each(NIGHT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s 的夜晚', (_, entry) => {
@@ -129,7 +129,7 @@ describe('著色器', () => {
     if (entry === undefined) {
       throw new Error('沒有晚上的場地');
     }
-    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input));
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), true);
     const rain = new LineBasicMaterial();
     light.lightRain(rain);
     const shader = { ...ShaderLib.basic, uniforms: {} as Record<string, unknown> };
@@ -146,8 +146,9 @@ describe('著色器', () => {
     if (entry === undefined) {
       throw new Error('沒有晚上的場地');
     }
-    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input));
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), true);
     expect(ShaderChunk.lights_pars_begin).toContain('vec3 siteLight(');
+    expect(ShaderChunk.lights_pars_begin).toContain('#define SITE_RAIN');
     expect(ShaderChunk.lights_fragment_maps).toMatch(/iblIrradiance = siteShare \* siteLight\(/);
     expect(ShaderChunk.lights_fragment_maps).toContain('#ifdef CAR_CABIN');
     light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.8, 4);
@@ -164,7 +165,7 @@ describe('著色器', () => {
     expect(idleRed).toBeGreaterThan(idleGreen * 5);
     expect(brakeRed).toBeGreaterThan(idleRed * 3);
     expect(reverseGreen).toBeGreaterThan(brakeGreen * 5);
-    installSiteLight(undefined);
+    installSiteLight(undefined, true);
     expect(ShaderChunk.lights_pars_begin).toBe(stock.pars);
     expect(ShaderChunk.lights_fragment_maps).toBe(stock.maps);
   });

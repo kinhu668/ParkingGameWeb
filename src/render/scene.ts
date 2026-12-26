@@ -708,7 +708,7 @@ export function createGameScene(
           environmentLayout.lot.lamps,
           quality.siteLight,
         );
-  const siteLight = installSiteLight(night === undefined ? undefined : bakeLight(night));
+  const siteLight = installSiteLight(night === undefined ? undefined : bakeLight(night), preset.rain > 0);
   // 建築的影子長度有上限：太陽很低時樓的影子不會拉過整個場地（props/shadowReach.ts）。
   const buildingShadowHeightM = buildingShadowMaxHeightM(sunDirection);
 

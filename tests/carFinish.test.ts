@@ -47,7 +47,7 @@ describe('著色器', () => {
     expect(() => replaceOnce('a b', 'z', 'c')).toThrow('z');
   });
 
-  test('停放的車讀每台一個的亂數，玩家的車是固定值；路塵、倒影、車窗、直紋都接上', () => {
+  test('停放的車讀每台一個的亂數，玩家的車是固定值；路塵、倒影、水珠、車窗、直紋都接上', () => {
     const cars = parked('suv', 1);
     const paint = compiled(instancedPart(cars, 'parkedCars:suv:paint').material as Material);
     expect(paint.vertexShader).toContain('#define PARKED_CAR');
@@ -60,6 +60,12 @@ describe('著色器', () => {
     const own = compiled(createCarMesh('sedan', 'low').body.material as Material);
     expect(own.vertexShader).not.toContain('#define PARKED_CAR');
     expect(own.fragmentShader).toContain('float dust = carDust();');
+    // 水珠只在晚上下雨的場地（SITE_RAIN 由 render/siteLight.ts 給）：清漆的法線換成水珠的，再加上映出來的燈。
+    for (const { fragmentShader } of [paint, rest, own]) {
+      const [, normals = '', glint = ''] = fragmentShader.split('#ifdef SITE_RAIN').slice(-3);
+      expect(normals).toContain('clearcoatNormal = drop.w > 0.0');
+      expect(glint).toContain('siteLamp( siteAt, lampWay )');
+    }
   });
 });
 

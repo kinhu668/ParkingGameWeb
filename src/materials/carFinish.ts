@@ -3,6 +3,7 @@
 // - 路塵：車身下半部薄薄一層，每台車多寡不同。
 // - 燈罩直紋：玻璃燈罩上一條一條的稜。
 // - 車窗：停放的車沿著視線算出座椅、儀表板與另一側的車窗（interior mapping）。
+// - 水珠：晚上下雨的場地（render/siteLight.ts 給 SITE_RAIN），光滑的板子上停滿水珠，各自映著附近的燈。
 // 高度與位置都是車子自己的座標（公尺，輪胎著地點 y = 0）。
 import { Color, type Material } from 'three';
 import { CAR_VISUAL_CONFIG as VISUAL, LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
@@ -13,6 +14,8 @@ export const FINISH = { plain: 0, glass: 1, headlight: 2, lens: 3 } as const;
 
 /** 燈罩的直紋有多寬。 */
 const FLUTE_M = 0.013;
+/** 水珠：一格最多一滴，一格多大（公尺）；一格至少佔幾個像素，遠了就換大一號的格子；映出來的燈有多亮。 */
+const DROP = { cellM: 0.012, pixels: 3, glint: 6 } as const;
 
 const COMMON_VERTEX = /* glsl */ `
 varying vec4 vCarPos;
@@ -100,6 +103,82 @@ roughnessFactor = mix( roughnessFactor, 0.95, dust );
 metalnessFactor *= 1.0 - dust;
 `;
 
+const DROPS = /* glsl */ `
+#ifdef SITE_RAIN
+  // 平面上的位置 p 那裡的水珠：表面往哪裡斜（xy）、還有多平（z）、半徑（w，公尺；0 = 沒有水珠）。空格的比例是 empty。
+  vec4 rainDrop( vec2 p, float cellM, float empty ) {
+    vec2 cell = p / cellM;
+    vec2 id = floor( cell );
+    float pick = carHash( id.x + 57.0 * id.y );
+    // 小的多、大的少。
+    float size = mix( 0.1, 0.47, pow3( carHash( pick + 3.1 ) ) );
+    vec2 lean = ( cell - id - 0.5 - ( vec2( carHash( pick + 1.7 ), carHash( pick + 5.3 ) ) - 0.5 ) * ( 1.0 - 2.0 * size ) ) / size;
+    float rim = dot( lean, lean );
+    return pick < empty || rim > 1.0 ? vec4( 0.0 ) : vec4( 0.9 * lean, sqrt( 1.0 - 0.81 * rim ), size * cellM );
+  }
+  // 水珠的法線（畫面座標）；w 是一個像素在水珠上多寬（半徑 = 1），負的是沒有水珠。
+  vec4 rainDrops( vec3 normal ) {
+    vec3 dx = dFdx( vCarPos.xyz );
+    vec3 dy = dFdy( vCarPos.xyz );
+    // 攤平到板子最正對的那一面。
+    vec3 facing = abs( cross( dx, dy ) );
+    bool top = facing.y >= max( facing.x, facing.z );
+    bool side = facing.x > facing.z;
+    vec2 p = top ? vCarPos.xz : side ? vCarPos.zy : vCarPos.xy;
+    vec2 px = top ? dx.xz : side ? dx.zy : dx.xy;
+    vec2 py = top ? dy.xz : side ? dy.zy : dy.xy;
+    float area = px.x * py.y - px.y * py.x;
+    float pixelM = sqrt( abs( area ) );
+    // 遠了換大一倍的格子：大的一顆一顆出現，小的一顆一顆不見。
+    float step2 = max( log2( ${DROP.pixels.toFixed(1)} * pixelM / ${DROP.cellM.toFixed(4)} ), 0.0 );
+    float cellM = ${DROP.cellM.toFixed(4)} * exp2( floor( step2 ) );
+    // 直立的板子上水留不住，少一半。
+    float most = top ? 0.75 : 0.4;
+    vec4 drop = rainDrop( p, 2.0 * cellM, 1.0 - most * fract( step2 ) );
+    if ( drop.w == 0.0 ) {
+      drop = rainDrop( p, cellM, 1.0 - most + most * fract( step2 ) );
+    }
+    // p 的兩個方向在畫面座標裡是哪裡。
+    vec3 right = - dFdx( vViewPosition );
+    vec3 up = - dFdy( vViewPosition );
+    vec3 tilt = ( drop.x * ( right * py.y - up * px.y ) + drop.y * ( up * px.x - right * py.x ) ) / ( pixelM < 1e-6 ? 1e-12 : area );
+    return drop.w == 0.0 ? vec4( 0.0, 0.0, 1.0, - 1.0 ) : vec4( normalize( normal * drop.z + tilt ), pixelM / drop.w );
+  }
+#endif
+`;
+
+/** 水珠把清漆（沒有清漆的是整個表面）換成自己的法線；只有光滑的東西留得住。 */
+const DROPS_NORMAL = /* glsl */ `
+#ifdef SITE_RAIN
+  vec4 drop = rainDrops( normal );
+  vec3 panelNormal = normal;
+  #ifdef USE_CLEARCOAT
+    clearcoatNormal = drop.w > 0.0 ? drop.xyz : clearcoatNormal;
+  #else
+    drop.w = roughnessFactor < 0.3 ? drop.w : - 1.0;
+    normal = drop.w > 0.0 ? drop.xyz : normal;
+  #endif
+#endif
+`;
+
+/**
+ * 每一滴映著附近的燈（siteLamp）：板子差不多把燈反射到眼睛的地方最密，背著燈的那一面幾乎沒有。
+ * 亮點最小是水珠的 6%，但至少一個像素：遠了就變大變暗，不會閃。水珠像透鏡：靠燈的那一半暗、另一半亮。
+ */
+const DROPS_GLINT = /* glsl */ `
+#ifdef SITE_RAIN
+  if ( drop.w > 0.0 ) {
+    vec3 lampWay;
+    vec3 lampLight = siteLamp( siteAt, lampWay );
+    vec3 toLamp = normalize( ( viewMatrix * vec4( lampWay, 0.0 ) ).xyz );
+    float spot = max( 0.6 * drop.w, 0.06 );
+    float glint = exp( - 2.0 * ( 1.0 - dot( drop.xyz, normalize( geometryViewDir + toLamp ) ) ) / ( spot * spot ) ) * pow2( 0.06 / spot );
+    outgoingLight *= 1.0 - 0.5 * dot( drop.xyz - panelNormal, toLamp );
+    outgoingLight += min( ${DROP.glint.toFixed(1)} * glint * lampLight, vec3( 1.5 ) ) / diffuseColor.a;
+  }
+#endif
+`;
+
 /** 直紋：u 是沿著燈罩橫向的位置（公尺）。回傳 −1–1 的斜率；遠到分不清一條一條的時候淡掉。 */
 const FLUTES = /* glsl */ `
 float flutes( float u ) {
@@ -132,8 +211,10 @@ function addCommon(shader: ShaderSource, parked: boolean): void {
     ['#include <project_vertex>', `#include <project_vertex>\n${COMMON_VERTEX_MAIN}`],
   ]);
   shader.fragmentShader = patch(shader.fragmentShader, [
-    ['void main() {', `${define}${COMMON_FRAGMENT}\n${FLUTES}\nvoid main() {`],
+    ['void main() {', `${define}${COMMON_FRAGMENT}\n${FLUTES}\n${DROPS}\nvoid main() {`],
+    ['#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>\n${DROPS_NORMAL}`],
     ['#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${REFLECTION}`],
+    ['#include <opaque_fragment>', `${DROPS_GLINT}\n#include <opaque_fragment>`],
   ]);
 }
 
