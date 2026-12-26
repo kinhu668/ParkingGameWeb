@@ -83,7 +83,7 @@ export function farBlock(corner: number, curb: number, radius = CORNER_RADIUS_FT
 
 /** 住宅的車庫口寬 10 ft：中間 7 ft 平的、兩邊各 1.5 ft 的斜翼，往裡 4 ft 升到人行道的高度。 */
 const DRIVEWAY_FT = 10;
-/** 鋪面在門與車庫底下再往裡多鋪一點（它們退在正面後面）。 */
+/** 平地上，鋪面在門底下再往裡多鋪一點（門退在正面後面）；坡上的門前要接平，那一塊房子自己鋪（recess: 0）。 */
 const DOOR_RECESS_FT = 3.2;
 
 /** 街的一側：人行道走到路口、轉進橫街。 */
@@ -99,10 +99,12 @@ interface StreetSidePlan {
   /** 車庫口的西端；兩邊各漆多長的紅線（不給 = 2 ft）。 */
   readonly driveways: readonly number[];
   readonly tipFt?: number;
+  /** 鋪面往正面後面多鋪多少。 */
+  readonly recess?: number;
 }
 
 /** 一側的街廓、車庫口的坡道，與路緣後面高起來的地方（SitePlan 的 blocks、ramps、raised）。 */
-export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt = 2 }: StreetSidePlan): {
+export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt = 2, recess = DOOR_RECESS_FT }: StreetSidePlan): {
   readonly block: BlockPlan;
   readonly ramps: readonly RampPlan[];
   readonly raised: readonly RectFt[];
@@ -110,7 +112,7 @@ export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt 
   const [east, south] = [Math.sign(corner), Math.sign(curb)];
   const turn = corner - east * CORNER_RADIUS_FT;
   const [paintEnd, far] = [curb + south * (CORNER_RADIUS_FT + CORNER_PAINT_FT), south * HORIZON_FT];
-  const [inner, back] = [corner - east * walk, curb + south * (walk + DOOR_RECESS_FT)];
+  const [inner, back] = [corner - east * walk, curb + south * (walk + recess)];
   const tips = driveways.flatMap((west): PaintedSpan[] => [
     [west - tipFt, west, 'red'],
     [west + DRIVEWAY_FT, west + DRIVEWAY_FT + tipFt, 'red'],
@@ -126,7 +128,7 @@ export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt 
           curbs: [{ paint: 'plain', points: cross.reverse() }, { paint: 'red', points: around.reverse() }, ...straightCurb(curb, redFrom, end, tips)],
           back: rear.reverse(),
         };
-  const deep = curb + south * Math.max(walk + DOOR_RECESS_FT, CORNER_RADIUS_FT);
+  const deep = curb + south * Math.max(walk + recess, CORNER_RADIUS_FT);
   const rect = (x0: number, x1: number, z0: number, z1: number): RectFt => [Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)];
   const edges = [Math.min(end, turn), ...[...driveways].sort((a, b) => a - b).flatMap((west) => [west, west + DRIVEWAY_FT]), Math.max(end, turn)];
   return {

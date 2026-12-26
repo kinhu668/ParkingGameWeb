@@ -10,7 +10,7 @@ const WALL_Z = 27;
 const CORNER_X = 109;
 const HILL = { fromX: -300, toX: 300 } as const;
 
-const side = { corner: CORNER_X, end: HILL.fromX, walk: WALL_Z - CURB_Z } as const;
+const side = { corner: CORNER_X, end: HILL.fromX, walk: WALL_Z - CURB_Z, recess: 0 } as const;
 const NORTH = streetSide({ ...side, curb: -CURB_Z, redFrom: 93, driveways: [-24, 29] });
 // 轉角、停車標誌、消防栓（15 ft）與行人穿越道前 20 ft 連成一段。
 const SOUTH = streetSide({ ...side, curb: CURB_Z, redFrom: 73, driveways: [] });

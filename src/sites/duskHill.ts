@@ -15,19 +15,18 @@ const HILL = { fromX: -300, toX: 300 } as const;
 
 /** 路口外凸的那一塊到這裡為止；轉角半徑同路口，靠車格這邊小一點。 */
 const BULB_X = -73.4;
-/** 北側車庫口的西端：夾在車格中間，兩邊各 1 ft 紅線。鋪面到門底下。 */
+/** 北側車庫口的西端：夾在車格中間，兩邊各 1 ft 紅線。 */
 const NORTH_DRIVEWAYS = [-35, 31];
 const DRIVEWAY_FT = 10;
-const DOOR_Z = NORTH_FACE_Z - 3.2;
 
-const SOUTH = streetSide({ corner: CORNER_X, curb: SOUTH_Z, end: HILL.toX, walk: SOUTH_FACE_Z - SOUTH_Z, redFrom: -89, driveways: [-58, 26] });
+const SOUTH = streetSide({ corner: CORNER_X, curb: SOUTH_Z, end: HILL.toX, walk: SOUTH_FACE_Z - SOUTH_Z, recess: 0, redFrom: -89, driveways: [-58, 26] });
 const RAMPS = [STALLS_Z, SOUTH_Z].map((curb) => cornerRamp(CORNER_X, curb));
 
 /** 車格 9 × 18 ft：車庫口把它們分成三段，最東邊那一段一路停到坡頂。 */
 const stallEdges = (first: number, count: number): number[] => Array.from({ length: count + 1 }, (_, index) => first + 9 * index);
 const STALL_EDGES = [...stallEdges(-72, 4), ...stallEdges(-24, 6), ...stallEdges(42, 20)];
 
-const northRaised = (x0: number, x1: number, front = NORTH_Z): RectFt => [x0, DOOR_Z, x1, front];
+const northRaised = (x0: number, x1: number, front = NORTH_Z): RectFt => [x0, NORTH_FACE_Z, x1, front];
 
 export const DUSK_HILL: SitePlan = {
   street: null,
@@ -40,7 +39,7 @@ export const DUSK_HILL: SitePlan = {
         { paint: 'red', points: [at(CORNER_X, -36), at(CORNER_X, STALLS_Z, 15), at(BULB_X, STALLS_Z, 3), at(BULB_X, NORTH_Z, 1.2), at(-72, NORTH_Z)] },
         ...straightCurb(NORTH_Z, -72, HILL.toX, NORTH_DRIVEWAYS.flatMap((west) => [[west - 1, west, 'red'], [west + DRIVEWAY_FT, west + DRIVEWAY_FT + 1, 'red']] as const)),
       ],
-      back: [{ x: HILL.toX, z: DOOR_Z }, { x: -96, z: DOOR_Z }, { x: -96, z: -420 }],
+      back: [{ x: HILL.toX, z: NORTH_FACE_Z }, { x: -96, z: NORTH_FACE_Z }, { x: -96, z: -420 }],
     },
     SOUTH.block,
     ...[-SOUTH_Z, SOUTH_Z].map((curb) => farBlock(CORNER_X, curb, undefined, -HILL.fromX)),
