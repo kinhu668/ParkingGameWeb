@@ -34,6 +34,7 @@ const COLOR = {
   asphalt: '#6b6966', cover: '#dedbd0', bed: '#92ab76', concrete: '#d0cbc0', joint: '#b3aca0', gutter: '#bab5aa', curb: '#8e887c', red: '#c42822',
   white: '#f3f3ee', blue: '#4a78d8', yellow: '#e8bc3c', wall: '#a59b8c', car: '#9aa0a8', scenery: '#83878d', obstacle: '#f0a23c',
 };
+const OBSTACLE_COLOR = { parked_car: COLOR.car, wall: 'rgba(120, 104, 84, 0.45)' };
 const CURB_COLOR = { plain: '#b9b3a6', red: COLOR.red, white: '#ffffff' };
 const MARK_TEXT = { stop: 'STOP', access: '♿', noParking: 'NO PARKING' };
 const f = (value) => value.toFixed(2);
@@ -170,8 +171,8 @@ function draw(level, plan) {
     routeShapes(run.trace),
     // 花圃的碰撞盒（lamp_island）就是上面的花圃，不再畫一次。
     ...level.obstaclesFt.filter(({ type }) => type !== 'lamp_island').map((it) =>
-      box(it.centerXFt, it.centerZFt, it.widthFt, it.lengthFt, it.headingDeg, it.type === 'parked_car' ? COLOR.car : COLOR.obstacle, it.type === 'parked_car') +
-      (it.type === 'parked_car' || Math.max(it.widthFt, it.lengthFt) < 12 ? '' : label(it.centerXFt, it.centerZFt, it.type, 2.2)),
+      box(it.centerXFt, it.centerZFt, it.widthFt, it.lengthFt, it.headingDeg, OBSTACLE_COLOR[it.type] ?? COLOR.obstacle, it.type === 'parked_car') +
+      (it.type in OBSTACLE_COLOR || Math.max(it.widthFt, it.lengthFt) < 12 ? '' : label(it.centerXFt, it.centerZFt, it.type, 2.2)),
     ),
     box(startFt.xFt, startFt.zFt, mToFt(vehicleObb(run.trace[0]).halfWidthM * 2), mToFt(vehicleObb(run.trace[0]).halfLengthM * 2), startFt.headingDeg, '#e03028', true),
     ...plan.trees.map(({ x, z, crown }) => `<circle cx="${x}" cy="${z}" r="${crown / 2}" fill="#48743a" opacity="0.45" stroke="#38602e" stroke-width="0.3"/>`),
@@ -181,7 +182,7 @@ function draw(level, plan) {
     rect([minXFt, minZFt - HEADER_FT, maxXFt, minZFt], 'fill="#f8f7f3"'),
     `<text x="${minXFt + 4}" y="${minZFt - 11}" font-size="7" font-weight="bold">${title}</text>`,
     `<text x="${maxXFt - 4}" y="${minZFt - 11.5}" font-size="${f(Math.min(3.6, width / 48))}" text-anchor="end">${facts}</text>`,
-    `<text x="${minXFt + 4}" y="${minZFt - 4}" font-size="${f(Math.min(3.4, width / 76))}" fill="#444">藍線 = 前進　紫虛線 = 倒車　淡藍 = 車身掃過　紅線、白線 = 漆了顏色的路緣　細虛線 = 車開得到的範圍　粗虛線 = 樓上、屋頂　橘 = 目標車位與障礙物</text>`,
+    `<text x="${minXFt + 4}" y="${minZFt - 4}" font-size="${f(Math.min(3.4, width / 88))}" fill="#444">藍線 = 前進　紫虛線 = 倒車　淡藍 = 車身掃過　紅線、白線 = 漆了顏色的路緣　細虛線 = 車開得到的範圍　粗虛線 = 樓上、屋頂　橘 = 目標車位與障礙物　褐 = 牆與圍起來的地方</text>`,
     line([barX, barZ, barX + 50, barZ], '#fff', 0.8),
     ...[0, 25, 50].map((at) => line([barX + at, barZ - 1.4, barX + at, barZ + 1.4], '#fff', 0.8)),
     label(barX + 25, barZ - 4, '50 ft', 4, '#fff'),
