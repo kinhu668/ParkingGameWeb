@@ -148,9 +148,7 @@ function splineAt(controls: readonly DroneRig[], along: number): DroneRig {
 /** 要經過的幾個擺位，從車位到車：第一眼 → 每一段路的中間 → 車後面。角度一路接續，每次走比較短的那一邊。 */
 function keyRigs(layout: SessionLayout, waypoints: readonly GroundVector[], arrival: DroneRig): DroneRig[] {
   const opening = openingRig(layout);
-  let legs = waypoints.slice(1).map((to, index) => ({ from: waypoints[index] ?? to, to }));
-  const long = legs.filter(({ from, to }) => Math.hypot(to.x - from.x, to.z - from.z) >= CONFIG.minLegM);
-  legs = long.length > 0 ? long : [{ from: arrival, to: opening }];
+  const legs = waypoints.slice(1).map((to, index) => ({ from: waypoints[index] ?? to, to }));
   const directions = legs.map(({ from, to }) => headingFromDirection(to.x - from.x, to.z - from.z));
 
   const keys: DroneRig[] = [arrival];

@@ -394,8 +394,6 @@ export const INTRO_FLIGHT_CONFIG = {
   wideTurnRad: degToRad(100),
   /** 車頭與要去的方向差這麼多，開始／完全算是背對。 */
   turnedAway: { fromRad: degToRad(95), toRad: degToRad(130) },
-  /** 有轉角的路線裡，比這短的一段不另外飛到它的中間。 */
-  minLegM: ftToM(40),
   /** 飛行與轉向的平均速度，最短與最長的時間（不含停在車位前面的時間）。 */
   speedMps: ftToM(60),
   turnRadPerS: degToRad(60),
