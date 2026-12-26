@@ -226,7 +226,7 @@ describe('parseLevel：合法關卡', () => {
     expect(parseLevel(sampleWith({ environment, weather }), SOURCE).weather).toBe(weather);
   });
 
-  test('環境與天氣的清單就是計畫第 2 節那幾個，加上室內車庫與它的日光燈', () => {
+  test('環境與天氣的清單就是計畫第 2 節那幾個，加上雨夜、室內車庫與它的日光燈', () => {
     expect(LEVEL_ENVIRONMENTS).toEqual([
       'open_lot',
       'warehouse_club',
@@ -235,7 +235,7 @@ describe('parseLevel：合法關卡', () => {
       'narrow_alley',
       'parking_garage',
     ]);
-    expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night']);
+    expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night']);
     expect(LEVEL_WEATHERS).toEqual([...OUTDOOR_WEATHERS, 'garage']);
     expect(INDOOR_ENVIRONMENT).toBe('parking_garage');
     expect(INDOOR_WEATHER).toBe('garage');
@@ -518,7 +518,7 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
 });
 
 describe('障礙物類型表', () => {
-  test('類型就是計畫第 2.2 節那 13 種，加上關卡重做的 7 種（安全島、柱子、餐車、貨車、衝浪板休旅車、鳳梨立牌、消防栓）、B1 批的救護車、X1 批的欄杆、C2 批的車庫柱、限高桿立柱、C4 批的坡道矮牆與新 1-2 的傘桌', () => {
+  test('類型就是計畫第 2.2 節那 13 種，加上關卡重做的 6 種（安全島、餐車、貨車、衝浪板休旅車、鳳梨立牌、消防栓）、B1 批的救護車、X1 批的欄杆、C2 批的車庫柱、限高桿立柱、C4 批的坡道矮牆與新 1-2 的傘桌', () => {
     expect(OBSTACLE_TYPES).toEqual([
       'parked_car',
       'cone',
@@ -533,7 +533,6 @@ describe('障礙物類型表', () => {
       'barrier',
       'planter',
       'lamp_island',
-      'pillar',
       'food_truck',
       'delivery_van',
       'ambulance',

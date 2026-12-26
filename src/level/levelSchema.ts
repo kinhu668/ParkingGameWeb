@@ -39,8 +39,8 @@ export type LevelEnvironment = (typeof LEVEL_ENVIRONMENTS)[number];
 /** 室內的環境：有天花板，沒有天空。 */
 export const INDOOR_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
 
-/** 戶外的六種天氣。 */
-export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night'] as const;
+/** 戶外的七種天氣。 */
+export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night'] as const;
 
 /** 室內車庫的「天氣」：日光燈。`parking_garage` 只能配它，它也只能配 `parking_garage`。 */
 export const INDOOR_WEATHER = 'garage';

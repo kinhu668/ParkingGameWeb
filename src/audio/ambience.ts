@@ -1,4 +1,4 @@
-// 天氣的環境聲：雨（rain）、雷雨（storm，更大的雨加雷聲）、雨後（wet，只有零星的滴水聲）。
+// 天氣的環境聲：雨（rain、rain_night）、雷雨（storm，更大的雨加雷聲）、雨後（wet，只有零星的滴水聲）。
 // 只用 Web Audio 合成，沒有音檔；雜訊與雨滴都來自固定種子（core/rng.ts），每次都是同一段。
 // 雨聲不是一條白雜訊：底層是粉紅雜訊濾成中頻的「沙——」，上面疊一層很多顆短促雨滴的「啪搭」，再加緩慢的起伏。
 // 聲音 → 環境聲匯流排 → 主音量（audioEngine.ts 接）。可調的數字都在 AMBIENCE_SETTINGS。
@@ -8,9 +8,11 @@ import type { WeatherId } from '../core/weather';
 /** 環境聲的種類：雨、雷雨、雨後的滴水。 */
 export type AmbienceKind = 'rain' | 'storm' | 'drips';
 
-/** 這種天氣的環境聲；晴天、黃昏、夜晚（以及室內車庫）沒有。 */
+const AMBIENCE_OF: Partial<Record<WeatherId, AmbienceKind>> = { rain: 'rain', rain_night: 'rain', storm: 'storm', wet: 'drips' };
+
+/** 這種天氣的環境聲；晴天、黃昏、乾的夜晚（以及室內車庫）沒有。 */
 export function ambienceFor(weather: WeatherId): AmbienceKind | null {
-  return weather === 'rain' ? 'rain' : weather === 'storm' ? 'storm' : weather === 'wet' ? 'drips' : null;
+  return AMBIENCE_OF[weather] ?? null;
 }
 
 export const AMBIENCE_SETTINGS = {

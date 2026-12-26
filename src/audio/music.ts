@@ -39,9 +39,9 @@ export const MUSIC_SETTINGS = {
 /** 關卡選擇畫面播的那一首。 */
 export const MENU_TRACK: MusicTrack = 'day';
 
-/** 這種天氣播哪一首：夜晚與雷雨是夜晚的，其餘（晴、黃昏、雨、雨後，以及室內車庫）是白天的。 */
+/** 這種天氣播哪一首：夜晚（乾的、下雨的）與雷雨是夜晚的，其餘（晴、黃昏、雨、雨後，以及室內車庫）是白天的。 */
 export function musicTrackFor(weather: WeatherId): MusicTrack {
-  return weather === 'night' || weather === 'storm' ? 'night' : 'day';
+  return weather === 'night' || weather === 'rain_night' || weather === 'storm' ? 'night' : 'day';
 }
 
 /** 這一首的原始長度（秒）。 */

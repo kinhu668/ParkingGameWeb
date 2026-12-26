@@ -1,4 +1,4 @@
-// 天氣：`?weather=` 的解析與覆蓋規則、六種天氣的預設值、照 1-1 調過的天氣（四周的反光、收斂的後製）、閃電的時間表與閃光曲線、
+// 天氣：`?weather=` 的解析與覆蓋規則、七種天氣的預設值、照 1-1 調過的天氣（四周的反光、收斂的後製）、閃電的時間表與閃光曲線、
 // 泛光與路燈跟著天氣的倍率。
 import { Color, LineBasicMaterial, Scene } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -31,8 +31,8 @@ import {
 } from '../src/render/weatherPresets';
 
 describe('?weather= 的解析', () => {
-  test('六種天氣', () => {
-    expect(WEATHER_IDS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night']);
+  test('七種天氣', () => {
+    expect(WEATHER_IDS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night']);
     for (const weather of WEATHER_IDS) {
       expect(parseWeatherParam(`?weather=${weather}`)).toBe(weather);
     }
@@ -97,7 +97,7 @@ describe('?fx=off', () => {
 });
 
 describe('天氣預設值', () => {
-  test('六種戶外的天氣與室內車庫的日光燈都有', () => {
+  test('七種戶外的天氣與室內車庫的日光燈都有', () => {
     expect(Object.keys(WEATHER_PRESETS).sort()).toEqual([...LEVEL_WEATHERS].sort());
   });
 
@@ -176,9 +176,9 @@ describe('天氣預設值', () => {
     }
   });
 
-  test('看得出差別的地方：雨與雷雨才下雨、只有雷雨有閃電、白天（clear、wet）路燈不亮', () => {
+  test('看得出差別的地方：雨、雷雨、雨夜才下雨、只有雷雨有閃電、白天（clear、wet）路燈不亮', () => {
     const raining = WEATHER_IDS.filter((weather) => weatherPreset(weather).rain > 0);
-    expect(raining).toEqual(['rain', 'storm']);
+    expect(raining).toEqual(['rain', 'storm', 'rain_night']);
     expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).lightning)).toEqual(['storm']);
     expect(WEATHER_IDS.filter((weather) => !weatherPreset(weather).lampsOn)).toEqual(['clear', 'wet']);
     expect(weatherPreset('storm').rain).toBeGreaterThan(weatherPreset('rain').rain);
@@ -196,7 +196,7 @@ describe('天氣預設值', () => {
     expect(weatherPreset('clear').ground.wetStart).toBeGreaterThan(1);
     expect(weatherPreset('night').ground.wetStart).toBeGreaterThan(1);
     // 雨天與雨後的濕斑、積水都比黃昏多（門檻低）；沒有潮濕著色器的級別有替代做法。
-    for (const weather of ['rain', 'wet', 'storm'] as const) {
+    for (const weather of ['rain', 'wet', 'storm', 'rain_night'] as const) {
       const ground = weatherPreset(weather).ground;
       expect(ground.wetEnd, weather).toBeLessThan(GROUND_CONFIG.wetStart);
       expect(ground.puddleEnd, weather).toBeLessThan(GROUND_CONFIG.puddleStart);
@@ -205,7 +205,7 @@ describe('天氣預設值', () => {
     }
     // 積水的倒影只出現在有積水的天氣；乾的天氣（晴天、黃昏、夜晚）不會無故多出水窪與倒影。
     expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).ground.reflection > 0)).toEqual(
-      WEATHER_IDS.filter((weather) => weather === 'rain' || weather === 'wet' || weather === 'storm'),
+      ['rain', 'wet', 'storm', 'rain_night'],
     );
     for (const weather of WEATHER_IDS) {
       expect(weatherPreset(weather).ground.reflection, weather).toBeGreaterThanOrEqual(0);
@@ -353,7 +353,7 @@ describe('泛光與路燈跟著天氣（PostPreset）', () => {
 
   test('路燈亮著的天氣：燈殼在泛光門檻之上、在進泛光的亮度上限之下（燈照常發光）', () => {
     const lampsOn = WEATHER_IDS.filter((weather) => weatherPreset(weather).lampsOn);
-    expect(lampsOn).toEqual(['dusk', 'rain', 'storm', 'night']);
+    expect(lampsOn).toEqual(['dusk', 'rain', 'storm', 'night', 'rain_night']);
     for (const weather of lampsOn) {
       for (const level of BLOOM_LEVELS) {
         expect(lampShellLuma(), `${weather} ${level}`).toBeGreaterThan(thresholdOf(weather, level));

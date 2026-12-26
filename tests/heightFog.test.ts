@@ -1,4 +1,4 @@
-// 高度霧與天氣的「空氣」數值：雨、雷雨、夜晚有貼地的霧氣與光柱，晴天、黃昏、雨後沒有（著色器用回 three 原本的）；
+// 高度霧與天氣的「空氣」數值：雨、雷雨、夜晚、雨夜有貼地的霧氣與光柱，晴天、黃昏、雨後沒有（著色器用回 three 原本的）；
 // 霧氣沿視線的積分（近地濃、高處淡、俯視比平視薄）。不開 WebGL。
 import { ShaderChunk } from 'three';
 import { afterAll, describe, expect, test } from 'vitest';
@@ -12,7 +12,7 @@ import {
 } from '../src/render/heightFog';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 
-const MISTY = ['rain', 'storm', 'night'] as const;
+const MISTY = ['rain', 'storm', 'night', 'rain_night'] as const;
 const CLEAN = ['clear', 'dusk', 'wet'] as const;
 const STOCK = { ...heightFogChunks(WEATHER_PRESETS.dusk.air) };
 
@@ -21,7 +21,7 @@ afterAll(() => {
 });
 
 describe('天氣的空氣數值', () => {
-  test('雨、雷雨、夜晚有貼地霧氣與頭燈光柱，路燈光錐比黃昏亮；雷雨 ≥ 雨 > 夜晚', () => {
+  test('雨、雷雨、夜晚、雨夜有貼地霧氣與頭燈光柱，路燈光錐比黃昏亮；雷雨 ≥ 雨 > 夜晚', () => {
     for (const weather of MISTY) {
       const { air } = WEATHER_PRESETS[weather];
       expect(air.mistDensityPerM, weather).toBeGreaterThan(0);

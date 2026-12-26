@@ -7,10 +7,10 @@ import {
   type LevelWeather,
 } from '../level/levelSchema';
 
-/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的六種，加上室內車庫的 garage）。 */
+/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的七種，加上室內車庫的 garage）。 */
 export type WeatherId = LevelWeather;
 
-/** 戶外的六種天氣（clear、dusk、rain、wet、storm、night）：`?weather=` 選得到的就是這幾種。室內的 garage 不在裡面。 */
+/** 戶外的七種天氣（clear、dusk、rain、wet、storm、night、rain_night）：`?weather=` 選得到的就是這幾種。室內的 garage 不在裡面。 */
 export const WEATHER_IDS: readonly WeatherId[] = OUTDOOR_WEATHERS;
 
 const WEATHER_PARAM = 'weather';

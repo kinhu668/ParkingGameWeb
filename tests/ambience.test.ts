@@ -53,7 +53,7 @@ function filterAfter(node: FakeNode, type: string): FakeNode | undefined {
 }
 
 describe('哪種天氣有哪種環境聲', () => {
-  test('雨、雷雨、雨後各一種；晴天、黃昏、夜晚沒有', () => {
+  test('雨（白天、晚上）、雷雨、雨後各一種；晴天、黃昏、夜晚沒有', () => {
     expect(WEATHER_IDS.map((weather) => [weather, ambienceFor(weather)])).toEqual([
       ['clear', null],
       ['dusk', null],
@@ -61,6 +61,7 @@ describe('哪種天氣有哪種環境聲', () => {
       ['wet', 'drips'],
       ['storm', 'storm'],
       ['night', null],
+      ['rain_night', 'rain'],
     ]);
     // 室內車庫（日光燈）：沒有天氣，沒有環境聲。
     expect(ambienceFor('garage')).toBeNull();
