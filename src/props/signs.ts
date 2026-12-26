@@ -27,8 +27,6 @@ export const SIGN_STYLES = {
   club: { background: '#12706c', color: '#f6efdc', border: '#e8822a' },
   /** 大賣場的次要招牌：米白底、青綠字。 */
   clubMinor: { background: '#f1ead8', color: '#12706c' },
-  /** 郵局：米白底、深綠字。 */
-  postal: { background: '#ece5d0', color: '#1f5b3a', border: '#1f5b3a' },
   /** 投遞箱上的字：深綠底、米白字。 */
   mail: { background: '#1f5b3a', color: '#f1ead8' },
   /** 停車告示：白底、深綠字。 */
