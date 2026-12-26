@@ -42,9 +42,24 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
     main: 'BULKWORTH WHOLESALE CLUB',
     secondary: ['MEMBERS ENTRANCE', 'TIRE CENTER', 'CART RETURN', 'BULKWORTH FUEL'],
   },
+  // 郵局前的大街（2-1）：兩排店面。
   post_office: {
     main: 'MAPLE HOLLOW POST OFFICE',
-    secondary: ['MAIL', '15 MIN PARKING'],
+    secondary: [
+      'MAIL',
+      '15 MIN PARKING',
+      'LAMPLIGHT COFFEE',
+      'BUCKET AND BOLT HARDWARE',
+      'TWO SHEARS BARBER',
+      'SNOWDRIFT ICE CREAM',
+      'ACORN SAVINGS BANK',
+      'WILLOW PHARMACY',
+      'SPINDLE RECORDS',
+      'WARM CRUMB BAKERY',
+      'PETAL AND FERN',
+      'SUNNY GRIDDLE DINER',
+      'DOGEAR BOOKS',
+    ],
   },
   city_street: {
     main: null,
