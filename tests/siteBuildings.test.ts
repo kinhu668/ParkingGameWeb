@@ -111,7 +111,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   },
   alleyHomes: {
     environment: 'narrow_alley',
-    left: 3,
+    left: 2,
     right: 112,
     back: -101,
     top: 36,
