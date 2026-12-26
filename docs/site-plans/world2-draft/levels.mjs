@@ -92,7 +92,7 @@ export const SITES = {
   // ================= 2-3 緩坡：住宅街，往東下坡 8%，38 ft；挖馬路、垃圾日 =================
   bay: {
     level: { ...base, id: 'bay', name_key: 'level.w2_l01.name', vehicle: 'softtop', paint: 'silver', time_limit: 120, target_time: 40, max_collisions: 5, parking: 'parallel', grade: { downhill: 90, percent: 8 }, curb: { side: 'right' },
-      bounds: { min: [-113, -21], max: [113, 21] }, start: { pos: [-88, 0, 5.5], heading: 90 }, target: { pos: [18, 0, 15], heading: 90, size: [8, 24] },
+      bounds: { min: [-113, -34], max: [113, 34] }, start: { pos: [-88, 0, 5.5], heading: 90 }, target: { pos: [18, 0, 15], heading: 90, size: [8, 24] },
       obstacles: [
         isl(-115, -40, 115, -19), isl(-115, 19, 115, 40),
         car('midsize', -107, 5.5, 90), car('minivan', -103, -5.5, 270), car('crossover', 83.5, 5.5, 90), car('midsize', 87, -5.5, 270),

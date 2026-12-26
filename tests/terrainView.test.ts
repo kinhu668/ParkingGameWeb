@@ -14,6 +14,10 @@ import { createAssistCameras, placeAssistCameras } from '../src/render/reverseAs
 import { qualitySettings } from '../src/render/quality';
 import { UPRIGHT_PROPS } from '../src/render/scene';
 import { seatOn, shearCamera, shearMatrix, standUpright } from '../src/render/terrainView';
+import { collectCameraBlockers } from '../src/render/cameraBlockers';
+import { pointInBox } from '../src/render/occlusionFade';
+import { buildLevelWorld } from './levelWorld';
+import { SITE_LEVELS } from './siteLevels';
 
 const TERRAIN = slopedPlane(degToRad(60), 20);
 const POSE = { x: 7, z: -4, headingRad: degToRad(25), steerRad: 0 };
@@ -188,4 +192,66 @@ test('街景剪切之後：樹、路燈、牌子與房子的世界矩陣只有�
       'victorian:leaves',
     ]),
   );
+});
+
+describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上的街 $id', ({ level, plan }) => {
+  const { terrain, spot } = level.layout;
+  if (terrain === undefined) {
+    throw new Error(`${level.id} 沒有坡度`);
+  }
+  const quality = qualitySettings('medium');
+  // 還沒搬到坡面上的樣子；搬上去就是乘上剪切。
+  const world = buildLevelWorld(level, quality);
+  const sheared = shearMatrix(terrain);
+
+  test('房子與街上的設備站得直，腳在自己那裡的人行道上', () => {
+    const feet: (readonly [string, number])[] = [];
+    world.traverse((object) => {
+      if (object.parent?.name === 'upright') {
+        const matrix = new Matrix4().multiplyMatrices(sheared, object.matrixWorld);
+        expect(new Vector3().setFromMatrixColumn(matrix, 1).angleTo(new Vector3(0, 1, 0)), object.name).toBeCloseTo(0, 6);
+        expect(Math.abs(new Vector3().setFromMatrixColumn(matrix, 0).y), object.name).toBeLessThan(1e-9);
+        const foot = new Vector3().setFromMatrixPosition(matrix);
+        feet.push([object.name, foot.y - terrain.heightAt(foot.x, foot.z)]);
+      }
+    });
+    expect(feet.length).toBeGreaterThan(plan.buildings.length);
+    for (const [name, heightM] of feet.filter((each) => each[0] !== 'streetFurniture')) {
+      expect(heightM, name).toBeCloseTo(ftToM(0.5), 6);
+    }
+  });
+
+  test('擋鏡頭的方塊照平地算：每一棟離自己門口的地面 8 ft 高的地方都在方塊裡，街上沒有', () => {
+    const blockers = collectCameraBlockers(world);
+    const blocked = (x: number, z: number): boolean => blockers.some((box) => pointInBox({ x: ftToM(x), y: ftToM(8), z: ftToM(z) }, box));
+    for (const { x, z, turned } of plan.buildings) {
+      const behind = turned === true ? 4 : -4;
+      const hits = Array.from({ length: 17 }, (_, index) => blocked(x - 80 + index * 10, z + behind)).filter(Boolean).length;
+      // 樓梯花園那一塊沒有房子。
+      expect(hits).toBeGreaterThan(12);
+      expect(blocked(x, z - behind)).toBe(false);
+    }
+  });
+
+  test('背景的車四輪貼著坡面', () => {
+    const layout = createEnvironmentLayout(level, quality.props);
+    if (layout === undefined) {
+      throw new Error(`${level.id} 沒有環境`);
+    }
+    const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
+    const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
+    const cars = createEnvironment(spot, layout, quality.props, false, false, Infinity, undefined, 1, seatOn(terrain)).getObjectByName('parkedCars');
+    let seen = 0;
+    cars?.traverse((object) => {
+      if (object instanceof InstancedMesh) {
+        const matrix = new Matrix4();
+        for (let index = 0; index < object.count; index += 1) {
+          object.getMatrixAt(index, matrix);
+          expect(new Vector3().setFromMatrixColumn(matrix, 1).angleTo(normal)).toBeLessThan(1e-3);
+          seen += 1;
+        }
+      }
+    });
+    expect(seen).toBeGreaterThan(5);
+  });
 });

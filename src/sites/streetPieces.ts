@@ -65,17 +65,76 @@ const HORIZON_FT = 420;
  * 隔著橫街的下一個街廓，路口的一個角。
  * @param corner 這一側的路口：橫街的近側路緣（x）
  * @param curb 這條街的路緣（z）；正的在南邊
+ * @param reach 這條街往外畫到多遠（斜坡只到坡的那一頭）
  */
-export function farBlock(corner: number, curb: number, radius = CORNER_RADIUS_FT): BlockPlan {
+export function farBlock(corner: number, curb: number, radius = CORNER_RADIUS_FT, reach = HORIZON_FT): BlockPlan {
   const [east, south] = [Math.sign(corner), Math.sign(curb)];
   const x = corner + east * CROSS_STREET_FT;
-  const points = [at(east * HORIZON_FT, curb), at(x, curb, radius), at(x, south * HORIZON_FT)];
+  const points = [at(east * reach, curb), at(x, curb, radius), at(x, south * HORIZON_FT)];
   const back = [
     { x: x + east * FAR_WALK_FT, z: south * HORIZON_FT },
     { x: x + east * FAR_WALK_FT, z: curb + south * FAR_WALK_FT },
-    { x: east * HORIZON_FT, z: curb + south * FAR_WALK_FT },
+    { x: east * reach, z: curb + south * FAR_WALK_FT },
   ];
   // 車道在右手邊：西北與東南的從街上走進橫街，另外兩個反過來走。
   const forward = east === south;
   return { curbs: [{ paint: 'plain', points: forward ? points : points.reverse() }], back: forward ? back : back.reverse(), far: true };
+}
+
+/** 住宅的車庫口寬 10 ft：中間 7 ft 平的、兩邊各 1.5 ft 的斜翼，往裡 4 ft 升到人行道的高度。 */
+const DRIVEWAY_FT = 10;
+/** 鋪面在門與車庫底下再往裡多鋪一點（它們退在正面後面）。 */
+const DOOR_RECESS_FT = 3.2;
+
+/** 街的一側：人行道走到路口、轉進橫街。 */
+interface StreetSidePlan {
+  /** 路口：橫街的近側路緣（x），與這條街的路緣（z）；正的在東邊、南邊。 */
+  readonly corner: number;
+  readonly curb: number;
+  /** 街的另一頭畫到哪個 x；人行道多深。 */
+  readonly end: number;
+  readonly walk: number;
+  /** 路口這一端從哪個 x 開始漆紅。 */
+  readonly redFrom: number;
+  /** 車庫口的西端；兩邊各漆多長的紅線（不給 = 2 ft）。 */
+  readonly driveways: readonly number[];
+  readonly tipFt?: number;
+}
+
+/** 一側的街廓、車庫口的坡道，與路緣後面高起來的地方（SitePlan 的 blocks、ramps、raised）。 */
+export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt = 2 }: StreetSidePlan): {
+  readonly block: BlockPlan;
+  readonly ramps: readonly RampPlan[];
+  readonly raised: readonly RectFt[];
+} {
+  const [east, south] = [Math.sign(corner), Math.sign(curb)];
+  const turn = corner - east * CORNER_RADIUS_FT;
+  const [paintEnd, far] = [curb + south * (CORNER_RADIUS_FT + CORNER_PAINT_FT), south * HORIZON_FT];
+  const [inner, back] = [corner - east * walk, curb + south * (walk + DOOR_RECESS_FT)];
+  const tips = driveways.flatMap((west): PaintedSpan[] => [
+    [west - tipFt, west, 'red'],
+    [west + DRIVEWAY_FT, west + DRIVEWAY_FT + tipFt, 'red'],
+  ]);
+  const around = [at(redFrom, curb), at(corner, curb, CORNER_RADIUS_FT), at(corner, paintEnd)];
+  const cross = [at(corner, paintEnd), at(corner, far)];
+  const rear = [{ x: inner, z: far }, { x: inner, z: back }, { x: end, z: back }];
+  // 車道在右手邊：東北與西南的從街上走進橫街，另外兩個反過來走。
+  const block: BlockPlan =
+    east !== south
+      ? { curbs: [...straightCurb(curb, end, redFrom, tips), { paint: 'red', points: around }, { paint: 'plain', points: cross }], back: rear }
+      : {
+          curbs: [{ paint: 'plain', points: cross.reverse() }, { paint: 'red', points: around.reverse() }, ...straightCurb(curb, redFrom, end, tips)],
+          back: rear.reverse(),
+        };
+  const deep = curb + south * Math.max(walk + DOOR_RECESS_FT, CORNER_RADIUS_FT);
+  const rect = (x0: number, x1: number, z0: number, z1: number): RectFt => [Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)];
+  const edges = [Math.min(end, turn), ...[...driveways].sort((a, b) => a - b).flatMap((west) => [west, west + DRIVEWAY_FT]), Math.max(end, turn)];
+  return {
+    block,
+    ramps: driveways.map((west) => ({ x: west + DRIVEWAY_FT / 2, z: curb, half: 3.5, flare: 1.5, run: 4, ...(south > 0 ? { up: 'south' as const } : {}) })),
+    raised: [
+      ...Array.from({ length: edges.length / 2 }, (_, index) => rect(edges[2 * index] ?? end, edges[2 * index + 1] ?? turn, curb, deep)),
+      rect(turn, corner, deep, south * 110),
+    ],
+  };
 }

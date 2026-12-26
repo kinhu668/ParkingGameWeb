@@ -8,19 +8,19 @@ import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import type { PropPlacement } from '../src/props/lotLayout';
-import { raisedEdgesM, raisedRectsM } from '../src/props/site';
+import { furnitureFootFt, raisedEdgesM, raisedRectsM } from '../src/props/site';
 import { treePits } from '../src/props/siteBlocks';
 import { createSiteBuilding } from '../src/props/siteBuildings';
 import { createSiteGround, treeWells } from '../src/props/siteGround';
 import { createSitePlanting } from '../src/props/sitePlanting';
 import { createSiteSigns } from '../src/props/siteSigns';
 import { createStreetFurniture } from '../src/props/streetFurniture';
-import { walkHeight } from '../src/props/walkRamps';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { HEADLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import { sectionOf, type BlockPlan, type LineFt, type PointFt, type SitePlan, type StreetPlan } from '../src/sites/sitePlan';
 import type { ObstacleType } from '../src/level/obstacleTypes';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { reachOf } from './reach';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -234,7 +234,7 @@ const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, 
 const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10 };
 
 test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null);
@@ -271,8 +271,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const CURBS = [...plan.curbs, ...plan.blocks.filter(({ far }) => far === undefined).flatMap(({ curbs }) => curbs)];
   /** 街邊的花圃與樹穴。 */
   const PLANTERS = [...plan.planters, ...treePits(plan)].map((outline) => traceCurb(outline, { closed: true }));
-  /** 從起點真的開得到的地方：被停著的車堵死的那一段不算。 */
-  const reach = reachOf(level);
+  /** 挖馬路的工地外面的一圈交通錐，頭尾靠著路緣。 */
+  const CONES = plan.furniture.some(({ kind }) => kind === 'roadWork') ? level.obstaclesFt.filter(({ type }) => type === 'cone') : [];
+  const fenced = (x: number, z: number): boolean => insideOutline(CONES.map((cone) => ({ x: cone.centerXFt, z: cone.centerZFt })), x, z);
+  /** 從起點真的開得到的地方：被停著的車堵死的那一段、交通錐圍起來的地方不算。 */
+  const reach = reachOf(level, fenced);
   /** 同上，但車怎麼樣都碰不到的地方（圍起來的院子）一律當成在裡面。 */
   const openFt = (x: number, z: number): number => (reach.touches(x, z) ? freeFt(x, z) : -Infinity);
   /** 車道的開口（停車場大樓的入口）：與路面齊平，車開得過去。 */
@@ -282,6 +285,15 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const dressed = level.obstaclesFt.filter(({ centerXFt, centerZFt }) => plan.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt)).map(solidBox);
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
+
+  test.runIf(CONES.length > 0)('交通錐與交通錐之間比車窄：車開不進工地', () => {
+    const { bodyWidthM } = PLAYER_CARS[level.vehicle];
+    CONES.slice(1).forEach((cone, index) => {
+      const last = CONES[index] ?? cone;
+      const gap = Math.hypot(cone.centerXFt - last.centerXFt, cone.centerZFt - last.centerZFt) - cone.widthFt;
+      expect(gap, `第 ${index + 2} 個`).toBeLessThan(mToFt(bodyWidthM));
+    });
+  });
 
   describe('路緣', () => {
     test('直線段與邊界、花圃的碰撞盒重合；圓角處最多差 1.3 ft', () => {
@@ -506,11 +518,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       // 建築、標示：夠高的（雨棚、樓上）碰不到車。
       const headroomFt = HEADROOM_FT[level.id] ?? 14;
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
-      const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (x, z) => walkHeight(plan.ramps, x, z));
+      const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
         for (const { name, x, y, z } of verticesOf(root)) {
-          // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。
-          if (y > 0.05 && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3)) {
+          // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
+          if (y > (fenced(x, z) ? 0.1 : 0.05) && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3)) {
             expect.fail(`${name} (${x}, ${y}, ${z})`);
           }
         }

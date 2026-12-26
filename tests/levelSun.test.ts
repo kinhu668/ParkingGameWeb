@@ -78,6 +78,14 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     expect(toSun.z).toBeLessThan(0.8);
   });
 
+  test('w2_l01（往東下坡）：下午的太陽在車的右後方，左邊那一排房子照得到，右邊房子的影子不到車道的中線', () => {
+    const toSun = directionToSun(degToRad(sunAzimuthDeg('clear', 'w2_l01', true)), degToRad(WEATHER_PRESETS.clear.sun.elevationDeg));
+    expect(toSun.x).toBeLessThan(-0.6);
+    expect(toSun.z).toBeGreaterThan(0.35);
+    // 房子正面在 z = 34，連屋簷大約 35 ft 高；右邊的車道從中線到路邊停的車（z = 11）。
+    expect(34 - (35 * toSun.z) / toSun.y).toBeGreaterThan(8);
+  });
+
   test('`?weather=` 換了天氣，方位的覆寫仍然適用（樓的位置沒變）', () => {
     for (const weather of WEATHER_IDS) {
       expect(sunAzimuthDeg(weather, 'w1_l03')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l03);

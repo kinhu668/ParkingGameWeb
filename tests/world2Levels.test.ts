@@ -126,7 +126,7 @@ describe('坡道關的畫面資料', () => {
     }
     let seen = 0;
     let turned = 0;
-    for (let steps = 60; steps < 20 * PHYSICS_HZ; steps += 6) {
+    for (let steps = 60; steps < 26 * PHYSICS_HZ; steps += 6) {
       const session = runRoute(level.layout, route, { maxSteps: steps });
       const hint = curbHint(session);
       if (hint !== null) {

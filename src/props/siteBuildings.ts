@@ -3,11 +3,13 @@
 // 車開得進去的（電影院樓下、後巷的車庫）直接用關卡的座標，y = 0 是柏油。
 import type { Group } from 'three';
 import { ftToM } from '../core/units';
+import type { Terrain } from '../level/terrain';
 import type { LightPanel } from '../render/lightBake';
 import type { SiteBuilding } from '../sites/sitePlan';
 import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, HOME_GARAGE_ROOM, createAlleyHomes } from './alleyHomes';
 import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWest';
 import { createBackyards } from './backyards';
+import { createBayNorth, createBaySouth } from './bayHomes';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
 import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cinemaHall';
 import { CITY_GARAGE_LIGHTS, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
@@ -56,6 +58,8 @@ const BUILDERS = {
   cityGarage: { create: createCityGarage, baseFt: 0, night: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS } },
   nightNorth: { create: createNightNorth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_NORTH_LIGHTS, solids: NIGHT_NORTH_SOLIDS } },
   nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
+  bayNorth: { create: createBayNorth, baseFt: CURB_HEIGHT_FT },
+  baySouth: { create: createBaySouth, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 
@@ -88,10 +92,13 @@ export function nightOf({ id, x, z, turned }: SiteBuilding): BuildingNight | und
   };
 }
 
-export function createSiteBuilding({ id, x, z, turned }: SiteBuilding, options: BuildingOptions): Group {
+/** @param terrain 斜坡關（街沿著 X）：原點站在那裡的地面上，坡度交給模型自己一階一階站 */
+export function createSiteBuilding({ id, x, z, turned }: SiteBuilding, options: BuildingOptions, terrain?: Terrain): Group {
   const { create, baseFt } = BUILDERS[id];
-  const building = create(options);
-  building.position.set(ftToM(x), ftToM(baseFt), ftToM(z));
+  const [atX, atZ] = [ftToM(x), ftToM(z)];
+  const rise = (terrain?.gradientAt(atX, atZ).x ?? 0) * (turned ? -1 : 1);
+  const building = create({ ...options, rise });
+  building.position.set(atX, ftToM(baseFt) + (terrain?.heightAt(atX, atZ) ?? 0), atZ);
   building.rotation.y = turned ? Math.PI : 0;
   return building;
 }

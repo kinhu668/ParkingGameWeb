@@ -370,12 +370,19 @@ export const W1_L03_BACK_OUT_AND_IN: readonly RouteLeg[] = [
 ];
 
 /**
- * w2_l01（src/levels/w2_l01.json，8% 下坡的路邊平行位）：起點 (−52, 2) ft 朝東，車位中心 (0, 9.5) ft、路緣在右邊。
- * 車是 softtop（R = 11.24 ft）。開過車位，掛 R 檔右打到底倒 49°，再左打到底倒回朝東；停住後按住方向盤往右，前輪打向路緣。
+ * w2_l01（src/levels/w2_l01.json，8% 下坡的路邊平行位）：起點 (−88, 5.5) ft 朝東，車位中心 (18, 15) ft、路緣在右邊。
+ * 車是 softtop（R = 11.24 ft）。先往左讓開挖馬路的交通錐，過了再往右靠一點、開過車位；掛 R 檔右打到底倒 45°，斜著直退到 z = 9.1，
+ * 再左打到底倒回朝東（中間那一段直退把低幀率累積的誤差收掉）；停住後按住方向盤往右，前輪打向路緣。
  */
 export const W2_L01_PARALLEL: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'x', stopAtFt: 16.7 },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 41, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 54 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
+  { kind: 'straight', axis: 'x', stopAtFt: -24 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 116 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 90 },
+  { kind: 'straight', axis: 'x', stopAtFt: 39 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 45, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: 9.1, reverse: true },
   { kind: 'arc', steer: 'left', untilHeadingDeg: 90, reverse: true },
   { kind: 'hold', steer: 'right' },
 ];
