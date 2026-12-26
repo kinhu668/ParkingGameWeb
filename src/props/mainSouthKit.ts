@@ -1,8 +1,7 @@
 // 2-1 大街南側（mainSouth.ts）六間店共用的零件：轉到兩側的牆、拱、木造的櫥窗、布雨棚、樓上的窗、線腳與托架、掛招牌的鐵臂、花草。
 // 單位是英尺；每一樣都朝 +Z 做，牆面或玻璃的位置用參數給。
-import { Color, Vector3, type BufferGeometry, type Group, type Mesh, type MeshPhysicalMaterial } from 'three';
+import { Color, Vector3, type BufferGeometry } from 'three';
 import type { Rng } from '../core/rng';
-import { ftToM } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
 import { createShrubCluster } from './foliage';
 import { face, pick } from './interiorKit';
@@ -33,28 +32,6 @@ export function sideWall(parts: Parts, side: -1 | 1, build: (local: Parts) => vo
   const local = createParts();
   build(local);
   addParts(parts, local, (piece) => piece.rotateY((side * Math.PI) / 2).translate(side * CORNER_FT, 0, 0));
-}
-
-/**
- * 車沿著街開，玻璃幾乎都是斜著看。共用的玻璃把倒影放大九倍（interiorKit.ts 的 createStorefrontGlass），斜角會變成一整片白：
- * 改成正面反射三成、斜角最多跟鏡子一樣亮；也不那麼光滑，近看才不會看到倒影貼圖的一格一格。
- * 一樓直立的玻璃，法線再往下傾一點：照到的是馬路與對街，不是亮的天空。
- */
-export function streetGlass(building: Group, detail: VehicleDetail): void {
-  const glass = building.children.find((child): child is Mesh<BufferGeometry, MeshPhysicalMaterial> => child.name === `${building.name}:glass`);
-  if (glass === undefined) {
-    return;
-  }
-  if (detail === 'high') {
-    glass.material.setValues({ ior: 3.2, specularIntensity: 1, roughness: 0.12 });
-  }
-  const [positions, normals] = [glass.geometry.getAttribute('position'), glass.geometry.getAttribute('normal')];
-  for (let index = 0; index < normals.count; index += 1) {
-    if (positions.getY(index) < ftToM(12) && Math.abs(normals.getY(index)) < 0.01) {
-      const tilted = new Vector3(normals.getX(index), -0.15, normals.getZ(index)).normalize();
-      normals.setXYZ(index, tilted.x, tilted.y, tilted.z);
-    }
-  }
 }
 
 // ── 線條與拱 ─────────────────────────────────────────────────────────────

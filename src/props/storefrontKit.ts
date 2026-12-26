@@ -7,10 +7,10 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Vector3,
   type Material,
+  type MeshPhysicalMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rng } from '../core/rng';
@@ -690,15 +690,40 @@ export function addParts<K extends string>(
   }
 }
 
+const glassOf = (building: Group): Mesh<BufferGeometry, MeshPhysicalMaterial> | undefined =>
+  building.children.find((child): child is Mesh<BufferGeometry, MeshPhysicalMaterial> => child.name === `${building.name}:glass`);
+
 /**
  * 晚上的店面玻璃：interiorKit.ts 的 createStorefrontGlass 是照白天調的；晚上店裡比街上亮，倒影要淡，店裡也才不會暗一截。
  * 低細節只映得到藍色的天空，要更淡，紅色的牆才不會變成桃紅。
  */
 const NIGHT_GLASS = { high: { specularIntensity: 3, opacity: 0.25 }, low: { specularIntensity: 0.25, opacity: 0.2 } } as const;
 export function dimGlassAtNight(building: Group, { detail, lampsLit }: BuildingOptions): Group {
-  const glass = building.getObjectByName(`${building.name}:glass`);
-  if (lampsLit && glass instanceof Mesh && glass.material instanceof MeshPhysicalMaterial) {
-    Object.assign(glass.material, NIGHT_GLASS[detail]);
+  if (lampsLit) {
+    glassOf(building)?.material.setValues(NIGHT_GLASS[detail]);
+  }
+  return building;
+}
+
+/**
+ * 白天沿著街開，玻璃幾乎都是斜著看。createStorefrontGlass 把倒影放大九倍，斜角會變成一整片白：
+ * 改成正面反射三成、斜角最多跟鏡子一樣亮；也不那麼光滑，近看才不會看到倒影貼圖的一格一格。
+ * 一樓直立的玻璃，法線再往下傾一點：照到的是馬路與對街，不是亮的天空。
+ */
+export function streetGlass(building: Group, detail: VehicleDetail): Group {
+  const glass = glassOf(building);
+  if (glass === undefined) {
+    return building;
+  }
+  if (detail === 'high') {
+    glass.material.setValues({ ior: 3.2, specularIntensity: 1, roughness: 0.12 });
+  }
+  const [positions, normals] = [glass.geometry.getAttribute('position'), glass.geometry.getAttribute('normal')];
+  for (let index = 0; index < normals.count; index += 1) {
+    if (positions.getY(index) < ftToM(12) && Math.abs(normals.getY(index)) < 0.01) {
+      const tilted = new Vector3(normals.getX(index), -0.15, normals.getZ(index)).normalize();
+      normals.setXYZ(index, tilted.x, tilted.y, tilted.z);
+    }
   }
   return building;
 }

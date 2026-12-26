@@ -6,7 +6,7 @@ import { coffeeCover, coffeeShop } from './northCoffee';
 import { hardwareStore } from './northHardware';
 import { iceCreamCover, iceCreamShop } from './northIceCream';
 import { postOffice } from './northPostOffice';
-import { assembleBuilding, createParts, type BuildingOptions } from './storefrontKit';
+import { assembleBuilding, createParts, streetGlass, type BuildingOptions } from './storefrontKit';
 
 /** 由西往東：左、右、屋頂多高、深度（擋鏡頭用）。 */
 const SHOPS = [
@@ -26,9 +26,6 @@ export function createMainNorth(options: BuildingOptions): Group {
   barberShop(parts, options);
   iceCreamShop(parts, options);
   savingsBank(parts, options);
-  return assembleBuilding('mainNorth', parts, {
-    ...options,
-    covers: [coffeeCover, iceCreamCover],
-    blocks: SHOPS.map(([x0, x1, top, deep]) => ({ x0, x1, front: 0, back: -deep, top })),
-  });
+  const blocks = SHOPS.map(([x0, x1, top, deep]) => ({ x0, x1, front: 0, back: -deep, top }));
+  return streetGlass(assembleBuilding('mainNorth', parts, { ...options, covers: [coffeeCover, iceCreamCover], blocks }), options.detail);
 }

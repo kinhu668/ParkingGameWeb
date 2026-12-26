@@ -5,11 +5,11 @@ import { Vector3, type BufferGeometry, type Group } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { bakery, pharmacy, records } from './mainSouthEast';
 import { floristInterior, griddleInterior, ladderInterior, pharmacyInterior, recordsInterior, tallLoafInterior } from './mainSouthInterior';
-import { DEPTH_FT, SHOPS, streetGlass } from './mainSouthKit';
+import { DEPTH_FT, SHOPS } from './mainSouthKit';
 import { books, florist, sunnyDiner } from './mainSouthWest';
 import { block, only } from './partShapes';
 import { crate, spread } from './plazaStores';
-import { airConditioner, assembleBuilding, createParts, MEMBRANE, panel, roofVent, skylight, type BuildingOptions, type Cover, type Parts } from './storefrontKit';
+import { airConditioner, assembleBuilding, createParts, MEMBRANE, panel, roofVent, skylight, streetGlass, type BuildingOptions, type Cover, type Parts } from './storefrontKit';
 import { shade } from './victorianHouse';
 
 /** 雨棚與雨遮的範圍：底下的牆照到的天光比較少。 */
@@ -127,12 +127,6 @@ export function createMainSouth({ detail, lampsLit }: BuildingOptions): Group {
   if (detail === 'low') {
     dropThinFaces([parts.stucco, parts.brick, parts.stone, parts.trim, parts.metal, parts.steel, parts.enamel, parts.matte, parts.inside].flat());
   }
-  const street = assembleBuilding('mainSouth', parts, {
-    detail,
-    lampsLit,
-    covers: COVERS,
-    blocks: Object.values(SHOPS).map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top })),
-  });
-  streetGlass(street, detail);
-  return street;
+  const blocks = Object.values(SHOPS).map(({ x0, x1, top }) => ({ x0, x1, front: 0, back: -DEPTH_FT, top }));
+  return streetGlass(assembleBuilding('mainSouth', parts, { detail, lampsLit, covers: COVERS, blocks }), detail);
 }
