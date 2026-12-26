@@ -14,7 +14,7 @@ import { createUiBuilder } from './dom';
 const HUD_HIDDEN = 0.01;
 
 export interface IntroOverlay {
-  /** 每一幀：標示跟著車位走；快到車的時候整層淡掉，HUD 同時淡入。 */
+  /** 每一幀：標示跟著車位走；落地的前半字淡掉，後半 HUD 淡入，看得到的按鈕就按得到。 */
   update(shot: IntroShot): void;
   /** 播完或跳過：收掉，HUD 回來。 */
   remove(): void;
@@ -31,7 +31,7 @@ export function createIntroOverlay(
 
   const title = ui.element('div', 'intro-title', root);
   const number = worldLevels(level.world).findIndex(({ id }) => id === level.id) + 1;
-  // 原型關不在任何世界裡，沒有編號。
+  // 坡度測試關不在關卡清單裡，沒有編號。
   if (number > 0) {
     ui.element('span', 'intro-number', title).textContent = `${level.world}-${number}`;
   }
@@ -64,8 +64,9 @@ export function createIntroOverlay(
 
   return {
     update({ spotScreen, landed }) {
-      root.style.opacity = String(1 - landed);
-      hud.style.opacity = String(Math.max(landed, HUD_HIDDEN));
+      root.style.opacity = String(1 - 2 * landed);
+      root.style.pointerEvents = landed > 0.5 ? 'none' : '';
+      hud.style.opacity = String(Math.max(2 * landed - 1, HUD_HIDDEN));
       pin.hidden = spotScreen === null;
       if (spotScreen !== null) {
         pin.style.left = `${(spotScreen.x + 1) * 50}%`;

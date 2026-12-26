@@ -340,6 +340,9 @@ function runGame(
 
   /** 切換鏡頭：換到循環順序的下一個，記住選擇，HUD 顯示名稱。切換鏡頭鍵與螢幕上的「鏡頭」鍵都走這裡。 */
   function cycleCamera(): void {
+    if (intro !== undefined) {
+      endIntro();
+    }
     const view = nextGameCameraView(gameCamera.view());
     gameCamera.setView(view);
     storeView(storage, view);

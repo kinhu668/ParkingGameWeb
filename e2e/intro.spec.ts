@@ -31,6 +31,13 @@ async function play(page: Page, seconds: number): Promise<SessionSnapshot> {
 const hudOpacity = (page: Page): Promise<string> =>
   page.locator('#hud').evaluate((hud) => getComputedStyle(hud).opacity);
 
+/** 按鈕的正中央：開場的字蓋在它上面，不能直接用 Playwright 的點擊。 */
+const centerOf = (page: Page, selector: string): Promise<{ x: number; y: number }> =>
+  page.locator(selector).evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+
 test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播完 HUD 出現，車沒動、計時還沒開始', async ({ page }) => {
   const start = await openFrozen(page, 'level=w1_l01&lang=zh-TW');
   await expect(page.locator('#intro')).toContainText('1-1');
@@ -100,13 +107,32 @@ test.describe('直拿的手機', () => {
     }
 
     // 語言按鈕就在這一點底下。
-    const button = await page.locator('#hud-language').evaluate((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      return { x: x + width / 2, y: y + height / 2 };
-    });
-    await page.touchscreen.tap(button.x, button.y);
+    const { x, y } = await centerOf(page, '#hud-language');
+    await page.touchscreen.tap(x, y);
     await expect(page.locator('#intro')).toHaveCount(0);
     expect(await hudOpacity(page)).toBe('1');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+
+  test('HUD 一淡入就能用：開場還沒播完，手指按住油門車就走', async ({ page }) => {
+    await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+    await play(page, 3.8);
+    await expect(page.locator('#intro')).toHaveCount(1);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [await centerOf(page, '#touch-gas')],
+    });
+    expect(await play(page, 1)).toMatchObject({ status: 'driving' });
+    await expect(page.locator('#intro')).toHaveCount(0);
+  });
+
+  test('開場快播完時換鏡頭：馬上換過去，不會又跳回來', async ({ page }) => {
+    await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+    await play(page, 3.8);
+    await page.locator('#touch-camera').tap();
+    await expect(page.locator('#intro')).toHaveCount(0);
+    await play(page, 1);
+    await expect(page.locator('#hud-camera')).toHaveAttribute('data-view', 'hood');
   });
 });
