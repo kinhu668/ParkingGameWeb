@@ -7,6 +7,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Vector3,
   type Material,
@@ -687,6 +688,19 @@ export function addParts<K extends string>(
   for (const kind of Object.keys(added) as K[]) {
     parts[kind].push(...added[kind].map(move));
   }
+}
+
+/**
+ * 晚上的店面玻璃：interiorKit.ts 的 createStorefrontGlass 是照白天調的；晚上店裡比街上亮，倒影要淡，店裡也才不會暗一截。
+ * 低細節只映得到藍色的天空，要更淡，紅色的牆才不會變成桃紅。
+ */
+const NIGHT_GLASS = { high: { specularIntensity: 3, opacity: 0.25 }, low: { specularIntensity: 0.25, opacity: 0.2 } } as const;
+export function dimGlassAtNight(building: Group, { detail, lampsLit }: BuildingOptions): Group {
+  const glass = building.getObjectByName(`${building.name}:glass`);
+  if (lampsLit && glass instanceof Mesh && glass.material instanceof MeshPhysicalMaterial) {
+    Object.assign(glass.material, NIGHT_GLASS[detail]);
+  }
+  return building;
 }
 
 /** 擋鏡頭的方塊：建築的實心部分，從地面到屋頂；伸出店面的雨棚自己一塊，從底面（base）開始。 */

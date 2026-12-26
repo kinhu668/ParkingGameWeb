@@ -250,10 +250,10 @@ export interface Room {
   readonly rng: Rng;
 }
 
-/** 高畫質的玻璃會吃掉一半的光（interiorKit.ts 的 createStorefrontGlass）；白天店裡暗一些。 */
+/** 玻璃會吃掉一點光；白天店裡暗一些。 */
 export function emptyRoom({ lampsLit, detail }: BuildingOptions, seed: number): Room {
   const low = detail === 'low';
-  return { solid: [], goods: [], lights: [], low, power: lampsLit ? (low ? 0.72 : 1.25) : 0.42, sides: low ? 5 : 9, rng: createRng(seed) };
+  return { solid: [], goods: [], lights: [], low, power: lampsLit ? (low ? 0.72 : 0.85) : 0.42, sides: low ? 5 : 9, rng: createRng(seed) };
 }
 
 /** 朝上（up）或朝下的一片。 */

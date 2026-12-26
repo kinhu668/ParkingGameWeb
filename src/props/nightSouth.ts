@@ -9,7 +9,7 @@ import { LAUNDRY_LIGHTS, LAUNDRY_SOLIDS, midnightSuds } from './nightSouthLaundr
 import { thinned } from './nightSouthKit';
 import { littleSteamRamen, RAMEN_LIGHTS, RAMEN_SOLIDS } from './nightSouthRamen';
 import { crateNineRecords, RECORD_LIGHTS, RECORD_SOLIDS } from './nightSouthRecords';
-import type { BuildingBlock, BuildingOptions } from './storefrontKit';
+import { dimGlassAtNight, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 站在街上看，由左往右（由東往西）：左、右、屋頂多高。 */
 const SHOPS = [
@@ -50,5 +50,6 @@ export function createNightSouth(options: BuildingOptions): Group {
       pieces.forEach(thinned);
     }
   }
-  return assembleAlley('nightSouth', parts, { ...options, blocks: [...SHOPS.map(([x0, x1, top]) => ({ x0, x1, front: 0, back: -49, top })), ...OVERHEAD] });
+  const blocks = [...SHOPS.map(([x0, x1, top]) => ({ x0, x1, front: 0, back: -49, top })), ...OVERHEAD];
+  return dimGlassAtNight(assembleAlley('nightSouth', parts, { ...options, blocks }), options);
 }
