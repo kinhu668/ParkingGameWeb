@@ -1308,6 +1308,10 @@ body {
   font-size: 14px;
 }
 
+.mode-list + .hud-button {
+  margin-top: 12px;
+}
+
 .bench-rows {
   display: grid;
   grid-template-columns: auto auto;

@@ -5,12 +5,13 @@
  * @param elementId 面板的 id（e2e 用它找面板）
  * @param message 已經翻譯好的說明文字
  * @param choices 可用的值，逐項列出
+ * @returns 面板；要多放按鈕就接在後面
  */
 export function showChoicesNotice(
   elementId: string,
   message: string,
   choices: readonly string[],
-): void {
+): HTMLElement {
   const notice = document.createElement('div');
   notice.id = elementId;
   notice.className = 'hud-panel mode-panel';
@@ -27,4 +28,5 @@ export function showChoicesNotice(
   }
   notice.append(text, list);
   document.body.append(notice);
+  return notice;
 }

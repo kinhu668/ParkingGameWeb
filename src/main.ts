@@ -120,6 +120,7 @@ import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
 import { createIntroOverlay, type IntroOverlay } from './ui/introOverlay';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
+import { createUiBuilder } from './ui/dom';
 import { showChoicesNotice } from './ui/notice';
 import { createReverseAssist } from './ui/reverseAssist';
 import type { ControlsAccess } from './ui/controlsPanel';
@@ -858,7 +859,13 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
   const { search } = window.location;
   const request = resolveLevelRequest(parseLevelParam(search));
   if (request.kind === 'unknown') {
-    showChoicesNotice('level-notice', t('level.unknown'), LEVEL_IDS);
+    // 舊書籤可能指著已經拿掉的關卡：給一顆回關卡選擇的按鈕。
+    const notice = showChoicesNotice('level-notice', t('level.unknown'), LEVEL_IDS);
+    const ui = createUiBuilder();
+    ui.button('notice-levels', 'hud-panel hud-button', notice, 'result.levelSelect', () => {
+      navigateTo(undefined);
+    });
+    ui.refreshTexts();
     return;
   }
   document.documentElement.dataset.level = request.level.id;

@@ -150,6 +150,9 @@ test('不認得的 level：不啟動遊戲，畫面列出可用的關卡 id', as
   await expect(page.locator('html')).not.toHaveAttribute('data-level');
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);
   await expect(page.locator('#hud')).toBeEmpty();
+  // 舊書籤指著拿掉的關卡：按得回關卡選擇。
+  await notice.locator('#notice-levels').click();
+  await expect(page.locator('#level-select')).toBeVisible();
 
   // ?cam、?bench 帶不認得的 level 也一樣。
   await page.goto('/?cam=top&t=2&level=w9_l99&lang=en');
