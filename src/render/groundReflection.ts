@@ -158,12 +158,13 @@ export function createGroundReflection(
     renderer.extensions.has('EXT_color_buffer_half_float')
       ? HalfFloatType
       : UnsignedByteType;
-  // mipmap：濕柏油上的倒影是糊的，取樣時直接拿比較小的那幾級。
+  // mipmap：濕柏油上的倒影是糊的，取樣時直接拿比較小的那幾級。各向異性：濕水泥一次取一長條（props/wetPaving.ts）。
   const target = new WebGLRenderTarget(1, 1, {
     type,
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
     generateMipmaps: true,
+    anisotropy: 2 * settings.streakTaps,
   });
   // 鏡像鏡頭的位置、方向與投影矩陣每次都由 placeMirrorCamera 直接填（投影矩陣不是由 fov／aspect 算的）。
   const mirror = new PerspectiveCamera();

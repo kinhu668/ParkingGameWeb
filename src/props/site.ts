@@ -6,7 +6,7 @@ import { sectionOf, type SitePlan } from '../sites/sitePlan';
 import { CURB_HEIGHT_FT } from './curbs';
 import type { PropPlacement } from './lotLayout';
 import { createSiteBuilding } from './siteBuildings';
-import { createSiteGround, MULCH_TOP_FT } from './siteGround';
+import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
 import { createSiteSigns } from './siteSigns';
 
@@ -14,6 +14,7 @@ import { createSiteSigns } from './siteSigns';
  * @param environment 停車場的擺設（燈桿從這裡拿來換材質）
  * @param poles 樹與燈桿：底下不種灌木
  * @param lampsOn 建築與招牌的燈亮著
+ * @param rain 正在下雨才給
  */
 export function createSite(
   plan: SitePlan,
@@ -21,10 +22,11 @@ export function createSite(
   environment: Object3D,
   poles: readonly PropPlacement[],
   lampsOn: boolean,
+  rain?: SiteRain,
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
   return [
-    createSiteGround(plan, detail, environment),
+    createSiteGround(plan, detail, environment, rain),
     createSitePlanting(plan, detail, keepClear),
     createSiteSigns(plan),
     ...plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: lampsOn })),

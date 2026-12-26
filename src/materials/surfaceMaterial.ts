@@ -190,7 +190,7 @@ float surfAo = 1.0;
     // 天氣的潮濕：朝上的面整片濕，垂直面順著雨痕濕。
     float oWet = uSurfWet * uSurfParams.w * mix( 0.3 + 0.7 * oMask.g, 1.0, oUp );
     sBase *= 1.0 - 0.3 * oWet * ( 1.0 - sMetal );
-    sRough *= 1.0 - 0.55 * oWet;
+    sRough *= 1.0 - 0.55 * min( oWet, 1.0 );
   #endif
 
   diffuseColor.rgb = sBase * mix( 1.0, surfAo, 0.6 );

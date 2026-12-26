@@ -857,7 +857,8 @@ export function createGameScene(
     onGround.add(environment);
     if (site !== undefined) {
       const { trees, lamps } = environmentLayout.lot;
-      onGround.add(...createSite(site, quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn));
+      const rain = preset.rain > 0 ? { reflection: reflection?.uniforms } : undefined;
+      onGround.add(...createSite(site, quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn, rain));
     }
     if (split !== undefined) {
       liftInstances(environment, split.ground);

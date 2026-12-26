@@ -7,18 +7,28 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
+import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { VehicleDetail } from '../render/quality';
 import { RAMP_FLARE_FT, RAMP_RUN_FT, sectionOf, type BackdropPlan, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
 import { CURB_FLUSH_FT, CURB_HEIGHT_FT, CURB_RED, CURB_WHITE, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
 import { createStreetParts, type StreetParts } from './siteStreet';
+import { mirrorWetPaving } from './wetPaving';
 
 const BOLLARD_YELLOW = 0xd8a62a;
 const DOME_YELLOW = 0xe0a81c;
 const MULCH = 0xffffff;
 const GROUND_COVER = 0x6f7050;
 const GROUND_COVER_FT = 0.4;
+/** 雨中的水泥比雨後的深：潮濕的作用乘上這個值（surfaceMaterial.ts 的 wetResponse）。 */
+const RAIN_WET_RESPONSE = 2;
+
+/** 正在下雨。 */
+export interface SiteRain {
+  /** 地面的倒影貼圖；這個畫質不畫倒影就沒有。 */
+  readonly reflection: GroundReflectionUniforms | undefined;
+}
 
 /** 燈桿：換成鍍鋅的淺灰色；回傳每一根的位置（英尺），底下要有水泥墩。 */
 function dressLamps(environment: Object3D): PointFt[] {
@@ -228,8 +238,9 @@ function siteParts(plan: SitePlan, lamps: readonly PointFt[]): StreetParts {
 /**
  * 整個基地（公尺）。
  * @param environment 擺設佈局建好的東西（lotProps）：裡面的燈桿換色、腳下加水泥墩
+ * @param rain 正在下雨：水泥比較深，有倒影貼圖的話還映出上面的燈
  */
-export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environment: Object3D): Group {
+export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environment: Object3D, rain?: SiteRain): Group {
   const site = new Group();
   site.name = 'siteGround';
   /** 這一關沒有的東西（例如巷子沒有花圃）就沒有那個網格。 */
@@ -248,12 +259,16 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
     return mesh;
   };
   /** overlayTint：漆掉的地方露出來的底有多亮（1 = 柏油）。 */
-  const surface = (id: SurfaceId, roughness: number, metalness = 0, overlayTint = 1): MeshStandardMaterial =>
-    createScenerySurface(id, { color: 0xffffff, roughness, metalness, overlayTint, parameters: { vertexColors: true } });
+  const surface = (id: SurfaceId, roughness: number, metalness = 0, overlayTint = 1, wetResponse = 1): MeshStandardMaterial =>
+    createScenerySurface(id, { color: 0xffffff, roughness, metalness, overlayTint, wetResponse, parameters: { vertexColors: true } });
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（plan.raised），只有高畫質再畫進陰影貼圖。
   const lamps = dressLamps(environment);
   const parts = siteParts(plan, lamps);
-  add('sitePavement', parts.concrete, surface('pavement', 0.9), detail === 'high');
+  const pavement = surface('pavement', 0.9, 0, 1, rain === undefined ? 1 : RAIN_WET_RESPONSE);
+  if (rain?.reflection !== undefined) {
+    mirrorWetPaving(pavement, rain.reflection);
+  }
+  add('sitePavement', parts.concrete, pavement, detail === 'high');
   add('sitePaintedCurbs', parts.paintedCurbs, surface('wornPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', parts.mulch, createScenerySurface('mulch'), false);
   const paint = add('sitePaint', parts.paint, surface('wornPaint', 0.8), false);

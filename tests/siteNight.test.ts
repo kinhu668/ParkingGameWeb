@@ -1,8 +1,11 @@
 // 晚上有燈的場地（props/siteNight.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
 import {
   Box3,
+  Group,
   LineBasicMaterial,
   Matrix4,
+  type Mesh,
+  type MeshStandardMaterial,
   ShaderChunk,
   ShaderLib,
   Texture,
@@ -16,6 +19,7 @@ import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
+import { createSiteGround } from '../src/props/siteGround';
 import { createWallLampCones, litObject, nightLightInput, nightObjects } from '../src/props/siteNight';
 import { bakeLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
@@ -95,6 +99,28 @@ it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點�
   expect(mToFt(max.y)).toBeGreaterThan(SLAB_LIFT_FT);
   expect(mToFt(max.y)).toBeLessThan(0.03);
   expect((water.material as ShaderMaterial).uniforms.reflection).toBe(reflection.texture);
+});
+
+it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或沒下雨就是原本的材質', () => {
+  const plan = NIGHT_LEVELS.find(({ level }) => level.id === 'w1_l08')?.site;
+  if (plan === undefined) {
+    throw new Error('沒有 w1_l08 的場地');
+  }
+  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, strength: { value: 1 } };
+  const compiled = (rain?: { reflection: typeof reflection | undefined }): { key: string; uniforms: Record<string, unknown>; fragment: string } => {
+    const { material } = createSiteGround(plan, 'low', new Group(), rain).getObjectByName('sitePavement') as Mesh;
+    const pavement = material as MeshStandardMaterial;
+    const shader = { ...ShaderLib.physical, uniforms: {} as Record<string, unknown> };
+    pavement.onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, undefined as unknown as WebGLRenderer);
+    return { key: pavement.customProgramCacheKey(), uniforms: shader.uniforms, fragment: shader.fragmentShader };
+  };
+  const wet = compiled({ reflection });
+  expect(wet.uniforms.wetReflection).toBe(reflection.texture);
+  expect(wet.fragment).toContain('textureGrad( wetReflection');
+  const dry = compiled();
+  expect(wet.key).not.toBe(dry.key);
+  expect(dry.fragment).not.toContain('wetReflection');
+  expect(compiled({ reflection: undefined }).key).toBe(dry.key);
 });
 
 describe('著色器', () => {
