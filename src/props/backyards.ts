@@ -320,7 +320,7 @@ const PLANTS: readonly Plant[] = [
   { at: [6.2, 5.6, -5.6], reach: [2.9, 3, 2.9], leaf: 0x66803a },
 ];
 
-function plant(parts: YardParts, { at, reach, leaf, flower }: Plant, detail: VehicleDetail, rng: Rng): void {
+export function plant(parts: YardParts, { at, reach, leaf, flower }: Plant, detail: VehicleDetail, rng: Rng): void {
   // 大叢的葉片多、小叢的少，每一片葉子一樣大。
   const [cards, card] = detail === 'low' ? [8, 2] : [66, 1.15];
   const cluster = createShrubCluster(rng, Math.round(cards * reach[0]), card / reach[0]);

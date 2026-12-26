@@ -113,7 +113,7 @@ vec3 paneGlow = vec3( 0.0 );
 const FRAGMENT_NORMAL = /* glsl */ `
 {
   vec2 wave = vPaneFt * vec2( 1.7, 2.3 ) + vPane.z * 30.0;
-  normal = normalize( normal + 0.012 * vec3( sin( wave.y + sin( wave.x ) ), cos( wave.x + 0.8 * sin( wave.y ) ), 0.0 ) );
+  normal = normalize( normal + 0.003 * vec3( sin( wave.y + sin( wave.x ) ), cos( wave.x + 0.8 * sin( wave.y ) ), 0.0 ) );
 }
 `;
 

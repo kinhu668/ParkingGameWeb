@@ -1109,7 +1109,7 @@ export function bistroTable(parts: Parts, x: number, detail: VehicleDetail): voi
 }
 
 /** 靠在停車架上的女式腳踏車，前面掛一個藤籃。車頭朝右。 */
-function bicycle(parts: Parts, x: number, detail: VehicleDetail): void {
+export function bicycle(parts: Parts, x: number, detail: VehicleDetail): void {
   const z = 1.6;
   const low = detail === 'low';
   const [paint, dark, chrome] = [0x3f7f78, 0x1d1f20, 0xc3c5c1];
