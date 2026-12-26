@@ -188,8 +188,8 @@ export const MAIN_STREET: SitePlan = {
   monument: null,
   bollards: [],
   furniture: [
-    ...steps(6).map((stall): FurnitureItem => ({ kind: 'meter', x: METERED_X + PITCH * (stall + 0.5), z: -CURB_Z - 1.4, headingDeg: 180 })),
-    ...steps(10).map((stall): FurnitureItem => ({ kind: 'meter', x: PITCH * (stall + 0.5) - EAST_X, z: CURB_Z + 1.4, headingDeg: 0 })),
+    ...steps(6).map((stall): FurnitureItem => ({ kind: 'meter', x: METERED_X + PITCH * (stall + 0.5), z: -CURB_Z - 1.4, headingDeg: 0 })),
+    ...steps(10).map((stall): FurnitureItem => ({ kind: 'meter', x: PITCH * (stall + 0.5) - EAST_X, z: CURB_Z + 1.4, headingDeg: 180 })),
     { kind: 'hydrant', x: -91, z: -LANE_Z - 2, headingDeg: 180 },
     ...[-84, -80.6].map((x): FurnitureItem => ({ kind: 'mailbox', x, z: -CURB_Z - 2.6, headingDeg: 180 })),
     ...[-60, -20].map((x): FurnitureItem => ({ kind: 'bench', x, z: -42.2, headingDeg: 180 })),
