@@ -291,4 +291,26 @@ export const CINEMA: SitePlan = {
     landscape: { carX: 0.3, carY: -0.2, fovDeg: 46 },
     portrait: { carX: 0, carY: 0.3, fovDeg: 72 },
   },
+  night: {
+    area: [-138, -82, 216, 92],
+    height: 32,
+    litCars: [
+      // 門口：剛轉進來的一台、要走的一台。
+      { x: 121, z: -5.3, lights: 'driving' },
+      { x: 119, z: 5.2, lights: 'driving' },
+      // 並排停著等人的兩台。
+      { x: 1, z: -6.2, lights: 'hazard' },
+      { x: -36, z: 6.2, lights: 'hazard' },
+      // 出口排隊的三台、剛開進來的一台。
+      { x: -95, z: -6, lights: 'braking' },
+      { x: -107.4, z: 9.5, lights: 'braking' },
+      { x: -107.4, z: 29, lights: 'braking' },
+      { x: -90.5, z: 25, lights: 'driving' },
+      // 街上。
+      { x: -70, z: 59, lights: 'braking' },
+      { x: -48, z: 59, lights: 'driving' },
+      { x: -30, z: 69.6, lights: 'driving' },
+      { x: 88, z: 69.6, lights: 'driving' },
+    ],
+  },
 };

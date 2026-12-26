@@ -421,6 +421,11 @@ function addLamps(
     }
   }
 
+  // 地上的光已經算好的場地（render/siteLight.ts）：倍率是 0，只要燈罩與光錐。
+  if (lightScale === 0) {
+    return;
+  }
+
   // 地上的光暈：沒有真光源的燈用一片加色的圓（中心亮、邊緣淡到 0）假裝照亮地面。
   const pool = new CircleGeometry(LOT.lampPoolRadiusM, 32).rotateX(-Math.PI / 2);
   const poolPosition = pool.getAttribute('position');

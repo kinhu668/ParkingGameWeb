@@ -196,6 +196,18 @@ export interface SiteBuilding extends PointFt {
 }
 
 /** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
+/** 晚上亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */
+export interface LitCar extends PointFt {
+  readonly lights: 'driving' | 'braking' | 'hazard';
+}
+
+/** 天黑時的場地光（render/siteLight.ts）：哪一塊要算、算到多高。這塊以外沒有燈光。 */
+export interface NightPlan {
+  readonly area: RectFt;
+  readonly height: number;
+  readonly litCars: readonly LitCar[];
+}
+
 export interface SitePlan {
   readonly street: StreetPlan;
   readonly curbs: readonly CurbRun[];
@@ -230,4 +242,6 @@ export interface SitePlan {
   readonly shadow: LevelBoundsFt;
   /** 過關鏡頭。 */
   readonly resultShot: ResultShot;
+  /** 給了的話，天黑時的燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
+  readonly night?: NightPlan;
 }

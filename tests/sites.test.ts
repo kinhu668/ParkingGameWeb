@@ -402,7 +402,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       for (const root of [createSiteSigns(plan), ...buildings]) {
         for (const { name, x, y, z } of verticesOf(root)) {
-          if (y > 0.05 && y < headroomFt && openFt(x, z) > 0.05) {
+          // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。
+          if (y > 0.05 && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05)) {
             expect.fail(`${name} (${x}, ${y}, ${z})`);
           }
         }

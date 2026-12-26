@@ -5,7 +5,7 @@ import type { Group } from 'three';
 import { ftToM } from '../core/units';
 import type { LightPanel } from '../render/lightBake';
 import type { SiteBuilding } from '../sites/sitePlan';
-import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, createAlleyHomes } from './alleyHomes';
+import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, HOME_GARAGE_ROOM, createAlleyHomes } from './alleyHomes';
 import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWest';
 import { createBackyards } from './backyards';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
@@ -22,7 +22,12 @@ interface Builder {
   readonly create: (options: BuildingOptions) => Group;
   readonly baseFt: number;
   /** 晚上的關：燈具發的光、擋光的盒子（render/lightBake.ts；關卡的座標）。 */
-  readonly night?: { readonly lights: readonly LightPanel[]; readonly solids: readonly BuildingBlock[] };
+  readonly night?: {
+    readonly lights: readonly LightPanel[];
+    readonly solids: readonly BuildingBlock[];
+    /** 牆很薄、裡面亮著燈的房間。 */
+    readonly rooms?: readonly BuildingBlock[];
+  };
 }
 
 const BUILDERS = {
@@ -33,7 +38,11 @@ const BUILDERS = {
   gasStation: { create: createGasStation, baseFt: 0 },
   backyards: { create: createBackyards, baseFt: CURB_HEIGHT_FT },
   alleyWest: { create: createAlleyWest, baseFt: 0, night: { lights: ALLEY_WEST_LIGHTS, solids: ALLEY_WEST_SOLIDS } },
-  alleyHomes: { create: createAlleyHomes, baseFt: 0, night: { lights: ALLEY_HOMES_LIGHTS, solids: ALLEY_HOMES_SOLIDS } },
+  alleyHomes: {
+    create: createAlleyHomes,
+    baseFt: 0,
+    night: { lights: ALLEY_HOMES_LIGHTS, solids: ALLEY_HOMES_SOLIDS, rooms: [HOME_GARAGE_ROOM] },
+  },
   cinemaHall: { create: createCinemaHall, baseFt: 0, night: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;

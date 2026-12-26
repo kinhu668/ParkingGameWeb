@@ -75,6 +75,7 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createHillStreet } from '../props/hillStreet';
 import { createSite, raisedRectsM } from '../props/site';
+import { nightLightInput, nightObjects } from '../props/siteNight';
 import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
@@ -119,11 +120,13 @@ import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
+import { bakeLight } from './lightBake';
 import { createShaftDepth, setSceneShaftDepth, type ShaftSetup } from './lightShaft';
 import { captureLocalReflection } from './localReflection';
 import { collectCameraBlockers } from './cameraBlockers';
 import { createOcclusionFade, type Point3, type SightBox } from './occlusionFade';
 import { fitShadowBox, type ShadowBox } from './shadowArea';
+import { installSiteLight } from './siteLight';
 import { keepStaticShadow } from './staticShadow';
 import {
   SUN_DIRECTION,
@@ -691,6 +694,20 @@ export function createGameScene(
   const bounds = level?.boundsFt;
   const environmentLayout =
     level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
+  // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。
+  const siteLight = installSiteLight(
+    site?.night === undefined || level === undefined || environmentLayout === undefined || !preset.lampsOn
+      ? undefined
+      : bakeLight(
+          nightLightInput(
+            site,
+            site.night,
+            nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt),
+            environmentLayout.lot.lamps,
+            quality.siteLight,
+          ),
+        ),
+  );
   // 建築的影子長度有上限：太陽很低時樓的影子不會拉過整個場地（props/shadowReach.ts）。
   const buildingShadowHeightM = buildingShadowMaxHeightM(sunDirection);
 
@@ -830,7 +847,7 @@ export function createGameScene(
       // 斜坡關這裡沒有樓，而且上限是照平地的高度算的：只給 createHillStreet 的房子。
       terrain === undefined ? buildingShadowHeightM : Infinity,
       shaftAir(preset.air.lampShaft),
-      preset.post.lampLightScale,
+      siteLight === undefined ? preset.post.lampLightScale : 0,
     );
     onGround.add(environment);
     if (site !== undefined) {
@@ -1093,6 +1110,7 @@ export function createGameScene(
         carSeat.matrixWorldNeedsUpdate = true;
       }
       raisedPool?.update(pose, reversingLit);
+      siteLight?.moveCar(pose, carOf(start).widthM, carOf(start).lengthM);
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。
       if (ambientFx) {

@@ -8,6 +8,7 @@
 // 數值來自天氣（WeatherPreset.air），在建立場景時代進著色器（一個頁面只有一個場景、一種天氣；
 // 著色器是第一次畫的時候才編譯的）。濃度是 0 的天氣（晴天、黃昏、雨後）用回 three 原本的片段，一個字都不改。
 import { ShaderChunk } from 'three';
+import { glslFloat } from '../materials/shaderPatch';
 import type { AirPreset } from './weatherPresets';
 
 /** 高度比（(點的高度 − 鏡頭高度) ÷ 霧氣厚度）夾在 ± 這個值以內：指數不會溢位。 */
@@ -56,12 +57,6 @@ export function mistAmount(
   distanceM: number,
 ): number {
   return 1 - Math.exp(-mistOpticalDepth(air, cameraYM, pointYM, distanceM));
-}
-
-/** 著色器裡的浮點常數：一定帶小數點。 */
-function glslFloat(value: number): string {
-  const text = value.toPrecision(8);
-  return /[.e]/.test(text) ? text : `${text}.0`;
 }
 
 /**

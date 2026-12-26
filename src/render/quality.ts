@@ -234,6 +234,8 @@ export interface QualitySettings {
   readonly headlights: HeadlightQualitySettings;
   /** 路燈與車頭燈的光柱。 */
   readonly lightShafts: LightShaftQualitySettings;
+  /** 晚上的場地光（lightBake.ts）：一格多大、地面圖的一個像素多大（英尺）。越大算得越快、影子越糊。 */
+  readonly siteLight: { readonly cellFt: number; readonly floorTexelFt: number };
 }
 
 /** 自動選擇畫質用的裝置線索。瀏覽器不一定提供每一項，沒有就不填。 */
