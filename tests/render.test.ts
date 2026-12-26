@@ -924,8 +924,8 @@ describe('展示登錄表 showcase（?show=）', () => {
     const size = box.getSize(new Vector3());
     expect(Math.abs(center.x)).toBeLessThan(ftToM(1));
     expect(Math.abs(center.z)).toBeLessThan(ftToM(1));
-    // 車與車位都大於 5 ft；關卡的障礙物有小的（護柱 0.8 ft）。
-    expect(Math.max(size.x, size.z)).toBeGreaterThan(ftToM(id.startsWith('obstacle_') ? 0.5 : 5));
+    // 車與車位都大於 5 ft；關卡的障礙物與街上的設備有小的（護柱 0.8 ft、咪錶 0.5 ft）。
+    expect(Math.max(size.x, size.z)).toBeGreaterThan(ftToM(/^(obstacle|furniture)_/.test(id) ? 0.4 : 5));
   });
 
   test('每次建立的是新的物件', () => {

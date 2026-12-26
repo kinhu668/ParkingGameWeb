@@ -29,6 +29,7 @@ import { SURFACE_IDS, type SurfaceId } from '../materials/surfaces';
 import { createObstacleShowcase } from '../props/obstacleMeshes';
 import { createParkedCars } from '../props/parkedCars';
 import { SITE_BUILDING_IDS, createSiteBuilding } from '../props/siteBuildings';
+import { FURNITURE_KINDS, createStreetFurniture } from '../props/streetFurniture';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { showChoicesNotice } from '../ui/notice';
 import { createCarMesh } from '../vehicle/carMesh';
@@ -83,12 +84,11 @@ function createSurfaceGrid(): Group {
   return grid;
 }
 
-/** 基地上的一棟建築，中心移到原點。 */
-function createBuildingSample(id: (typeof SITE_BUILDING_IDS)[number], detail: VehicleDetail, lampsLit: boolean): Object3D {
-  const building = createSiteBuilding({ id, x: 0, z: 0 }, { detail, lampsLit });
-  const center = new Box3().setFromObject(building).getCenter(new Vector3());
-  building.position.set(-center.x, 0, -center.z);
-  return building;
+/** 中心移到原點（基地上的建築、街上的設備）。 */
+function centered(object: Object3D): Object3D {
+  const center = new Box3().setFromObject(object).getCenter(new Vector3());
+  object.position.set(-center.x, 0, -center.z);
+  return object;
 }
 
 /** 展示登錄表：id → 建立物件（擺在原點、車頭／車位前方朝 −Z）。用 Map，`toString` 之類的 id 才不會誤中。 */
@@ -135,13 +135,22 @@ const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D>
         (detail: VehicleDetail): Object3D => createObstacleShowcase(type, detail),
       ] as const,
   ),
+  // 街上的設備：`furniture_meter`…，正面朝鏡頭。
+  ...FURNITURE_KINDS.map(
+    (kind) =>
+      [
+        `furniture_${kind}`,
+        (detail: VehicleDetail): Object3D =>
+          centered(createStreetFurniture([{ kind, x: 0, z: 0, headingDeg: 180 }], { detail, lampsLit: false }, () => 0)),
+      ] as const,
+  ),
   // 基地上的建築：`building_diner`…；加上 `_lit` 是天黑後燈亮著的樣子。
   ...SITE_BUILDING_IDS.flatMap((id) =>
     [false, true].map(
       (lampsLit) =>
         [
           `building_${id}${lampsLit ? '_lit' : ''}`,
-          (detail: VehicleDetail): Object3D => createBuildingSample(id, detail, lampsLit),
+          (detail: VehicleDetail): Object3D => centered(createSiteBuilding({ id, x: 0, z: 0 }, { detail, lampsLit })),
         ] as const,
     ),
   ),
