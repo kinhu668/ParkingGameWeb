@@ -70,6 +70,15 @@ test('按鍵跳過：那個鍵不算操作，之後才照常作用；重來不�
   await expect(page.locator('#intro')).toHaveCount(0);
 });
 
+test('HUD 一淡入，按鍵就是操作：開場還沒播完，空白鍵換到倒車檔', async ({ page }) => {
+  await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+  await play(page, 3.8);
+  await page.keyboard.press('Space');
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#intro')).toHaveCount(1);
+  await expect(page.locator('#hud-gear')).toHaveAttribute('data-gear', 'reverse');
+});
+
 test('按住油門跳過：車馬上走', async ({ page }) => {
   await openFrozen(page, 'level=w1_l01&lang=zh-TW');
   await page.keyboard.down('Slash');

@@ -14,7 +14,7 @@ import { createUiBuilder } from './dom';
 const HUD_HIDDEN = 0.01;
 
 export interface IntroOverlay {
-  /** 每一幀：標示跟著車位走；落地的前半字淡掉，後半 HUD 淡入，看得到的按鈕就按得到。 */
+  /** 每一幀：標示跟著車位走；落地的前半字淡掉，後半 HUD 淡入，同時開始能操作。 */
   update(shot: IntroShot): void;
   /** 播完或跳過：收掉，HUD 回來。 */
   remove(): void;
@@ -65,8 +65,12 @@ export function createIntroOverlay(
   return {
     update({ spotScreen, landed }) {
       root.style.opacity = String(1 - 2 * landed);
-      root.style.pointerEvents = landed > 0.5 ? 'none' : '';
       hud.style.opacity = String(Math.max(2 * landed - 1, HUD_HIDDEN));
+      if (landed > 0.5) {
+        // 看得到 HUD 了：從現在起手指與按鍵都是操作，不是跳過。
+        root.style.pointerEvents = 'none';
+        window.removeEventListener('keydown', onKeyDown);
+      }
       pin.hidden = spotScreen === null;
       if (spotScreen !== null) {
         pin.style.left = `${(spotScreen.x + 1) * 50}%`;
