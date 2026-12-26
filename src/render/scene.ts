@@ -79,7 +79,8 @@ import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
 import { createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
 import type { PointFt } from '../props/streetDetails';
-import { hillTop } from '../props/victorianRow';
+import { createHillVista, hillEnds } from '../props/hillVista';
+import { streetSpan } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { sitePlanOf } from '../sites';
@@ -140,7 +141,7 @@ import {
   type Direction3,
 } from './sky';
 import { drape, liftInstances } from './drape';
-import { seatOn, seatVehicle, shearMatrix, standUpright, viewHeightAt } from './terrainView';
+import { seatOn, seatVehicle, shearMatrix, standUpright, uprightGroup, viewHeightAt } from './terrainView';
 import {
   LIGHTNING_CONFIG,
   RAIN_CONFIG,
@@ -734,12 +735,12 @@ export function createGameScene(
       ? createLotLayout(spot, start, DEFAULT_SEED, quality.props)
       : undefined;
   // 濕地／積水的倒影：有積水的天氣、而且這個級別有開，才多畫一遍鏡像的場景（平面反射）；否則積水只映天空。
-  // 平面反射只對水平的地面成立，斜坡關的積水只映天空。
+  // 斜坡關的鏡子跟著坡面傾斜；錯層的車庫地面不是一片平面，積水只映天空。
   const mirrorMode = groundMirrorMode(quality.ground, preset.ground.reflection);
-  const groundMirror = terrain !== undefined && mirrorMode === 'planar' ? 'sky' : mirrorMode;
+  const groundMirror = split !== undefined && mirrorMode === 'planar' ? 'sky' : mirrorMode;
   const reflection =
     groundMirror === 'planar' && quality.ground.reflection !== null
-      ? createGroundReflection(renderer, quality.ground.reflection)
+      ? createGroundReflection(renderer, quality.ground.reflection, terrain?.gradientAt(0, 0))
       : undefined;
   // 雨滴打在積水上的漣漪：正在下雨而且會動的環境效果開著才有；時間每幀往前走（定格截圖停在 0）。
   const rippleTime = { value: 0 };
@@ -785,7 +786,10 @@ export function createGameScene(
     onGround.add(createGutterWater(site.gutters, reflection.uniforms, rippleTime));
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
-  const top = terrain === undefined || split !== undefined || bounds === undefined ? undefined : hillTop(bounds, terrain);
+  const top =
+    terrain === undefined || split !== undefined || bounds === undefined
+      ? undefined
+      : hillEnds(site?.hill ?? streetSpan(bounds), terrain).top;
   const groundX = (carX: number): number =>
     top === undefined ? carX : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
 
@@ -852,18 +856,28 @@ export function createGameScene(
       terrain === undefined ? buildingShadowHeightM : Infinity,
       shaftAir(preset.air.lampShaft),
       siteLight === undefined ? preset.post.lampLightScale : 0,
+      split === undefined ? seat : undefined,
     );
     onGround.add(environment);
     if (site !== undefined) {
       const { trees, lamps } = environmentLayout.lot;
+      const { meshDetail } = quality.props;
       const rain = preset.rain > 0 ? { reflection: reflection?.uniforms } : undefined;
-      onGround.add(...createSite(site, quality.props.meshDetail, environment, [...trees, ...lamps], preset.lampsOn, rain));
+      onGround.add(...createSite(site, meshDetail, environment, [...trees, ...lamps], preset.lampsOn, rain, terrain));
+      if (terrain !== undefined && site.hill !== undefined) {
+        onGround.add(uprightGroup(terrain, [createHillVista(site.hill, terrain, meshDetail, preset.fog)]));
+      }
     }
     if (split !== undefined) {
       liftInstances(environment, split.ground);
     } else if (terrain !== undefined) {
       standUpright(environment, UPRIGHT_PROPS, terrain);
-      if (level?.environment === 'city_street' && bounds !== undefined) {
+      // 背景車已經各自坐在坡面上，不能再跟著剪切。
+      const parkedCars = environment.getObjectByName('parkedCars');
+      if (parkedCars !== undefined) {
+        scene.add(parkedCars);
+      }
+      if (site === undefined && level?.environment === 'city_street' && bounds !== undefined) {
         const spotsFt = (props: readonly PropPlacement[]): PointFt[] =>
           props.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
         onGround.add(

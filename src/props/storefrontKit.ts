@@ -663,12 +663,14 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
   };
 }
 
-/** 每一棟建築的產生器都收這兩個。 */
+/** 每一棟建築的產生器都收這些。 */
 export interface BuildingOptions {
   /** low：字沒有側面、小東西少、窗格較疏。 */
   readonly detail: VehicleDetail;
   /** 天黑了：招牌的字與牆上的燈亮著。 */
   readonly lampsLit: boolean;
+  /** 斜坡關：沿著本地的 +X 每走 1 ft，門口的地面高多少（原點那裡是 0）；不給 = 平地。 */
+  readonly rise?: number;
 }
 
 /** 一種材質一疊空的零件。 */

@@ -10,6 +10,7 @@ import {
   ShaderLib,
   Texture,
   UniformsUtils,
+  Vector3,
   type ShaderMaterial,
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
@@ -91,7 +92,7 @@ it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；�
 });
 
 it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點點；倒影是地面的那一張', () => {
-  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, strength: { value: 1 } };
+  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, up: { value: new Vector3(0, 1, 0) }, strength: { value: 1 } };
   const water = createGutterWater([{ line: [0, -100, 0, 92], width: 2 }, { line: [10, 5, 30, 5] }], reflection, { value: 0 });
   water.geometry.computeBoundingBox();
   const { min, max } = water.geometry.boundingBox ?? new Box3();
@@ -107,7 +108,7 @@ it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或�
   if (plan === undefined) {
     throw new Error('沒有 w1_l08 的場地');
   }
-  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, strength: { value: 1 } };
+  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, up: { value: new Vector3(0, 1, 0) }, strength: { value: 1 } };
   const compiled = (rain?: { reflection: typeof reflection | undefined }): { key: string; uniforms: Record<string, unknown>; fragment: string } => {
     const { material } = createSiteGround(plan, 'low', new Group(), rain).getObjectByName('sitePavement') as Mesh;
     const pavement = material as MeshStandardMaterial;

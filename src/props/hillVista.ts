@@ -1,4 +1,4 @@
-// 斜坡街道的兩頭（docs/web-c3r-plan.md 第 5 步）：坡底的草地、會反光的海灣、對岸的房子、吊橋與層層的遠山；
+// 斜坡街道的兩頭（SitePlan.hill）：坡底的橫街、草地、會反光的海灣與層層的遠山，有的還有吊橋和對岸的房子；
 // 坡頂的水平橫街與公園。純視覺，世界座標；數字是英尺，幾何交出去之前換成公尺。
 import {
   BufferAttribute,
@@ -14,16 +14,28 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/rng';
 import { ftToM, mToFt } from '../core/units';
-import type { BoundsFt } from '../level/collision';
 import type { Terrain } from '../level/terrain';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
-import { SIDEWALK_FT } from './environmentLayout';
-import { createLeafCluster } from './foliage';
+import type { HillPlan } from '../sites/sitePlan';
+import { createLeafCluster, createLeafMaterial } from './foliage';
 import { tinted } from './lotProps';
 import { box, cylinder } from './partShapes';
 import { cable } from './streetDetails';
-import { CROSS_STREET_FT, hillFoot, hillTop, type HillEnd } from './victorianRow';
+
+/** 坡的一頭接著的平地：高度，以及從哪個 x 開始、往哪一邊（1 = +X）。 */
+export interface HillEnd {
+  readonly heightFt: number;
+  readonly startXFt: number;
+  readonly direction: 1 | -1;
+}
+
+/** 坡面的兩頭：坡底與坡頂。 */
+export function hillEnds({ fromX, toX }: HillPlan, terrain: Terrain): { readonly foot: HillEnd; readonly top: HillEnd } {
+  const end = (startXFt: number, direction: 1 | -1): HillEnd => ({ startXFt, direction, heightFt: mToFt(terrain.heightAt(ftToM(startXFt), 0)) });
+  const [west, east] = [end(fromX, -1), end(toX, 1)];
+  return terrain.gradientAt(0, 0).x > 0 ? { foot: west, top: east } : { foot: east, top: west };
+}
 
 /** 遠處的空氣：霧色與多遠就看不見（這種天氣的霧）。 */
 export interface VistaAir {
@@ -36,28 +48,29 @@ const WALK_COLOR = 0xb3afa4;
 const LINE_COLOR = 0xd6b23a;
 const GRASS_COLOR = 0x5d7f42;
 
-/** 坡底（距離都從坡底算起）。 */
+/** 兩頭的橫街與它外側的人行道（距離都從坡的那一頭算起）。 */
+const CROSS_STREET = { widthFt: 44, walkFt: 10, reachFt: 1150 } as const;
+const PARK_FROM_FT = CROSS_STREET.widthFt + CROSS_STREET.walkFt;
+
+/** 坡底：橫街過去是草地，水邊一條步道；樹讓開街道的正前方。 */
 const FOOT = {
-  reachFt: 1190,
-  /** 橫街那一排房子後面到水邊是草地，中間一條路，兩邊是人行道。 */
-  parkFromFt: 100,
-  roadHalfFt: 16,
-  walkHalfFt: 25,
-  waterFromFt: 330,
+  reachFt: 1066,
+  waterFromFt: 206,
+  promenadeFt: 14,
   waterColor: 0x2c566e,
-  treesAt: [[150, -48], [205, 52], [240, -70], [262, 74], [300, -44], [310, 96], [170, 110], [285, -120]],
+  treesAt: [[78, -58], [92, 60], [118, -84], [128, 92], [150, -52], [168, 66], [176, -128], [104, 138], [70, -150]],
   /** 對岸的山，由近到遠。 */
   ridges: [
-    { distanceFt: 850, heightFt: 46, color: 0x6f7a4c, seed: 11 },
-    { distanceFt: 970, heightFt: 84, color: 0x67754f, seed: 23 },
-    { distanceFt: 1085, heightFt: 124, color: 0x5c6d58, seed: 37 },
+    { distanceFt: 726, heightFt: 46, color: 0x6f7a4c, seed: 11 },
+    { distanceFt: 846, heightFt: 84, color: 0x67754f, seed: 23 },
+    { distanceFt: 961, heightFt: 124, color: 0x5c6d58, seed: 37 },
   ],
   ridgeDepthFt: 95,
   ridgeHalfFt: 1000,
 } as const;
 
 const BRIDGE = {
-  distanceFt: 650,
+  distanceFt: 526,
   /** 兩座塔的橫向位置；一座在街道的正前方偏左。 */
   towersFt: [-62, 338],
   towerFt: 82,
@@ -66,11 +79,9 @@ const BRIDGE = {
   color: 0xb24a30,
 } as const;
 
-/** 坡頂：橫街、人行道、矮牆，後面是公園。 */
+/** 坡頂：橫街後面一道矮牆，牆後是公園。 */
 const TOP = {
-  streetFt: 44,
-  walkFt: 10,
-  reachFt: 1150,
+  parkFt: 1150,
   treesAt: [[74, -22], [82, 26], [98, -62], [108, 70], [122, 4], [135, -110], [140, 118]],
 } as const;
 
@@ -87,35 +98,28 @@ function sheetsAt({ startXFt, direction, heightFt }: HillEnd): Sheet {
     );
 }
 
-/** 近處的平地：坡底的橫街、草地與路，坡頂的橫街與公園，以及兩邊的樹幹。 */
+/** 近處的平地：兩頭的橫街、坡底的草地與水邊的步道、坡頂的公園，以及兩邊的樹幹。 */
 function flatGround(foot: HillEnd, top: HillEnd): BufferGeometry {
-  const { parkFromFt, waterFromFt, roadHalfFt, walkHalfFt, reachFt } = FOOT;
-  const parkHalf = (reachFt - walkHalfFt) / 2;
-  const walkHalf = (walkHalfFt - roadHalfFt) / 2;
-  const below = sheetsAt(foot);
-  const above = sheetsAt(top);
-  const wallAt = TOP.streetFt + TOP.walkFt;
+  const { widthFt, reachFt } = CROSS_STREET;
+  const { waterFromFt, promenadeFt } = FOOT;
+  const [below, above] = [sheetsAt(foot), sheetsAt(top)];
+  const crossStreet = (sheet: Sheet): BufferGeometry[] => [
+    sheet(0, widthFt, 0, reachFt, 0, GROUND_COLOR),
+    ...[-0.4, 0.4].map((side) => sheet(widthFt / 2 + side - 0.17, widthFt / 2 + side + 0.17, 0, reachFt, 0.05, LINE_COLOR)),
+    sheet(widthFt, PARK_FROM_FT, 0, reachFt, 0.5, WALK_COLOR),
+  ];
   const trunks = (end: HillEnd, places: readonly (readonly [number, number])[]): BufferGeometry[] =>
     places.map(([distance, across]) =>
       cylinder(0.5, 0.8, 11, end.startXFt + end.direction * distance, end.heightFt, across, 0x4a3a2c, 6),
     );
   return mergeGeometries([
-    below(0, waterFromFt, 0, reachFt, 0, GROUND_COLOR),
-    ...[-1, 1].flatMap((side) => [
-      below(parkFromFt, waterFromFt, side * (walkHalfFt + parkHalf), parkHalf, 0.4, GRASS_COLOR),
-      below(CROSS_STREET_FT - SIDEWALK_FT, waterFromFt, side * (roadHalfFt + walkHalf), walkHalf, 0.5, WALK_COLOR),
-    ]),
-    // 水邊的步道，與路中間的黃虛線。
-    below(waterFromFt - 14, waterFromFt, 0, reachFt, 0.6, WALK_COLOR),
-    ...Array.from({ length: 9 }, (_, index) =>
-      below(CROSS_STREET_FT + index * 30, CROSS_STREET_FT + index * 30 + 12, 0, 0.3, 0.3, LINE_COLOR),
-    ),
+    ...crossStreet(below),
+    below(PARK_FROM_FT, waterFromFt - promenadeFt, 0, reachFt, 0.4, GRASS_COLOR),
+    below(waterFromFt - promenadeFt, waterFromFt, 0, reachFt, 0.6, WALK_COLOR),
     ...trunks(foot, FOOT.treesAt),
-    above(0, TOP.streetFt, 0, TOP.reachFt, 0, GROUND_COLOR),
-    above(TOP.streetFt / 2 - 0.2, TOP.streetFt / 2 + 0.2, 0, TOP.reachFt, 0.05, LINE_COLOR),
-    above(TOP.streetFt, wallAt, 0, TOP.reachFt, 0.5, WALK_COLOR),
-    above(wallAt, TOP.reachFt, 0, TOP.reachFt, 1.6, GRASS_COLOR),
-    box(1, 2.6, 2 * TOP.reachFt, top.startXFt + top.direction * wallAt, top.heightFt, 0, 0xa79d8c),
+    ...crossStreet(above),
+    above(PARK_FROM_FT, TOP.parkFt, 0, reachFt, 1.6, GRASS_COLOR),
+    box(1, 2.6, 2 * reachFt, top.startXFt + top.direction * PARK_FROM_FT, top.heightFt, 0, 0xa79d8c),
     ...trunks(top, TOP.treesAt),
   ]);
 }
@@ -232,8 +236,8 @@ function bridge(foot: HillEnd, detail: VehicleDetail): BufferGeometry[] {
   return parts;
 }
 
-/** 對岸：山、岸邊的房子與吊橋。haze 是每個頂點蒙上多少霾。 */
-function farShore(foot: HillEnd, detail: VehicleDetail, farM: number): BufferGeometry {
+/** 對岸的山；bridged：還有吊橋與岸邊的房子。haze 是每個頂點蒙上多少霾。 */
+function farShore(foot: HillEnd, detail: VehicleDetail, farM: number, bridged: boolean): BufferGeometry {
   /** 這裡的山只有幾百英尺遠，霾照「看起來」好幾英里遠算。 */
   const hazed = (geometry: BufferGeometry, distanceFt: number): BufferGeometry => {
     geometry.deleteAttribute('uv');
@@ -243,11 +247,11 @@ function farShore(foot: HillEnd, detail: VehicleDetail, farM: number): BufferGeo
   };
   const rng = createRng(0x51de);
   const walls = [0xe8e0d0, 0xd9c8b4, 0xcfd6d8, 0xe6d3c4, 0xb9a48e] as const;
-  const pieces: BufferGeometry[] = bridge(foot, detail).map((part) => hazed(part, BRIDGE.distanceFt * 0.7));
+  const pieces: BufferGeometry[] = bridged ? bridge(foot, detail).map((part) => hazed(part, BRIDGE.distanceFt * 0.7)) : [];
   FOOT.ridges.forEach((layer, index) => {
     const { geometry, heightAt } = ridge(foot, layer, detail === 'low' ? 30 : 90);
     pieces.push(hazed(geometry, layer.distanceFt * (0.8 + 0.35 * index)));
-    if (index > 0) {
+    if (index > 0 || !bridged) {
       return;
     }
     const houses = detail === 'low' ? 45 : 170;
@@ -314,16 +318,8 @@ function createWaterMaterial(): MeshStandardMaterial {
   return material;
 }
 
-/** @param leaves 行道樹的葉子材質 */
-export function createHillVista(
-  bounds: BoundsFt,
-  terrain: Terrain,
-  detail: VehicleDetail,
-  air: VistaAir,
-  leaves: Material,
-): Group {
-  const foot = hillFoot(bounds, terrain);
-  const top = hillTop(bounds, terrain);
+export function createHillVista(plan: HillPlan, terrain: Terrain, detail: VehicleDetail, air: VistaAir): Group {
+  const { foot, top } = hillEnds(plan, terrain);
   const group = new Group();
   const scale = ftToM(1);
   const add = (name: string, geometry: BufferGeometry, material: Material): Mesh => {
@@ -335,8 +331,8 @@ export function createHillVista(
   };
   add('hillVista', flatGround(foot, top), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true }));
   add('bay', sheetsAt(foot)(FOOT.waterFromFt, FOOT.reachFt, 0, FOOT.reachFt, 0, 0xffffff), createWaterMaterial());
-  add('farShore', farShore(foot, detail, air.farM), createFarMaterial(air.color)).receiveShadow = false;
-  const trees = add('parkTrees', parkTrees([[foot, FOOT.treesAt], [top, TOP.treesAt]]), leaves);
+  add('farShore', farShore(foot, detail, air.farM, plan.bridge === true), createFarMaterial(air.color)).receiveShadow = false;
+  const trees = add('parkTrees', parkTrees([[foot, FOOT.treesAt], [top, TOP.treesAt]]), createLeafMaterial());
   trees.userData[SKIP_AMBIENT_OCCLUSION] = true;
   return group;
 }

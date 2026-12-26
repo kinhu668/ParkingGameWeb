@@ -1,7 +1,7 @@
 // 地面：噪聲貼圖的可重現性、各層疊起來沒有短周期、油漬的形狀（不規則、可重現）、畫質級別對著色器開關的矩陣、
 // 著色器片段插得進 three 的原始碼、濕地／積水的倒影（做法的矩陣、反射率、著色器與 uniform）。
 // 不開 WebGL：只測純函式、字串與材質物件。
-import { Matrix4, ShaderLib, Texture, type DataTexture, type Vector4 } from 'three';
+import { Matrix4, ShaderLib, Texture, Vector3, type DataTexture, type Vector4 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM } from '../src/core/units';
@@ -612,8 +612,14 @@ describe('濕地／積水的倒影', () => {
   const planarUniforms = (): {
     texture: { value: Texture };
     matrix: { value: Matrix4 };
+    up: { value: Vector3 };
     strength: { value: number };
-  } => ({ texture: { value: new Texture() }, matrix: { value: new Matrix4() }, strength: { value: 1 } });
+  } => ({
+    texture: { value: new Texture() },
+    matrix: { value: new Matrix4() },
+    up: { value: new Vector3(0, 1, 0) },
+    strength: { value: 1 },
+  });
   const small = (level: (typeof QUALITY_LEVELS)[number]): (typeof QUALITY_PRESETS)['low']['ground'] => ({
     ...QUALITY_PRESETS[level].ground,
     textureSizePx: 32,

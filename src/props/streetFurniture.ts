@@ -101,14 +101,14 @@ const MODELS: Readonly<Record<FurnitureKind, (parts: Parts, options: BuildingOpt
   },
 };
 
-/** @param footAt 每一件腳下的高度 */
-export function createStreetFurniture(items: readonly FurnitureItem[], options: BuildingOptions, footAt: (x: number, z: number) => number): Group {
+/** @param footFt 每一件腳下的高度 */
+export function createStreetFurniture(items: readonly FurnitureItem[], options: BuildingOptions, footFt: (item: FurnitureItem) => number): Group {
   const parts = createParts();
-  for (const { kind, x, z, headingDeg } of items) {
+  for (const item of items) {
     const model = createParts();
-    MODELS[kind](model, options);
-    const turn = headingToRotationY(degToRad(headingDeg)) + Math.PI;
-    addParts(parts, model, (piece) => piece.rotateY(turn).translate(x, footAt(x, z), z));
+    MODELS[item.kind](model, options);
+    const turn = headingToRotationY(degToRad(item.headingDeg)) + Math.PI;
+    addParts(parts, model, (piece) => piece.rotateY(turn).translate(item.x, footFt(item), item.z));
   }
   return assembleBuilding('streetFurniture', parts, { ...options, blocks: [] });
 }

@@ -8,16 +8,18 @@ import type { GroundReflectionUniforms } from '../render/groundReflection';
 const PARS = /* glsl */ `
 uniform sampler2D wetReflection;
 uniform mat4 wetReflectionMatrix;
+uniform vec3 wetReflectionUp;
 uniform float wetReflectionStrength;
 `;
 
-// geometryViewDir、geometryNormal 與 viewMatrix[1]（世界的上方）都在視角座標。
+// geometryViewDir、geometryNormal 與 wetUp（地面的上方）都在視角座標。
 const FILM = /* glsl */ `
 {
 	vec3 wetAt = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz;
+	vec3 wetUp = ( viewMatrix * vec4( wetReflectionUp, 0.0 ) ).xyz;
 	// 水膜厚薄不一：髒的地方積得多。
-	float wetFilm = mix( 0.55, 1.15, texture2D( uSurfOverlayMap, wetAt.xz * 0.21 ).r ) * smoothstep( 0.6, 0.95, dot( geometryNormal, viewMatrix[ 1 ].xyz ) );
-	wetFilm *= mix( 0.06, 0.8, pow( 1.0 - saturate( dot( geometryViewDir, viewMatrix[ 1 ].xyz ) ), 3.0 ) );
+	float wetFilm = mix( 0.55, 1.15, texture2D( uSurfOverlayMap, wetAt.xz * 0.21 ).r ) * smoothstep( 0.6, 0.95, dot( geometryNormal, wetUp ) );
+	wetFilm *= mix( 0.06, 0.8, pow( 1.0 - saturate( dot( geometryViewDir, wetUp ) ), 3.0 ) );
 	vec4 wetClip = wetReflectionMatrix * vec4( wetAt.x, 0.0, wetAt.z, 1.0 );
 	vec2 wetUv = wetClip.xy / wetClip.w + ( normal - geometryNormal ).xy * 0.05;
 	// 一短一長兩段疊起來，中間亮、往兩頭淡掉。
@@ -29,11 +31,11 @@ const FILM = /* glsl */ `
 `;
 
 /** 讓一個庫材質（surfaceMaterial.ts，要有髒污疊加的）映出地面的倒影。 */
-export function mirrorWetPaving(material: MeshStandardMaterial, { texture, matrix, strength }: GroundReflectionUniforms): void {
+export function mirrorWetPaving(material: MeshStandardMaterial, { texture, matrix, up, strength }: GroundReflectionUniforms): void {
   const [patchSurface, surfaceKey] = [material.onBeforeCompile.bind(material), material.customProgramCacheKey.bind(material)];
   material.onBeforeCompile = (shader, renderer) => {
     patchSurface(shader, renderer);
-    Object.assign(shader.uniforms, { wetReflection: texture, wetReflectionMatrix: matrix, wetReflectionStrength: strength });
+    Object.assign(shader.uniforms, { wetReflection: texture, wetReflectionMatrix: matrix, wetReflectionUp: up, wetReflectionStrength: strength });
     shader.fragmentShader = replaceOnce(replaceOnce(shader.fragmentShader, 'void main() {', `${PARS}\nvoid main() {`), 'vec3 totalDiffuse =', `${FILM}\nvec3 totalDiffuse =`);
   };
   material.customProgramCacheKey = () => `${surfaceKey()}:wet`;

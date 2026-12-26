@@ -22,7 +22,7 @@ import type { VehicleDetail } from '../render/quality';
 import { unshearMatrix } from '../render/terrainView';
 import { SIDEWALK_HEIGHT_FT } from './environmentLayout';
 import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
-import { createHillVista, type VistaAir } from './hillVista';
+import { createHillVista, hillEnds, type VistaAir } from './hillVista';
 import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
 import { createWindowMaterial } from './windowGlass';
 import { createCappedShadowDepthMaterial } from './shadowReach';
@@ -37,7 +37,7 @@ import {
   type PointFt,
 } from './streetDetails';
 import { garageOf, HOUSE_SETBACK_FT, PORCH_FT, victorianLotParts, type LotParts } from './victorianHouse';
-import { hillFoot, LOT_DEPTH_FT, victorianLots, type VictorianLot } from './victorianRow';
+import { LOT_DEPTH_FT, streetSpan, victorianLots, type VictorianLot } from './victorianRow';
 
 const SEED_OFFSET = 0x5f1;
 const HOUSE_HEIGHT_FT = 40;
@@ -124,7 +124,7 @@ export function createHillStreet(
     }),
   };
   const shadowDepth = Number.isFinite(shadowHeightM) 
-    ? createCappedShadowDepthMaterial(shadowHeightM, terrain, ftToM(hillFoot(bounds, terrain).heightFt))
+    ? createCappedShadowDepthMaterial(shadowHeightM, terrain, ftToM(hillEnds(streetSpan(bounds), terrain).foot.heightFt))
     : undefined;
   // 南側一組，北側與坡底一組：不在畫面裡的那一組整組略過。
   for (const south of [true, false]) {
@@ -203,7 +203,7 @@ export function createHillStreet(
   paving.userData[SKIP_AMBIENT_OCCLUSION] = true;
   group.add(paving);
 
-  level.add(createHillVista(bounds, terrain, detail, air, leaves));
+  level.add(createHillVista(streetSpan(bounds), terrain, detail, air));
 
   // 跟車鏡頭不能跑進房子裡（從門廊與凸窗的前緣算起）。擋塊照平地的座標登記（鏡頭的避讓是在平地上算的，見 terrainView.ts）。
   const blocker = (lot: VictorianLot, centerX: number, widthFt: number, z0: number, z1: number, heightFt: number): Matrix4 => {

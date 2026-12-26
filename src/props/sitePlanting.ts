@@ -16,7 +16,7 @@ import { ftToM } from '../core/units';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import type { HedgePlan, PointFt, SitePlan, TreeLinePlan } from '../sites/sitePlan';
+import type { HedgePlan, HillPlan, PointFt, SitePlan, TreeLinePlan } from '../sites/sitePlan';
 import { FINE_LEAVES, SHRUB_COLORS, TREE_COLORS, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { medianHedges } from './siteStreet';
 
@@ -72,8 +72,8 @@ function treeLine(rng: Rng, { line: [x0, z0, x1, z1], count, width, height }: Tr
   });
 }
 
-/** 天邊的樹林：繞基地一圈，一棵挨著一棵，枝葉垂到地上；地平線才不是空的。 */
-function farWoods(rng: Rng): Plant[] {
+/** 天邊的樹林：繞基地一圈，一棵挨著一棵，枝葉垂到地上；地平線才不是空的。斜坡的兩頭讓開：坡底是海灣（hillVista.ts）。 */
+function farWoods(rng: Rng, hill: HillPlan | undefined): Plant[] {
   return Array.from({ length: 92 }, (_, index) => {
     const angle = ((index + 0.6 * rng()) / 92) * 2 * Math.PI;
     const away = 0.93 + 0.14 * rng();
@@ -84,7 +84,7 @@ function farWoods(rng: Rng): Plant[] {
       height: 27 + 17 * rng(),
       color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).multiplyScalar(0.55).lerp(WOODS_HAZE, 0.3),
     };
-  });
+  }).filter(({ x }) => hill === undefined || (x > hill.fromX && x < hill.toX));
 }
 
 function instances<M extends Material>(
@@ -129,7 +129,7 @@ export function createSitePlanting(plan: SitePlan, detail: VehicleDetail, keepCl
     .flatMap((row) => hedge(rng, row, clear))
     .filter((_, index) => detail === 'high' || index % 2 === 0);
   const trees = plan.treeLines.flatMap((line) => treeLine(rng, line));
-  const woods = farWoods(rng);
+  const woods = farWoods(rng, plan.hill);
 
   const bush = instances(createShrub(detail), leaves, bushes, 'shrubs', (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4));
   const crowns = instances(

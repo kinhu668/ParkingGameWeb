@@ -23,6 +23,7 @@ import type { SurfaceId } from '../materials/surfaces';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { DEFAULT_SHAFT_SETUP, type ShaftSetup } from '../render/lightShaft';
 import type { PropsQualitySettings } from '../render/quality';
+import type { Seat } from '../render/terrainView';
 import {
   LOT_PROPS_CONFIG as LOT,
   OCCLUSION_FADE_CONFIG as FADE,
@@ -87,6 +88,7 @@ export function createSpotArrow(spot: ParkingSpot): Group {
  * @param buildingShadowHeightM 建築在陰影貼圖裡最高算多高（shadowReach.ts）；不給 = 不設限，照實投影
  * @param shafts 路燈光錐所在的空氣與畫質做法；不給 = 黃昏那種乾淨的空氣
  * @param lampLightScale 路燈真光源與地上光暈的亮度倍率（天氣的 post.lampLightScale）；不給 = 全亮
+ * @param seat 斜坡關：背景車各自坐到坡面上（這時它們不能再跟著地面剪切）；不給 = 平地
  */
 export function createEnvironment(
   spot: ParkingSpot,
@@ -97,6 +99,7 @@ export function createEnvironment(
   buildingShadowHeightM = Infinity,
   shafts: ShaftSetup = DEFAULT_SHAFT_SETUP,
   lampLightScale = 1,
+  seat?: Seat,
 ): Group {
   const group = new Group();
   group.name = 'environment';
@@ -113,6 +116,7 @@ export function createEnvironment(
       buildingShadowHeightM,
       shafts,
       lampLightScale,
+      seat,
     ),
   );
 

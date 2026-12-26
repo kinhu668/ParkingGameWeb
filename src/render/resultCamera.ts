@@ -2,6 +2,8 @@
 // 旁邊留給結算面板（橫式在左、直式在下）。用自己的一台相機，遊戲鏡頭的狀態不動，重來就回到原處。
 import { PerspectiveCamera } from 'three';
 import { degToRad, ftToM } from '../core/units';
+import type { Terrain } from '../level/terrain';
+import { shearCamera } from './terrainView';
 
 /** 車在畫面上的位置（−1…1，右、上為正）與垂直視角。 */
 interface Framing {
@@ -38,7 +40,8 @@ export interface ResultCamera {
   ): PerspectiveCamera;
 }
 
-export function createResultCamera(shot: ResultShot): ResultCamera {
+/** @param terrain 斜坡關：擺位照平地寫，最後才搬到坡面上（遊戲鏡頭給的時候已經在坡面上） */
+export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultCamera {
   const camera = new PerspectiveCamera();
   let elapsed = 0;
 
@@ -58,6 +61,9 @@ export function createResultCamera(shot: ResultShot): ResultCamera {
       const halfHeight = Math.tan(degToRad(fovDeg) / 2);
       camera.rotateY(Math.atan(carX * halfHeight * game.aspect));
       camera.rotateX(-Math.atan(carY * halfHeight));
+      if (terrain !== undefined) {
+        shearCamera(camera, terrain, Math.hypot(car.x - camera.position.x, car.z - camera.position.z));
+      }
       camera.position.lerp(game.position, 1 - eased);
       camera.quaternion.slerp(game.quaternion, 1 - eased);
       camera.fov = game.fov + (fovDeg - game.fov) * eased;

@@ -15,7 +15,7 @@ import { createSite } from '../src/props/site';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 import { sitePlanOf } from '../src/sites';
 
-/** 這一關的擺設、環境、障礙物與邊界（世界矩陣已更新）。 */
+/** 這一關的擺設、環境、障礙物與邊界（世界矩陣已更新）。斜坡關是還沒搬到坡面上的樣子（鏡頭的避讓在平地上算）。 */
 export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings): Group {
   const world = new Group();
   const { spot, startState } = level.layout;
@@ -36,7 +36,7 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
     const site = sitePlanOf(level);
     if (site !== undefined) {
       const { trees = [], lamps = [] } = environment.lot ?? {};
-      world.add(...createSite(site, quality.props.meshDetail, props, [...trees, ...lamps], false));
+      world.add(...createSite(site, quality.props.meshDetail, props, [...trees, ...lamps], false, undefined, level.layout.terrain));
     }
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));

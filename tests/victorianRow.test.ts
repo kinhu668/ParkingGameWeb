@@ -7,7 +7,8 @@ import { slopedPlane } from '../src/level/terrain';
 import { createEnvironmentLayout, SIDEWALK_FT, SIDEWALK_HEIGHT_FT } from '../src/props/environmentLayout';
 import { createHillStreet, lotMatrix } from '../src/props/hillStreet';
 import { victorianLotParts } from '../src/props/victorianHouse';
-import { hillFoot, LOT_DEPTH_FT, victorianLots, type VictorianLot } from '../src/props/victorianRow';
+import { hillEnds } from '../src/props/hillVista';
+import { LOT_DEPTH_FT, streetSpan, victorianLots, type VictorianLot } from '../src/props/victorianRow';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { qualitySettings } from '../src/render/quality';
 
@@ -67,7 +68,7 @@ describe.each(GRADES)('%i%% 的坡', (grade) => {
   });
 
   test('坡底的一排在同一個高度；中間留路', () => {
-    const foot = hillFoot(bounds, terrain);
+    const { foot } = hillEnds(streetSpan(bounds), terrain);
     expect(foot.direction).toBe(1);
     expect(foot.heightFt).toBeLessThan(groundFt(bounds.maxXFt, 0));
     expect(bottom.length).toBeGreaterThanOrEqual(4);
@@ -125,7 +126,7 @@ test('相鄰的房子不同色；三種屋頂都有；花園只在南側正對�
 test('坡往反方向時，坡底也換到另一頭，那一排仍然面向上坡', () => {
   const { bounds } = streetAt(12);
   const terrain = slopedPlane(degToRad(270), 12);
-  const foot = hillFoot(bounds, terrain);
+  const { foot } = hillEnds(streetSpan(bounds), terrain);
   expect(foot.direction).toBe(-1);
   expect(foot.startXFt).toBeLessThan(bounds.minXFt);
   const bottom = victorianLots(bounds, 0, terrain, 7).filter((lot) => lot.facingDeg === 90);

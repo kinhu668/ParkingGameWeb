@@ -17,14 +17,15 @@ varying vec3 vWorld;
 void main() {
 	// x 沿著溝往下游（公尺）、y 橫向（−1 到 1）。
 	vFlow = uv;
-	vWorld = position;
-	gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 );
+	vWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+	gl_Position = projectionMatrix * viewMatrix * vec4( vWorld, 1.0 );
 }
 `;
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D reflection;
 uniform mat4 reflectionMatrix;
+uniform vec3 reflectionUp;
 uniform float reflectionStrength;
 uniform float flowTime;
 varying vec2 vFlow;
@@ -56,7 +57,7 @@ void main() {
 	for ( int tap = - 1; tap <= 1; tap ++ ) {
 		mirrored += textureLod( reflection, uv + vec2( 0.0, float( tap ) * 0.012 ), 1.2 ).rgb;
 	}
-	float down = normalize( cameraPosition - vWorld ).y;
+	float down = dot( normalize( cameraPosition - vWorld ), reflectionUp );
 	float fresnel = mix( 0.07, 1.0, pow( 1.0 - down, 2.5 ) );
 	gl_FragColor = vec4( mirrored / 3.0 * reflectionStrength * fresnel, 0.45 + 0.5 * fresnel ) * shore;
 }
@@ -87,6 +88,7 @@ export function createGutterWater(gutters: readonly GutterPlan[], reflection: Gr
       uniforms: {
         reflection: reflection.texture,
         reflectionMatrix: reflection.matrix,
+        reflectionUp: reflection.up,
         reflectionStrength: reflection.strength,
         flowTime: time,
       },

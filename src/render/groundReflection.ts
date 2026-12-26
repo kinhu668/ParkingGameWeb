@@ -1,4 +1,4 @@
-// 地面的倒影（平面反射）：停車場的地面是 y = 0 的平面，所以倒影不必做全畫面的螢幕空間反射——
+// 地面的倒影（平面反射）：地面是一片平面（斜坡關是斜的），所以倒影不必做全畫面的螢幕空間反射——
 // 把鏡頭對地面鏡像，用鏡像鏡頭把場景畫進一張縮小的貼圖；地面著色器（props/groundShader.ts）在濕與積水的地方
 // 用同一個投影矩陣取樣，車、路燈、建築的倒影就接在它們的腳下，畫面外的東西也映得出來。
 //
@@ -25,16 +25,19 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import type { GroundVector } from '../core/heading';
 import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import type { GroundReflectionSettings } from './quality';
 import { GROUND_REFLECTION_CONFIG } from './renderConfig';
 
-/** 地面著色器要的三個 uniform；物件固定，內容每幀更新。 */
+/** 地面著色器要的 uniform；物件固定，內容每幀更新。 */
 export interface GroundReflectionUniforms {
   /** 倒影貼圖（場景線性亮度，有 mipmap）。 */
   readonly texture: { value: Texture };
-  /** 世界座標 → 倒影貼圖座標（齊次；除以 w 之後是 0–1）。 */
+  /** 地面上的點 (x, 0, z) → 倒影貼圖座標（齊次；除以 w 之後是 0–1）。斜坡關的地面高度已經算在裡面。 */
   readonly matrix: { value: Matrix4 };
+  /** 地面的法線（世界座標）：平地是正上方，斜坡關跟著坡面傾斜。 */
+  readonly up: { value: Vector3 };
   /** 0 = 這一次不取倒影貼圖（退回環境貼圖），1 = 取。 */
   readonly strength: { value: number };
 }
@@ -56,36 +59,38 @@ export interface GroundReflection {
   size(): { readonly width: number; readonly height: number };
 }
 
-const UP = new Vector3(0, 1, 0);
-const scratchPosition = new Vector3();
-const scratchForward = new Vector3();
+/** 通過原點的地面：高度對 x、z 的偏微分（斜坡關的坡度；Terrain.gradientAt）。 */
+const FLAT: GroundVector = { x: 0, z: 0 };
+const scratchUp = new Vector3();
 const scratchTarget = new Vector3();
 const scratchPlane = new Plane();
 const scratchClip = new Vector4();
 const scratchCorner = new Vector4();
+const scratchSlope = new Matrix4();
+
+/** 地面的法線（單位向量）。 */
+function groundNormal(gradient: GroundVector, normal: Vector3): Vector3 {
+  return normal.set(-gradient.x, 1, -gradient.z).normalize();
+}
 
 /**
- * 把 mirror 擺成 camera 對「y = 0 的地面」的鏡像，並把它的近平面換成 y = clipHeightM 的斜平面
+ * 把 mirror 擺成 camera 對地面的鏡像，並把它的近平面換成離地 clipHeightM 的斜平面
  * （只畫比它高的東西）。camera 的 matrixWorld 要是最新的。不需要 WebGL。
- * @returns 世界座標 → 倒影貼圖座標的矩陣（寫進 textureMatrix 後回傳）
+ * @param gradient 斜坡關的坡度；不給 = 平地（y = 0）
+ * @returns 地面上的點 (x, 0, z) → 倒影貼圖座標的矩陣（寫進 textureMatrix 後回傳）
  */
 export function placeMirrorCamera(
   camera: PerspectiveCamera,
   mirror: PerspectiveCamera,
   clipHeightM: number,
   textureMatrix: Matrix4,
+  gradient: GroundVector = FLAT,
 ): Matrix4 {
-  // 位置、看的方向、上方都對地面鏡像（y 變號）。
-  scratchPosition.setFromMatrixPosition(camera.matrixWorld);
-  scratchForward.set(0, 0, -1).transformDirection(camera.matrixWorld);
-  mirror.position.set(scratchPosition.x, -scratchPosition.y, scratchPosition.z);
-  scratchTarget.set(
-    mirror.position.x + scratchForward.x,
-    mirror.position.y - scratchForward.y,
-    mirror.position.z + scratchForward.z,
-  );
-  mirror.up.set(0, 1, 0).transformDirection(camera.matrixWorld);
-  mirror.up.y = -mirror.up.y;
+  // 位置、看的方向、上方都對地面鏡像。
+  const up = groundNormal(gradient, scratchUp);
+  mirror.position.setFromMatrixPosition(camera.matrixWorld).reflect(up);
+  scratchTarget.set(0, 0, -1).transformDirection(camera.matrixWorld).reflect(up).add(mirror.position);
+  mirror.up.set(0, 1, 0).transformDirection(camera.matrixWorld).reflect(up);
   mirror.lookAt(scratchTarget);
   mirror.near = camera.near;
   mirror.far = camera.far;
@@ -97,9 +102,11 @@ export function placeMirrorCamera(
   textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   textureMatrix.multiply(mirror.projectionMatrix);
   textureMatrix.multiply(mirror.matrixWorldInverse);
+  // 著色器給的是 (x, 0, z)：先抬到那裡的地面高度。
+  textureMatrix.multiply(scratchSlope.set(1, 0, 0, 0, gradient.x, 1, gradient.z, 0, 0, 0, 1, 0, 0, 0, 0, 1));
 
   // 斜的近平面：把投影矩陣的第三列換成裁切平面（鏡像鏡頭的視角座標），遠平面盡量維持原樣。
-  scratchPlane.set(UP, -clipHeightM).applyMatrix4(mirror.matrixWorldInverse);
+  scratchPlane.set(up, -clipHeightM).applyMatrix4(mirror.matrixWorldInverse);
   scratchClip.set(
     scratchPlane.normal.x,
     scratchPlane.normal.y,
@@ -147,10 +154,12 @@ export function collectReflectionSkips(scene: Object3D): Object3D[] {
 /**
  * 建立倒影：一張離屏緩衝區與一台鏡像鏡頭。地面材質建立之前就要有（材質要拿 uniforms）；
  * 場景建好之後再用 exclude 告訴它哪些物件不畫進倒影。
+ * @param gradient 斜坡關的坡度；不給 = 平地
  */
 export function createGroundReflection(
   renderer: WebGLRenderer,
   settings: GroundReflectionSettings,
+  gradient: GroundVector = FLAT,
 ): GroundReflection {
   // 半浮點才裝得下比 1 亮的天空與燈；顯示卡不能畫進浮點緩衝區就退回 8 位元（亮部會被夾住）。
   const type =
@@ -171,6 +180,7 @@ export function createGroundReflection(
   const uniforms: GroundReflectionUniforms = {
     texture: { value: target.texture },
     matrix: { value: new Matrix4() },
+    up: { value: groundNormal(gradient, new Vector3()) },
     strength: { value: 0 },
   };
   let skipped: readonly Object3D[] = [];
@@ -185,7 +195,7 @@ export function createGroundReflection(
     uniforms,
     render(activeRenderer, activeScene, camera) {
       camera.updateMatrixWorld();
-      if (camera.position.y <= GROUND_REFLECTION_CONFIG.clipHeightM) {
+      if (camera.position.dot(uniforms.up.value) <= GROUND_REFLECTION_CONFIG.clipHeightM) {
         uniforms.strength.value = 0;
         return;
       }
@@ -202,7 +212,7 @@ export function createGroundReflection(
       }
       framesSinceDraw = 0;
 
-      placeMirrorCamera(camera, mirror, GROUND_REFLECTION_CONFIG.clipHeightM, uniforms.matrix.value);
+      placeMirrorCamera(camera, mirror, GROUND_REFLECTION_CONFIG.clipHeightM, uniforms.matrix.value, gradient);
 
       for (const object of skipped) {
         if (object.visible) {

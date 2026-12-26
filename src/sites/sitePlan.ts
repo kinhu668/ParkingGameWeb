@@ -241,6 +241,16 @@ export interface NightPlan {
   readonly reflectionAt: PointFt;
 }
 
+/**
+ * 斜坡上的街（關卡 JSON 的 grade）：坡面從哪個 x 到哪個 x，再過去是平地（props/hillVista.ts）；人行道與房子也只蓋到這裡。
+ * 坡底是草地、海灣與遠山，坡頂是橫街與公園。bridge：海灣上有吊橋、對岸有房子。
+ */
+export interface HillPlan {
+  readonly fromX: number;
+  readonly toX: number;
+  readonly bridge?: true;
+}
+
 /** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
 export interface SitePlan {
   /** 停車場旁邊的街；null = 街道本身就是能開的地方，人行道是 blocks。 */
@@ -286,4 +296,6 @@ export interface SitePlan {
   readonly resultShot: ResultShot;
   /** 給了的話，天黑時的燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
   readonly night?: NightPlan;
+  /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */
+  readonly hill?: HillPlan;
 }

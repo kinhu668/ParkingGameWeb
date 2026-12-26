@@ -6,7 +6,9 @@ import { createRng } from '../core/rng';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import type { BoundsFt } from '../level/collision';
 import type { Terrain } from '../level/terrain';
+import type { HillPlan } from '../sites/sitePlan';
 import { SIDEWALK_FT, SIDEWALK_HEIGHT_FT, STREET_OVERRUN_FT } from './environmentLayout';
+import { hillEnds } from './hillVista';
 
 /** 屋頂的樣子：陡山牆、轉角的塔樓、平屋頂配厚重的簷口。 */
 export type VictorianRoof = 'gable' | 'turret' | 'cornice';
@@ -65,32 +67,16 @@ const FOOTING_DEPTH_FT = 1.5;
 const GARDEN_HALF_WIDTH_FT = 34;
 /** 坡底的平地從街道盡頭再過去這麼遠開始；橫街的另一邊是面向上坡的一排房子，中間留給往前的路。 */
 const FOOT_START_FT = 6;
-export const CROSS_STREET_FT = 46;
+const CROSS_STREET_FT = 46;
 const FOOT_ROW_REACH_FT = 135;
 const FOOT_ROAD_HALF_FT = 30;
 
-/** 坡的一端接著的平地：高度，以及從哪個 x 開始、往哪一邊（1 = +X）。 */
-export interface HillEnd {
-  readonly heightFt: number;
-  readonly startXFt: number;
-  readonly direction: 1 | -1;
-}
-
-/** 坡底的平地。 */
-export function hillFoot(bounds: BoundsFt, terrain: Terrain): HillEnd {
-  return hillEnd(bounds, terrain, terrain.gradientAt(0, 0).x > 0 ? -1 : 1);
-}
-
-/** 坡頂的平地。 */
-export function hillTop(bounds: BoundsFt, terrain: Terrain): HillEnd {
-  return hillEnd(bounds, terrain, terrain.gradientAt(0, 0).x > 0 ? 1 : -1);
-}
-
-function hillEnd(bounds: BoundsFt, terrain: Terrain, direction: 1 | -1): HillEnd {
-  const end = direction > 0 ? bounds.maxXFt : bounds.minXFt;
-  const startXFt = end + direction * (STREET_OVERRUN_FT + FOOT_START_FT);
-  return { startXFt, direction, heightFt: mToFt(terrain.heightAt(ftToM(startXFt), 0)) };
-}
+/** 坡面從街道的一頭蓋到另一頭，再過去一點。 */
+export const streetSpan = ({ minXFt, maxXFt }: BoundsFt): HillPlan => ({
+  fromX: minXFt - STREET_OVERRUN_FT - FOOT_START_FT,
+  toX: maxXFt + STREET_OVERRUN_FT + FOOT_START_FT,
+  bridge: true,
+});
 
 /**
  * 兩側與坡底的每一塊地。
@@ -103,7 +89,7 @@ export function victorianLots(
   seed: number,
 ): VictorianLot[] {
   const rng = createRng(seed);
-  const foot = hillFoot(bounds, terrain);
+  const { foot } = hillEnds(streetSpan(bounds), terrain);
   const lots: VictorianLot[] = [];
   let palette = 0;
 

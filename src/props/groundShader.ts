@@ -589,6 +589,10 @@ float groundPuddle = 0.0;
 	float groundWetNoise = 0.65 * texture2D( uGroundNoise, groundUv( uGroundLayers[ 6 ], vGroundXZ ) + groundStainWarp * uGroundStainWarp.z ).a + 0.35 * ( 1.0 - groundMacroB );
 	groundWet = smoothstep( uGroundWet.x, uGroundWet.y, groundWetNoise );
 	groundPuddle = smoothstep( uGroundPuddle.x, uGroundPuddle.y, groundWetNoise );
+	#ifdef GROUND_GRADE
+		// 斜坡上積不住水：越陡越少，12% 以上只剩一層水膜。
+		groundPuddle *= 1.0 - smoothstep( 0.04, 0.12, length( GROUND_GRADE ) );
+	#endif
 	// 濕的柏油比較深；積水處顆粒被水蓋住，對比降低。
 	groundColor *= 1.0 - uGroundWet.z * groundWet;
 	#ifdef GROUND_MIRROR
@@ -659,8 +663,13 @@ const FRAGMENT_MIRROR = /* glsl */ `
 #ifdef GROUND_MIRROR
 {
 	float groundMirrorMask = max( groundWet, groundPuddle );
-	// 地面是平的：視線與法線的夾角只看視線方向與世界的上方（視角座標）。
-	float groundCosView = saturate( dot( geometryViewDir, normalize( viewMatrix[ 1 ].xyz ) ) );
+	// 地面是平的：視線與法線的夾角只看視線方向與地面的上方（視角座標）。
+	#ifdef GROUND_GRADE
+		vec3 groundUp = ( viewMatrix * vec4( - GROUND_GRADE.x, 1.0, - GROUND_GRADE.y, 0.0 ) ).xyz;
+	#else
+		vec3 groundUp = viewMatrix[ 1 ].xyz;
+	#endif
+	float groundCosView = saturate( dot( geometryViewDir, normalize( groundUp ) ) );
 	float groundFilm = mix( uGroundMirror.z, uGroundMirror.w, pow( 1.0 - groundCosView, uGroundMirrorLook.w ) );
 	float groundWater = mix( uGroundMirror.x, uGroundMirror.y, pow( 1.0 - groundCosView, uGroundMirrorLook.z ) );
 	float groundMirrorAmount = uGroundMirrorLook.x * groundMirrorMask * mix( groundFilm, groundWater, groundPuddle );

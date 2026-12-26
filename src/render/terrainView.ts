@@ -4,7 +4,7 @@
 // - 就座（seat）：整個物件繞著腳下的地面點轉到與坡面垂直，形狀不變。玩家車、障礙物與固定在車上的鏡頭用它。
 // - 直立（upright）：只抬到腳下地面的高度，不剪切也不傾斜。房子、樹、路燈、消防栓、垃圾桶用它。
 // 剪切與直立只適用整關一個坡面（slopedPlane）；錯層的車庫（splitLevel）的靜態場景用 drape.ts。平地關卡不會呼叫這裡的任何一個函式。
-import { InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Camera, type Object3D } from 'three';
+import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Camera, type Object3D } from 'three';
 import { forward, right } from '../core/heading';
 import type { Terrain } from '../level/terrain';
 import type { VehiclePlacement } from '../vehicle/bicycleModel';
@@ -72,6 +72,15 @@ export function viewHeightAt(terrain: Terrain, x: number, z: number): number {
  */
 export function unshearMatrix(terrain: Terrain): Matrix4 {
   return shearMatrix(terrain).invert();
+}
+
+/** 用世界的高度擺好、本身水平垂直的東西（房子、街上的設備、遠景）：掛在剪切那一組底下的時候用這一層包起來。 */
+export function uprightGroup(terrain: Terrain, objects: readonly Object3D[]): Group {
+  const group = new Group();
+  group.name = 'upright';
+  group.matrixAutoUpdate = false;
+  group.matrix.copy(unshearMatrix(terrain));
+  return group.add(...objects);
 }
 
 /**

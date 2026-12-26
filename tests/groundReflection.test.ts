@@ -31,6 +31,15 @@ function mirrored(camera: PerspectiveCamera): { mirror: PerspectiveCamera; matri
   return { mirror, matrix };
 }
 
+/** 站在 mirror 的位置、投影還沒換近平面的鏡頭（投影用 camera 的）。 */
+function chaseCameraLike(mirror: PerspectiveCamera, camera: PerspectiveCamera): PerspectiveCamera {
+  const plain = camera.clone();
+  plain.position.copy(mirror.position);
+  plain.quaternion.copy(mirror.quaternion);
+  plain.updateMatrixWorld();
+  return plain;
+}
+
 /** 世界座標的點 → 貼圖座標（除以 w 之後）。 */
 function textureUv(matrix: Matrix4, point: Vector3): { u: number; v: number } {
   const coord = new Vector4(point.x, point.y, point.z, 1).applyMatrix4(matrix);
@@ -117,6 +126,40 @@ describe('鏡像鏡頭 placeMirrorCamera', () => {
     expect(center.u).toBeCloseTo(0.5, 6);
     expect(center.v).toBeCloseTo(0.5, 6);
   });
+
+  test('斜坡關：鏡子跟著坡面傾斜，倒影仍然接在東西的腳下', () => {
+    // 往東上坡 18%、也往南斜一點。
+    const gradient = { x: 0.18, z: -0.03 };
+    const ground = (x: number, z: number): number => gradient.x * x + gradient.z * z;
+    const up = new Vector3(-gradient.x, 1, -gradient.z).normalize();
+    const camera = chaseCamera();
+    const mirror = new PerspectiveCamera();
+    const matrix = placeMirrorCamera(camera, mirror, CLIP_M, new Matrix4(), gradient);
+    for (const object of [new Vector3(2, 6, -9), new Vector3(9, 4, 1), new Vector3(-14, 9, -40)]) {
+      // 東西對坡面的鏡像；看著它的視線在哪裡穿過坡面。
+      const image = object.clone().reflect(up);
+      const [near, far] = [camera.position.dot(up), image.dot(up)];
+      const onGround = camera.position.clone().lerp(image, near / (near - far));
+      expect(onGround.y).toBeCloseTo(ground(onGround.x, onGround.z), 9);
+      // 著色器只給 x 與 z。
+      const atGround = textureUv(matrix, new Vector3(onGround.x, 0, onGround.z));
+      const onMirror = screenUv(chaseCameraLike(mirror, camera), object);
+      expect(atGround.u).toBeCloseTo(onMirror.u, 6);
+      expect(atGround.v).toBeCloseTo(onMirror.v, 6);
+      const onScreen = screenUv(camera, onGround);
+      expect(atGround.u).toBeCloseTo(1 - onScreen.u, 6);
+      expect(atGround.v).toBeCloseTo(onScreen.v, 6);
+    }
+    // 近平面也跟著坡面：坡面往上一點才畫得到。
+    const insideNear = (x: number, lift: number, z: number): boolean => {
+      const clip = new Vector4(x, ground(x, z) + lift, z, 1).applyMatrix4(mirror.matrixWorldInverse).applyMatrix4(mirror.projectionMatrix);
+      return clip.z >= -clip.w;
+    };
+    for (const [x, z] of [[1, -2], [-6, -20], [8, 4]] as const) {
+      expect(insideNear(x, CLIP_M + 0.05, z)).toBe(true);
+      expect(insideNear(x, 0, z)).toBe(false);
+    }
+  });
 });
 
 describe('倒影貼圖的大小 reflectionTargetSize', () => {
@@ -152,6 +195,7 @@ describe('場景的登記', () => {
       uniforms: {
         texture: { value: new Texture() },
         matrix: { value: new Matrix4() },
+        up: { value: new Vector3(0, 1, 0) },
         strength: { value: 0 },
       },
       render: () => undefined,

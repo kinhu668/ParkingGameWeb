@@ -1,8 +1,10 @@
 // 一關的場地，一次組好：基地（鋪面與路緣）、植栽、標示、建築。遊戲場景與測試（tests/levelWorld.ts）用同一份。
 import type { Object3D } from 'three';
 import { ftToM, mToFt } from '../core/units';
+import type { Terrain } from '../level/terrain';
 import type { VehicleDetail } from '../render/quality';
-import { sectionOf, type PointFt, type SitePlan } from '../sites/sitePlan';
+import { uprightGroup } from '../render/terrainView';
+import { sectionOf, type FurnitureItem, type PointFt, type SitePlan } from '../sites/sitePlan';
 import type { RaisedEdges } from '../vehicle/headlightCurbs';
 import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from './curbs';
 import type { PropPlacement } from './lotLayout';
@@ -11,14 +13,21 @@ import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
 import { blockCurb } from './siteBlocks';
 import { createSiteSigns } from './siteSigns';
-import { createStreetFurniture } from './streetFurniture';
+import { createStreetFurniture, type FurnitureKind } from './streetFurniture';
 import { walkHeight } from './walkRamps';
+
+/** 趴在柏油上的：跟著路面，不站在人行道上，斜坡上也跟著斜。 */
+const ON_THE_ROAD: ReadonlySet<FurnitureKind> = new Set(['roadWork', 'fallenBranch']);
+
+/** 平地上，街上的設備腳下有多高：趴在柏油上的在路面，其餘在人行道上，坡道上跟著降下來。 */
+export const furnitureFootFt = ({ ramps }: SitePlan, { kind, x, z }: FurnitureItem): number => (ON_THE_ROAD.has(kind) ? 0 : walkHeight(ramps, x, z));
 
 /**
  * @param environment 停車場的擺設（燈桿從這裡拿來換材質）
  * @param poles 樹與燈桿：底下不種灌木
  * @param lampsOn 建築與招牌的燈亮著
  * @param rain 正在下雨才給
+ * @param terrain 斜坡關：全部照平地擺好，由外面一起搬到坡面上（terrainView.ts）；房子與街上的設備自己站直。不給 = 平地
  */
 export function createSite(
   plan: SitePlan,
@@ -27,15 +36,26 @@ export function createSite(
   poles: readonly PropPlacement[],
   lampsOn: boolean,
   rain?: SiteRain,
+  terrain?: Terrain,
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
   const options = { detail, lampsLit: lampsOn };
+  const furniture = (onTheRoad: boolean): Object3D[] => {
+    const items = plan.furniture.filter(({ kind }) => ON_THE_ROAD.has(kind) === onTheRoad);
+    // 趴在路上的跟著地面一起搬到坡面上，其餘的自己站直、站到坡面的高度。
+    const groundFt = ({ x, z }: PointFt): number => (onTheRoad ? 0 : mToFt(terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0));
+    return items.length === 0 ? [] : [createStreetFurniture(items, options, (item) => furnitureFootFt(plan, item) + groundFt(item))];
+  };
+  const standing = [
+    ...furniture(false),
+    ...plan.buildings.map((building) => createSiteBuilding(building, options, terrain)),
+  ];
   return [
     createSiteGround(plan, detail, environment, rain),
     createSitePlanting(plan, detail, keepClear),
     createSiteSigns(plan),
-    ...(plan.furniture.length === 0 ? [] : [createStreetFurniture(plan.furniture, options, (x, z) => walkHeight(plan.ramps, x, z))]),
-    ...plan.buildings.map((building) => createSiteBuilding(building, options)),
+    ...furniture(true),
+    ...(terrain === undefined ? standing : [uprightGroup(terrain, standing)]),
   ];
 }
 

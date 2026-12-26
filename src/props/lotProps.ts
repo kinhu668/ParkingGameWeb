@@ -40,6 +40,7 @@ import {
 } from '../render/lightShaft';
 import type { PropsQualitySettings, VehicleDetail } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT, OCCLUSION_FADE_CONFIG as FADE } from '../render/renderConfig';
+import type { Seat } from '../render/terrainView';
 import {
   FINE_LEAVES,
   SHRUB_COLORS,
@@ -820,6 +821,7 @@ export function createPayStationGeometry(): BufferGeometry {
  * @param buildingShadowHeightM 背景建築在陰影貼圖裡最高算多高（shadowReach.ts）；不給 = 不設限，照實投影
  * @param shafts 路燈光錐所在的空氣與畫質做法；不給 = 黃昏那種乾淨的空氣
  * @param lampLightScale 路燈真光源與地上光暈的亮度倍率（天氣的 post.lampLightScale）；不給 = 全亮
+ * @param seat 斜坡關：背景車各自坐到坡面上；不給 = 平地
  */
 export function createLotProps(
   spot: ParkingSpot,
@@ -831,6 +833,7 @@ export function createLotProps(
   buildingShadowHeightM = Infinity,
   shafts: ShaftSetup = DEFAULT_SHAFT_SETUP,
   lampLightScale = 1,
+  seat?: Seat,
 ): Group {
   const frame = createSpotFrame(spot);
   frame.name = 'lotProps';
@@ -867,7 +870,7 @@ export function createLotProps(
     );
   };
 
-  frame.add(createParkedCars(layout.parkedCars, props.meshDetail));
+  frame.add(createParkedCars(layout.parkedCars, props.meshDetail, seat));
   addLamps(frame, layout.lamps, props, hdr, lampsLit, lampStyle, shafts, lampLightScale);
 
   // 混凝土柱與柱頂的橫梁：同一個材質，一個 draw call。
