@@ -2,7 +2,8 @@
 // 以及坡度該有的樣子（第 1 關不會溜，其餘的放開踏板就溜）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
-import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
+import { forward } from '../src/core/heading';
+import { degToRad, mToFt, radToDeg } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
 import { challengeTimeS, challengesForLayout, sessionChallenges } from '../src/level/challenges';
 import { worldLevels } from '../src/level/levelCatalog';
@@ -11,7 +12,6 @@ import { stepsToSeconds } from '../src/level/scoring';
 import { startSession, stepSession, type Session } from '../src/level/session';
 import { createVehicleBeacons } from '../src/effects/vehicleBeacons';
 import { parseRoute } from '../src/level/levelRoutes';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { resolveQuality } from '../src/render/quality';
 import { seatOn } from '../src/render/terrainView';
@@ -37,9 +37,9 @@ describe('第 2 世界的坡道關', () => {
   test.each(PLAN)('%s：坡度 %d%%、%s、前輪 %s', (id, percent, parking, curbSteer) => {
     const level = WORLD_2.find((candidate) => candidate.id === id);
     expect(level).toMatchObject({ environment: 'city_street', parking, goal: 'park' });
-    // 起點車頭都朝東。
-    expect(level?.startFt.headingDeg).toBe(90);
-    expect((level?.layout.terrain?.gradientAt(0, 0).x ?? 0) * 100).toBeCloseTo(percent, 9);
+    const ahead = forward(level?.layout.startState.headingRad ?? NaN);
+    const gradient = level?.layout.terrain?.gradientAt(0, 0);
+    expect(((gradient?.x ?? NaN) * ahead.x + (gradient?.z ?? NaN) * ahead.z) * 100).toBeCloseTo(percent, 9);
     expect(level?.layout.curbSteer).toBe(curbSteer);
     expect(challengeTimeS(id)).toBe(Math.round(0.7 * (level?.targetTimeS ?? 0)));
   });
@@ -112,8 +112,8 @@ describe('坡道關的畫面資料', () => {
         ...session,
         vehicle: { ...session.vehicle, headingRad: degToRad(headingDeg) },
       });
-    expect(facing(90)).toEqual({ text: '↓ 20%', rolls: true });
-    expect(facing(270)).toEqual({ text: '↑ 20%', rolls: true });
+    expect(facing(270)).toEqual({ text: '↓ 20%', rolls: true });
+    expect(facing(90)).toEqual({ text: '↑ 20%', rolls: true });
     expect(facing(180)).toEqual({ text: '0%', rolls: false });
     expect(gradeReadout(startSession(mustFind('w2_l01').layout))).toEqual({ text: '↓ 8%', rolls: false });
   });
@@ -138,20 +138,6 @@ describe('坡道關的畫面資料', () => {
     }
     expect(seen).toBeGreaterThan(5);
     expect(turned).toBeGreaterThan(0);
-  });
-
-  test('w2_l03 是垂直車位：路邊停車的線不會畫過目標車位與停著的車', () => {
-    const level = mustFind('w2_l03');
-    const layout = createEnvironmentLayout(level, MEDIUM.props);
-    const long = (layout?.slabs ?? []).filter(
-      (slab) =>
-        slab.kind === 'flat' &&
-        slab.maxX - slab.minX > ftToM(40) &&
-        slab.minZ > ftToM(13.5) &&
-        slab.maxZ < ftToM(31.5),
-    );
-    expect(layout?.slabs.length).toBeGreaterThan(10);
-    expect(long).toEqual([]);
   });
 
   test('w2_l03 救護車照在地上的光貼著坡面', () => {

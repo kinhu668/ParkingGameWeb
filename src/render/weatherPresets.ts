@@ -532,6 +532,7 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
  * - w1_l04（量販店朝南，雨後）：238° = 西南西，照亮店面與招牌；太陽在背後，濕地不會整片反光。
  * - w1_l05（郵局前的大街，早上）：112° = 東南東，在往西開的車的左後方，斜斜照亮郵局那一排店面；停著的車的影子往路緣那邊拉。
  * - w2_l01（往東下坡，下午）：240° = 西南西，在車的右後方，照亮左邊那一排房子；右邊房子的影子一階一階的，只蓋到路邊停的車，車道是亮的。
+ * - w2_l03（往西下坡，黃昏）：252° = 西南西，太陽在街的盡頭偏左，貼著路面照過來，掃過北側的公寓與一整排車頂。
  */
 export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w1_l01: 235,
@@ -540,6 +541,7 @@ export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w1_l04: 238,
   w1_l05: 112,
   w2_l01: 240,
+  w2_l03: 252,
 };
 
 /**

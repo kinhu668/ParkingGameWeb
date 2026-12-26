@@ -234,7 +234,7 @@ const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, 
 const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10 };
 
 test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null);

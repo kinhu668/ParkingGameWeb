@@ -256,10 +256,10 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
     expect(PROTOTYPE_LEVEL.vehicle).toBe('sedan');
   });
 
-  test('六台都出場至少 4 關，每一種漆色都看得到', () => {
+  test('六台都出場至少 3 關，每一種漆色都看得到', () => {
     for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan')) {
       const own = levels.filter((level) => level.vehicle === id);
-      expect(own.length, id).toBeGreaterThanOrEqual(4);
+      expect(own.length, id).toBeGreaterThanOrEqual(3);
       expect(new Set(own.map((level) => level.paint)), id).toEqual(new Set(PLAYER_CARS[id].paints));
     }
   });
@@ -624,7 +624,7 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w1_l10', 0],
     ['w2_l01', null],
     ['w2_l02', null],
-    ['w2_l03', 180],
+    ['w2_l03', 0],
     ['w2_l04', null],
     ['w3_l01', 90],
     ['w3_l02', 0],

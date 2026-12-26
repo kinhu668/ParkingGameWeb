@@ -4,6 +4,7 @@ import { CINEMA } from './cinema';
 import { CLUB_LOT } from './clubLot';
 import { DINER_LOT } from './dinerLot';
 import { DOWNTOWN } from './downtown';
+import { DUSK_HILL } from './duskHill';
 import { HOME_ALLEY } from './homeAlley';
 import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
@@ -20,6 +21,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w1_l09: DOWNTOWN,
   w1_l10: CINEMA,
   w2_l01: BAY_HILL,
+  w2_l03: DUSK_HILL,
 };
 
 /** 這一關的基地；沒有就是 undefined。 */

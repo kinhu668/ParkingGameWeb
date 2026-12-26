@@ -111,10 +111,10 @@ export const SITES = {
   // ================= 2-4 橫著停：往西下坡 20%，52 ft；北側垂直車格 9 × 18、南側路邊停車。z：北路緣 −31、車格到 −13、雙黃線 0、南路緣 21 =================
   dusk: {
     level: { ...base, id: 'dusk', name_key: 'level.w2_l03.name', weather: 'dusk', vehicle: 'gtcoupe', paint: 'purple', time_limit: 140, target_time: 45, max_collisions: 5, parking: 'bay', head_in_heading: 0, grade: { downhill: 270, percent: 20 },
-      bounds: { min: [-113, -33], max: [113, 23] }, start: { pos: [84, 0, -6.5], heading: 270 }, target: { pos: [BAY(2), 0, -22], heading: 0, size: [9, 18] },
+      bounds: { min: [-113, -50], max: [113, 40] }, start: { pos: [84, 0, -6.5], heading: 270 }, target: { pos: [BAY(2), 0, -22], heading: 0, size: [9, 18] },
       obstacles: [
-        isl(-115, -50, 115, -31), isl(-115, 21, 115, 40), isl(-115, -31, -75, -13),
-        car('midsize', 105, -5.2, 270), car('suv', 102, 5.8, 90), car('midsize', -84, -5.2, 270), car('suv', -80, 5.8, 90), car('hatchback', -54, 6.5, 90),
+        isl(-115, -50, 115, -31), isl(-115, 21, 115, 40), isl(-115, -31, -73.4, -13),
+        car('midsize', 105, -5.2, 270), car('suv', 102, 5.8, 90), at('ambulance', -83.5, -5.5, 270), car('suv', -80, 5.8, 90), car('hatchback', -54, 6.5, 90),
         ...DUSK_CARS.map(([k, m, h, dx = 0]) => car(m, BAY(k) + dx, -31 + 1.3 + DIM[m][0] / 2, h)),
         ...[['midsize', 96], ['hatchback', 74], ['crossover', 53], ['suv', 12], ['midsize', -9], ['pickup', -31], ['crossover', -73]].map(([m, x]) => car(m, x, 17.1, 90)),
       ] },

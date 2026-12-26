@@ -5,7 +5,7 @@ import { block } from './partShapes';
 import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 一塊地：左、右（本地的 x）、屋頂比門口高多少、牆的顏色、車庫口的左端。 */
-type Lot = readonly [x0: number, x1: number, height: number, color: number, garage: number | null];
+export type Lot = readonly [x0: number, x1: number, height: number, color: number, garage: number | null];
 
 const NORTH: readonly Lot[] = [
   [-300, -126, 31, 0xc9b9a4, null],
@@ -37,7 +37,7 @@ const SOUTH: readonly Lot[] = (
 
 const DEEP = 46;
 
-function homes(name: string, lots: readonly Lot[], options: BuildingOptions): Group {
+export function homes(name: string, lots: readonly Lot[], options: BuildingOptions): Group {
   const { rise = 0 } = options;
   const sill = (x: number): number => rise * x;
   const parts = createParts();

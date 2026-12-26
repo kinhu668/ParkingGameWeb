@@ -16,6 +16,7 @@ import { CITY_GARAGE_LIGHTS, CITY_GARAGE_SOLIDS, createCityGarage } from './city
 import { createClubFront } from './clubFront';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
+import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { createGasStation } from './gasStation';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
@@ -60,6 +61,8 @@ const BUILDERS = {
   nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
   bayNorth: { create: createBayNorth, baseFt: CURB_HEIGHT_FT },
   baySouth: { create: createBaySouth, baseFt: CURB_HEIGHT_FT },
+  duskNorth: { create: createDuskNorth, baseFt: CURB_HEIGHT_FT },
+  duskSouth: { create: createDuskSouth, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 
