@@ -100,8 +100,11 @@ it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點�
   expect(mToFt(max.y)).toBeCloseTo(mToFt(min.y), 6);
   expect(mToFt(max.y)).toBeGreaterThan(SLAB_LIFT_FT);
   expect(mToFt(max.y)).toBeLessThan(0.03);
-  expect((water.material as ShaderMaterial).uniforms.reflection).toBe(reflection.texture);
-  expect((water.material as ShaderMaterial).defines).toEqual({});
+  const { uniforms, defines, fragmentShader } = water.material as ShaderMaterial;
+  expect(uniforms.reflection).toBe(reflection.texture);
+  expect(defines).toEqual({});
+  // 沒有後製的級別直接畫到畫面上：要自己換成螢幕的顏色，不然水是黑的。
+  expect(fragmentShader).toMatch(/<tonemapping_fragment>\s+#include <colorspace_fragment>/);
 });
 
 it('斜坡上沿著路緣流的水：流的方向寫在頂點上，急流的波紋與白沫', () => {

@@ -74,11 +74,17 @@ void main() {
 	float fresnel = mix( 0.07, 1.0, pow( 1.0 - down, 2.5 ) );
 	float foam = smoothstep( 1.02, 1.3, height ) * smoothstep( 0.35, 0.7, noise( vec2( vFlow.x * 26.0 - flowTime * 40.0, vFlow.y * 13.0 ) ) );
 	vec3 color = mix( mirrored / 3.0 * fresnel, textureLod( reflection, at.xy / at.w, 6.0 ).rgb * 0.75, foam );
-	gl_FragColor = vec4( color * reflectionStrength, max( 0.55 + 0.4 * fresnel, foam ) ) * shore;
+	float cover = max( 0.55 + 0.4 * fresnel, foam );
 #else
 	float fresnel = mix( 0.07, 1.0, pow( 1.0 - dot( view, reflectionUp ), 2.5 ) );
-	gl_FragColor = vec4( mirrored / 3.0 * reflectionStrength * fresnel, 0.45 + 0.5 * fresnel ) * shore;
+	vec3 color = mirrored / 3.0 * fresnel;
+	float cover = 0.45 + 0.5 * fresnel;
 #endif
+	// 直接畫到畫面上的級別（沒有後製）在這裡換成螢幕的顏色，換完才乘遮蓋率。
+	gl_FragColor = vec4( color * reflectionStrength / cover, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+	gl_FragColor = vec4( gl_FragColor.rgb * cover, cover ) * shore;
 }
 `;
 
