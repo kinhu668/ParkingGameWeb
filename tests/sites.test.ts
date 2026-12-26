@@ -206,6 +206,19 @@ test('有基地資料的關：第 1 世界每一關', () => {
   expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10']);
 });
 
+test('1-5：每一扇車庫門前面的水泥上都沒有停車，也沒有畫車格', () => {
+  const { level, plan } = SITE_LEVELS.find(({ id }) => id === 'w1_l08') ?? { level: undefined, plan: undefined };
+  // 門前的水泥 7 ft 深；停皮卡的那一格深得多。
+  const aprons = (plan?.walks ?? []).filter(({ flush, rect: [x0, , x1] }) => flush === true && x1 - x0 < 8);
+  expect(aprons.length).toBe(3);
+  const parked = [...(level?.obstaclesFt ?? []).filter(({ type }) => type === 'parked_car'), ...(level?.stallsFt ?? [])].map(obbFromFt);
+  expect(parked.length).toBeGreaterThan(10);
+  for (const { rect: [x0, z0, x1, z1] } of aprons) {
+    const apron = obbFromFt({ centerXFt: (x0 + x1) / 2, centerZFt: (z0 + z1) / 2, widthFt: x1 - x0, lengthFt: z1 - z0, headingDeg: 0 });
+    expect(parked.filter((box) => obbsOverlap(box, apron)), `(${x0}, ${z0})`).toEqual([]);
+  }
+});
+
 describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const { boundsFt } = level;
   if (boundsFt === undefined) {
