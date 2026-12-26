@@ -1,29 +1,54 @@
 // 2-2 晚上的市區，南側（擺在基地上時轉 180°，正面朝北）：轉角的酒吧、唱片行、拉麵店、自助洗衣，隔著停車場是二手書店。
+// 一間店一個檔（nightSouth*.ts），共用的在 nightSouthKit.ts。本地座標：正面是 z = 0、朝 +Z；x 往看的人的右手邊（往西）；y = 0 是人行道頂面。
 import type { Group } from 'three';
 import type { LightPanel } from '../render/lightBake';
-import { glowing } from './interiorKit';
-import { block } from './partShapes';
-import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { assembleAlley, createAlleyParts } from './alleyKit';
+import { BAR_LIGHTS, BAR_SOLIDS, crookedStool } from './nightSouthBar';
+import { BOOK_LIGHTS, BOOK_SOLIDS, candleEndBooks } from './nightSouthBooks';
+import { LAUNDRY_LIGHTS, LAUNDRY_SOLIDS, midnightSuds } from './nightSouthLaundry';
+import { thinned } from './nightSouthKit';
+import { littleSteamRamen, RAMEN_LIGHTS, RAMEN_SOLIDS } from './nightSouthRamen';
+import { crateNineRecords, RECORD_LIGHTS, RECORD_SOLIDS } from './nightSouthRecords';
+import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 
-/** 站在街上看，由左往右（由東往西）：左、右、屋頂多高、牆的顏色、櫥窗的燈。 */
+/** 站在街上看，由左往右（由東往西）：左、右、屋頂多高。 */
 const SHOPS = [
-  [-97, -58, 22, 0x9a9384, 0xffb46a],
-  [-58, -26, 26, 0x7d4a3b, 0xffd9b0],
-  [-26, 4, 18, 0x6e5238, 0xffb060],
-  [4, 30, 20, 0xc9bf9f, 0xeaf4ff],
-  [84, 125, 24, 0x7a4637, 0xffcf96],
+  [-97, -58, 22],
+  [-58, -26, 26],
+  [-26, 4, 18],
+  [4, 30, 20],
+  [84, 125, 24],
 ] as const;
 
-/** 擋光的盒子：與畫出來的一樣大。 */
-export const NIGHT_SOUTH_SOLIDS: readonly BuildingBlock[] = SHOPS.map(([x0, x1, top]) => ({ x0, x1, front: 0, back: -49, top }));
-/** 櫥窗透出來的光。 */
-export const NIGHT_SOUTH_LIGHTS: readonly LightPanel[] = SHOPS.map(([x0, x1, , , color]) => ({ at: [(x0 + x1) / 2, 5.5, 0.3], facing: 180, size: [x1 - x0 - 8, 7], color, strength: 2.4 }));
+/** 高處挑出來的東西，鏡頭要繞開：瓦簷、唱片與高腳凳的霓虹（佔地要夠大才算擋塊，左右放寬一點）、洗衣店的雨棚與上面的字。 */
+const OVERHEAD: readonly BuildingBlock[] = [
+  { x0: -26, x1: 4, front: 3.4, back: 0, base: 9.8, top: 12.8 },
+  { x0: -28.3, x1: -26.1, front: 4.9, back: 0, base: 14.5, top: 18.9 },
+  { x0: -73.5, x1: -71.3, front: 4.8, back: 0, base: 13.5, top: 19.5 },
+  { x0: 4.2, x1: 29.8, front: 3.8, back: 0, base: 10.3, top: 14.4 },
+];
+
+/** 擋光的盒子：與畫出來的牆一樣大。 */
+export const NIGHT_SOUTH_SOLIDS: readonly BuildingBlock[] = [...BAR_SOLIDS, ...RAMEN_SOLIDS, ...RECORD_SOLIDS, ...LAUNDRY_SOLIDS, ...BOOK_SOLIDS];
+export const NIGHT_SOUTH_LIGHTS: readonly LightPanel[] = [
+  ...BAR_LIGHTS,
+  ...RAMEN_LIGHTS,
+  ...RECORD_LIGHTS,
+  ...LAUNDRY_LIGHTS,
+  ...BOOK_LIGHTS,
+];
 
 export function createNightSouth(options: BuildingOptions): Group {
-  const parts = createParts();
-  for (const [x0, x1, top, color] of SHOPS) {
-    parts.stucco.push(block(x0, x1, 0, top, -49, 0, color), block(x0 + 3, x1 - 3, 10, 10.6, 0, 3, color));
-    parts.inside.push(glowing(block(x0 + 4, x1 - 4, 2, 9, 0, 0.1, 0xffffff), options.lampsLit ? [0.9, 0.66, 0.4] : [0.2, 0.18, 0.15]));
+  const parts = createAlleyParts();
+  crookedStool(parts, options);
+  littleSteamRamen(parts, options);
+  crateNineRecords(parts, options);
+  midnightSuds(parts, options);
+  candleEndBooks(parts, options);
+  if (options.detail === 'low') {
+    for (const pieces of Object.values(parts)) {
+      pieces.forEach(thinned);
+    }
   }
-  return assembleBuilding('nightSouth', parts, { ...options, blocks: NIGHT_SOUTH_SOLIDS });
+  return assembleAlley('nightSouth', parts, { ...options, blocks: [...SHOPS.map(([x0, x1, top]) => ({ x0, x1, front: 0, back: -49, top })), ...OVERHEAD] });
 }

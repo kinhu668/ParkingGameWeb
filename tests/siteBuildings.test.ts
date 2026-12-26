@@ -213,7 +213,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 125,
     back: -50,
     top: 32,
-    signs: [],
+    signs: ['THE CROOKED STOOL', 'CRATE NINE RECORDS', 'LITTLE STEAM RAMEN', 'MIDNIGHT SUDS', 'OPEN 24 HOURS', 'CANDLE END USED BOOKS'],
     triangles: { low: 16_000, high: 55_000 },
     reach: { ground: 3, letters: 6, above: 6 },
   },
