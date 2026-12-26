@@ -22,14 +22,15 @@ export const test = base.extend<{ readonly pageProblems: readonly string[] }>({
         problems.push(`pageerror: ${error.message}`);
       });
       page.on('console', (message) => {
-        if (message.type() === 'error') {
-          problems.push(`console.error: ${message.text()}`);
+        // WebGL 用錯（例如把一張貼圖畫進它自己）只會是警告，畫面不一定看得出來。
+        if (message.type() === 'error' || message.text().includes('GL_INVALID')) {
+          problems.push(`console.${message.type()}: ${message.text()}`);
         }
       });
 
       await use(problems);
 
-      expect(problems, '頁面不應該有 pageerror 或 console error').toEqual([]);
+      expect(problems, '頁面不應該有 pageerror、console error 或 WebGL 錯誤').toEqual([]);
     },
     // auto：測試沒有明講要用這個 fixture 也會套用。
     { auto: true },

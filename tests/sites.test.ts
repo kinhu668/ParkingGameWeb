@@ -647,6 +647,19 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
   });
 
+  test('路邊的雨水貼著路緣往下坡流，每個排水口都是一段的終點', () => {
+    const ends = (plan.runoff ?? []).map(({ line: [x0, z0, x1, z1] }) => {
+      const downhill = level.layout.terrain?.gradientAt(0, 0) ?? { x: 0, z: 0 };
+      expect((x1 - x0) * downhill.x + (z1 - z0) * downhill.z).toBeLessThan(0);
+      return { x: x1, z: z1 };
+    });
+    if (ends.length > 0) {
+      for (const inlet of plan.inlets) {
+        expect(Math.min(...ends.map(({ x, z }) => Math.hypot(x - inlet.x, z - inlet.z))), `(${inlet.x}, ${inlet.z})`).toBeLessThan(0.5);
+      }
+    }
+  });
+
   test('廂型車的無障礙車格：車頭朝著立牌停，通道在右手邊（乘客那一側）', () => {
     for (const { x, z, headingDeg } of plan.posts.filter(({ kind }) => kind === 'vanAccess')) {
       // 牌面對著車頭；heading 的右手邊是 (cos, sin)。

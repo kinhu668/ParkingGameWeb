@@ -58,8 +58,14 @@ float waves( vec2 p ) {
 
 void main() {
 	float height = waves( vFlow );
-	vec2 slope = vec2( waves( vFlow + vec2( 0.0, 0.08 ) ), waves( vFlow + vec2( 0.05, 0.0 ) ) ) - height;
+	// 遠看時一個像素蓋住好幾道波，波紋與白沫要攤平，不然整條水像一條碎石。
+	float detail = 1.0 - 0.65 * smoothstep( 0.01, 0.05, max( length( vec2( dFdx( vFlow.x ), dFdy( vFlow.x ) ) ), length( vec2( dFdx( vFlow.y ), dFdy( vFlow.y ) ) ) * 0.5 ) );
+	vec2 slope = ( vec2( waves( vFlow + vec2( 0.0, 0.08 ) ), waves( vFlow + vec2( 0.05, 0.0 ) ) ) - height ) * detail;
 	float shore = 1.0 - smoothstep( ${FILL.toFixed(2)} - 0.12, ${FILL.toFixed(2)} + 0.12, abs( vFlow.y ) + 0.22 * ( noise( vFlow * vec2( 0.9, 1.0 ) ) - 0.5 ) );
+#ifdef STEEP
+	// 越往下游匯進來的水越多：每一條都從乾的開始。
+	shore *= smoothstep( 0.0, ${ftToM(20).toFixed(2)}, vFlow.x );
+#endif
 	vec4 at = reflectionMatrix * vec4( vWorld.x, 0.0, vWorld.z, 1.0 );
 	vec2 uv = at.xy / at.w + slope * vec2( 0.03, 0.09 );
 	vec3 mirrored = vec3( 0.0 );
@@ -72,7 +78,7 @@ void main() {
 	vec3 forward = normalize( vAlong );
 	float down = max( dot( view, normalize( reflectionUp - forward * slope.y * 3.0 - cross( forward, reflectionUp ) * slope.x * 2.0 ) ), 0.0 );
 	float fresnel = mix( 0.07, 1.0, pow( 1.0 - down, 2.5 ) );
-	float foam = smoothstep( 1.02, 1.3, height ) * smoothstep( 0.35, 0.7, noise( vec2( vFlow.x * 26.0 - flowTime * 40.0, vFlow.y * 13.0 ) ) );
+	float foam = detail * smoothstep( 1.02, 1.3, height ) * smoothstep( 0.35, 0.7, noise( vec2( vFlow.x * 26.0 - flowTime * 40.0, vFlow.y * 13.0 ) ) );
 	vec3 color = mix( mirrored / 3.0 * fresnel, textureLod( reflection, at.xy / at.w, 6.0 ).rgb * 0.75, foam );
 	float cover = max( 0.55 + 0.4 * fresnel, foam );
 #else

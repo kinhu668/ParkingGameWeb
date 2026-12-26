@@ -18,8 +18,9 @@ const RAMPS = [-1, 1].map((south) => cornerRamp(CORNER_X, south * CURB_Z));
 
 const CROSSWALK_ZS = [-16, -12, -8, -4, 0, 4, 8, 12, 16];
 
-/** 路邊的水：貼著路緣 3 ft 寬，外側藏在路緣底下。 */
+/** 路邊的水：貼著路緣 3 ft 寬，外側藏在路緣底下；流到排水口為止，過了排水口再重新匯集。 */
 const RUNOFF_Z = CURB_Z - 0.9;
+const INLET_X = -93;
 
 export const RAIN_HILL: SitePlan = {
   street: null,
@@ -32,10 +33,10 @@ export const RAIN_HILL: SitePlan = {
   warningTiles: RAMPS.map(({ tiles }) => tiles),
   cornerFills: [],
   gutters: [],
-  runoff: [-RUNOFF_Z, RUNOFF_Z].map((z) => ({ line: [92, z, HILL.fromX, z] })),
+  runoff: [-RUNOFF_Z, RUNOFF_Z].flatMap((z) => [{ line: [92, z, INLET_X, z] as const }, { line: [INLET_X, z, HILL.fromX, z] as const }]),
   inlets: [
-    { x: -93, z: CURB_Z - 0.85, depth: 1.6 },
-    { x: -93, z: 0.85 - CURB_Z, depth: 1.6 },
+    { x: INLET_X, z: CURB_Z - 0.85, depth: 1.6 },
+    { x: INLET_X, z: 0.85 - CURB_Z, depth: 1.6 },
   ],
   stripes: [
     ...centerLines(HILL.fromX, 95),

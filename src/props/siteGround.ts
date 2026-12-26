@@ -267,7 +267,11 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   if (rain?.reflection !== undefined) {
     mirrorWetPaving(pavement, rain.reflection);
   }
-  add('sitePavement', parts.concrete, pavement, detail === 'high');
+  const paving = add('sitePavement', parts.concrete, pavement, detail === 'high');
+  if (paving !== undefined && rain?.reflection !== undefined) {
+    // 它自己讀倒影貼圖，不能同時畫進去。
+    paving.userData[SKIP_GROUND_REFLECTION] = true;
+  }
   add('sitePaintedCurbs', parts.paintedCurbs, surface('wornPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', parts.mulch, createScenerySurface('mulch'), false);
   const paint = add('sitePaint', parts.paint, surface('wornPaint', 0.8), false);
