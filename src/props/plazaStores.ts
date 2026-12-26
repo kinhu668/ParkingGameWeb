@@ -13,6 +13,7 @@ import { bar, block, only, type Point } from './partShapes';
 import { bakeryInterior, bookInterior, bookRow, foldedCrane, loaf, noodleInterior, type Bay } from './plazaInterior';
 import { lettering } from './signLetters';
 import {
+  addParts,
   addressPlate,
   airConditioner,
   assembleBuilding,
@@ -114,9 +115,7 @@ function repaint(geometry: BufferGeometry, paint: Color): BufferGeometry {
 /** 把一組在原點做好的零件（正面朝 +Z、從 x = 0 往右）轉到平面上 from → to 那一段。 */
 function place(parts: Parts, local: Parts, [ax, az]: Spot, [bx, bz]: Spot): void {
   const turn = Math.atan2(az - bz, bx - ax);
-  for (const kind of Object.keys(local) as (keyof Parts)[]) {
-    parts[kind].push(...local[kind].map((geometry) => geometry.rotateY(turn).translate(ax, 0, az)));
-  }
+  addParts(parts, local, (piece) => piece.rotateY(turn).translate(ax, 0, az));
 }
 
 interface Coping {
@@ -678,6 +677,8 @@ function books(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   parts.matte.push(
     polygons([[new Vector3(door0 - 0.8, soffit, back - 1), new Vector3(door1 + 0.8, soffit, back - 1), new Vector3(x1, soffit, -0.4), new Vector3(x0, soffit, -0.4)]], 0xd6caac),
     ...[door0, door1 - 0.3].map((x) => post(x, x + 0.3, 0, soffit, back - 0.3, back + 0.12, TEAL)),
+    // 斜的櫥窗退在窗台後面，和門框之間各補一根轉角的柱子。
+    ...[door0 - 0.62, door1].map((x) => post(x, x + 0.62, 2.5, soffit, back - 0.75, back - 0.3, TEAL)),
     rail(door0, door1, 7.5, 7.8, back - 0.3, back + 0.08, TEAL),
     rail(door0, door1, 9.4, soffit, back - 0.3, back + 0.08, TEAL),
     slab(door0 + 0.6, door1 - 0.6, 9.58, 10.14, back + 0.08, back + 0.12, shade(TEAL, 1.14)),

@@ -19,7 +19,7 @@ import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from '../render/am
 import type { VehicleDetail } from '../render/quality';
 import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { createInteriorMaterial, createStorefrontGlass, glowing } from './interiorKit';
-import { tinted } from './lotProps';
+import { createBinGeometry, tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers } from './occluders';
 import { bar, block, cylinder, only, type Point } from './partShapes';
 import { lettering } from './signLetters';
@@ -85,8 +85,11 @@ export function wall(
       [at(a, c), at(a, c, reveal), at(a, d, reveal), at(a, d)],
       [at(b, c, reveal), at(b, c), at(b, d), at(b, d, reveal)],
       [at(a, d, reveal), at(b, d, reveal), at(b, d), at(a, d)],
-      [at(a, c), at(b, c), at(b, c, reveal), at(a, c, reveal)],
     );
+    // 窗台；門沒有，那裡是地面。
+    if (c > y0) {
+      faces.push([at(a, c), at(b, c), at(b, c, reveal), at(a, c, reveal)]);
+    }
   }
   return polygons(faces, color);
 }
@@ -543,6 +546,58 @@ export function cafeTable(parts: Parts, x: number, detail: VehicleDetail): void 
   }
 }
 
+/** 換瓦斯桶的鐵籠：框架、鐵絲網、兩層鋼瓶。背面離牆 0.4 ft。瓦斯桶要離門 5 ft 以上。 */
+export function propaneCage(parts: Parts, x: number, wallZ: number, detail: VehicleDetail): void {
+  const [half, back, front, top] = [2.2, wallZ + 0.4, wallZ + 2.8, 5.4];
+  const steel = 0xa9adab;
+  for (const px of [x - half, x, x + half]) {
+    for (const z of [back, front]) {
+      parts.metal.push(only(block(px - 0.06, px + 0.06, 0, top, z - 0.06, z + 0.06, steel), 'front', 'left', 'right'));
+    }
+  }
+  for (const y of [0.35, 2.85, top]) {
+    parts.metal.push(only(block(x - half, x + half, y - 0.05, y + 0.05, back, front, y === top ? steel : shade(steel, 0.75)), 'front', 'left', 'right', 'up'));
+  }
+  // 鐵絲網：正面與兩側的細線。
+  const step = detail === 'low' ? 1.1 : 0.42;
+  for (let px = x - half + step; px < x + half; px += step) {
+    parts.metal.push(panel(px - 0.022, px + 0.022, 0.4, top, front, steel));
+  }
+  for (let y = 0.35 + step; y < top; y += step) {
+    parts.metal.push(panel(x - half, x + half, y - 0.02, y + 0.02, front - 0.01, steel));
+  }
+  for (let z = back + step; z < front; z += step) {
+    for (const side of ['left', 'right'] as const) {
+      const px = side === 'left' ? x - half : x + half;
+      parts.metal.push(only(block(px - 0.02, px + 0.02, 0.4, top, z - 0.022, z + 0.022, steel), side));
+    }
+  }
+  const segments = detail === 'low' ? 5 : 11;
+  for (const y of [0.4, 2.9]) {
+    for (const px of [-1.62, -0.54, 0.54, 1.62]) {
+      const color = px === 0.54 && y > 1 ? 0x8fa6b0 : 0xcfd1ce;
+      parts.metal.push(
+        tube(0.48, 0.48, 0.95, x + px, y + 0.12, wallZ + 1.9, color, segments),
+        tube(0.24, 0.48, 0.24, x + px, y + 1.07, wallZ + 1.9, color, segments),
+      );
+      if (detail === 'high') {
+        parts.metal.push(tube(0.26, 0.26, 0.3, x + px, y + 1.28, wallZ + 1.9, shade(color, 0.8), segments));
+      }
+    }
+  }
+  parts.trim.push(only(block(x - 1.1, x + 1.1, top - 0.95, top - 0.2, front + 0.03, front + 0.07, 0xa82a22), 'front', 'left', 'right', 'up', 'down'));
+}
+
+/** 垃圾桶：和停車場的同一種；low 只有桶身與蓋子。 */
+export function litterBin(parts: Parts, x: number, z: number, detail: VehicleDetail): void {
+  if (detail === 'low') {
+    parts.metal.push(tube(1, 0.85, 3, x, 0, z, 0x2f5d44, 9), tube(0.5, 1.06, 1, x, 3, z, 0x23282a, 9));
+    return;
+  }
+  const metresToFeet = 1 / ftToM(1);
+  parts.metal.push(createBinGeometry().scale(metresToFeet, metresToFeet, metresToFeet).translate(x, 0, z));
+}
+
 // ── 合起來 ───────────────────────────────────────────────────────────────
 
 /** 雨遮的範圍與底面的高度：底下的牆與東西照到的天光比較少。 */
@@ -619,6 +674,17 @@ export interface BuildingOptions {
 /** 一種材質一疊空的零件。 */
 export function createParts(): Parts {
   return Object.fromEntries(KINDS.map((kind) => [kind, [] as BufferGeometry[]])) as Parts;
+}
+
+/** 把另外做好的一組零件併進來：move 把每一片搬到定位（直接改那一片；同一組要擺好幾次就先複製）。 */
+export function addParts<K extends string>(
+  parts: Readonly<Record<K, BufferGeometry[]>>,
+  added: Readonly<Record<K, BufferGeometry[]>>,
+  move: (piece: BufferGeometry) => BufferGeometry,
+): void {
+  for (const kind of Object.keys(added) as K[]) {
+    parts[kind].push(...added[kind].map(move));
+  }
 }
 
 /** 擋鏡頭的方塊：建築的實心部分，從地面到屋頂；伸出店面的雨棚自己一塊，從底面（base）開始。 */

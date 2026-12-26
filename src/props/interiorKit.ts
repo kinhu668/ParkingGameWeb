@@ -192,8 +192,14 @@ function goodsTexels(sizePx: number): Uint8Array<ArrayBuffer> {
   return data;
 }
 
-/** 店內的材質：不受場景的光影響，貨品貼圖乘上頂點顏色。 */
-export function createInteriorMaterial(detail: VehicleDetail): MeshBasicMaterial {
+/** 貨品的貼圖每種畫質一張，全部的店共用。 */
+const goodsTextures = new Map<VehicleDetail, DataTexture>();
+
+function goodsTexture(detail: VehicleDetail): DataTexture {
+  const made = goodsTextures.get(detail);
+  if (made !== undefined) {
+    return made;
+  }
   const sizePx = detail === 'low' ? 512 : 1024;
   const texture = new DataTexture(goodsTexels(sizePx), sizePx, sizePx, RGBAFormat);
   texture.wrapS = RepeatWrapping;
@@ -203,7 +209,13 @@ export function createInteriorMaterial(detail: VehicleDetail): MeshBasicMaterial
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
-  return new MeshBasicMaterial({ map: texture, vertexColors: true });
+  goodsTextures.set(detail, texture);
+  return texture;
+}
+
+/** 店內的材質：不受場景的光影響，貨品貼圖乘上頂點顏色。 */
+export function createInteriorMaterial(detail: VehicleDetail): MeshBasicMaterial {
+  return new MeshBasicMaterial({ map: goodsTexture(detail), vertexColors: true });
 }
 
 /**

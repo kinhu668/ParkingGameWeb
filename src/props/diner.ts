@@ -12,6 +12,7 @@ import { tinted } from './lotProps';
 import { bar, block, cylinder, only, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import {
+  addParts,
   airConditioner,
   assembleBuilding,
   bench,
@@ -163,9 +164,7 @@ function mount(outline: Outline, s: number, geometry: BufferGeometry): BufferGeo
 }
 
 function mountAll(parts: Parts, unit: Parts, s: number): void {
-  for (const kind of Object.keys(unit) as (keyof Parts)[]) {
-    parts[kind].push(...unit[kind].map((geometry) => mount(BODY, s, geometry)));
-  }
+  addParts(parts, unit, (piece) => mount(BODY, s, piece));
 }
 
 /** 菱形壓花的鋼板：每個菱形像小枕頭一樣微微鼓起，法線從中間往四個角慢慢歪出去，反光是軟的，菱形的邊才是一條線。 */
@@ -527,10 +526,10 @@ function walls(parts: Parts, lampsLit: boolean, detail: VehicleDetail, rng: Rng)
       parts.inside.push(glowing(globe.translate(x, 8.8, BODY.front + 0.22), bulbLight(lampsLit)));
     }
   }
-  // 圓角外面到走道邊緣之間的水泥地。
+  // 圓角外面到走道邊緣之間的水泥地，蓋過店裡方形的地板。
   for (const side of [-1, 1] as const) {
     const [a, b] = side < 0 ? [-36, -29] : [29, 36];
-    parts.stone.push(only(block(a, b, -0.15, 0.02, -8.4, -3.15, 0xa7a297), 'up', side < 0 ? 'left' : 'right'));
+    parts.stone.push(only(block(a, b, -0.15, 0.03, -8.4, -3.15, 0xa7a297), 'up', side < 0 ? 'left' : 'right'));
   }
 }
 
@@ -576,7 +575,7 @@ function porch(parts: Parts, lampsLit: boolean, detail: VehicleDetail, rng: Rng)
   parts.glass.push(pane(middle - jamb, middle + jamb, 7.2, 7.9, doorZ));
   // 小間裡面那一道門的門框。
   for (const [x, half] of [[middle - jamb, 0.2], [middle, 0.14], [middle + jamb, 0.2]] as const) {
-    parts.steel.push(only(block(x - half, x + half, 0, 7.3, -5.6, -5.4, STEEL), 'front'));
+    parts.steel.push(only(block(x - half, x + half, 0, 7.1, -5.6, -5.4, STEEL), 'front'));
   }
   parts.steel.push(only(block(middle - jamb, middle + jamb, 7.1, 7.9, -5.6, -5.4, STEEL), 'front'));
   parts.steel.push(only(block(middle - jamb, middle + jamb, 7.1, 7.24, doorZ - 0.1, doorZ + 0.1, STEEL), 'front', 'up', 'down'));
@@ -823,7 +822,7 @@ function kitchenSide(parts: Parts, lampsLit: boolean, detail: VehicleDetail): vo
     wall.matte.push(only(block(x - 0.55, x + 0.55, y, y + 0.9, 0.3, 1.4, color), 'front', 'left', 'right', 'up'));
   }
   downspout(wall, 7.6, 0, 14, 0x8a8f8c, detail);
-  wall.stains.push(stain(0, 15, 14.1, 9, 3.2, 0, 611));
+  wall.stains.push(stain(0, 15, 13.3, 9, 3.2, 0, 611));
   mountAll(parts, wall, -(SIDE + 28));
 }
 

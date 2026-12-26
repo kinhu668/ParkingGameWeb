@@ -5,11 +5,10 @@
 // 走道由關卡鋪：牆、門與櫥窗退在 z = 0 後面最多 3 ft，走道要鋪到那裡；店前的擺設都在 z = 3 ft 以內。
 import { BoxGeometry, Color, Group, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
-import { ftToM } from '../core/units';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { poster } from './interiorKit';
-import { createBinGeometry, tinted } from './lotProps';
+import { tinted } from './lotProps';
 import { shoppingCartParts } from './obstacleMeshes';
 import { bar, block, only } from './partShapes';
 import { lettering } from './signLetters';
@@ -33,11 +32,13 @@ import {
   gooseneck,
   hoseBib,
   joint,
+  litterBin,
   louver,
   MEMBRANE,
   newspaperBox,
   panel,
   pottedShrub,
+  propaneCage,
   roofVent,
   shell,
   signBoard,
@@ -574,48 +575,6 @@ function iceChest(parts: Parts, x: number, detail: VehicleDetail): void {
   );
 }
 
-/** 換瓦斯桶的鐵籠：框架、鐵絲網、兩層鋼瓶。 */
-function propaneCage(parts: Parts, x: number, detail: VehicleDetail): void {
-  const [half, back, front, top] = [2.2, 0.4, 2.8, 5.4];
-  const steel = 0xa9adab;
-  for (const px of [x - half, x, x + half]) {
-    for (const z of [back, front]) {
-      parts.metal.push(only(block(px - 0.06, px + 0.06, 0, top, z - 0.06, z + 0.06, steel), 'front', 'left', 'right'));
-    }
-  }
-  for (const y of [0.35, 2.85, top]) {
-    parts.metal.push(only(block(x - half, x + half, y - 0.05, y + 0.05, back, front, y === top ? steel : shade(steel, 0.75)), 'front', 'left', 'right', 'up'));
-  }
-  // 鐵絲網：正面與兩側的細線。
-  const step = detail === 'low' ? 1.1 : 0.42;
-  for (let px = x - half + step; px < x + half; px += step) {
-    parts.metal.push(panel(px - 0.022, px + 0.022, 0.4, top, front, steel));
-  }
-  for (let y = 0.35 + step; y < top; y += step) {
-    parts.metal.push(panel(x - half, x + half, y - 0.02, y + 0.02, front - 0.01, steel));
-  }
-  for (let z = back + step; z < front; z += step) {
-    for (const side of ['left', 'right'] as const) {
-      const px = side === 'left' ? x - half : x + half;
-      parts.metal.push(only(block(px - 0.02, px + 0.02, 0.4, top, z - 0.022, z + 0.022, steel), side));
-    }
-  }
-  const segments = detail === 'low' ? 5 : 11;
-  for (const y of [0.4, 2.9]) {
-    for (const px of [-1.62, -0.54, 0.54, 1.62]) {
-      const color = px === 0.54 && y > 1 ? 0x8fa6b0 : 0xcfd1ce;
-      parts.metal.push(
-        tube(0.48, 0.48, 0.95, x + px, y + 0.12, 1.9, color, segments),
-        tube(0.24, 0.48, 0.24, x + px, y + 1.07, 1.9, color, segments),
-      );
-      if (detail === 'high') {
-        parts.metal.push(tube(0.26, 0.26, 0.3, x + px, y + 1.28, 1.9, shade(color, 0.8), segments));
-      }
-    }
-  }
-  parts.trim.push(only(block(x - 1.1, x + 1.1, top - 0.95, top - 0.2, front + 0.03, front + 0.07, 0xa82a22), 'front', 'left', 'right', 'up', 'down'));
-}
-
 /** 一袋土：中間鼓、兩端的封口扁，正面往外鼓；朝上的那一面有一塊淺色的標籤。 */
 function soilBag(x: number, y: number, z: number, turn: number, color: number, detail: VehicleDetail): BufferGeometry {
   // 沿長邊的八個位置；標籤的兩條邊各有兩排重疊的頂點（一排袋子的顏色、一排標籤的顏色），邊緣才是俐落的。
@@ -670,7 +629,7 @@ function lumberAndSoil(parts: Parts, detail: VehicleDetail, rng: Rng): void {
 
 function walkway(parts: Parts, detail: VehicleDetail): void {
   const rng = createRng(0x71c5);
-  propaneCage(parts, -79.5, detail);
+  propaneCage(parts, -79.5, 0, detail);
   lumberAndSoil(parts, detail, rng);
   for (const [index, x] of [-49.2, -46.9, -44.5, -42.2, -39.8].entries()) {
     const leaf = [0x4f7a3c, 0x5f8a45, 0x6d8a3a][index % 3] ?? 0x4f7a3c;
@@ -680,12 +639,7 @@ function walkway(parts: Parts, detail: VehicleDetail): void {
   iceChest(parts, -29.9, detail);
   newspaperBox(parts, -25.8, 0x1f4576);
   newspaperBox(parts, -24, 0xb58a20);
-  if (detail === 'low') {
-    parts.metal.push(tube(1, 0.85, 3, -16.4, 0, 1.2, 0x2f5d44, 9), tube(0.5, 1.06, 1, -16.4, 3, 1.2, 0x23282a, 9));
-  } else {
-    const metresToFeet = 1 / ftToM(1);
-    parts.metal.push(createBinGeometry().scale(metresToFeet, metresToFeet, metresToFeet).translate(-16.4, 0, 1.2));
-  }
+  litterBin(parts, -16.4, 1.2, detail);
   // 套在一起的推車：車頭朝右，把手靠門。方條太細，看不到兩端；low 沒有輪子。
   for (let cart = 0; cart < (detail === 'low' ? 2 : 10); cart += 1) {
     const { bars, wheels } = shoppingCartParts(1.5, -17.2 - cart * 0.88);

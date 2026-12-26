@@ -7,7 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { face, glowing, item, lightRoom, plain, roomShell, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { bar, blob, block, only, type BoxFace, type Point } from './partShapes';
-import { createParts, disc, electricalBox, glazing, louver, panel, stain, tube, wall, type BuildingOptions, type Opening, type Parts } from './storefrontKit';
+import { addParts, createParts, disc, electricalBox, glazing, louver, panel, stain, tube, wall, type BuildingOptions, type Opening, type Parts } from './storefrontKit';
 import { polygons, shade } from './victorianHouse';
 
 // ── 共用 ─────────────────────────────────────────────────────────────────
@@ -23,9 +23,7 @@ export const createYardParts = (): YardParts => ({ ...createParts(), wood: [] })
 export function mount(parts: YardParts, turn: number, x: number, z: number, build: (side: YardParts) => void): void {
   const side = createYardParts();
   build(side);
-  for (const kind of Object.keys(side) as (keyof YardParts)[]) {
-    parts[kind].push(...side[kind].map((piece) => piece.rotateY(turn).translate(x, 0, z)));
-  }
+  addParts(parts, side, (piece) => piece.rotateY(turn).translate(x, 0, z));
 }
 
 /** 每個頂點照位置（或第幾個頂點）再乘上明暗；給三個數字就是三色各自的倍率。 */

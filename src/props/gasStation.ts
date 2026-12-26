@@ -8,22 +8,20 @@ import {
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
-  Quaternion,
   RingGeometry,
   SphereGeometry,
   TubeGeometry,
   Vector3,
   type Group,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, item, lightRoom, plain, stocked, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, rod, type Point } from './partShapes';
 import { lettering } from './signLetters';
-import { assembleBuilding, createParts, disc, panel, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
+import { addParts, assembleBuilding, createParts, disc, panel, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
 import { polygons, shade } from './victorianHouse';
 
 const TEAL = 0x12706c;
@@ -163,17 +161,6 @@ function pipe(points: readonly Point[], radius: number, color: number, segments:
   return tinted(new TubeGeometry(curve, segments, radius, sides), color);
 }
 
-/** 兩點之間的圓桿，兩端可以不一樣粗。 */
-function rod(from: Point, to: Point, startRadius: number, endRadius: number, color: number, sides: number): BufferGeometry {
-  const [start, end] = [new Vector3(...from), new Vector3(...to)];
-  const axis = end.clone().sub(start);
-  const geometry = new CylinderGeometry(endRadius, startRadius, axis.length(), sides).applyQuaternion(
-    new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize()),
-  );
-  const middle = start.add(end).multiplyScalar(0.5);
-  return tinted(geometry.translate(middle.x, middle.y, middle.z), color);
-}
-
 /** 遠看像字的短線：貼紙與告示上看不清的小字（朝 +Z）。 */
 function scribble(x0: number, x1: number, y: number, height: number, z: number, color: number, rng: Rng): BufferGeometry {
   const words: Vector3[][] = [];
@@ -213,11 +200,8 @@ interface Spot {
 
 /** 把做好的一份零件擺到每一個位置：先轉、再搬。 */
 function place(parts: Parts, model: Parts, spots: readonly Spot[]): void {
-  for (const kind of Object.keys(model) as (keyof Parts)[]) {
-    if (model[kind].length > 0) {
-      const merged = mergeGeometries(model[kind]);
-      parts[kind].push(...spots.map(({ x, y, z, turnDeg = 0 }) => merged.clone().rotateY((turnDeg * Math.PI) / 180).translate(x, y, z)));
-    }
+  for (const { x, y, z, turnDeg = 0 } of spots) {
+    addParts(parts, model, (piece) => piece.clone().rotateY((turnDeg * Math.PI) / 180).translate(x, y, z));
   }
 }
 

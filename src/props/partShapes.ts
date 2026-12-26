@@ -94,6 +94,20 @@ export function bar(from: Point, to: Point, thickness: number, color: number): B
   return tinted(geometry.translate(middle.x, middle.y, middle.z), color);
 }
 
+/**
+ * 兩點之間的圓桿，兩端可以不一樣粗。
+ * @param spare 兩頭各多出多少、不畫端面：彎起來的手腳，關節才不會裂開
+ */
+export function rod(from: Point, to: Point, startRadius: number, endRadius: number, color: number, sides: number, spare = 0): BufferGeometry {
+  const [start, end] = [new Vector3(...from), new Vector3(...to)];
+  const axis = end.clone().sub(start);
+  const geometry = new CylinderGeometry(endRadius, startRadius, axis.length() + 2 * spare, sides, 1, spare > 0).applyQuaternion(
+    new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize()),
+  );
+  const middle = start.add(end).multiplyScalar(0.5);
+  return tinted(geometry.translate(middle.x, middle.y, middle.z), color);
+}
+
 /** 球（灌木）。 */
 export function blob(radius: number, x: number, y: number, z: number, color: number): BufferGeometry {
   return tinted(new SphereGeometry(radius, 8, 6).translate(x, y, z), color);

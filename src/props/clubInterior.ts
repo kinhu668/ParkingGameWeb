@@ -1,12 +1,12 @@
 // 會員制量販店（clubFront.ts）的店內：入口後面一整座倉庫、推車的小門後面，與左邊輪胎中心的展示間。
 // 零件與材質在 interiorKit.ts，座標與 clubFront.ts 相同。入口是敞開的、沒有玻璃，直接看進去 75 ft，
 // 所以光比別的店亮；燈、貨架與地上的倒影都順著縱深排，走近時才有前後的視差。
-import { CircleGeometry, CylinderGeometry, LatheGeometry, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
+import { CircleGeometry, CylinderGeometry, LatheGeometry, PlaneGeometry, RingGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { face, fluorescent, glowing, GOODS_SEED, GROCERY, item, lightRoom, PAINT, pick, plain, poster, roomShell, SHELF_FT, stocked } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, rod } from './partShapes';
 import { polygons, shade } from './victorianHouse';
 
 /** 店裡不受場景的光，同一個青綠要畫得比外面的招牌深才像同一種漆。 */
@@ -89,7 +89,7 @@ function rack(aisle: number, side: 'left' | 'right', frontZ: number, bays: numbe
   const [low, high] = [Math.min(aisle, back), Math.max(aisle, back)];
   const backZ = frontZ - bays * RACK.bay;
   const parts = [
-    ...RACK.beams.map((y) => plain(only(block(aisle - 0.12, aisle + 0.12, y, y + 0.46, backZ, frontZ, ORANGE), side, 'front'))),
+    ...RACK.beams.map((y) => plain(only(block(aisle - 0.12, aisle + 0.12, y, y + 0.46, backZ, frontZ, ORANGE), side))),
     plain(only(block(low, high, 3.8, 3.86, backZ, frontZ - 0.4, 0x8d7550), 'up')),
     face(back - 0.14, back + 0.14, 0, RACK.top, frontZ + 0.02, RACK_BLUE),
     face(low, high, 0, 0.9, frontZ + 0.3, 0xcf9a26),
@@ -145,14 +145,6 @@ function island(x: number, z: number, detail: VehicleDetail, rng: Rng): BufferGe
   ];
 }
 
-/** 從 a 到 b、兩端粗細不同的一段：手臂與腿。兩頭各多出一點，膝蓋與手肘彎起來才不會裂開。 */
-function limb(a: readonly [number, number, number], b: readonly [number, number, number], ra: number, rb: number, color: number, segments: number): BufferGeometry {
-  const axis = new Vector3(...b).sub(new Vector3(...a));
-  const length = axis.length();
-  const turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize());
-  return tinted(new CylinderGeometry(rb, ra, length + 0.14, segments, 1, true).translate(0, length / 2, 0).applyQuaternion(turn).translate(...a), color);
-}
-
 /** 店裡的人（朝 +Z 做好再轉 turn）：腿一前一後，兩手往前——推車或拿著手機。cart 是車裡貨的顏色。 */
 function person(
   x: number,
@@ -163,14 +155,16 @@ function person(
   cart?: number,
 ): BufferGeometry[] {
   const segments = detail === 'low' ? 4 : 7;
+  /** 膝蓋與手肘兩邊各多出一點。 */
+  const spare = 0.07;
   const torso = [[0.38, 2.7], [0.41, 3.1], [0.39, 3.5], [0.5, 4.3], [0.45, 4.62], [0.17, 4.82], [0.15, 5]].map(([r, y]) => new Vector2(r, y));
   const parts = [
     ...[-1, 1].flatMap((side) => [
-      limb([0.2 * side, 2.9, 0], [0.2 * side, 1.55, 0.12 + 0.14 * side], 0.27, 0.19, trousers, segments),
-      limb([0.2 * side, 1.55, 0.12 + 0.14 * side], [0.2 * side, 0.2, 0.42 * side - 0.08], 0.19, 0.13, trousers, segments),
+      rod([0.2 * side, 2.9, 0], [0.2 * side, 1.55, 0.12 + 0.14 * side], 0.27, 0.19, trousers, segments, spare),
+      rod([0.2 * side, 1.55, 0.12 + 0.14 * side], [0.2 * side, 0.2, 0.42 * side - 0.08], 0.19, 0.13, trousers, segments, spare),
       block(0.2 * side - 0.13, 0.2 * side + 0.13, 0.05, 0.3, 0.42 * side - 0.22, 0.42 * side + 0.42, 0x1f1c1a),
-      limb([0.5 * side, 4.55, 0], [0.6 * side, 3.6, -0.05], 0.18, 0.13, top, segments),
-      limb([0.6 * side, 3.6, -0.05], [0.42 * side, 3.4, 0.85], 0.12, 0.09, skin, segments),
+      rod([0.5 * side, 4.55, 0], [0.6 * side, 3.6, -0.05], 0.18, 0.13, top, segments, spare),
+      rod([0.6 * side, 3.6, -0.05], [0.42 * side, 3.4, 0.85], 0.12, 0.09, skin, segments, spare),
     ]),
     tinted(new LatheGeometry(torso, segments).scale(1, 1, 0.66), top),
     tinted(new SphereGeometry(0.36, segments, 5).scale(0.82, 1.12, 0.95).translate(0, 5.32, 0.04), skin),

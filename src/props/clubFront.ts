@@ -4,16 +4,16 @@
 // y = 0 是店前走道的頂面。主牆退在 z = −2.5：門廊與輪胎中心才凸得出來，推車也才有地方放。
 import { CylinderGeometry, Vector3, type BufferGeometry, type Group } from 'three';
 import { createRng, type Rng } from '../core/rng';
-import { ftToM } from '../core/units';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { tire, tireInterior, warehouseInterior } from './clubInterior';
 import { glowing, poster } from './interiorKit';
-import { createBinGeometry, tinted } from './lotProps';
+import { tinted } from './lotProps';
 import { shoppingCartParts } from './obstacleMeshes';
 import { bar, block, only } from './partShapes';
 import { lettering } from './signLetters';
 import {
+  addParts,
   addressPlate,
   airConditioner,
   ALUMINIUM,
@@ -29,8 +29,10 @@ import {
   gooseneck,
   hoseBib,
   joint,
+  litterBin,
   louver,
   panel,
+  propaneCage,
   roofVent,
   shell,
   skylight,
@@ -366,9 +368,8 @@ function sideWall(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void 
   electricalBox(side, 73, 4.6, RIGHT + 0.12, COURSES[2]);
   roofLadder(side, 62.5, RIGHT, detail);
   side.stains.push(stain(38, 66, TOP - 0.6, 26, 2.4, RIGHT + 0.13, 81), stain(34, 60, COURSES[2], 18, 3.2, RIGHT + 0.12, 82));
-  for (const kind of Object.keys(side) as (keyof Parts)[]) {
-    parts[kind].push(...side[kind].map((geometry) => geometry.rotateY(Math.PI / 2)));
-  }
+  // 往外挪一點點，波浪板的底才不會和 shell 的那面牆重疊。
+  addParts(parts, side, (piece) => piece.rotateY(Math.PI / 2).translate(0.02, 0, 0));
 }
 
 /** 爬藤的鋼網：加州的量販店常用它遮住長長的素牆。藤從牆腳的矮花槽往上爬，一層一層錯開，上面的稀。 */
@@ -444,7 +445,8 @@ function portal(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
     ...[8.65, 13, BAND.orange, 27, 33.8].map((y) => only(block(x0 - 0.02, x1 + 0.02, y - 0.05, y + 0.05, -17, z - 0.02, shade(PORTAL_CONCRETE, 0.5)), 'left', 'right')),
   );
   for (const [a, b] of [[x0, DOORS[0][0]], [DOORS[0][1], DOORS[1][0]], [DOORS[1][1], x1]] as const) {
-    plinth(parts, [a, b, 4], WALL_Z, z + 0.35, detail, rng);
+    // 兩側各蓋住門洞的側面一點點（石塊比外緣縮進 0.02），兩個面才不會重疊在一起。
+    plinth(parts, [a - 0.05, b + 0.05, 4], WALL_Z, z + 0.35, detail, rng);
   }
 
   // 牌面：鋁板一格一格，字分兩行；下緣的橘線接著兩旁的腰帶。
@@ -700,35 +702,6 @@ function waterPallet(parts: Parts, x0: number, z0: number, layers: number, detai
   }
 }
 
-/** 換瓦斯桶的鐵籠：框架、鐵絲網、兩層鋼瓶、門上一塊紅色的牌子。 */
-function propaneCage(parts: Parts, x: number, z: number, detail: VehicleDetail): void {
-  const [half, deep, top] = [2.1, 2.4, 5.8];
-  const steel = 0x8f9695;
-  for (const px of [x - half, x, x + half]) {
-    parts.metal.push(...[z, z + deep].map((pz) => only(block(px - 0.07, px + 0.07, 0, top, pz - 0.07, pz + 0.07, steel), 'front', 'left', 'right')));
-  }
-  for (const y of [0.3, 3, top]) {
-    parts.metal.push(only(block(x - half, x + half, y - 0.06, y + 0.06, z, z + deep, steel), 'front', 'left', 'right', 'up'));
-  }
-  const step = detail === 'low' ? 0.84 : 0.3;
-  for (let px = x - half + step; px < x + half - 0.05; px += step) {
-    parts.metal.push(panel(px - 0.018, px + 0.018, 0.3, top, z + deep + 0.02, steel));
-  }
-  for (let pz = z + step; pz < z + deep; pz += step) {
-    parts.metal.push(...[x - half, x + half].map((px) => only(block(px - 0.018, px + 0.018, 0.3, top, pz - 0.018, pz + 0.018, steel), 'left', 'right')));
-  }
-  const segments = detail === 'low' ? 6 : 10;
-  for (const y of [0.36, 3.06]) {
-    for (const dx of [-1.55, -0.52, 0.52, 1.55]) {
-      parts.metal.push(tube(0.46, 0.46, 1.1, x + dx, y + 0.1, z + deep - 0.65, 0xd6d8d4, segments), tube(0.2, 0.46, 0.26, x + dx, y + 1.2, z + deep - 0.65, 0xd6d8d4, segments));
-      if (detail === 'high') {
-        parts.metal.push(tube(0.25, 0.25, 0.3, x + dx, y + 1.46, z + deep - 0.65, 0xb9bdba, segments));
-      }
-    }
-  }
-  parts.trim.push(only(block(x - 1.8, x - 0.3, 3.4, 4.5, z + deep + 0.03, z + deep + 0.08, 0xa32a22), 'front', 'left', 'right', 'up', 'down'));
-}
-
 /** 店門口的輪胎架：下面有輪子可以推，兩層輪胎斜著擺。 */
 function tireStand(parts: Parts, x0: number, x1: number, detail: VehicleDetail): void {
   const z = 1.45;
@@ -765,16 +738,6 @@ function plantTrolley(parts: Parts, x0: number, z0: number, detail: VehicleDetai
   }
 }
 
-/** 垃圾桶：和停車場的同一種；low 只有桶身與蓋子。 */
-function bin(parts: Parts, x: number, z: number, detail: VehicleDetail): void {
-  if (detail === 'low') {
-    parts.metal.push(tube(1, 0.85, 3, x, 0, z, 0x2c4a3a, 8), tube(0.8, 1.04, 0.9, x, 3, z, 0x24282a, 8), disc(0.8, x, 3.9, z, 0x24282a, 8));
-    return;
-  }
-  const metresToFeet = 1 / ftToM(1);
-  parts.metal.push(createBinGeometry().scale(metresToFeet, metresToFeet, metresToFeet).translate(x, 0, z));
-}
-
 function walkway(parts: Parts, detail: VehicleDetail): void {
   cartRow(parts, -18.4, 1.5, -0.55, detail);
   cartRow(parts, -18.4, -8.4, 1.85, detail);
@@ -784,12 +747,12 @@ function walkway(parts: Parts, detail: VehicleDetail): void {
   hoop(parts, 2.85, -1.4, 2.7);
   tireStand(parts, -56.6, -50.4, detail);
   bench(parts, -43);
-  waterPallet(parts, 46.4, 0.03, 5, detail);
-  waterPallet(parts, 50.6, -0.02, 4, detail);
-  propaneCage(parts, 56.7, -1.7, detail);
+  // 瓦斯桶離大門（42.6）與安全門（59.2）都有 5 ft。
+  propaneCage(parts, 49.9, -0.3, detail);
+  waterPallet(parts, 52.4, -1.75, 5, detail);
   plantTrolley(parts, 11.6, 0.35, detail);
-  bin(parts, 43.7, 1.4, detail);
-  bin(parts, -26.4, 1.2, detail);
+  litterBin(parts, 43.7, 1.4, detail);
+  litterBin(parts, -26.4, 1.2, detail);
 }
 
 // ── 屋頂 ─────────────────────────────────────────────────────────────────
