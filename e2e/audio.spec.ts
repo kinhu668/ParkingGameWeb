@@ -263,14 +263,14 @@ test('救護車（w2_l03）：燈條平常左右交替；撞上車尾短鳴警�
   await watchUntil(page, '右組亮', (state) => state.lightbars[0]?.right === true && state.lightbars[0].left === false);
   await watchUntil(page, '又換回左組', (state) => state.lightbars[0]?.left === true && state.lightbars[0].right === false);
 
-  // 救護車在同一條車道的坡底（車尾在 x = −73.5 ft）：往前開一點就放開，車自己沿著 20% 的坡溜下去撞上車尾。
+  // 救護車在同一條車道的坡底（車尾在 x = −70.5 ft）：往前開一點就放開，車自己沿著 20% 的坡溜下去撞上車尾。
   // 撞到之後車靠在車尾上，一直貼著只算那一次。
   await page.keyboard.down('KeyW');
   await watchUntil(page, '開始往下坡走', (state) => state.snapshot.xFt < 60);
   await page.keyboard.up('KeyW');
   const hit = await watchUntil(page, '撞上救護車', (state) => state.snapshot.collisions >= 1);
   expect(hit.snapshot.collisions).toBe(1);
-  expect(hit.snapshot.xFt).toBeGreaterThan(-73.5);
+  expect(hit.snapshot.xFt).toBeGreaterThan(-70.5);
   expect(hit.lightbars[0]?.mode).toBe('alert');
   expect(hit.audio.voices).toEqual([`siren:${AMBULANCE_INDEX}`]);
   expect(hit.audio.thuds).toBe(1);

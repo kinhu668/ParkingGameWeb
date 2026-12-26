@@ -1,8 +1,7 @@
 // 2-3「緩坡」的基地（docs/web-rollout-plan.md §9.1）：山坡上的住宅街，往東下坡 8%，坡底是海灣。路緣到路緣 38 ft：
 // 兩側路邊停車 8 ft、兩個 11 ft 的車道；人行道 15 ft。今天收垃圾，前面又在挖馬路。
-import { stripe } from './pieces';
-import type { SitePlan } from './sitePlan';
-import { centerLines, cornerRamp, crosswalk, farBlock, streetSide } from './streetPieces';
+import type { FurnitureItem, SitePlan } from './sitePlan';
+import { junction, streetSide } from './streetPieces';
 
 /** 路緣、房子的正面、東邊橫街的路緣；坡面到兩頭多遠。 */
 const CURB_Z = 19;
@@ -10,23 +9,31 @@ const FACE_Z = 34;
 const CORNER_X = 109;
 const HILL = { fromX: -300, toX: 300, bridge: true } as const;
 
-const side = { corner: CORNER_X, end: HILL.fromX, walk: FACE_Z - CURB_Z, recess: 0 } as const;
+const WALK_FT = FACE_Z - CURB_Z;
+const side = { corner: CORNER_X, end: HILL.fromX, walk: WALK_FT, recess: 0 } as const;
 const NORTH = streetSide({ ...side, curb: -CURB_Z, redFrom: 93, driveways: [-111, -36, 29, 81] });
 // 轉角、停車標誌、消防栓（15 ft）與行人穿越道前 20 ft 連成一段。
 const SOUTH = streetSide({ ...side, curb: CURB_Z, redFrom: 73, driveways: [-25, 42] });
-const RAMPS = [-1, 1].map((south) => cornerRamp(CORNER_X, south * CURB_Z));
-
-const CROSSWALK_ZS = [-16, -12, -8, -4, 0, 4, 8, 12, 16];
+const JUNCTION = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], walk: WALK_FT, lane: 11, from: HILL.fromX, reach: HILL.toX });
+/** 北側的電線桿；電線接到兩排房子的牆角，躲開中間的凸窗。 */
+const POLES: readonly { readonly x: number; readonly drops?: FurnitureItem['drops'] }[] = [
+  { x: -162 },
+  { x: -88, drops: [[-99, 26, -FACE_Z], [-74, 26.5, -FACE_Z], [-91, 24.5, FACE_Z]] },
+  { x: 2, drops: [[1, 26, -FACE_Z], [-14, 26.5, FACE_Z], [29, 26, FACE_Z]] },
+  { x: 93, drops: [[78, 26.5, FACE_Z], [54, 26, FACE_Z]] },
+  { x: 172 },
+  { x: 246 },
+];
 
 export const BAY_HILL: SitePlan = {
   street: null,
   curbs: [],
-  blocks: [NORTH.block, SOUTH.block, ...[-1, 1].map((south) => farBlock(CORNER_X, south * CURB_Z, undefined, HILL.toX))],
+  blocks: [NORTH.block, SOUTH.block, ...JUNCTION.blocks],
   beds: [],
   planters: [],
   walks: [],
-  ramps: [...NORTH.ramps, ...SOUTH.ramps, ...RAMPS.map(({ ramp }) => ramp)],
-  warningTiles: RAMPS.map(({ tiles }) => tiles),
+  ramps: [...NORTH.ramps, ...SOUTH.ramps, ...JUNCTION.ramps],
+  warningTiles: JUNCTION.warningTiles,
   cornerFills: [],
   gutters: [],
   // 路口在下坡那一頭：水流到轉角前面的集水井。
@@ -34,14 +41,7 @@ export const BAY_HILL: SitePlan = {
     { x: 91.4, z: CURB_Z - 0.85, depth: 1.6 },
     { x: 95.4, z: 0.85 - CURB_Z, depth: 1.6 },
   ],
-  stripes: [
-    ...centerLines(HILL.fromX, 95),
-    ...crosswalk(97, 107, CROSSWALK_ZS),
-    ...crosswalk(151, 161, CROSSWALK_ZS),
-    stripe([93, 0.8, 93, 11], 'white', 1.5),
-    stripe([165, -11, 165, -0.8], 'white', 1.5),
-    ...centerLines(163, HILL.toX),
-  ],
+  stripes: JUNCTION.stripes,
   marks: [],
   posts: [
     { kind: 'stop', x: 94.5, z: 21.2, headingDeg: 270 },
@@ -54,7 +54,7 @@ export const BAY_HILL: SitePlan = {
     { kind: 'roadWork', x: -36, z: 14.6, headingDeg: 180 },
     { kind: 'roadWorkSign', x: -80, z: 21.6, headingDeg: 270 },
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
-    ...[-162, -88, 2, 93, 172, 246].map((x) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90 }) as const),
+    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90, drops }) as const),
   ],
   trees: [
     { x: 69, z: 23, crown: 12.4, height: 16, pit: true },
@@ -77,7 +77,7 @@ export const BAY_HILL: SitePlan = {
   ],
   cars: [
     // 路口對面等著過來的、往坡底開的；兩側一路停滿。
-    { x: 174, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
+    { x: 176, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
     { x: -120, z: -15.1, headingDeg: 270, model: 'suv', variant: 0.55 },
     { x: 214, z: 5.5, headingDeg: 90, model: 'midsize', variant: 0.15 },
     { x: 176, z: 15.1, headingDeg: 90, model: 'hatchback', variant: 0.7 },
@@ -109,7 +109,7 @@ export const BAY_HILL: SitePlan = {
     south < 0 ? ([161, -420, HILL.toX, -31] as const) : ([161, 31, HILL.toX, 420] as const),
   ]),
   raised: [...NORTH.raised, ...SOUTH.raised],
-  shadow: { minXFt: -122, maxXFt: 122, minZFt: -37, maxZFt: 37 },
+  shadow: { minXFt: -165, maxXFt: 165, minZFt: -37, maxZFt: 37 },
   // 站在對向車道上往坡底看：車停在兩根垃圾桶的這一頭，後面是海灣與大橋。
   resultShot: {
     eyeFt: [-6, 8, -2],

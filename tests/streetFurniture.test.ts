@@ -22,8 +22,7 @@ const LIMITS: Readonly<Record<FurnitureKind, Limits>> = {
   litterBin: { x: [-1, 1], z: [-1, 1], top: 3.6, triangles: [200, 800] },
   newsBoxes: { x: [-2.5, 2.5], z: [-0.7, 0.8], top: 4, triangles: [200, 900] },
   bikeRack: { x: [-3, 3], z: [-1, 1], top: 3.6, triangles: [700, 2600] },
-  cafeTable: { x: [-2.6, 2.6], z: [-1.2, 1.2], top: 8.3, triangles: [280, 1200] },
-  signal: { x: [-15.5, 2.2], z: [-1, 1.8], top: 27.5, triangles: [700, 3000] },
+  signal: { x: [-26.5, 2.2], z: [-1, 1.8], top: 27.5, triangles: [700, 3000] },
   signalPost: { x: [-1, 2], z: [-1, 1.1], top: 13.7, triangles: [450, 1800] },
   utilityPole: { x: [-4, 4], z: [-1, 2.3], top: 38, triangles: [450, 2150] },
   // z 4.4 是路緣：後面的土堆在人行道上。

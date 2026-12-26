@@ -1,5 +1,5 @@
 // 斜坡關的畫面：剪切與就座的矩陣、五個遊戲鏡頭與倒車輔助的鏡頭、障礙物的模型都貼著同一個坡面。
-import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
 import { degToRad, ftToM } from '../src/core/units';
@@ -121,15 +121,14 @@ test('坡上的障礙物：車與交通錐垂直於坡面，消防栓與垃圾�
       const up = new Vector3().setFromMatrixColumn(matrix, 1);
       // 模型的原點在佔地中心附近的地面上。
       const origin = new Vector3().setFromMatrixPosition(matrix);
-      const gap = origin.y - terrain.heightAt(origin.x, origin.z);
       if (obstacle?.type === 'fire_hydrant' || obstacle?.type === 'trash_bin') {
         expect(up.angleTo(new Vector3(0, 1, 0))).toBeCloseTo(0, 6);
         // 下坡那一側剛好碰到地面：中心沉下去半個寬度 × 坡度。
-        expect(gap).toBeCloseTo((-ftToM(obstacle.widthFt) / 2) * 0.2, 6);
+        expect(origin.y - terrain.heightAt(x, z)).toBeCloseTo((-ftToM(obstacle.widthFt) / 2) * 0.2, 6);
         upright.push(obstacle.type);
       } else {
         expect(up.angleTo(normal)).toBeCloseTo(0, 5);
-        expect(gap).toBeCloseTo(0, 6);
+        expect(origin.y - terrain.heightAt(origin.x, origin.z)).toBeCloseTo(0, 6);
       }
       expect(Math.hypot(origin.x - x, origin.z - z)).toBeLessThan(0.5);
       seen += 1;
@@ -176,6 +175,27 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
       // 樓梯花園那一塊沒有房子。
       expect(hits).toBeGreaterThan(12);
       expect(blocked(x, z - behind)).toBe(false);
+    }
+  });
+
+  test('電線接在房子的正面，中途不穿過房子；桿子之間的線離路面 18 ft 以上', () => {
+    const houses = plan.buildings.flatMap(({ id }) => world.getObjectByName(id) ?? []);
+    const ground = (x: number, z: number): number => terrain.heightAt(ftToM(x), ftToM(z)) + ftToM(0.5);
+    const at = (x: number, up: number, z: number): Vector3 => new Vector3(ftToM(x), ground(x, z) + ftToM(up), ftToM(z)).applyMatrix4(sheared.clone().invert());
+    const drops = plan.furniture.flatMap(({ x, z, drops: walls = [] }) => walls.map((wall) => ({ pole: at(x, 32.4, z), wall: at(...wall) })));
+    expect(drops.length).toBeGreaterThan(2);
+    for (const { pole, wall } of drops) {
+      const along = wall.clone().sub(pole);
+      const ray = new Raycaster(pole, along.clone().normalize(), 0, along.length() + ftToM(1));
+      const [hit] = ray.intersectObjects(houses, true);
+      expect(hit, JSON.stringify(wall)).toBeDefined();
+      expect(Math.abs((hit?.distance ?? Infinity) - along.length()), JSON.stringify(wall)).toBeLessThan(ftToM(1));
+    }
+    const wires = world.getObjectByName('upright')?.getObjectByName('streetFurniture:stains') as Mesh;
+    const position = wires.geometry.getAttribute('position');
+    for (let index = 0; index < position.count; index += 1) {
+      const point = new Vector3().fromBufferAttribute(position, index);
+      expect(point.y - terrain.heightAt(point.x, point.z)).toBeGreaterThan(ftToM(18));
     }
   });
 

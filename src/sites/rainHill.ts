@@ -1,8 +1,7 @@
 // 2-5「陡坡夾縫」的基地（docs/web-rollout-plan.md §9.1）：下大雨的 18% 陡坡，往東上坡。路緣到路緣 38 ft、人行道只有 8 ft：
 // 北側的木屋站在擋土牆上，車庫挖在牆裡；南側是公園。風吹斷了一截大樹枝，擋住半邊路；雨水沿著路緣往下流。
-import { stripe } from './pieces';
-import type { SitePlan } from './sitePlan';
-import { centerLines, cornerRamp, crosswalk, farBlock, streetSide } from './streetPieces';
+import type { FurnitureItem, SitePlan } from './sitePlan';
+import { junction, streetSide } from './streetPieces';
 
 /** 路緣、擋土牆的正面、東邊橫街的路緣；坡面到兩頭多遠。 */
 const CURB_Z = 19;
@@ -14,23 +13,31 @@ const side = { corner: CORNER_X, end: HILL.fromX, walk: WALL_Z - CURB_Z, recess:
 const NORTH = streetSide({ ...side, curb: -CURB_Z, redFrom: 93, driveways: [-24, 29] });
 // 轉角、停車標誌、消防栓（15 ft）與行人穿越道前 20 ft 連成一段。
 const SOUTH = streetSide({ ...side, curb: CURB_Z, redFrom: 73, driveways: [] });
-const RAMPS = [-1, 1].map((south) => cornerRamp(CORNER_X, south * CURB_Z));
-
-const CROSSWALK_ZS = [-16, -12, -8, -4, 0, 4, 8, 12, 16];
+const JUNCTION = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], lane: 11, from: HILL.fromX, reach: HILL.toX });
 
 /** 路邊的水：貼著路緣 3 ft 寬，外側藏在路緣底下；流到排水口為止，過了排水口再重新匯集。 */
 const RUNOFF_Z = CURB_Z - 0.9;
 const INLET_X = -93;
+/** 北側的電線桿；電線接到牆後面那幾棟房子的正面。 */
+const POLES: readonly { readonly x: number; readonly drops?: FurnitureItem['drops'] }[] = [
+  { x: -228 },
+  { x: -162 },
+  { x: -96, drops: [[-89, 26, -42.5]] },
+  { x: -30, drops: [[-30, 25, -32.5]] },
+  { x: 44, drops: [[41, 25, -33.6], [48, 25, -33.1]] },
+  { x: 172 },
+  { x: 246 },
+];
 
 export const RAIN_HILL: SitePlan = {
   street: null,
   curbs: [],
-  blocks: [NORTH.block, SOUTH.block, ...[-1, 1].map((south) => farBlock(CORNER_X, south * CURB_Z, undefined, HILL.toX))],
+  blocks: [NORTH.block, SOUTH.block, ...JUNCTION.blocks],
   beds: [],
   planters: [],
   walks: [],
-  ramps: [...NORTH.ramps, ...SOUTH.ramps, ...RAMPS.map(({ ramp }) => ramp)],
-  warningTiles: RAMPS.map(({ tiles }) => tiles),
+  ramps: [...NORTH.ramps, ...SOUTH.ramps, ...JUNCTION.ramps],
+  warningTiles: JUNCTION.warningTiles,
   cornerFills: [],
   gutters: [],
   runoff: [-RUNOFF_Z, RUNOFF_Z].flatMap((z) => [{ line: [92, z, INLET_X, z] as const }, { line: [INLET_X, z, HILL.fromX, z] as const }]),
@@ -38,14 +45,7 @@ export const RAIN_HILL: SitePlan = {
     { x: INLET_X, z: CURB_Z - 0.85, depth: 1.6 },
     { x: INLET_X, z: 0.85 - CURB_Z, depth: 1.6 },
   ],
-  stripes: [
-    ...centerLines(HILL.fromX, 95),
-    ...crosswalk(97, 107, CROSSWALK_ZS),
-    ...crosswalk(151, 161, CROSSWALK_ZS),
-    stripe([93, 0.8, 93, 11], 'white', 1.5),
-    stripe([165, -11, 165, -0.8], 'white', 1.5),
-    ...centerLines(163, HILL.toX),
-  ],
+  stripes: JUNCTION.stripes,
   marks: [],
   posts: [
     { kind: 'stop', x: 94.5, z: 21.2, headingDeg: 270 },
@@ -57,7 +57,7 @@ export const RAIN_HILL: SitePlan = {
     // 撕裂的那一頭在上坡；碰撞盒是關卡裡同一個位置的 barrier。
     { kind: 'fallenBranch', x: -48, z: 11.4, headingDeg: 352 },
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
-    ...[-228, -162, -96, -30, 44, 172, 246].map((x) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90 }) as const),
+    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90, drops }) as const),
   ],
   // 公園的大樹，種在比人行道高 5 ft 的草地上（樹高從人行道算起）。
   trees: [
@@ -84,7 +84,7 @@ export const RAIN_HILL: SitePlan = {
   ],
   cars: [
     // 路口對面等著下坡的、從坡底上來的；兩側一路停滿。
-    { x: 174, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
+    { x: 176, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
     { x: -120.5, z: 15.1, headingDeg: 90, model: 'midsize', variant: 0.55 },
     { x: -106, z: -15.1, headingDeg: 270, model: 'hatchback', variant: 0.15 },
     { x: -132, z: 5.5, headingDeg: 90, model: 'crossover', variant: 0.7 },
@@ -118,7 +118,7 @@ export const RAIN_HILL: SitePlan = {
     [161, 31, HILL.toX, 420],
   ],
   raised: [...NORTH.raised, ...SOUTH.raised],
-  shadow: { minXFt: -122, maxXFt: 122, minZFt: -34, maxZFt: 60 },
+  shadow: { minXFt: -165, maxXFt: 165, minZFt: -34, maxZFt: 60 },
   // 站在上坡往下看：停好的車亮著大燈，後面是一路往下、映著燈光的濕路面。
   resultShot: {
     eyeFt: [28, 8.5, -5],

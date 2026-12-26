@@ -1,6 +1,6 @@
 // 後巷東側的兩根木頭電線桿（alleyHomes.ts）：橫擔與礙子、變壓器、往上爬的鐵釘、伸到巷子上面的舊路燈，與掛在它們之間、接到每一戶的電線。
 // 桿子一根一個實例：擋在鏡頭與車之間的那一根自己淡掉。單位是英尺（實例的幾何換成公尺）。
-import { BufferAttribute, CylinderGeometry, Group, InstancedMesh, Matrix4, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { CylinderGeometry, Group, InstancedMesh, Matrix4, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
@@ -11,8 +11,8 @@ import { grain, tinge } from './backyardHouses';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerOccluders } from './occluders';
-import { bar, block, cable, only, shade } from './partShapes';
-import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
+import { bar, block, only, shade, type Point } from './partShapes';
+import { climbingPeg, pinInsulator, spoolInsulator, transformerCan, wire } from './poleParts';
 import { pipe } from './tubes';
 
 const POLES = [
@@ -113,19 +113,16 @@ export function polesAndWires(parts: AlleyParts, lampsLit: boolean, detail: Vehi
     const lens = new SphereGeometry(1, low ? 8 : 14, low ? 4 : 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1.1, 0.42, 0.5).translate(x - LAMP.reach - 0.1, LAMP.y + 0.05, z);
     parts.inside.push(glowing(lens, glass));
   }
-  const wire = (from: readonly [number, number, number], to: readonly [number, number, number], radius: number, sag: number): void => {
-    const piece = cable(new Vector3(...from), new Vector3(...to), radius, sag, Math.max(3, Math.round(Math.hypot(to[0] - from[0], to[2] - from[2]) / (low ? 21 : 6))));
-    // 併進半透明的那一組（不透明度是 1）：線太細，不算擋住車的東西，也不必投影。
-    piece.setAttribute('color', new BufferAttribute(new Float32Array(piece.getAttribute('position').count * 4).fill(1), 4));
-    parts.stains.push(piece);
+  const hang = (from: Point, to: Point, radius: number, sag: number): void => {
+    parts.stains.push(wire(new Vector3(...from), new Vector3(...to), radius, sag, detail));
   };
   const [south, north] = POLES;
   const x = south.x;
   /** 沿著巷子的一條：北端、北桿、南桿、南端。 */
   const along = (dx: number, dz: number, y: number, radius: number, sag: number): void => {
-    wire([x + dx, y - 0.2, -100], [x + dx, y, north.z + dz], radius, sag * 0.4);
-    wire([x + dx, y, north.z + dz], [x + dx, y, south.z + dz], radius, sag);
-    wire([x + dx, y, south.z + dz], [x + dx, y - 0.1, 92], radius, sag * 0.32);
+    hang([x + dx, y - 0.2, -100], [x + dx, y, north.z + dz], radius, sag * 0.4);
+    hang([x + dx, y, north.z + dz], [x + dx, y, south.z + dz], radius, sag);
+    hang([x + dx, y, south.z + dz], [x + dx, y - 0.1, 92], radius, sag * 0.32);
   };
   for (const dx of PINS) {
     along(dx, -0.46, ARM_Y + 0.82, 0.036, 1.5 + 0.12 * dx);
@@ -138,11 +135,11 @@ export function polesAndWires(parts: AlleyParts, lampsLit: boolean, detail: Vehi
   // 接到每一戶的電線，與過馬路接到對面兩棟的。
   const [low0, high0] = [SECONDARY_Y + 0.3, PHONE_Y - 0.2];
   for (const [pole, tx, ty, tz] of [[south, 53.6, 10.4, 60], [south, 57.6, 10.2, 36], [north, 59.6, 19.4, -36], [north, 57.6, 10.6, -58], [south, -10.3, 21.6, 56], [north, -10.2, 14.4, -50]] as const) {
-    wire([pole.x, low0, pole.z], [tx, ty, tz], 0.05, 1.3);
-    wire([pole.x, high0, pole.z], [tx, ty - 0.5, tz + 0.5], 0.034, 1.1);
+    hang([pole.x, low0, pole.z], [tx, ty, tz], 0.05, 1.3);
+    hang([pole.x, high0, pole.z], [tx, ty - 0.5, tz + 0.5], 0.034, 1.1);
   }
   // 變壓器到上下兩排線的跳線。
   for (const dx of [-0.34, 0.34]) {
-    wire([x + dx, 28.8, south.z + 1.42], [x + dx * 4.4, ARM_Y + 0.7, south.z - 0.4], 0.03, 0.5);
+    hang([x + dx, 28.8, south.z + 1.42], [x + dx * 4.4, ARM_Y + 0.7, south.z - 0.4], 0.03, 0.5);
   }
 }

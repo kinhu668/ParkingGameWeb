@@ -1,8 +1,8 @@
 // 2-4「橫著停」的基地（docs/web-rollout-plan.md §9.1）：20% 的陡坡，往西下坡、正對夕陽。太陡了，北側的車都橫著停：
 // 路緣到路緣 52 ft＝車格 18 ft、兩個 13 ft 的車道、南側路邊停車 8 ft；人行道 15 ft。西邊的路口往外凸，收住那一排車格。
-import { stallLines, stripe } from './pieces';
-import type { RectFt, SitePlan } from './sitePlan';
-import { at, centerLines, cornerRamp, crosswalk, farBlock, straightCurb, streetSide } from './streetPieces';
+import { stallLines } from './pieces';
+import type { FurnitureItem, RectFt, SitePlan } from './sitePlan';
+import { DRIVEWAY_FT, at, drivewayRamp, junction, straightCurb, streetSide } from './streetPieces';
 
 /** 北側的路緣與車格的口、南側的路緣；兩邊房子的正面；西邊橫街的路緣；坡面到兩頭多遠。 */
 const NORTH_Z = -31;
@@ -17,16 +17,24 @@ const HILL = { fromX: -300, toX: 300, hazeScale: 2 } as const;
 const BULB_X = -73.4;
 /** 北側車庫口的西端：夾在車格中間，兩邊各 1 ft 紅線。 */
 const NORTH_DRIVEWAYS = [-35, 31];
-const DRIVEWAY_FT = 10;
 
-const SOUTH = streetSide({ corner: CORNER_X, curb: SOUTH_Z, end: HILL.toX, walk: SOUTH_FACE_Z - SOUTH_Z, recess: 0, redFrom: -89, driveways: [-58, 26] });
-const RAMPS = [STALLS_Z, SOUTH_Z].map((curb) => cornerRamp(CORNER_X, curb));
+const WALK_FT = SOUTH_FACE_Z - SOUTH_Z;
+const SOUTH = streetSide({ corner: CORNER_X, curb: SOUTH_Z, end: HILL.toX, walk: WALK_FT, recess: 0, redFrom: -89, driveways: [-58, 26] });
+const JUNCTION = junction({ corner: CORNER_X, curbs: [STALLS_Z, SOUTH_Z], farCurbs: [-SOUTH_Z, SOUTH_Z], walk: WALK_FT, lane: 12.2, from: HILL.toX, reach: HILL.fromX });
 
 /** 車格 9 × 18 ft：車庫口把它們分成三段，最東邊那一段一路停到坡頂。 */
 const stallEdges = (first: number, count: number): number[] => Array.from({ length: count + 1 }, (_, index) => first + 9 * index);
 const STALL_EDGES = [...stallEdges(-72, 4), ...stallEdges(-24, 6), ...stallEdges(42, 20)];
 
 const northRaised = (x0: number, x1: number, front = NORTH_Z): RectFt => [x0, NORTH_FACE_Z, x1, front];
+/** 南側的電線桿；電線接到兩排房子的牆角。 */
+const POLES: readonly { readonly x: number; readonly drops?: FurnitureItem['drops'] }[] = [
+  { x: -218 },
+  { x: -66, drops: [[-62, 26, SOUTH_FACE_Z], [-61.5, 28, NORTH_FACE_Z]] },
+  { x: 44, drops: [[50, 27, SOUTH_FACE_Z], [26, 31, NORTH_FACE_Z]] },
+  { x: 154 },
+  { x: 262 },
+];
 
 export const DUSK_HILL: SitePlan = {
   street: null,
@@ -42,18 +50,18 @@ export const DUSK_HILL: SitePlan = {
       back: [{ x: HILL.toX, z: NORTH_FACE_Z }, { x: -96, z: NORTH_FACE_Z }, { x: -96, z: -420 }],
     },
     SOUTH.block,
-    ...[-SOUTH_Z, SOUTH_Z].map((curb) => farBlock(CORNER_X, curb, undefined, -HILL.fromX)),
+    ...JUNCTION.blocks,
   ],
   beds: [],
   // 外凸的地方種一棵大樹。
   planters: [[at(-94, -28.5, 1), at(-94, -17, 1), at(-76.5, -17, 2), at(-76.5, -28.5, 1)]],
   walks: [],
   ramps: [
-    ...NORTH_DRIVEWAYS.map((west) => ({ x: west + DRIVEWAY_FT / 2, z: NORTH_Z, half: 3.5, flare: 1.5, run: 4 })),
+    ...NORTH_DRIVEWAYS.map((west) => drivewayRamp(west, NORTH_Z)),
     ...SOUTH.ramps,
-    ...RAMPS.map(({ ramp }) => ramp),
+    ...JUNCTION.ramps,
   ],
-  warningTiles: RAMPS.map(({ tiles }) => tiles),
+  warningTiles: JUNCTION.warningTiles,
   cornerFills: [],
   gutters: [],
   // 路口在坡底：水流到車格那一排的盡頭與南側轉角前面的集水井。
@@ -61,15 +69,7 @@ export const DUSK_HILL: SitePlan = {
     { x: -70.4, z: NORTH_Z + 0.85, depth: 1.6 },
     { x: -91.4, z: SOUTH_Z - 0.85, depth: 1.6 },
   ],
-  stripes: [
-    ...centerLines(-97, HILL.toX),
-    ...crosswalk(-109, -99, [-10, -6, -2, 2, 6, 10, 14, 18]),
-    ...crosswalk(-163, -153, [-18, -14, -10, -6, -2, 2, 6, 10, 14, 18]),
-    stripe([-95, -12.2, -95, -0.8], 'white', 1.5),
-    stripe([-167, 0.8, -167, 13], 'white', 1.5),
-    ...centerLines(HILL.fromX, -165),
-    ...stallLines('northSouth', STALLS_Z, NORTH_Z, STALL_EDGES),
-  ],
+  stripes: [...JUNCTION.stripes, ...stallLines('northSouth', STALLS_Z, NORTH_Z, STALL_EDGES)],
   marks: [],
   posts: [
     { kind: 'stop', x: -97, z: -15.4, headingDeg: 90 },
@@ -79,7 +79,7 @@ export const DUSK_HILL: SitePlan = {
   bollards: [],
   furniture: [
     { kind: 'hydrant', x: -88, z: -15, headingDeg: 180 },
-    ...[-218, -66, 44, 154, 262].map((x) => ({ kind: 'utilityPole', x, z: 23.4, headingDeg: 90 }) as const),
+    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: 23.4, headingDeg: 90, drops }) as const),
   ],
   trees: [
     { x: -85, z: -22.8, crown: 12.8, height: 17 },
@@ -152,7 +152,7 @@ export const DUSK_HILL: SitePlan = {
     [CORNER_X, -110, -96, -28],
     ...SOUTH.raised,
   ],
-  shadow: { minXFt: -122, maxXFt: 122, minZFt: -49, maxZFt: 39 },
+  shadow: { minXFt: -165, maxXFt: 165, minZFt: -49, maxZFt: 39 },
   // 站在人行道上往西南看：斜著的一整排車、對面的房子一戶比一戶低，右邊是快下山的太陽。
   resultShot: {
     eyeFt: [6, 8.5, -43],

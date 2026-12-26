@@ -323,7 +323,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     test('換漆的地方首尾相接；接不到別段的那一頭降到地面、頂到牆或柱子，或在車開不到的地方', () => {
       const ends = CURBS.flatMap(({ points }) => [points[0], points.at(-1)]).filter((end) => end !== undefined);
       for (const end of ends) {
-        const joined = ends.some((other) => other !== end && Math.hypot(other.x - end.x, other.z - end.z) < 1e-6);
+        const joined = ends.filter((other) => Math.hypot(other.x - end.x, other.z - end.z) < 1e-6).length > 1;
         const meetsWall = WALLS.some(({ depth }) => Math.abs(depth(end.x, end.z)) < 1e-6);
         expect(joined || (end.height ?? 1) < 0.05 || meetsWall || !ours(end.x, end.z), `(${end.x}, ${end.z})`).toBe(true);
       }

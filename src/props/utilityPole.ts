@@ -1,5 +1,5 @@
 // 街邊的木頭電線桿：兩道橫擔與礙子、貼著桿子的電線管、往上爬的鐵釘、釘滿舊釘書針的桿身與編號牌；三根裡大約兩根掛著變壓器。
-// 桿子之間的電線另外畫。單位是英尺，原點在桿腳，橫擔沿著 x；變壓器在 +Z 側。
+// 單位是英尺，原點在桿腳，橫擔沿著 x；變壓器在 +Z 側。桿子之間與接到房子的電線在最後面。
 import { CylinderGeometry, Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import { PROP_SIGNS } from '../level/environmentSigns';
@@ -8,7 +8,7 @@ import { grain, tinge } from './backyardHouses';
 import { GALVANISED, solid, type FurnitureParts } from './furnitureShapes';
 import { tinted } from './lotProps';
 import { bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
-import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
+import { climbingPeg, pinInsulator, spoolInsulator, transformerCan, wire } from './poleParts';
 import { lettering } from './signLetters';
 import { panel, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
@@ -21,6 +21,8 @@ const SECONDARY = { y: 32.1, half: 3, pins: [-2.7, 1.1, 2.7] } as const;
 /** 橫擔釘在桿子 −Z 側，中心線的 z。 */
 const ARM_Z = -0.52;
 const CAN = { y: 27.2, z: 1.42 } as const;
+/** 電話與有線電視的線夾在桿子的哪裡。 */
+const PHONE_Y = 23.4;
 
 const radiusAt = (y: number): number => lerp(POLE.foot, POLE.tip, y / POLE.top);
 
@@ -84,9 +86,8 @@ export function utilityPole(parts: FurnitureParts, { detail }: BuildingOptions, 
     parts.rust.push(rod([riser(y)[0], y - 0.05, riser(y)[2]], [riser(y)[0], y + 0.05, riser(y)[2]], 0.145, 0.145, shade(GALVANISED, 0.8), 6));
   }
   // 電話與有線電視的接線盒、固定纜線的夾子。
-  const phone = 23.4;
-  parts.trim.push(solid(detail)(-0.95, 0.95, phone - 0.62, phone - 0.3, radiusAt(phone), radiusAt(phone) + 0.3, 0.06, 0x3b3f40));
-  parts.rust.push(only(block(-0.22, 0.22, phone - 0.1, phone + 0.12, radiusAt(phone) - 0.05, radiusAt(phone) + 0.16, 0x7d817f), 'front', 'left', 'right', 'up', 'down'));
+  parts.trim.push(solid(detail)(-0.95, 0.95, PHONE_Y - 0.62, PHONE_Y - 0.3, radiusAt(PHONE_Y), radiusAt(PHONE_Y) + 0.3, 0.06, 0x3b3f40));
+  parts.rust.push(only(block(-0.22, 0.22, PHONE_Y - 0.1, PHONE_Y + 0.12, radiusAt(PHONE_Y) - 0.05, radiusAt(PHONE_Y) + 0.16, 0x7d817f), 'front', 'left', 'right', 'up', 'down'));
   for (let y = 9.5, side = 1; y < 27; y += low ? 4.5 : 1.5, side = -side) {
     parts.rust.push(climbingPeg(side, y));
   }
@@ -111,4 +112,33 @@ export function utilityPole(parts: FurnitureParts, { detail }: BuildingOptions, 
     const from = -0.3 + index * 0.3;
     parts.matte.push(pipe([[from, CAN.y + 2.3, CAN.z - 0.72], [from * 1.6, CAN.y + 3.4, 0.55], [x * 0.7, SECONDARY.y - 0.5, -0.2], [x, SECONDARY.y + 0.4, ARM_Z]], 0.032, 0x1d1f1f, 3, 'open'));
   }
+}
+
+/** 立好的一根：桿腳、轉的角度（弧度）、接到哪幾戶牆上的點。 */
+export interface StandingPole {
+  readonly foot: Vector3;
+  readonly turn: number;
+  readonly drops: readonly Vector3[];
+}
+
+/** 掛在桿子上的電線：照順序一根接一根（每個礙子一條，底下是電話與有線電視），再一戶一戶接過去。 */
+export function poleWires(poles: readonly StandingPole[], detail: BuildingOptions['detail']): BufferGeometry[] {
+  const on = ({ foot, turn }: StandingPole, at: Point): Vector3 => new Vector3(...at).applyAxisAngle(new Vector3(0, 1, 0), turn).add(foot);
+  const lines: readonly { readonly at: Point; readonly radius: number; readonly sag: number }[] = [
+    ...PRIMARY.pins.map((x) => ({ at: [x, PRIMARY.y + 0.82, ARM_Z] as const, radius: 0.036, sag: 1.5 + 0.12 * x })),
+    ...SECONDARY.pins.map((x) => ({ at: [x, SECONDARY.y + 0.5, ARM_Z] as const, radius: 0.042, sag: 1.7 })),
+    { at: [-0.55, PHONE_Y, 0], radius: 0.075, sag: 1.5 },
+    { at: [-0.5, PHONE_Y - 0.9, 0.1], radius: 0.055, sag: 1.9 },
+  ];
+  return poles.flatMap((pole, index) => {
+    const next = poles[index + 1];
+    return [
+      ...(next === undefined ? [] : lines.map(({ at, radius, sag }) => wire(on(pole, at), on(next, at), radius, sag, detail))),
+      // 一戶兩條：從低壓線來的電，與底下的電話線。
+      ...pole.drops.flatMap((wall) => [
+        wire(on(pole, [0, SECONDARY.y + 0.3, 0]), wall, 0.05, 1.3, detail),
+        wire(on(pole, [0, PHONE_Y - 0.2, 0]), wall.clone().add(new Vector3(0.4, -0.5, 0)), 0.034, 1.1, detail),
+      ]),
+    ];
+  });
 }

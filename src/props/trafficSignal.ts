@@ -18,12 +18,13 @@ const HAND: LampLight = { day: [1.7, 0.42, 0.03], night: [3, 0.74, 0.05], nightL
 
 /** 燈頭：三節各 14 吋，燈箱半寬、深，燈面的半徑，背板比燈箱大多少。 */
 const HEAD = { height: 3.5, half: 0.57, deep: 0.5, lens: 0.465, border: 0.42 } as const;
-/** 懸臂上的燈頭：離桿子多遠、底有多高（背板的下緣在 15.2 ft）。 */
-const ARM_HEADS = [-9, -14.4] as const;
+/** 懸臂多長；上面的燈頭離桿子多遠（第二個在車道正中間）、底有多高（背板的下緣在 15.2 ft）。 */
+const ARM_FT = 26.4;
+const ARM_HEADS = [-17.6, -25.5] as const;
 const HEAD_Y = 15.62;
 
 /** 懸臂的中心線：從桿子往外先陡後平。 */
-const armPoint = (x: number): Point => [x, 16.35 + 1.05 * (1 - (1 - Math.min(1, -x / 15.1)) ** 2.4), 0];
+const armPoint = (x: number): Point => [x, 16.35 + 1.05 * (1 - (1 - Math.min(1, -x / ARM_FT)) ** 2.4), 0];
 
 /** 燈前面的遮光罩：下面開口的圓筒，前緣上長下短，微微低頭；裡外兩面都看得到。 */
 function visor(x: number, y: number, z: number, steps: number): BufferGeometry {
@@ -221,7 +222,7 @@ export function signal(parts: FurnitureParts, options: BuildingOptions): void {
   foot(parts, 0.46, 6, detail);
   parts.rust.push(
     shaft(low ? [[0.47, 0.1], [0.4, 12], [0.33, 25.1], [0.01, 25.3]] : [[0.47, 0.12], [0.455, 1.4], [0.44, 4], [0.415, 9], [0.38, 16.4], [0.335, 25.1], [0.3, 25.24], [0.01, 25.32]], low ? 7 : 16),
-    tapered((low ? [-0.3, -3.6, -8, -15.1] : [-0.9, -2, -3.4, -5, -7, -9.4, -12, -15.1]).map(armPoint), low ? 0.27 : 0.255, 0.135, GALVANISED, low ? 6 : 12),
+    tapered([...(low ? [-0.3, -5, -12] : [-0.9, -2.5, -5, -8, -11.5, -16, -21]), -ARM_FT].map(armPoint), low ? 0.33 : 0.31, 0.15, GALVANISED, low ? 6 : 12),
   );
   armFlange(parts, detail);
   streetLight(parts, detail);

@@ -134,7 +134,7 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
 }
 
 /** 多邊形（y 是地面的 z）切掉直線另一邊的部分；留下 side 那一側。 */
-function clip(points: readonly Vector2[], axis: 'x' | 'y', at: number, side: 1 | -1): Vector2[] {
+export function clip(points: readonly Vector2[], axis: 'x' | 'y', at: number, side: 1 | -1): Vector2[] {
   return points.flatMap((point, index) => {
     const next = points[(index + 1) % points.length] ?? point;
     const [here, there] = [side * (point[axis] - at), side * (next[axis] - at)];
@@ -153,8 +153,13 @@ export function paveOutline(outline: readonly Vector2[], options: Omit<PaveOptio
   columns.slice(0, -1).forEach((left, column) => {
     const right = columns[column + 1]?.at ?? left.at;
     const strip = clip(clip(outline, 'x', left.at, 1), 'x', right, -1);
+    const depths = strip.map(({ y }) => y);
+    const [first, last] = [Math.min(...depths), Math.max(...depths)];
     rows.slice(0, -1).forEach((top, row) => {
       const bottom = rows[row + 1]?.at ?? top.at;
+      if (bottom <= first || top.at >= last) {
+        return;
+      }
       const cell = clip(clip(strip, 'y', top.at, 1), 'y', bottom, -1);
       const points = cell.filter((point, index) => point.distanceTo(cell[(index + cell.length - 1) % cell.length] ?? point) > 1e-4);
       const triangles = points.length > 2 ? ShapeUtils.triangulateShape(points, []).flatMap(([a = 0, b = 0, c = 0]) => [a, c, b]) : [];

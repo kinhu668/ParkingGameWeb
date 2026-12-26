@@ -2,12 +2,12 @@
 // 街都是東西向；單位與方向同 sitePlan.ts。
 import type { CurbPoint } from '../props/curbs';
 import { stripe } from './pieces';
-import type { BlockPlan, CurbRun, RampPlan, RectFt, StripePlan } from './sitePlan';
+import { CURB_BACK_FT, type BlockPlan, type CurbRun, type RampPlan, type RectFt, type SitePlan, type StripePlan } from './sitePlan';
 
 export const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 一段直的路緣上，漆了顏色的一段：從哪個 x 到哪個 x。 */
-export type PaintedSpan = readonly [from: number, to: number, paint: Exclude<CurbRun['paint'], 'plain'>];
+type PaintedSpan = readonly [from: number, to: number, paint: Exclude<CurbRun['paint'], 'plain'>];
 
 /** 一段東西向的直路緣，從 from 走到 to：painted 以外的不漆。 */
 export function straightCurb(z: number, from: number, to: number, painted: readonly PaintedSpan[]): CurbRun[] {
@@ -45,44 +45,103 @@ export function parkingTees(curb: number, xs: readonly number[]): StripePlan[] {
 export const CORNER_RADIUS_FT = 15;
 export const CORNER_PAINT_FT = 5;
 
-/** 行人穿越道在轉角的坡道：坡底落在圓弧上離車道最遠的那一點；tiles 是坡底的警示磚。corner、curb 同 farBlock。 */
-export function cornerRamp(corner: number, curb: number): { readonly ramp: RampPlan; readonly tiles: RectFt } {
-  const [half, south] = [2.75, curb > 0];
-  const x = corner - Math.sign(corner) * 6.75;
-  const z = curb + Math.sign(curb) * (CORNER_RADIUS_FT - Math.sqrt(CORNER_RADIUS_FT ** 2 - (6.75 + half + 1.5) ** 2));
+/** 行人穿越道在轉角的坡道，坡底落在圓弧上離車道最遠的那一點；警示磚鋪在坡底。x 是橫街的路緣，curb 是這條街的路緣，inward 是人行道在 x 的哪一邊。 */
+function cornerRamp(x: number, curb: number, inward: number): { readonly ramp: RampPlan; readonly tiles: RectFt } {
+  const [half, south, middle] = [2.75, curb > 0, x + inward * 6.75];
+  const z = curb + Math.sign(curb) * (CORNER_RADIUS_FT + CURB_BACK_FT - Math.sqrt(CORNER_RADIUS_FT ** 2 - (6.75 + half + 1.5) ** 2));
   return {
-    ramp: { x, z, half, ...(south ? { up: 'south' } : {}) },
-    tiles: south ? [x - half, z, x + half, z + 3] : [x - half, z - 3, x + half, z],
+    ramp: { x: middle, z, half, ...(south ? { up: 'south' } : {}) },
+    tiles: south ? [middle - half, z, middle + half, z + 3] : [middle - half, z - 3, middle + half, z],
   };
 }
 
-/** 橫街 40 ft 寬、人行道 12 ft；街廓往外畫到這裡。 */
+/** 橫街 40 ft 寬；街廓往外畫到這裡。 */
 const CROSS_STREET_FT = 40;
-const FAR_WALK_FT = 12;
 const HORIZON_FT = 420;
 
 /**
  * 隔著橫街的下一個街廓，路口的一個角。
  * @param corner 這一側的路口：橫街的近側路緣（x）
  * @param curb 這條街的路緣（z）；正的在南邊
+ * @param walk 人行道多深
  * @param reach 這條街往外畫到多遠（斜坡只到坡的那一頭）
  */
-export function farBlock(corner: number, curb: number, radius = CORNER_RADIUS_FT, reach = HORIZON_FT): BlockPlan {
+export function farBlock(corner: number, curb: number, walk = 12, reach = HORIZON_FT): BlockPlan {
   const [east, south] = [Math.sign(corner), Math.sign(curb)];
   const x = corner + east * CROSS_STREET_FT;
-  const points = [at(east * reach, curb), at(x, curb, radius), at(x, south * HORIZON_FT)];
+  const points = [at(east * reach, curb), at(x, curb, CORNER_RADIUS_FT), at(x, south * HORIZON_FT)];
   const back = [
-    { x: x + east * FAR_WALK_FT, z: south * HORIZON_FT },
-    { x: x + east * FAR_WALK_FT, z: curb + south * FAR_WALK_FT },
-    { x: east * reach, z: curb + south * FAR_WALK_FT },
+    { x: x + east * walk, z: south * HORIZON_FT },
+    { x: x + east * walk, z: curb + south * walk },
+    { x: east * reach, z: curb + south * walk },
   ];
   // 車道在右手邊：西北與東南的從街上走進橫街，另外兩個反過來走。
   const forward = east === south;
   return { curbs: [{ paint: 'plain', points: forward ? points : points.reverse() }], back: forward ? back : back.reverse(), far: true };
 }
 
+interface JunctionPlan {
+  /** 橫街的近側路緣（x）；正的在東邊。 */
+  readonly corner: number;
+  /** 這條街北、南兩側的路緣（z）：路口的這一邊，與對面（不給 = 一樣）。 */
+  readonly curbs: readonly [north: number, south: number];
+  readonly farCurbs?: readonly [north: number, south: number];
+  /** 對面的人行道多深（不給 = 12 ft）；停止線從中線旁邊畫到 lane。 */
+  readonly walk?: number;
+  readonly lane: number;
+  /** 這條街的雙黃線：這一頭從哪個 x 開始，對面畫到哪個 x。 */
+  readonly from: number;
+  readonly reach: number;
+}
+
+/** 橫街的雙黃線：到路口為止。 */
+export const crossStreetLines = (corner: number, [north, south]: readonly [number, number]): StripePlan[] => {
+  const middle = corner + (Math.sign(corner) * CROSS_STREET_FT) / 2;
+  return [[-HORIZON_FT, north], [south, HORIZON_FT]].flatMap(([from = 0, to = 0]) => [-0.36, 0.36].map((side) => stripe([middle + side, from, middle + side, to], 'yellow')));
+};
+
+/** 有行人穿越道的路口：兩邊各一條穿越道、一條停止線、兩個轉角坡道與警示磚；對面的兩個街廓；兩條街的雙黃線。 */
+export function junction({ corner, curbs, farCurbs = curbs, walk, lane, from, reach }: JunctionPlan): Pick<SitePlan, 'blocks' | 'ramps' | 'warningTiles' | 'stripes'> {
+  const east = Math.sign(corner);
+  const across = corner + east * CROSS_STREET_FT;
+  const corners = [
+    ...curbs.map((curb) => cornerRamp(corner, curb, -east)),
+    ...farCurbs.map((curb) => cornerRamp(across, curb, east)),
+  ];
+  const sides = [
+    { x: corner, inward: -east, curbs, end: from },
+    { x: across, inward: east, curbs: farCurbs, end: reach },
+  ];
+  return {
+    blocks: farCurbs.map((curb) => farBlock(corner, curb, walk, Math.abs(reach))),
+    ramps: corners.map(({ ramp }) => ramp),
+    warningTiles: corners.map(({ tiles }) => tiles),
+    stripes: [
+      ...sides.flatMap(({ x, inward, curbs: [north, south], end }) => {
+        // 穿越道離橫街的路緣 2 ft、寬 10 ft；停止線再退 4 ft 多。車靠右，要停的那一側在 inward 的反方向。
+        const [near, far, line] = [x + inward * 2, x + inward * 12, x + inward * 17];
+        const bars = Array.from({ length: Math.floor((south - north - 6) / 4) + 1 }, (_, index) => north + 3 + 4 * index);
+        return [
+          ...crosswalk(Math.min(near, far), Math.max(near, far), bars),
+          stripe([line, -inward * 0.8, line, -inward * lane], 'white', 1.5),
+          ...centerLines(Math.min(line, end), Math.max(line, end)),
+        ];
+      }),
+      ...crossStreetLines(corner, farCurbs),
+    ],
+  };
+}
+
 /** 住宅的車庫口寬 10 ft：中間 7 ft 平的、兩邊各 1.5 ft 的斜翼，往裡 4 ft 升到人行道的高度。 */
-const DRIVEWAY_FT = 10;
+export const DRIVEWAY_FT = 10;
+export const drivewayRamp = (west: number, curb: number): RampPlan => ({
+  x: west + DRIVEWAY_FT / 2,
+  z: curb + Math.sign(curb) * CURB_BACK_FT,
+  half: 3.5,
+  flare: 1.5,
+  run: 4,
+  ...(curb > 0 ? { up: 'south' } : {}),
+});
 /** 平地上，鋪面在門底下再往裡多鋪一點（門退在正面後面）；坡上的門前要接平，那一塊房子自己鋪（recess: 0）。 */
 const DOOR_RECESS_FT = 3.2;
 
@@ -133,7 +192,7 @@ export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt 
   const edges = [Math.min(end, turn), ...[...driveways].sort((a, b) => a - b).flatMap((west) => [west, west + DRIVEWAY_FT]), Math.max(end, turn)];
   return {
     block,
-    ramps: driveways.map((west) => ({ x: west + DRIVEWAY_FT / 2, z: curb, half: 3.5, flare: 1.5, run: 4, ...(south > 0 ? { up: 'south' as const } : {}) })),
+    ramps: driveways.map((west) => drivewayRamp(west, curb)),
     raised: [
       ...Array.from({ length: edges.length / 2 }, (_, index) => rect(edges[2 * index] ?? end, edges[2 * index + 1] ?? turn, curb, deep)),
       rect(turn, corner, deep, south * 110),

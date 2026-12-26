@@ -220,7 +220,7 @@ describe('招牌', () => {
         .map(([id]) => id),
     ).toEqual(['ambulance']);
     const mesh = createSignMesh({
-      text: 'MAIL', style: 'mail', x: 1, y: 2, z: 3, facingRad: 0, widthM: 2, heightM: 1, glow: 0,
+      text: 'MAIL', style: 'club', x: 1, y: 2, z: 3, facingRad: 0, widthM: 2, heightM: 1, glow: 0,
     });
     expect(mesh.position.toArray()).toEqual([1, 2, 3]);
     expect(mesh.userData.signText).toBe('MAIL');

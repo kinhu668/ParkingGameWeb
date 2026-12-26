@@ -20,7 +20,7 @@
     { "type": "lamp_island", "pos": [0, 0, 26.5], "heading": 0, "size": [226, 15] },
     { "type": "parked_car", "model": "midsize", "pos": [-107, 0, 5.5], "heading": 90 },
     { "type": "parked_car", "model": "minivan", "pos": [-103, 0, -5.5], "heading": 270 },
-    { "type": "parked_car", "model": "crossover", "pos": [83.5, 0, 5.5], "heading": 90 },
+    { "type": "parked_car", "model": "crossover", "pos": [81.5, 0, 5.5], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [87, 0, -5.5], "heading": 270 },
     { "type": "cone", "pos": [-70, 0, 16.6], "heading": 0 },
     { "type": "cone", "pos": [-65.5, 0, 13.8], "heading": 0 },
@@ -38,15 +38,15 @@
     { "type": "parked_car", "model": "midsize", "pos": [-81, 0, 15.1], "heading": 90 },
     { "type": "parked_car", "model": "minivan", "pos": [-4, 0, 15.1], "heading": 90 },
     { "type": "parked_car", "model": "crossover", "pos": [65, 0, 15.1], "heading": 90 },
-    { "type": "trash_bin", "pos": [31.6, 0, 17.5], "heading": 0 },
-    { "type": "trash_bin", "pos": [34.6, 0, 17.5], "heading": 0 },
-    { "type": "trash_bin", "pos": [37.6, 0, 17.5], "heading": 0 },
+    { "type": "trash_bin", "pos": [31.6, 0, 17.5], "heading": 90 },
+    { "type": "trash_bin", "pos": [34.6, 0, 17.5], "heading": 90 },
+    { "type": "trash_bin", "pos": [37.6, 0, 17.5], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [-88, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "crossover", "pos": [-62, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "hatchback", "pos": [-46, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "suv", "pos": [-7, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "midsize", "pos": [15, 0, -15.1], "heading": 270 },
-    { "type": "parked_car", "model": "crossover", "pos": [55, 0, -15.1], "heading": 270 },
+    { "type": "parked_car", "model": "crossover", "pos": [53, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "hatchback", "pos": [70, 0, -15.1], "heading": 270 }
   ]
 }

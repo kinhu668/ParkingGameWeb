@@ -2,8 +2,7 @@
 // 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
 import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
-import { forward, right } from '../src/core/heading';
-import { degToRad, ftToM, mToFt } from '../src/core/units';
+import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
@@ -74,8 +73,8 @@ describe('各種障礙物的模型', () => {
     const geometry = createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox ?? new Box3();
-    // 一個方塊是 24 個頂點；花台只有箱子和土，灌木另外種。
-    expect(geometry.getAttribute('position').count).toBeGreaterThan(type === 'planter' ? 24 : 24 * 3);
+    // 一個方塊是 24 個頂點。
+    expect(geometry.getAttribute('position').count).toBeGreaterThan(24 * 3);
     expect(geometry.getAttribute('color')).toBeDefined();
     expect(Math.abs(box.min.y)).toBeLessThan(0.01);
     expect(mToFt(box.max.y)).toBeGreaterThan(0.3);
@@ -96,7 +95,7 @@ describe('各種障礙物的模型', () => {
     },
   );
 
-  test('購物車比推車回收架矮、比交通錐高；郵筒比垃圾桶高', () => {
+  test('購物車比推車回收架矮、比交通錐高', () => {
     const height = (type: ModelObstacleType): number => {
       const geometry = createObstacleGeometry(type);
       geometry.computeBoundingBox();
@@ -104,7 +103,6 @@ describe('各種障礙物的模型', () => {
     };
     expect(height('shopping_cart')).toBeGreaterThan(height('cone'));
     expect(height('cart_corral')).toBeGreaterThan(height('shopping_cart'));
-    expect(height('mailbox')).toBeGreaterThan(height('trash_bin'));
     expect(height('pallet')).toBeLessThan(1);
     expect(height('pallet_stack')).toBeGreaterThan(3);
   });
@@ -167,28 +165,6 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
           expectFootprintMatches(footprintCorners(child, instance), box);
         }
       });
-    }
-  });
-
-  test('花台上的灌木都種在自己的外框裡', () => {
-    const planted = level.obstaclesFt.filter(({ type }) => type === 'planter');
-    const shrubs = group.children.filter((child) => child.name === 'obstacleShrubs');
-    expect(shrubs.length > 0).toBe(planted.length > 0);
-    for (const mesh of shrubs) {
-      expect(mesh).toBeInstanceOf(InstancedMesh);
-      for (let index = 0; mesh instanceof InstancedMesh && index < mesh.count; index += 1) {
-        const matrix = new Matrix4();
-        mesh.getMatrixAt(index, matrix);
-        const at = new Vector3().setFromMatrixPosition(matrix);
-        const inside = planted.some((bed) => {
-          const turn = degToRad(bed.headingDeg);
-          const [dx, dz] = [mToFt(at.x) - bed.centerXFt, mToFt(at.z) - bed.centerZFt];
-          const across = Math.abs(dx * right(turn).x + dz * right(turn).z);
-          const along = Math.abs(dx * forward(turn).x + dz * forward(turn).z);
-          return across < bed.widthFt / 2 - 0.5 && along < bed.lengthFt / 2 - 0.5;
-        });
-        expect(inside).toBe(true);
-      }
     }
   });
 

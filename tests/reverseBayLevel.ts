@@ -19,10 +19,10 @@ export const REVERSE_BAY_LEVEL: LevelDefinition = parseLevel(
     start: { pos: [0, 0, 0], heading: 0 },
     target: { pos: [0, 0, 35], heading: 0, size: [10, 19] },
     obstacles: [
-      { type: 'mailbox', pos: [-6.6, 0, 28] },
+      { type: 'bollard', pos: [-6.6, 0, 28] },
       { type: 'trash_bin', pos: [7, 0, 28] },
       { type: 'trash_bin', pos: [-7, 0, 38] },
-      { type: 'mailbox', pos: [6.6, 0, 38] },
+      { type: 'bollard', pos: [6.6, 0, 38] },
     ],
   },
   'reverse_bay.json',

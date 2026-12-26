@@ -123,7 +123,10 @@ export interface RampPlan extends PointFt {
 }
 export const RAMP_RUN_FT = 6;
 export const RAMP_FLARE_FT = 5;
-export const RAMP_FOOT_FT = 12;
+export const RAMP_FOOT_FT = 10;
+
+/** 鋪面從路緣的背面開始。坡道的坡底（RampPlan 的 z）要從這裡算起，不然鋪面與路緣之間會有一道黑縫。 */
+export const CURB_BACK_FT = 0.45;
 
 /**
  * 路緣的圓角後面補的水泥：直角的位置，與水泥在它的哪一側（1 = 東、南）。
@@ -211,12 +214,16 @@ export interface BackdropPlan extends PointFt {
   readonly height: number;
   readonly wall: number;
   readonly accent: number;
+  /** 晚上：樓上與兩側有窗，有幾扇（與打烊的櫥窗）亮著燈。 */
+  readonly lit?: true;
 }
 
-/** 街上的設備（props/streetFurniture.ts）；headingDeg 是正面朝的方向。 */
+/** 街上的設備（props/streetFurniture.ts）；headingDeg 是正面朝的方向。電線桿照順序一根接一根掛上電線。 */
 export interface FurnitureItem extends PointFt {
   readonly kind: FurnitureKind;
   readonly headingDeg: number;
+  /** 電線桿：電線接到哪幾戶，牆上的點（up 從那裡的人行道量）。 */
+  readonly drops?: readonly (readonly [x: number, up: number, z: number])[];
 }
 
 /** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。正面朝南；turned = 轉 180°，站在街的南側。 */

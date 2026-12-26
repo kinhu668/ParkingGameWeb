@@ -10,6 +10,7 @@ import {
   Matrix4,
   MeshStandardMaterial,
   Quaternion,
+  Vector2,
   Vector3,
   type BufferGeometry,
   type Mesh,
@@ -32,7 +33,7 @@ import type { VehicleDetail } from '../render/quality';
 import { seatOn, standOn } from '../render/terrainView';
 import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
 import { sitePlanOf } from '../sites';
-import { createBinGeometry, createTrafficConeGeometry, tinted } from './lotProps';
+import { createTrafficConeGeometry, tinted } from './lotProps';
 import {
   occluderBox,
   registerCameraBlockers,
@@ -40,13 +41,13 @@ import {
   type Occluder,
 } from './occluders';
 import { createParkedCars } from './parkedCars';
-import { assemble, bar, box, cylinder, lerp, roller, type Point } from './partShapes';
+import { assemble, bar, box, cylinder, lerp, prism, roller, type Point } from './partShapes';
+import { clip } from './paving';
 import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
 import { createDeliveryVanGeometry } from './deliveryVan';
 import { createDumpsterGeometry } from './dumpster';
 import { createFireHydrantGeometry } from './fireHydrant';
 import { createFlatRoofs, openTop } from './flatRoofs';
-import { FINE_LEAVES, SHRUB_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { createFoodTruckGeometry } from './foodTruck';
 import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
 import { createGarageColumnGeometry } from './garageColumn';
@@ -210,25 +211,6 @@ function cartCorralParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 投遞箱：四支腳、深綠色的箱體、圓頂、米白色的腰帶、前面的投信口。字（MAIL）另外貼。 */
-function mailboxParts(): BufferGeometry[] {
-  const green = 0x1f5b3a;
-  const parts: BufferGeometry[] = [
-    box(1.8, 2.3, 1.8, 0, 0.9, 0, green),
-    roller(0.9, 1.8, 0, 3.2, 0, green),
-    box(1.8, 0.22, 1.8, 0, 1.25, 0, 0xe9e2cf),
-    // 投信口的拉門與把手。
-    box(1.4, 0.5, 0.05, 0, 3.05, -0.875, 0x163f29),
-    box(0.9, 0.08, 0.05, 0, 3.2, -0.875, 0xc9ced3),
-  ];
-  for (const x of [-0.72, 0.72]) {
-    for (const z of [-0.72, 0.72]) {
-      parts.push(box(0.18, 0.9, 0.18, x, 0, z, 0x163f29));
-    }
-  }
-  return parts;
-}
-
 /** 木棧板：三根縱樑、底板、上面七片面板（深淺交錯）。 */
 function palletParts(): BufferGeometry[] {
   const parts: BufferGeometry[] = [];
@@ -285,10 +267,13 @@ function barrierParts(): BufferGeometry[] {
     parts.push(bar([x, 0.1, -0.68], [x, 3.1, 0], 0.16, leg));
     parts.push(bar([x, 0.1, 0.68], [x, 3.1, 0], 0.16, leg));
   }
-  for (let stripe = 0; stripe < 8; stripe += 1) {
-    const x = -2.625 + 0.75 * stripe;
-    parts.push(box(0.75, 0.62, 0.12, x, 2.35, 0, stripe % 2 === 0 ? 0xf26a1b : 0xf4f1e8));
-    parts.push(box(0.75, 0.36, 0.12, x, 1.2, 0, stripe % 2 === 0 ? 0xf4f1e8 : 0xf26a1b));
+  // 45° 的斜紋，超出橫板兩端的部分切掉。
+  for (const [y, height] of [[2.35, 0.62], [1.2, 0.36]] as const) {
+    for (let from = -3 - height, stripe = 0; from < 3; from += 0.75, stripe += 1) {
+      const slanted = [[from, 0], [from + 0.75, 0], [from + 0.75 + height, height], [from + height, height]].map(([x, up]) => new Vector2(x, up));
+      const outline = clip(clip(slanted, 'x', -3, 1), 'x', 3, -1).map(({ x, y: up }) => [x, up] as const);
+      parts.push(prism(outline, -0.06, 0.06, stripe % 2 === 0 ? 0xf26a1b : 0xf4f1e8).rotateX(-Math.PI / 2).translate(0, y, 0));
+    }
   }
   return parts;
 }
@@ -308,19 +293,6 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 花台：水泥箱、深色的土；灌木另外種（createPlanterShrubs）。 */
-function planterParts(): BufferGeometry[] {
-  return [box(4, 1.5, 4, 0, 0, 0, 0x9a9a8e), box(3.5, 0.14, 3.5, 0, 1.5, 0, 0x3b2e24)];
-}
-
-/** 灌木在模型裡的中心與半徑（英尺）。 */
-const PLANTER_SHRUBS = [
-  { x: -0.75, y: 2.2, z: -0.6, radius: 1.05 },
-  { x: 0.7, y: 2.3, z: 0.5, radius: 1.15 },
-  { x: -0.5, y: 2.1, z: 0.9, radius: 0.85 },
-  { x: 0.8, y: 2, z: -0.9, radius: 0.8 },
-];
-
 /** 畫成實例化模型的類型（停放車輛另外走 createParkedCars，安全島是基地的一部分：siteGround.ts）。 */
 export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island'>;
 
@@ -330,7 +302,7 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
     case 'cone':
       return createTrafficConeGeometry();
     case 'trash_bin':
-      return createBinGeometry();
+      return createWheeledCartGeometry();
     case 'shopping_cart': {
       const { bars, wheels } = shoppingCartParts();
       return assemble([...bars, ...wheels]);
@@ -339,8 +311,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return assemble(cartCorralParts());
     case 'dumpster':
       return createDumpsterGeometry();
-    case 'mailbox':
-      return assemble(mailboxParts());
     case 'pallet':
       return assemble(palletParts());
     case 'pallet_stack':
@@ -349,8 +319,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return assemble(bollardParts());
     case 'barrier':
       return assemble(barrierParts());
-    case 'planter':
-      return assemble(planterParts());
     case 'food_truck':
       return createFoodTruckGeometry();
     case 'delivery_van':
@@ -389,15 +357,13 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   cone: 'plastic',
   shopping_cart: 'galvanized',
   cart_corral: 'galvanized',
-  trash_bin: 'paintedMetal',
+  trash_bin: 'plastic',
   // 鏽畫在頂點顏色裡：不要另外加自己的斑點。
   dumpster: 'plastic',
-  mailbox: 'paintedMetal',
   pallet: 'plaster',
   pallet_stack: 'plaster',
   bollard: 'paintedMetal',
   barrier: 'plastic',
-  planter: 'concrete',
   // 這幾台車用車漆（沒有髒污與水痕的疊層）：塗裝鋼的鏽斑會點在深色的玻璃與輪胎上。
   food_truck: 'carPaint',
   delivery_van: 'carPaint',
@@ -440,32 +406,6 @@ function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry, heightScale =
     .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));
 }
 
-/** 花台裡的灌木：葉子有自己的材質，不能併進障礙物的模型。 */
-function createPlanterShrubs(planters: readonly ObbFt[], detail: VehicleDetail): InstancedMesh {
-  const matrices = planters.flatMap((obstacle, index) => {
-    const place = new Matrix4()
-      .makeTranslation(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt))
-      .multiply(new Matrix4().makeRotationY(headingToRotationY(degToRad(obstacle.headingDeg))));
-    return PLANTER_SHRUBS.map(({ x, y, z, radius }, spot) =>
-      new Matrix4()
-        .compose(
-          new Vector3(ftToM(x), ftToM(y), ftToM(z)),
-          new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (index + spot) * 2.399),
-          new Vector3(1, 0.85, 1).multiplyScalar(ftToM(radius)),
-        )
-        .premultiply(place),
-    );
-  });
-  const shrubs = new InstancedMesh(createShrub(detail), createLeafMaterial(FINE_LEAVES, detail === 'low'), matrices.length);
-  matrices.forEach((matrix, index) => {
-    shrubs.setMatrixAt(index, matrix);
-    shrubs.setColorAt(index, new Color(SHRUB_COLORS[index % SHRUB_COLORS.length]));
-  });
-  shrubs.name = 'obstacleShrubs';
-  finishLeaves(shrubs);
-  return shrubs;
-}
-
 /** 邊界四面的視覺方塊（英尺）：北、南、西、東。內緣貼齊可行駛範圍，南北兩面把轉角補滿。 */
 export function boundsVisualBoxesFt(bounds: BoundsFt, depthFt: number): readonly ObbFt[] {
   const widthFt = bounds.maxXFt - bounds.minXFt;
@@ -491,7 +431,7 @@ const BOUNDS_SIDE_VARIATION = [
 ] as const;
 
 /**
- * 貼在模型上的字：投遞箱前面的 MAIL、推車回收架招牌兩面的 CART RETURN、餐車車頂招牌兩面的店名、
+ * 貼在模型上的字：推車回收架招牌兩面的 CART RETURN、餐車車頂招牌兩面的店名、
  * 貨車車身兩側的字樣。其他種類沒有。
  * 每一片都有自己專用的材質，所以可以跟著它的模型一起淡（遮擋半透明）。
  */
@@ -559,22 +499,6 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
         facingRad: headingRad + Math.PI,
         widthM: ftToM(rear.widthFt),
         heightM: ftToM(rear.heightFt),
-        glow: 0,
-      }),
-    ];
-  }
-  if (type === 'mailbox') {
-    const outM = ftToM(obstacle.lengthFt / 2 + 0.03);
-    return [
-      createSignMesh({
-        text: signText('post_office', 'MAIL'),
-        style: 'mail',
-        x: x + ahead.x * outM,
-        y: ftToM(2.15),
-        z: z + ahead.z * outM,
-        facingRad: headingRad,
-        widthM: ftToM(1.3),
-        heightM: ftToM(0.55),
         glow: 0,
       }),
     ];
@@ -774,16 +698,14 @@ export function createObstacleMeshes(
       group.add(cars);
       continue;
     }
-    // 後巷的垃圾桶是各家推出來的、有輪子的那一種：黑、綠、藍照出現的順序。
-    const wheeled = type === 'trash_bin' && environment === 'narrow_alley';
-    const geometry = wheeled ? createWheeledCartGeometry() : createObstacleGeometry(type);
+    const geometry = createObstacleGeometry(type);
     if (type === 'wall' && roofed) {
       openTop(geometry);
     }
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(
       geometry,
-      materialFor(type === 'wall' ? wallSurface : wheeled ? 'plastic' : OBSTACLE_SURFACES[type]),
+      materialFor(type === 'wall' ? wallSurface : OBSTACLE_SURFACES[type]),
       indices.length,
     );
     const wall = WALL_STYLES[environment];
@@ -803,7 +725,7 @@ export function createObstacleMeshes(
           : seat?.(x, z);
       const matrix = obstacleMatrix(obstacle, geometry, type === 'wall' ? ftToM(wall.heightFt) : 1);
       mesh.setMatrixAt(instance, seated === undefined ? matrix : matrix.premultiply(seated));
-      // 貼在模型上的字（投遞箱的 MAIL、回收架的 CART RETURN）：跟著這一個模型一起淡。
+      // 貼在模型上的字（回收架的 CART RETURN）：跟著這一個模型一起淡。
       const labels = obstacleLabels(type, obstacle);
       if (labels.length > 0) {
         // 這幾片字屬於哪個障礙物（被撞的車晃動時跟著走：effects/swayMeshes.ts）。
@@ -839,7 +761,7 @@ export function createObstacleMeshes(
       }
       if (type === 'wall') {
         mesh.setColorAt(instance, new Color(wall.color));
-      } else if (wheeled) {
+      } else if (type === 'trash_bin') {
         mesh.setColorAt(instance, new Color(CART_COLORS[instance % CART_COLORS.length]));
       }
     });
@@ -850,9 +772,6 @@ export function createObstacleMeshes(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
-    if (type === 'planter') {
-      group.add(createPlanterShrubs(indices.map(obstacleAt), detail));
-    }
     registerOccluders(group, occluders);
     registerCameraBlockers(group, blockers);
     if (type === 'clearance_post') {
@@ -937,7 +856,7 @@ export function createObstacleShowcase(type: ObstacleType, detail: VehicleDetail
   return createObstacleMeshes(
     {
       obstaclesFt: [{ type, centerXFt: 0, centerZFt: 0, headingDeg: 0, ...size }],
-      environment: type === 'mailbox' ? 'post_office' : 'warehouse_club',
+      environment: 'warehouse_club',
     },
     detail,
   );

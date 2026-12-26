@@ -20,12 +20,10 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   cart_corral: { widthFt: 6, lengthFt: 16 },
   trash_bin: { widthFt: 2.5, lengthFt: 2.5 },
   dumpster: { widthFt: 6, lengthFt: 3.5 },
-  mailbox: { widthFt: 1.8, lengthFt: 1.8 },
   pallet: { widthFt: 3.4, lengthFt: 4 },
   pallet_stack: { widthFt: 3.4, lengthFt: 4 },
   bollard: { widthFt: 0.8, lengthFt: 0.8 },
   barrier: { widthFt: 6, lengthFt: 1.5 },
-  planter: { widthFt: 4, lengthFt: 4 },
   /** 花圃、人行道這些路緣圍起來的地方：只有碰撞盒，畫面是基地的一部分（siteGround.ts），所以只能用在有基地資料的關。 */
   lamp_island: { widthFt: 8, lengthFt: 17 },
   /** 餐車：車身 7.5 ft 寬靠左（−X），右側 2.5 ft 是撐開的遮陽棚與出餐檯；長度含車頭。 */

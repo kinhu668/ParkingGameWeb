@@ -1,7 +1,7 @@
-// 街上的設備（SitePlan.furniture）：咪錶、消防栓、郵筒、長椅、垃圾桶、報箱、腳踏車架、咖啡桌、紅綠燈、電線桿，
+// 街上的設備（SitePlan.furniture）：咪錶、消防栓、郵筒、長椅、垃圾桶、報箱、腳踏車架、紅綠燈、電線桿，
 // 還有挖馬路的工地、施工牌、掉下來的樹枝。
 // 單位是英尺，每一件的本地座標同 storefrontKit.ts：正面朝 +Z、y = 0 是人行道的頂面；擺到定位之後依材質合成一組。
-import { Mesh, MeshBasicMaterial, type BufferGeometry, type Group } from 'three';
+import { Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, type Group } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { headingToRotationY } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
@@ -17,9 +17,9 @@ import { fullSign, roadWorkSign } from './roadSigns';
 import { roadWork } from './roadWork';
 import { litterBin, mailbox, meter, newsBoxes } from './sidewalkThings';
 import { addParts, type BuildingOptions } from './storefrontKit';
-import { bench, cafeTable } from './streetSeating';
+import { bench } from './streetSeating';
 import { signal, signalPost } from './trafficSignal';
-import { utilityPole } from './utilityPole';
+import { poleWires, utilityPole, type StandingPole } from './utilityPole';
 
 export const FURNITURE_KINDS = [
   'meter',
@@ -29,7 +29,6 @@ export const FURNITURE_KINDS = [
   'litterBin',
   'newsBoxes',
   'bikeRack',
-  'cafeTable',
   'signal',
   'signalPost',
   'utilityPole',
@@ -52,7 +51,6 @@ const MODELS: Readonly<Record<FurnitureKind, FurnitureModel>> = {
   litterBin,
   newsBoxes,
   bikeRack,
-  cafeTable,
   signal,
   signalPost,
   utilityPole,
@@ -75,13 +73,19 @@ function createOpenings(openings: BufferGeometry[]): Mesh {
 /** @param footFt 每一件腳下的高度 */
 export function createStreetFurniture(items: readonly FurnitureItem[], options: BuildingOptions, footFt: (item: FurnitureItem) => number): Group {
   const parts = createFurnitureParts();
+  const poles: StandingPole[] = [];
   for (const item of items) {
-    const { kind, x, z, headingDeg } = item;
+    const { kind, x, z, headingDeg, drops = [] } = item;
     const model = createFurnitureParts();
     MODELS[kind](model, options, Math.round(Math.abs(x) * 10) * 31 + Math.round(Math.abs(z) * 10));
     const turn = headingToRotationY(degToRad(headingDeg)) + Math.PI;
-    addParts(parts, model, (piece) => piece.rotateY(turn).translate(x, footFt(item), z));
+    const foot = new Vector3(x, footFt(item), z);
+    addParts(parts, model, (piece) => piece.rotateY(turn).translate(foot.x, foot.y, foot.z));
+    if (kind === 'utilityPole') {
+      poles.push({ foot, turn, drops: drops.map(([wallX, up, wallZ]) => new Vector3(wallX, footFt({ ...item, x: wallX, z: wallZ }) + up, wallZ)) });
+    }
   }
+  parts.stains.push(...poleWires(poles, options.detail));
   const { openings, ...pieces } = parts;
   const group = assembleAlley('streetFurniture', pieces, { ...options, blocks: [] });
   if (openings.length > 0) {
