@@ -252,7 +252,7 @@
 
 ### 9.1 五條街
 
-平面圖：[2-1](site-plans/2-1.jpg)、[2-2](site-plans/2-2.jpg)、[2-3](site-plans/2-3.jpg)、[2-4](site-plans/2-4.jpg)、[2-5](site-plans/2-5.jpg)。每台車、每段路緣的座標和路線在 `docs/site-plans/world2-draft/`；蓋好之後刪掉那個資料夾，平面圖改從遊戲的資料畫。
+平面圖：[2-1](site-plans/2-1.jpg)、[2-2](site-plans/2-2.jpg)、[2-3](site-plans/2-3.jpg)、[2-4](site-plans/2-4.jpg)、[2-5](site-plans/2-5.jpg)。蓋好之後從遊戲的資料重畫的（斜坡關下面多一條縱剖面）；使用者核准的圖與草稿資料在 `26878b4`。
 
 | 關 | 起點 → 車位 | 實際開過（遊戲的物理） | 最窄的地方 |
 |---|---|---|---|
