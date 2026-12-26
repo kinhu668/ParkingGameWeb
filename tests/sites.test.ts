@@ -495,8 +495,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
     test('不多的 draw call，數值都是有限的', () => {
       const meshes = [...meshesOf(ground), ...meshesOf(planting)];
-      // 低、中畫質的葉子多一遍深度（三個網格）。
-      expect(meshes.length).toBeLessThanOrEqual(detail === 'low' ? 14 : 11);
+      // 低、中畫質的葉子多一遍深度（三個網格）；晚上遠處樓房亮著的窗也多一個。
+      const lit = plan.backdrops.some((backdrop) => backdrop.lit === true) ? 1 : 0;
+      expect(meshes.length).toBeLessThanOrEqual((detail === 'low' ? 14 : 11) + lit);
       for (const mesh of meshes) {
         for (const name of ['position', 'normal']) {
           expect(mesh.geometry.getAttribute(name).array.every(Number.isFinite), `${mesh.name} ${name}`).toBe(true);
