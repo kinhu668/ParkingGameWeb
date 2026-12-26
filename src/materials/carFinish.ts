@@ -109,17 +109,19 @@ const DROPS = /* glsl */ `
   vec4 rainDrop( vec2 p, float cellM, float empty ) {
     vec2 cell = p / cellM;
     vec2 id = floor( cell );
-    float pick = carHash( id.x + 57.0 * id.y );
+    // 這一格的四個亂數：在格子裡的位置、大小、有沒有水珠。
+    vec4 pick = fract( id.xyxy * vec4( 0.1031, 0.103, 0.0973, 0.1099 ) );
+    pick += dot( pick, pick.wzxy + 33.33 );
+    pick = fract( ( pick.xxyz + pick.yzzw ) * pick.zywx );
     // 小的多、大的少。
-    float size = mix( 0.1, 0.47, pow3( carHash( pick + 3.1 ) ) );
-    vec2 lean = ( cell - id - 0.5 - ( vec2( carHash( pick + 1.7 ), carHash( pick + 5.3 ) ) - 0.5 ) * ( 1.0 - 2.0 * size ) ) / size;
+    float size = mix( 0.1, 0.47, pow3( pick.z ) );
+    vec2 lean = ( cell - id - 0.5 - ( pick.xy - 0.5 ) * ( 1.0 - 2.0 * size ) ) / size;
     float rim = dot( lean, lean );
-    return pick < empty || rim > 1.0 ? vec4( 0.0 ) : vec4( 0.9 * lean, sqrt( 1.0 - 0.81 * rim ), size * cellM );
+    return pick.w < empty || rim > 1.0 ? vec4( 0.0 ) : vec4( 0.9 * lean, sqrt( 1.0 - 0.81 * rim ), size * cellM );
   }
   // 水珠的法線（畫面座標）；w 是一個像素在水珠上多寬（半徑 = 1），負的是沒有水珠。
-  vec4 rainDrops( vec3 normal ) {
-    vec3 dx = dFdx( vCarPos.xyz );
-    vec3 dy = dFdy( vCarPos.xyz );
+  // dx、dy、right、up：往右、往上一個像素，在車上（vCarPos）與畫面座標裡各走了多少。
+  vec4 rainDrops( vec3 normal, vec3 dx, vec3 dy, vec3 right, vec3 up ) {
     // 攤平到板子最正對的那一面。
     vec3 facing = abs( cross( dx, dy ) );
     bool top = facing.y >= max( facing.x, facing.z );
@@ -138,11 +140,9 @@ const DROPS = /* glsl */ `
     if ( drop.w == 0.0 ) {
       drop = rainDrop( p, cellM, 1.0 - most + most * fract( step2 ) );
     }
-    // p 的兩個方向在畫面座標裡是哪裡。
-    vec3 right = - dFdx( vViewPosition );
-    vec3 up = - dFdy( vViewPosition );
+    // p 的兩個方向換到畫面座標。
     vec3 tilt = ( drop.x * ( right * py.y - up * px.y ) + drop.y * ( up * px.x - right * py.x ) ) / ( pixelM < 1e-6 ? 1e-12 : area );
-    return drop.w == 0.0 ? vec4( 0.0, 0.0, 1.0, - 1.0 ) : vec4( normalize( normal * drop.z + tilt ), pixelM / drop.w );
+    return drop.w == 0.0 ? vec4( - 1.0 ) : vec4( normalize( normal * drop.z + tilt ), pixelM / drop.w );
   }
 #endif
 `;
@@ -150,13 +150,20 @@ const DROPS = /* glsl */ `
 /** 水珠把清漆（沒有清漆的是整個表面）換成自己的法線；只有光滑的東西留得住。 */
 const DROPS_NORMAL = /* glsl */ `
 #ifdef SITE_RAIN
-  vec4 drop = rainDrops( normal );
   vec3 panelNormal = normal;
+  vec4 drop = vec4( - 1.0 );
+  vec3 dropX = dFdx( vCarPos.xyz );
+  vec3 dropY = dFdy( vCarPos.xyz );
+  vec3 dropRight = - dFdx( vViewPosition );
+  vec3 dropUp = - dFdy( vViewPosition );
   #ifdef USE_CLEARCOAT
+    drop = rainDrops( normal, dropX, dropY, dropRight, dropUp );
     clearcoatNormal = drop.w > 0.0 ? drop.xyz : clearcoatNormal;
   #else
-    drop.w = roughnessFactor < 0.3 ? drop.w : - 1.0;
-    normal = drop.w > 0.0 ? drop.xyz : normal;
+    if ( roughnessFactor < 0.4 ) {
+      drop = rainDrops( normal, dropX, dropY, dropRight, dropUp );
+      normal = drop.w > 0.0 ? drop.xyz : normal;
+    }
   #endif
 #endif
 `;

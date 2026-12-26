@@ -44,7 +44,7 @@ const LIT_SHADERS = [ShaderLib.physical, ShaderLib.lambert];
 const vec = (values: readonly number[]): string => `vec${String(values.length)}( ${values.map(glslFloat).join(', ')} )`;
 const highOf = ({ low, cells, cellFt }: LightGrid): number[] => low.map((start, axis) => start + (cells[axis] ?? 0) * cellFt);
 const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
-  `siteFaces( from, normal, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
+  `siteFaces( from, normal, ray, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
 
 /** 查表的函式；座標與法線是世界的（英尺）。 */
 function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt }: BakedLight): string {
@@ -61,14 +61,13 @@ uniform float siteCar[ 9 ];
 vec3 siteTexel( vec3 cell, float row ) {
 	return textureLod( siteCells, vec3( cell.x, row + cell.y, cell.z ) / ${vec(texels.size)}, 0.0 ).rgb;
 }
-// 六個方向是 +X、−X、+Y、−Y、+Z、−Z：照法線挑三個。
-vec3 siteFaces( vec3 at, vec3 normal, vec3 low, vec3 cells, float cellFt, float firstRow, float onFloor, vec3 floorLight ) {
+// 六個方向是 +X、−X、+Y、−Y、+Z、−Z。漫射看法線、反射看 ray，兩個一起查：
+// 每個軸挑法線朝的那邊；法線幾乎不朝那個軸，漫射用不到它，就挑反射的那邊。
+mat2x3 siteFaces( vec3 at, vec3 normal, vec3 ray, vec3 low, vec3 cells, float cellFt, float firstRow, float onFloor, vec3 floorLight ) {
 	vec3 cell = clamp( ( at - low ) / cellFt, vec3( 0.5 ), cells - 0.5 );
-	vec3 rows = firstRow + cells.y * ( vec3( 0.0, 2.0, 4.0 ) + step( normal, vec3( 0.0 ) ) );
-	vec3 amount = abs( normal );
-	return amount.x * siteTexel( cell, rows.x )
-		+ amount.y * mix( siteTexel( cell, rows.y ), floorLight, onFloor )
-		+ amount.z * siteTexel( cell, rows.z );
+	vec3 rows = firstRow + cells.y * ( vec3( 0.0, 2.0, 4.0 ) + step( mix( ray, normal, step( 0.2, abs( normal ) ) ), vec3( 0.0 ) ) );
+	mat3 faces = mat3( siteTexel( cell, rows.x ), mix( siteTexel( cell, rows.y ), floorLight, onFloor ), siteTexel( cell, rows.z ) );
+	return mat2x3( faces * abs( normal ), faces * abs( ray ) );
 }
 // 玩家的車腳下：中心座標、車頭方向的餘弦與正弦、半寬、半長。
 float siteCarShade( vec2 at ) {
@@ -78,16 +77,19 @@ float siteCarShade( vec2 at ) {
 	return mix( ${glslFloat(CAR_SHADE_FLOOR)}, 1.0, smoothstep( ${glslFloat(CAR_SHADE_FT[0])}, ${glslFloat(CAR_SHADE_FT[1])}, gap ) );
 }
 // 玩家車尾的燈：保險桿後面一片光，往後、往兩邊淡掉。
-vec3 siteRearLight( vec3 at, vec3 normal ) {
+mat2x3 siteRearLight( vec3 at, vec3 normal, vec3 ray ) {
 	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
-	vec3 ray = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.6, off.y * siteCar[ 2 ] - off.x * siteCar[ 3 ] - siteCar[ 5 ] );
+	vec3 beam = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.6, off.y * siteCar[ 2 ] - off.x * siteCar[ 3 ] - siteCar[ 5 ] );
 	// 左右兩盞當成一條橫的燈。
-	ray.x -= clamp( ray.x, 0.7 - siteCar[ 4 ], siteCar[ 4 ] - 0.7 );
-	vec3 facing = vec3( normal.x * siteCar[ 2 ] + normal.z * siteCar[ 3 ], normal.y, normal.z * siteCar[ 2 ] - normal.x * siteCar[ 3 ] );
-	float squared = dot( ray, ray ) + 0.01;
-	return vec3( siteCar[ 6 ], siteCar[ 7 ], siteCar[ 8 ] ) * max( ray.z, 0.0 ) * max( - dot( ray, facing ), 0.0 ) / ( squared * ( squared + 1.0 ) );
+	beam.x -= clamp( beam.x, 0.7 - siteCar[ 4 ], siteCar[ 4 ] - 0.7 );
+	float squared = dot( beam, beam ) + 0.01;
+	vec3 lamps = vec3( siteCar[ 6 ], siteCar[ 7 ], siteCar[ 8 ] ) * max( beam.z, 0.0 ) / ( squared * ( squared + 1.0 ) );
+	// 轉回世界的方向，再看表面朝著它多少。
+	beam = vec3( beam.x * siteCar[ 2 ] - beam.z * siteCar[ 3 ], beam.y, beam.x * siteCar[ 3 ] + beam.z * siteCar[ 2 ] );
+	return mat2x3( lamps * max( - dot( beam, normal ), 0.0 ), lamps * max( - dot( beam, ray ), 0.0 ) );
 }
-vec3 siteLight( vec3 at, vec3 normal ) {
+// 照到這裡的光：第一欄是漫射（朝 normal），第二欄是從 ray 那邊來的（粗糙表面的反射）。
+mat2x3 siteLight( vec3 at, vec3 normal, vec3 ray ) {
 	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, at.y ) : 0.0;
 	// 房間的牆比地面圖的一格還薄：貼著牆的地面往自己那一側挪半格再查，光才不會漏到牆的另一邊。
 	vec2 floorAt = at.xz;
@@ -108,7 +110,7 @@ ${rooms
 	floorAt = ( floorAt - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
 	vec3 floorLight = textureLod( siteFloor, floorAt, 0.0 ).rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
-	vec3 rear = siteRearLight( at, normal );
+	mat2x3 rear = siteRearLight( at, normal, ray );
 	// 自己與往外站一步的位置都在房間裡，才查房間的格子：外牆腳下斜斜的土坡不會借到裡面的光。
 	vec3 beside = vec3( at.x, from.y, at.z );
 ${rooms
@@ -153,11 +155,14 @@ const USE_LIGHT = /* glsl */ `
 		// 車艙裡：有車頂擋著，只剩窗戶進來的光。
 		siteShare = 0.25;
 	#endif
-	iblIrradiance = siteShare * siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) );
+	vec3 siteRay = geometryNormal;
 	#if defined( RE_IndirectSpecular )
-		vec3 siteRay = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
-		vec3 siteGloss = siteShare * siteLight( siteAt, transformDirectionByInverseViewMatrix( siteRay, viewMatrix ) ) * RECIPROCAL_PI;
-		radiance = mix( radiance, siteGloss, smoothstep( 0.25, 0.75, material.roughness ) );
+		siteRay = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
+	#endif
+	mat2x3 siteLit = siteShare * siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ), transformDirectionByInverseViewMatrix( siteRay, viewMatrix ) );
+	iblIrradiance = siteLit[ 0 ];
+	#if defined( RE_IndirectSpecular )
+		radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, smoothstep( 0.25, 0.75, material.roughness ) );
 	#endif
 #endif
 `;

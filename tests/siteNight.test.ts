@@ -147,9 +147,9 @@ describe('著色器', () => {
       throw new Error('沒有晚上的場地');
     }
     const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), true);
-    expect(ShaderChunk.lights_pars_begin).toContain('vec3 siteLight(');
+    expect(ShaderChunk.lights_pars_begin).toContain('mat2x3 siteLight(');
     expect(ShaderChunk.lights_pars_begin).toContain('#define SITE_RAIN');
-    expect(ShaderChunk.lights_fragment_maps).toMatch(/iblIrradiance = siteShare \* siteLight\(/);
+    expect(ShaderChunk.lights_fragment_maps).toContain('mat2x3 siteLit = siteShare * siteLight(');
     expect(ShaderChunk.lights_fragment_maps).toContain('#ifdef CAR_CABIN');
     light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.8, 4);
     const car = light.uniforms.siteCar?.value as Float32Array;
