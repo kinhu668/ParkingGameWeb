@@ -121,10 +121,15 @@ ${rooms
 const USE_LIGHT = /* glsl */ `
 #if defined( RE_IndirectDiffuse )
 	vec3 siteAt = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz * ${glslFloat(mToFt(1))};
-	iblIrradiance = siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) );
+	float siteShare = 1.0;
+	#ifdef CAR_CABIN
+		// 頂篷與門板：有車頂擋著，只剩窗戶進來的光。
+		siteShare = 0.25;
+	#endif
+	iblIrradiance = siteShare * siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) );
 	#if defined( RE_IndirectSpecular )
 		vec3 siteRay = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
-		vec3 siteGloss = siteLight( siteAt, transformDirectionByInverseViewMatrix( siteRay, viewMatrix ) ) * RECIPROCAL_PI;
+		vec3 siteGloss = siteShare * siteLight( siteAt, transformDirectionByInverseViewMatrix( siteRay, viewMatrix ) ) * RECIPROCAL_PI;
 		radiance = mix( radiance, siteGloss, smoothstep( 0.25, 0.75, material.roughness ) );
 	#endif
 #endif

@@ -1067,7 +1067,9 @@ export function createGameScene(
     const at = site?.night?.reflectionAt;
     const [x, z] = at === undefined ? [(start.x + spot.x) / 2, (start.z + spot.z) / 2] : [ftToM(at.x), ftToM(at.z)];
     tintSkyDome(skyDome, preset.surroundings.skyTint);
-    captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, [car.root, targetDeck, effects.root]);
+    // 閃的燈（救護車、警報）不拍：剛好亮著的那一瞬間會變成一直都在的紅光。
+    const passing = [car.root, targetDeck, effects.root, ...(beacons === undefined ? [] : [beacons.root])];
+    captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, passing);
     // 拍的時候目標那一層（出口標誌）藏著，存下來的靜物影子裡沒有它：重存一次。
     staticShadow.redraw();
     tintSkyDome(skyDome);

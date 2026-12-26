@@ -34,7 +34,11 @@ const LAMPS: Readonly<Record<LitCar['lights'], readonly (readonly [CarModelPart,
     ['headlight', LENS.head.lit, 5],
     ['taillight', LENS.red.lit, 1.5],
   ],
-  hazard: [['indicator', LENS.amber.lit, 1.3]],
+  // 美國的車後面多半沒有琥珀色的燈，閃的是紅色的尾燈。
+  hazard: [
+    ['indicator', LENS.amber.lit, 1.3],
+    ['taillight', LENS.red.lit, 1.5],
+  ],
 };
 const BRIGHTNESS = { hdr: 2.4, direct: 1 };
 const GLOW = { hdr: 0.5, direct: 0.3 };

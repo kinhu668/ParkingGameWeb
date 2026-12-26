@@ -228,6 +228,10 @@ export function createHeroMaterials(
       roughness: 0.9,
     }),
   };
+  // 晚上的場地光（render/siteLight.ts）認得這個記號：車艙裡比外面暗。
+  for (const inside of [materials.headliner, materials.cabinTrim]) {
+    inside.defines = { ...inside.defines, CAR_CABIN: '' };
+  }
   // 鈑金是一片一片的薄殼、車底又是空的：影子要兩面都投，陽光才不會穿過保險桿照在車底下。
   for (const material of Object.values(materials)) {
     material.shadowSide = DoubleSide;
