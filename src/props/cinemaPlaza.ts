@@ -2,13 +2,14 @@
 import { CircleGeometry, CylinderGeometry, LatheGeometry, PlaneGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import { tinge } from './backyardHouses';
-import { BRASS, bulbs, dim, glowSheet, GRANITE, halfRound, IVORY, neonTube, outOf, OXBLOOD, pipe, pointAt, polished, roundedFront, sweep, walkAlong } from './cinemaKit';
+import { BRASS, bulbs, dim, glowSheet, GRANITE, halfRound, IVORY, neonTube, outOf, OXBLOOD, pointAt, polished, roundedFront, sweep, walkAlong } from './cinemaKit';
 import { lit, person, type Lamp } from './cinemaLobby';
 import { glowing, item, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, only } from './partShapes';
+import { block, only, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, bench, createParts, panel, pottedShrub, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 const VELVET = 0x8e1420;
@@ -132,11 +133,11 @@ export function ropeStands(parts: Parts, xs: readonly number[], [first, last]: r
       const next = zs[index + 1];
       if (next !== undefined) {
         const points = low ? 4 : 11;
-        const rope = Array.from({ length: points }, (_, step) => {
+        const rope = Array.from({ length: points }, (_, step): Point => {
           const t = step / (points - 1);
-          return new Vector3(x, floor + 2.88 - 3.1 * t * (1 - t), z + (next - z) * t);
+          return [x, floor + 2.88 - 3.1 * t * (1 - t), z + (next - z) * t];
         });
-        parts.matte.push(pipe(rope, false, 0.075, VELVET, low ? 3 : 6));
+        parts.matte.push(pipe(rope, 0.075, VELVET, low ? 3 : 6, 'open'));
       }
     }
   }

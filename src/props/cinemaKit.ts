@@ -1,10 +1,10 @@
 // 電影院（cinemaHall.ts、cinemaFront.ts）共用的零件：霓虹管與它照亮的底板、一排一排的燈泡、漸層的發光面、沿著圓角拉出來的飾帶。
 // 單位是英尺。發光的都放進 inside：不受場景的光影響，頂點顏色就是亮度，大於 1 的在高畫質會泛光。
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BufferAttribute, Vector3, type BufferGeometry } from 'three';
 import { tinge } from './backyardHouses';
 import { glowing, plain, type Rgb } from './interiorKit';
-import { tinted } from './lotProps';
 import type { BuildingOptions } from './storefrontKit';
+import { directionAt, meshOf, pipe } from './tubes';
 
 // 整座電影院的配色：酒紅的琺瑯、象牙白的飾條、黃銅、古銅、黑色花崗石。
 export const OXBLOOD = 0x6b1216;
@@ -12,16 +12,6 @@ export const IVORY = 0xe6dabd;
 export const BRASS = 0xc6a565;
 export const BRONZE = 0x5d4a30;
 export const GRANITE = 0x121315;
-
-/** 用頂點、法線與三角形組成網格；這些零件都不貼圖，貼圖座標是 0。 */
-export function meshOf(positions: readonly number[], normals: readonly number[], indices: number[], color: number): BufferGeometry {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
-  geometry.setAttribute('uv', new BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
-  geometry.setIndex(indices);
-  return tinted(geometry, color);
-}
 
 export const dim = ([red, green, blue]: Rgb, scale: number): Rgb => [red * scale, green * scale, blue * scale];
 
@@ -40,47 +30,11 @@ function neon(color: NeonColor, { lampsLit, detail }: BuildingOptions): Rgb {
   return lampsLit ? dim(NEON[color], detail === 'low' ? 0.45 : 1) : [0.6, 0.58, 0.55];
 }
 
-/** 一串點上第 index 點的方向；頭尾只看一邊。 */
-function directionAt(points: readonly Vector3[], index: number, closed: boolean): Vector3 {
-  const count = points.length;
-  const at = (k: number): Vector3 => points[closed ? (k + count) % count : Math.min(Math.max(k, 0), count - 1)] ?? new Vector3();
-  return at(index + 1).clone().sub(at(index - 1)).normalize();
-}
-
-/** 順著一串點走的細圓管；截面的方向一路帶過去，轉彎時不會扭。 */
-export function pipe(points: readonly Vector3[], closed: boolean, radius: number, color: number, sides: number): BufferGeometry {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  let across = new Vector3(0, 0, 1);
-  for (const [index, point] of points.entries()) {
-    const along = directionAt(points, index, closed);
-    if (index === 0 && Math.abs(along.z) > 0.9) {
-      across = new Vector3(0, 1, 0);
-    }
-    across = across.clone().addScaledVector(along, -across.dot(along)).normalize();
-    const out = along.clone().cross(across);
-    for (let side = 0; side < sides; side += 1) {
-      const angle = (side / sides) * Math.PI * 2;
-      const normal = across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(out, Math.sin(angle));
-      positions.push(point.x + normal.x * radius, point.y + normal.y * radius, point.z + normal.z * radius);
-      normals.push(normal.x, normal.y, normal.z);
-    }
-  }
-  for (let index = 0; index < (closed ? points.length : points.length - 1); index += 1) {
-    const [a, b] = [index * sides, ((index + 1) % points.length) * sides];
-    for (let side = 0; side < sides; side += 1) {
-      const next = (side + 1) % sides;
-      indices.push(a + side, a + next, b + next, a + side, b + next, b + side);
-    }
-  }
-  return meshOf(positions, normals, indices, color);
-}
-
 /** 自己發光、整支一樣亮：四邊的管子看起來就是圓的。低細節沒有泛光，畫粗一點遠處才看得到。 */
 export function neonTube(points: readonly Vector3[], radius: number, color: NeonColor, options: BuildingOptions, closed = false): BufferGeometry {
   const low = options.detail === 'low';
-  return glowing(pipe(points, closed, low ? radius * 1.6 : radius, 0xffffff, low ? 3 : 4), neon(color, options));
+  const tube = pipe(points.map((point) => point.toArray()), low ? radius * 1.6 : radius, 0xffffff, low ? 3 : 4, closed ? 'joined' : 'open');
+  return glowing(tube, neon(color, options));
 }
 
 /**
@@ -111,39 +65,6 @@ export function neonHalo(points: readonly Vector3[], width: number, color: NeonC
   const ribbon = plain(meshOf(positions, positions.map((_, index) => facing.getComponent(index % 3)), indices, 0xffffff));
   ribbon.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   return ribbon;
-}
-
-/** 一筆的中心線；closed 是頭尾相接的一圈（O）。 */
-interface NeonStroke {
-  readonly points: Vector3[];
-  readonly closed: boolean;
-}
-
-/** 立體字每一筆的中心線：正面的一片片四邊形，左右兩邊的中點連起來就是；兩端離筆畫的邊 inset。 */
-export function strokesOf(letters: BufferGeometry, inset: number): NeonStroke[] {
-  const positions = letters.getAttribute('position');
-  const normals = letters.getAttribute('normal');
-  const middle = (a: number, b: number): Vector3 => new Vector3().fromBufferAttribute(positions, a).add(new Vector3().fromBufferAttribute(positions, b)).multiplyScalar(0.5);
-  const strokes: Vector3[][] = [];
-  for (let corner = 0; corner < positions.count; corner += 4) {
-    if (normals.getZ(corner) > 0.9) {
-      const [from, to] = [middle(corner, corner + 3), middle(corner + 1, corner + 2)];
-      const last = strokes[strokes.length - 1];
-      if (last?.[last.length - 1]?.distanceTo(from) === 0) {
-        last.push(to);
-      } else {
-        strokes.push([from, to]);
-      }
-    }
-  }
-  const pulled = (end: Vector3, towards: Vector3): Vector3 => end.clone().add(towards.clone().sub(end).setLength(inset));
-  return strokes.map((stroke) => {
-    const [first, last] = [stroke[0] ?? new Vector3(), stroke[stroke.length - 1] ?? new Vector3()];
-    if (first.distanceTo(last) < 0.01) {
-      return { points: stroke.slice(1), closed: true };
-    }
-    return { points: [pulled(first, stroke[1] ?? last), ...stroke.slice(1, -1), pulled(last, stroke[stroke.length - 2] ?? first)], closed: false };
-  });
 }
 
 // ── 燈泡與發光的面 ───────────────────────────────────────────────────────

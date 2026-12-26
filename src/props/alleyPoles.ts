@@ -6,13 +6,14 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { bent, createAlleyWood, pipe, turned, type AlleyParts } from './alleyKit';
+import { bent, createAlleyWood, turned, type AlleyParts } from './alleyKit';
 import { grain, tinge } from './backyardHouses';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerOccluders } from './occluders';
 import { bar, block, only } from './partShapes';
 import { cable } from './streetDetails';
+import { pipe } from './tubes';
 import { shade } from './victorianHouse';
 
 const POLES = [

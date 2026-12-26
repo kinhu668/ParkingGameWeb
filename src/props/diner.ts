@@ -2,7 +2,7 @@
 // 單位是英尺，最後整組換成公尺。本地座標：正面的外緣是 z = 0、朝 +Z（停車場）；x 往看的人的右手邊，原點在餐館的中點；
 // y = 0 是店前走道的頂面。牆退在 z = 0 後面約 2 ft，門口的玻璃小間往前凸到 z = 0。
 // 前面兩個角是圓的：牆上的東西都用「沿著牆的位置 s」來擺，正面的中點是 0、往右為正，過了圓角接著往後走。
-import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, SphereGeometry, Vector3, type Group } from 'three';
+import { CircleGeometry, CylinderGeometry, SphereGeometry, Vector3, type BufferGeometry, type Group } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
@@ -34,6 +34,7 @@ import {
   type BuildingOptions,
   type Parts,
 } from './storefrontKit';
+import { meshOf, pipe, strokesOf } from './tubes';
 import { polygons, shade, shrub } from './victorianHouse';
 
 const STEEL = 0xd2d5d6;
@@ -110,16 +111,6 @@ function flutes(y0: number, y1: number, count: number, detail: VehicleDetail): S
   const half = (y1 - y0) / rows / 2;
   const radius = half / Math.sin(Math.PI / 3);
   return Array.from({ length: rows }, (_, row) => arc(-radius / 2, y0 + (2 * row + 1) * half, radius, -60, 60, detail === 'low' ? 2 : 3));
-}
-
-/** 用頂點、法線與三角形組成網格；這些零件都不貼圖，貼圖座標是 0。 */
-function meshOf(positions: readonly number[], normals: readonly number[], indices: number[], color: number): BufferGeometry {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
-  geometry.setAttribute('uv', new BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
-  geometry.setIndex(indices);
-  return tinted(geometry, color);
 }
 
 /** 牆面上 s、離牆 out 的一點。 */
@@ -207,35 +198,6 @@ function pane(x0: number, x1: number, y0: number, y1: number, z: number): Buffer
 function reed(x: number, y0: number, y1: number, z: number, radius: number, color: number, detail: VehicleDetail): BufferGeometry {
   const half = new CylinderGeometry(radius, radius, y1 - y0, detail === 'low' ? 3 : 6, 1, true, -Math.PI / 2, Math.PI);
   return tinted(half.translate(x, (y0 + y1) / 2, z), color);
-}
-
-/** 順著一串點走的細圓管（每一段都不能正對 Z）：霓虹管、門把。 */
-function pipe(points: readonly Vector3[], closed: boolean, radius: number, color: number, sides: number): BufferGeometry {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  const count = points.length;
-  const pointAt = (index: number): Vector3 => points[closed ? (index + count) % count : Math.min(Math.max(index, 0), count - 1)] ?? new Vector3();
-  for (let index = 0; index < count; index += 1) {
-    const along = pointAt(index + 1).clone().sub(pointAt(index - 1)).normalize();
-    const across = new Vector3(-along.y, along.x, 0).normalize();
-    const out = along.clone().cross(across);
-    for (let side = 0; side < sides; side += 1) {
-      const angle = (side / sides) * Math.PI * 2;
-      const normal = across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(out, Math.sin(angle));
-      const { x, y, z } = pointAt(index);
-      positions.push(x + normal.x * radius, y + normal.y * radius, z + normal.z * radius);
-      normals.push(normal.x, normal.y, normal.z);
-    }
-  }
-  for (let index = 0; index < (closed ? count : count - 1); index += 1) {
-    const [a, b] = [index * sides, ((index + 1) % count) * sides];
-    for (let side = 0; side < sides; side += 1) {
-      const next = (side + 1) % sides;
-      indices.push(a + side, a + next, b + next, a + side, b + next, b + side);
-    }
-  }
-  return meshOf(positions, normals, indices, color);
 }
 
 // ── 燈 ───────────────────────────────────────────────────────────────────
@@ -463,8 +425,8 @@ function windowNeon(parts: Parts, x: number, y: number, lampsLit: boolean, detai
   const z = BODY.front - 0.62;
   const draw = (color: NeonColor, closed: boolean, points: readonly (readonly [number, number])[]): void => {
     const [red, green, blue] = neon(color, lampsLit, detail);
-    const line = points.map(([dx, dy]) => new Vector3(x + dx, y + dy, z));
-    parts.inside.push(glowing(pipe(line, closed, 0.035, 0xffffff, detail === 'low' ? 3 : 5), [red * 2, green * 2, blue * 2]));
+    const line = points.map(([dx, dy]): Point => [x + dx, y + dy, z]);
+    parts.inside.push(glowing(pipe(line, 0.035, 0xffffff, detail === 'low' ? 3 : 5, closed ? 'joined' : 'open'), [red * 2, green * 2, blue * 2]));
   };
   draw('red', true, [[-0.62, 0], [0.62, 0], [0.55, -0.42], [0.3, -0.72], [-0.3, -0.72], [-0.55, -0.42]]);
   draw('red', false, [[0.62, -0.08], [0.88, -0.14], [0.88, -0.4], [0.55, -0.48]]);
@@ -482,21 +444,21 @@ function sideDoor(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void 
   const door = createParts();
   const half = (SIDE_DOOR[1] - SIDE_DOOR[0]) / 2;
   const segments = detail === 'low' ? 10 : 20;
-  const ring = Array.from({ length: segments }, (_, index) => {
+  const ring = Array.from({ length: segments }, (_, index): Point => {
     const angle = (index / segments) * Math.PI * 2;
-    return new Vector3(0.62 * Math.cos(angle), 5.1 + 0.62 * Math.sin(angle), -0.16);
+    return [0.62 * Math.cos(angle), 5.1 + 0.62 * Math.sin(angle), -0.16];
   });
   door.steel.push(
     only(block(-half, half, 7.1, HEAD, -0.4, 0, STEEL), 'front', 'down'),
     only(block(-half, -half + 0.2, 0, 7.1, -0.4, 0.05, STEEL), 'front', 'left', 'right'),
     only(block(half - 0.2, half, 0, 7.1, -0.4, 0.05, STEEL), 'front', 'left', 'right'),
     only(block(-half + 0.2, half - 0.2, 0.05, 1, -0.3, -0.16, shade(STEEL, 0.9)), 'front', 'up'),
-    pipe(ring, true, 0.07, STEEL, detail === 'low' ? 4 : 6),
+    pipe(ring, 0.07, STEEL, detail === 'low' ? 4 : 6, 'joined'),
     only(block(half - 0.75, half - 0.6, 3.1, 4.1, -0.2, 0.02, STEEL), 'front', 'left', 'right', 'up', 'down'),
   );
   door.enamel.push(only(block(-half + 0.2, half - 0.2, 0.05, 7.1, -0.3, -0.22, RED), 'front'));
   door.inside.push(
-    glowing(polygons([ring.map(({ x, y }) => new Vector3(x, y, -0.19))], 0xffffff), lampsLit ? [1.7, 1.15, 0.6] : [0.2, 0.17, 0.14]),
+    glowing(polygons([ring.map(([x, y]) => new Vector3(x, y, -0.19))], 0xffffff), lampsLit ? [1.7, 1.15, 0.6] : [0.2, 0.17, 0.14]),
     glowing(new SphereGeometry(0.2, detail === 'low' ? 5 : 8, detail === 'low' ? 3 : 5).translate(0, 8.75, 0.3), bulbLight(lampsLit)),
   );
   door.metal.push(only(block(-0.1, 0.1, 8.7, 9.1, 0, 0.3, DARK_STEEL), 'front', 'left', 'right', 'up'));
@@ -566,11 +528,11 @@ function porch(parts: Parts, lampsLit: boolean, detail: VehicleDetail, rng: Rng)
     );
     // 兩扇門的把手各是半個圓，關起來合成一圈。
     const bends = detail === 'low' ? 5 : 10;
-    const pull = Array.from({ length: bends + 1 }, (_, index) => {
+    const pull = Array.from({ length: bends + 1 }, (_, index): Point => {
       const angle = (index / bends - 0.5) * Math.PI;
-      return new Vector3(middle + side * (0.16 + 0.72 * Math.cos(angle)), 3.7 + 0.8 * Math.sin(angle), doorZ + 0.2);
+      return [middle + side * (0.16 + 0.72 * Math.cos(angle)), 3.7 + 0.8 * Math.sin(angle), doorZ + 0.2];
     });
-    parts.steel.push(pipe(pull, false, 0.055, STEEL, detail === 'low' ? 4 : 6));
+    parts.steel.push(pipe(pull, 0.055, STEEL, detail === 'low' ? 4 : 6, 'open'));
   }
   parts.glass.push(pane(middle - jamb, middle + jamb, 7.2, 7.9, doorZ));
   // 小間裡面那一道門的門框。
@@ -632,26 +594,6 @@ function awning(parts: Parts, lampsLit: boolean, detail: VehicleDetail, rng: Rng
 
 // ── 屋頂與招牌 ───────────────────────────────────────────────────────────
 
-/** 字的每一筆的中心線：立體字正面的一片片四邊形，左右兩邊的中點連起來就是。 */
-function strokesOf(letters: BufferGeometry): Vector3[][] {
-  const positions = letters.getAttribute('position');
-  const normals = letters.getAttribute('normal');
-  const strokes: Vector3[][] = [];
-  const middle = (a: number, b: number): Vector3 => new Vector3().fromBufferAttribute(positions, a).add(new Vector3().fromBufferAttribute(positions, b)).multiplyScalar(0.5);
-  for (let corner = 0; corner < positions.count; corner += 4) {
-    if (normals.getZ(corner) > 0.9) {
-      const [from, to] = [middle(corner, corner + 3), middle(corner + 1, corner + 2)];
-      const last = strokes[strokes.length - 1];
-      if (last?.[last.length - 1]?.distanceTo(from) === 0) {
-        last.push(to);
-      } else {
-        strokes.push([from, to]);
-      }
-    }
-  }
-  return strokes;
-}
-
 const SIGN_Z = -5;
 
 /** 屋頂上的招牌：店名的鐵皮字裡面走霓虹管，左邊一個八片的風車，全部立在鋼架上。 */
@@ -665,18 +607,9 @@ function roofSign(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void 
   ] as const) {
     const letters = lettering(text, { x: 22.7, y, z: SIGN_Z, height, depth: 0.5, color, tracking }, detail);
     parts.letters.push(letters);
-    for (const stroke of strokesOf(letters)) {
-      // 管子的兩端離筆畫的邊一截。
-      const [first, second] = [stroke[0], stroke[1]];
-      const [last, before] = [stroke[stroke.length - 1], stroke[stroke.length - 2]];
-      if (first === undefined || second === undefined || last === undefined || before === undefined) {
-        continue;
-      }
-      const inset = height * 0.085;
-      const start = first.clone().add(second.clone().sub(first).setLength(inset));
-      const finish = last.clone().add(before.clone().sub(last).setLength(inset));
-      const line = [start, ...stroke.slice(1, -1), finish].map((point) => point.setZ(SIGN_Z + 0.6));
-      parts.inside.push(glowing(pipe(line, false, 0.075, 0xffffff, sides), neon(light, lampsLit, detail)));
+    for (const { points, closed } of strokesOf(letters, height * 0.085)) {
+      const line = points.map(({ x, y: high }): Point => [x, high, SIGN_Z + 0.6]);
+      parts.inside.push(glowing(pipe(line, 0.075, 0xffffff, sides, closed ? 'joined' : 'open'), neon(light, lampsLit, detail)));
     }
   }
   pinwheel(parts, 6.4, 23.5, lampsLit, detail);
@@ -706,8 +639,8 @@ function pinwheel(parts: Parts, cx: number, cy: number, lampsLit: boolean, detai
     const back = [tip, ...edge, corner, hub];
     faces.push([hub, tip, ...fold], back.map((point) => point.clone().setZ(SIGN_Z + 0.16)), [...back].reverse());
     colors.push(color, shade(color, 0.42), shade(color, 0.3));
-    const outline = [hub, tip, ...edge, corner].map((point) => point.clone().setZ(point.z + 0.14));
-    parts.inside.push(glowing(pipe(outline, true, 0.07, 0xffffff, low ? 3 : 5), neon(light, lampsLit, detail)));
+    const outline = [hub, tip, ...edge, corner].map(({ x, y, z }): Point => [x, y, z + 0.14]);
+    parts.inside.push(glowing(pipe(outline, 0.07, 0xffffff, low ? 3 : 5, 'joined'), neon(light, lampsLit, detail)));
   }
   parts.letters.push(
     polygons(faces, colors),

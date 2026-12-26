@@ -4,13 +4,14 @@ import { CircleGeometry, Color, CylinderGeometry, Vector3, type BufferGeometry }
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng, type Rng } from '../core/rng';
 import { tinge } from './backyardHouses';
-import { BRASS, BRONZE, glowSheet, GRANITE, IVORY, OXBLOOD, pipe } from './cinemaKit';
+import { BRASS, BRONZE, glowSheet, GRANITE, IVORY, OXBLOOD } from './cinemaKit';
 import { printed } from './cinemaSigns';
 import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { posterArt, type MovieTitle } from './moviePosters';
 import { bar, block, only, type Point } from './partShapes';
 import { addParts, bench, bulb, createParts, DARK_STEEL, electricalBox, litterBin, louver, panel, stain, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
+import { pipe } from './tubes';
 import { polygons, prism, shade } from './victorianHouse';
 
 const CONCRETE = 0xa9a294;
@@ -171,7 +172,7 @@ export function ceiling(parts: Parts, { slab: { x0, x1, back, front, y }, tubes,
     tubeLight(parts, x, z, y, options, rng);
   }
   const run = (from: Point, to: Point, radius: number, color: number): void => {
-    parts.metal.push(pipe([new Vector3(...from), new Vector3(...to)], false, radius, color, low ? 4 : 7));
+    parts.metal.push(pipe([from, to], radius, color, low ? 4 : 7, 'open'));
   };
   const zinc = 0x8f9490;
   const red = 0x9c241c;

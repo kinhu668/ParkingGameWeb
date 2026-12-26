@@ -1,9 +1,10 @@
 // 霓虹招牌（1-5 的街角）：彎成字與圖案的玻璃管、上了漆的鐵盒、管子照在鐵盒上的光。牌面朝 +Z，單位是英尺。
 import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { arc, pipe, type AlleyParts } from './alleyKit';
+import { arc, type AlleyParts } from './alleyKit';
 import { plain, type Rgb } from './interiorKit';
 import { bar, block, only, type Point } from './partShapes';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 /** 一根管子的中心線：平面上的點（x 往右、y 往上）；closed 頭尾相接。 */
@@ -110,7 +111,7 @@ export function glassTubes(parts: AlleyParts, tubes: readonly Tube[], z: number,
   const light: Rgb = lampsLit ? [r * tone, g * tone, b * tone] : UNLIT;
   for (const { points, closed = false } of tubes) {
     const line = points.map(([x, y]): Point => [x, y, z]);
-    parts.inside.push(lit(pipe(line, radius, 0xffffff, low ? 3 : 6, closed), light));
+    parts.inside.push(lit(pipe(line, radius, 0xffffff, low ? 3 : 6, closed ? 'joined' : 'capped'), light));
     const [first, last] = [line[0], line[line.length - 1]];
     if (!low && !closed && first !== undefined && last !== undefined) {
       // 兩端塗黑、折進鐵盒裡。

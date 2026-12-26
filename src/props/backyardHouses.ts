@@ -104,22 +104,26 @@ vec3 sBase =`;
 
 // ── 屋頂 ─────────────────────────────────────────────────────────────────
 
+/** 瓦片一排多高、一段大約多長。 */
+const SHINGLE = { low: [1.26, 9], high: [0.42, 2.6] } as const;
+
 /** 屋頂的一面：從外面看的左下、右下、右上、左上。 */
-type Slope = readonly [Vector3, Vector3, Vector3, Vector3];
+export type Slope = readonly [Vector3, Vector3, Vector3, Vector3];
 
 /**
  * 瀝青瓦：一排一排往上，每一排切成長短不一、深淺略有不同的幾段；每一段的上緣比較暗，是上面那一排壓下來的影子。
+ * @param size 一排多高、一段大約多長
  */
-function shingles([a, b, c, d]: Slope, colors: readonly [number, number], detail: VehicleDetail, rng: Rng): BufferGeometry {
-  const courses = Math.max(1, Math.round(a.distanceTo(d) / (detail === 'low' ? 1.26 : 0.42)));
+export function shingles([a, b, c, d]: Slope, colors: readonly [number, number], [course, piece]: readonly [number, number], rng: Rng): BufferGeometry {
+  const courses = Math.max(1, Math.round(a.distanceTo(d) / course));
   const faces: Vector3[][] = [];
   const tones: number[] = [];
   const at = (u: number, v: number): Vector3 => a.clone().lerp(d, v).lerp(b.clone().lerp(c, v), u);
-  for (let course = 0; course < courses; course += 1) {
-    const [low, high] = [course / courses, (course + 1) / courses];
+  for (let row = 0; row < courses; row += 1) {
+    const [low, high] = [row / courses, (row + 1) / courses];
     const length = at(0, low).distanceTo(at(1, low));
     for (let from = 0; from < length - 0.01; ) {
-      const next = from + (detail === 'low' ? 9 : 2.6) * (0.4 + 1.2 * rng());
+      const next = from + piece * (0.4 + 1.2 * rng());
       const to = length - next < 0.5 ? length : next;
       faces.push([at(from / length, low), at(to / length, low), at(to / length, high), at(from / length, high)]);
       tones.push(shade(blend(colors[0], colors[1], rng()), 0.88 + 0.24 * rng()));
@@ -139,7 +143,7 @@ function ridgeCaps(
 ): BufferGeometry[] {
   const [top, low] = [y + 0.09, y + 0.09 - 0.46 * pitch];
   const row = (from: number, to: number, out: number): BufferGeometry =>
-    shingles([new Vector3(from, low, z + out), new Vector3(to, low, z + out), new Vector3(to, top, z), new Vector3(from, top, z)], colors, detail, rng);
+    shingles([new Vector3(from, low, z + out), new Vector3(to, low, z + out), new Vector3(to, top, z), new Vector3(from, top, z)], colors, SHINGLE[detail], rng);
   return [row(x0, x1, 0.46), row(x1, x0, -0.46)];
 }
 
@@ -432,7 +436,7 @@ function gableRoof(parts: YardParts, roof: Gable, detail: VehicleDetail, farDeta
     [at(x1, eave, far), at(x0, eave, far), at(x0, ridgeY, ridgeZ), at(ridgeX1, ridgeY, ridgeZ)],
   ];
   for (const [index, slope] of slopes.entries()) {
-    parts.gravel.push(shingles(slope, colors, index === 0 ? detail : farDetail, rng));
+    parts.gravel.push(shingles(slope, colors, SHINGLE[index === 0 ? detail : farDetail], rng));
     parts.trim.push(polygons([[...slope].reverse().map((corner) => corner.clone().setY(corner.y - 0.42))], soffit));
   }
   parts.gravel.push(...ridgeCaps([x0 - 0.04, ridgeX1], [ridgeY, ridgeZ], roof, detail, rng));

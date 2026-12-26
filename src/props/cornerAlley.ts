@@ -5,13 +5,14 @@ import type { Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { EAST, bent, damp, pipe, place, spans, streaks, turned, type AlleyParts } from './alleyKit';
+import { EAST, bent, damp, place, spans, streaks, turned, type AlleyParts } from './alleyKit';
 import { domeLamp, glowPanel, sashWindow, sillAndHead, windowBars, windowUnit, type Sash } from './alleyWindows';
 import { fireEscape } from './fireEscape';
 import { tinted } from './lotProps';
 import { doubled, frameTube, glassTubes, letterAt, litFace, transformerBox, wordTubes, type Tube } from './neonTubes';
 import { bar, block, only, roller, type Point } from './partShapes';
 import { louver, panel, tube, wall, type BuildingBlock, type Opening } from './storefrontKit';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 /** 牆面的位置：在碰撞的邊（x −10）裡面 0.3 ft，管子與箱子才有地方。 */

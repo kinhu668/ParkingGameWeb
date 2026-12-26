@@ -5,13 +5,14 @@ import { CylinderGeometry, TorusGeometry, Vector3, type BufferGeometry } from 't
 import { createRng, type Rng } from '../core/rng';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { EAST, WEST, arc, blot, damp, indoors, pipe, place, raked, shingles, smear, streaks, type AlleyParts, type Slope } from './alleyKit';
-import { grain, timber } from './backyardHouses';
+import { EAST, WEST, arc, blot, damp, indoors, place, raked, smear, streaks, type AlleyParts } from './alleyKit';
+import { grain, shingles, timber, type Slope } from './backyardHouses';
 import { bicycle, carton, cordCoil, extinguisher, gardenTools, ladder, pegboard, shelving, shopVac, surfboard, toolChest, tote, waterHeater } from './garageThings';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { bar, block, only, rod, type BoxFace, type Point } from './partShapes';
 import { panel, tube, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 type Span = readonly [number, number];
@@ -321,7 +322,7 @@ function gable(roof: AlleyParts, detail: VehicleDetail, rng: Rng): void {
       : [at(to, -outer, up), at(from, -outer, up), at(from, -inner, up), at(to, -inner, up)];
   const under = 0.16;
   for (const side of [1, -1]) {
-    roof.gravel.push(shingles(slope(side, 0, reach, 0), colors, course, rng), shingles(slope(side, -0.02, 0.5, 0.07), colors, course, rng));
+    roof.gravel.push(...[slope(side, 0, reach, 0), slope(side, -0.02, 0.5, 0.07)].map((face) => shingles(face, colors, [course, 6.8 * course], rng)));
     // 屋頂板的底面：從巷子抬頭看得到簷下。
     const [a, b, c, d] = slope(side, 0, reach, -under);
     roof.trim.push(polygons([[d, c, b, a]], shade(TRIM, 0.78)));

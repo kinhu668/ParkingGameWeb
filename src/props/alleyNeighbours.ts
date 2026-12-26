@@ -5,8 +5,8 @@ import type { Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { WEST, damp, place, shingles, streaks, type AlleyParts, type Slope } from './alleyKit';
-import { grain, tinge, timber } from './backyardHouses';
+import { WEST, damp, place, streaks, type AlleyParts } from './alleyKit';
+import { grain, shingles, tinge, timber, type Slope } from './backyardHouses';
 import { lantern } from './homeGarage';
 import { tinted } from './lotProps';
 import { bar, block, only } from './partShapes';
@@ -189,7 +189,7 @@ export function hipRoof(parts: AlleyParts, [x0, x1, back, front]: readonly [numb
     [corner(x0, back), corner(x0, front), ridge(-1, 1), ridge(-1, -1)],
     [corner(x1, front), corner(x1, back), ridge(1, -1), ridge(1, 1)],
   ];
-  parts.gravel.push(...slopes.map((slope) => (course > 0 ? shingles(slope, colors, course, rng) : polygons([[...slope]], shade(colors[1], 0.8)))));
+  parts.gravel.push(...slopes.map((slope) => (course > 0 ? shingles(slope, colors, [course, 6.8 * course], rng) : polygons([[...slope]], shade(colors[1], 0.8)))));
   parts.trim.push(
     only(block(x0, x1, eave - 0.5, eave + 0.02, back, front, trim), 'left', 'right', 'front', 'back'),
     only(block(x0, x1, eave - 0.32, eave - 0.3, back, front, shade(trim, 0.7)), 'down'),

@@ -1,8 +1,9 @@
 // 磚牆上的鐵製防火梯（1-5 的後巷）：兩層平台、中間的斜梯、往下收起來的吊梯、翻過女兒牆的爬梯。
 // 朝 +Z 做，牆面在 z = 0；單位是英尺。全部在 10 ft 以上。
 import type { VehicleDetail } from '../render/quality';
-import { arc, pipe, type AlleyParts } from './alleyKit';
+import { arc, type AlleyParts } from './alleyKit';
 import { bar, block, only, type Point } from './partShapes';
+import { pipe } from './tubes';
 
 const IRON = 0x4b4744;
 const DARK = 0x37322f;

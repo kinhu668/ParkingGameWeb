@@ -3,11 +3,12 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry } from 'three';
 import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { arc, pipe, turned, type AlleyParts } from './alleyKit';
+import { arc, turned, type AlleyParts } from './alleyKit';
 import { pick } from './interiorKit';
 import { tinted } from './lotProps';
 import { bar, block, only, rod, type Point } from './partShapes';
 import { disc, panel, tube } from './storefrontKit';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 type Span = readonly [number, number];

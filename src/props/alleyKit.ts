@@ -1,16 +1,16 @@
-// 1-5 後巷兩側共用的：套件（storefrontKit.ts）沒有的三種材質、把一面牆擺到定位、順著一串點走的圓管、瓦。
+// 1-5 後巷兩側共用的：套件（storefrontKit.ts）沒有的三種材質、把一面牆擺到定位、水痕與污漬、彎的線。
 // 單位是英尺。
-import { BufferAttribute, BufferGeometry, Color, LatheGeometry, Mesh, Vector2, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, LatheGeometry, Mesh, Vector2, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rng } from '../core/rng';
 import { ftToM } from '../core/units';
+import { replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
-import { createWoodMaterial, tinge } from './backyardHouses';
+import { createWoodMaterial } from './backyardHouses';
 import { tinted } from './lotProps';
 import { block, type Point } from './partShapes';
 import { addParts, assembleBuilding, createParts, stain, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 套件的零件，加上後巷自己的：木頭、生鏽的鐵、車庫裡乾的水泥地。 */
 export interface AlleyParts extends Parts {
@@ -49,12 +49,10 @@ export function createAlleyWood(): MeshStandardMaterial {
   const tilt = 'varying vec2 vTilt;';
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
-    shader.vertexShader = shader.vertexShader
-      .replace(tilt, `${tilt}\nvarying float vIndoors;`)
-      .replace('vTilt = vec2(', 'vIndoors = uv.x < 0.0 ? 1.0 : 0.0;\nvTilt = vec2(');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(tilt, `${tilt}\nvarying float vIndoors;`)
-      .replace('float oWet =', 'float oWet = ( 1.0 - vIndoors ) *');
+    const vertex = replaceOnce(shader.vertexShader, tilt, `${tilt}\nvarying float vIndoors;`);
+    shader.vertexShader = replaceOnce(vertex, 'vTilt = vec2(', 'vIndoors = uv.x < 0.0 ? 1.0 : 0.0;\nvTilt = vec2(');
+    const fragment = replaceOnce(shader.fragmentShader, tilt, `${tilt}\nvarying float vIndoors;`);
+    shader.fragmentShader = replaceOnce(fragment, 'float oWet =', 'float oWet = ( 1.0 - vIndoors ) *');
   };
   material.customProgramCacheKey = () => `alleyWood:${key.call(material)}`;
   return material;
@@ -85,8 +83,9 @@ function createRust(): MeshStandardMaterial {
   const declared = '#include <common>\nvarying vec2 vRidge;';
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', declared).replace('#include <fog_vertex>', `#include <fog_vertex>\nvRidge = vec2( uv.x, step( ${RIDGED - 1}.0, uv.y ) );`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', declared).replace('vec3 sBase =', RIDGE_FRAGMENT);
+    const vertex = replaceOnce(shader.vertexShader, '#include <common>', declared);
+    shader.vertexShader = replaceOnce(vertex, '#include <fog_vertex>', `#include <fog_vertex>\nvRidge = vec2( uv.x, step( ${RIDGED - 1}.0, uv.y ) );`);
+    shader.fragmentShader = replaceOnce(replaceOnce(shader.fragmentShader, '#include <common>', declared), 'vec3 sBase =', RIDGE_FRAGMENT);
   };
   material.customProgramCacheKey = () => `alleySteel:${key.call(material)}`;
   return material;
@@ -147,62 +146,6 @@ export function bent(points: readonly Point[], radius: number, steps: number): P
   });
 }
 
-/** 順著一串點走的圓管：電線管、霓虹管、車架。closed 頭尾相接；不相接的兩端封起來。 */
-export function pipe(points: readonly Point[], radius: number, color: number, sides: number, closed = false): BufferGeometry {
-  const path = points.map((point) => new Vector3(...point));
-  const count = path.length;
-  const at = (index: number): Vector3 => path[closed ? (index + count) % count : Math.min(Math.max(index, 0), count - 1)] ?? new Vector3();
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  const add = (point: Vector3, normal: Vector3): void => {
-    positions.push(point.x, point.y, point.z);
-    normals.push(normal.x, normal.y, normal.z);
-  };
-  // 截面的方向一段一段往前帶，管子才不會扭。
-  const across = new Vector3(0, 1, 0);
-  const rings: Vector3[][] = [];
-  for (let index = 0; index < count; index += 1) {
-    const along = at(index + 1).clone().sub(at(index - 1)).normalize();
-    across.addScaledVector(along, -across.dot(along));
-    if (across.lengthSq() < 1e-4) {
-      across.set(along.y, along.z, along.x).addScaledVector(along, -(along.y * along.x + along.z * along.y + along.x * along.z));
-    }
-    across.normalize();
-    const up = along.clone().cross(across);
-    rings.push(
-      Array.from({ length: sides }, (_, side) => {
-        const angle = (side / sides) * Math.PI * 2;
-        return across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(up, Math.sin(angle));
-      }),
-    );
-  }
-  rings.forEach((ring, index) => ring.forEach((normal) => add(at(index).clone().addScaledVector(normal, radius), normal)));
-  for (let index = 0; index < (closed ? count : count - 1); index += 1) {
-    const [a, b] = [index * sides, ((index + 1) % count) * sides];
-    for (let side = 0; side < sides; side += 1) {
-      const next = (side + 1) % sides;
-      indices.push(a + side, a + next, b + next, a + side, b + next, b + side);
-    }
-  }
-  if (!closed) {
-    for (const [index, toward] of [[0, 1], [count - 1, count - 2]] as const) {
-      const first = positions.length / 3;
-      const out = at(index).clone().sub(at(toward)).normalize();
-      (rings[index] ?? []).forEach((normal) => add(at(index).clone().addScaledVector(normal, radius), out));
-      for (let side = 1; side + 1 < sides; side += 1) {
-        indices.push(...(index === 0 ? [first, first + side + 1, first + side] : [first, first + side, first + side + 1]));
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
-  geometry.setAttribute('uv', new BufferAttribute(new Float32Array((positions.length / 3) * 2), 2));
-  geometry.setIndex(indices);
-  return tinted(geometry, color);
-}
-
 /** 圓弧上的點（在 z = 固定的平面上；角度 0 朝 +X、90 朝上）。 */
 export const arc = (x: number, y: number, z: number, radius: number, from: number, to: number, steps: number): Point[] =>
   Array.from({ length: steps + 1 }, (_, index) => {
@@ -256,28 +199,4 @@ export function blot(x: number, z: number, radius: number, y: number, strength: 
     return [0, b, a, a, b, b + count, a, b + count, a + count];
   });
   return film(points, [0, 1, 0], indices);
-}
-
-/** 屋頂的一面：從外面看的左下、右下、右上、左上。 */
-export type Slope = readonly [Vector3, Vector3, Vector3, Vector3];
-
-/** 瀝青瓦：一排一排往上（一排高 course ft），每一排切成長短不一、深淺略有不同的幾段；每一段的上緣壓在上面那一排的影子裡。 */
-export function shingles([a, b, c, d]: Slope, colors: readonly [number, number], course: number, rng: Rng): BufferGeometry {
-  const courses = Math.max(1, Math.round(a.distanceTo(d) / course));
-  const at = (u: number, v: number): Vector3 => a.clone().lerp(d, v).lerp(b.clone().lerp(c, v), u);
-  const faces: Vector3[][] = [];
-  const tones: number[] = [];
-  const [from, to] = colors.map((color) => new Color(color)) as [Color, Color];
-  for (let row = 0; row < courses; row += 1) {
-    const [low, high] = [row / courses, (row + 1) / courses];
-    const length = at(0, low).distanceTo(at(1, low));
-    for (let left = 0; left < length - 0.01; ) {
-      const next = left + 6.8 * course * (0.4 + 1.2 * rng());
-      const right = length - next < 0.6 ? length : next;
-      faces.push([at(left / length, low), at(right / length, low), at(right / length, high), at(left / length, high)]);
-      tones.push(shade(from.clone().lerp(to, rng()).getHex(), 0.86 + 0.26 * rng()));
-      left = right;
-    }
-  }
-  return tinge(polygons(faces, tones), (_x, _y, _z, index) => (index % 4 < 2 ? 1.1 : 0.68));
 }

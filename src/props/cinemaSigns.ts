@@ -1,12 +1,13 @@
 // 電影院（cinemaFront.ts）的招牌：影廳轉角直立的霓虹店名、入口上方滿是燈泡的雨棚與片名看板。
 // 用關卡的座標（英尺），y = 0 是柏油。
 import { Shape, ShapeGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
-import { bulbs, glowSheet, halfRound, IVORY, neonHalo, neonTube, outOf, OXBLOOD, pipe, pointAt, roundedFront, strokesOf, sweep, walkAlong, type NeonColor, type Station } from './cinemaKit';
+import { bulbs, glowSheet, halfRound, IVORY, neonHalo, neonTube, outOf, OXBLOOD, pointAt, roundedFront, sweep, walkAlong, type NeonColor, type Station } from './cinemaKit';
 import { plain, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { bar, block, only } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, createParts, DARK_STEEL, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
+import { pipe, strokesOf } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 type Outline = readonly (readonly [number, number])[];
@@ -83,7 +84,7 @@ function bladeFace(name: string, north: 1 | -1, options: BuildingOptions): Parts
   const steps = low ? 6 : 14;
   const face = BLADE.thick;
   parts.enamel.push(cutout(bladeOutline(0, steps), face, MIDNIGHT));
-  parts.trim.push(pipe(lineAt(bladeOutline(0.04, steps), face), true, 0.075, IVORY, low ? 3 : 5));
+  parts.trim.push(pipe(bladeOutline(0.04, steps).map(([x, y]) => [x, y, face]), 0.075, IVORY, low ? 3 : 5, 'joined'));
   const border = lineAt(bladeOutline(0.2, steps), face + 0.14);
   parts.inside.push(neonTube(border, 0.05, 'sea', options, true), neonHalo(border, 0.36, 'sea', options, UP, 0.12, true));
 

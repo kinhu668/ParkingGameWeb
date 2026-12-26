@@ -4,11 +4,12 @@ import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
 import type { Rng } from '../core/rng';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { EAST, RIDGED, bent, damp, pipe, place, spans, streaks, type AlleyParts } from './alleyKit';
+import { EAST, RIDGED, bent, damp, place, spans, streaks, type AlleyParts } from './alleyKit';
 import { domeLamp, glowPanel, mixed } from './alleyWindows';
 import { bar, block, only, roller, type Point } from './partShapes';
 import { airConditioner, louver, MEMBRANE, panel, roofVent, tube, type BuildingBlock } from './storefrontKit';
 import { cable } from './streetDetails';
+import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
 
 const LENGTH = 88;
