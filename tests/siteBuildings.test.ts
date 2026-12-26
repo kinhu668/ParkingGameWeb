@@ -120,7 +120,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 108,
     back: -46,
     top: 30,
-    signs: [],
+    signs: ['MAPLE HOLLOW PHARMACY', 'SPINDLE RECORDS', 'TALL LOAF BAKERY', 'PUDDLE AND STEM', 'FLOWERS', 'SUNNY GRIDDLE DINER', 'OPEN', 'PAPER LADDER BOOKS'],
     triangles: { low: 16_000, high: 55_000 },
     reach: { ground: 3, letters: 1, above: 6 },
   },

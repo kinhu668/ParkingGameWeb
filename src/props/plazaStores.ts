@@ -104,7 +104,7 @@ export function paintFilm(under: BufferGeometry, hex: number, cover: number): Bu
 }
 
 /** 葉叢、漆過的磚乘上一個顏色（幾何自己帶著明暗；大於 1 就是提亮）。 */
-function repaint(geometry: BufferGeometry, paint: Color): BufferGeometry {
+export function repaint(geometry: BufferGeometry, paint: Color): BufferGeometry {
   const colors = geometry.getAttribute('color');
   for (let index = 0; index < colors.count; index += 1) {
     colors.setXYZ(index, colors.getX(index) * paint.r, colors.getY(index) * paint.g, colors.getZ(index) * paint.b);
@@ -125,7 +125,7 @@ interface Coping {
 }
 
 /** 造型女兒牆：outline 由左到右是牆頂的折線。正面的牆從 base 往上、背面貼防水布，壓頂沿著折線走，一段一塊、深淺不同。 */
-function shapedParapet(parts: Parts, walls: BufferGeometry[], outline: readonly Spot[], base: number, front: number, color: number, cap: Coping, rng: Rng): void {
+export function shapedParapet(parts: Parts, walls: BufferGeometry[], outline: readonly Spot[], base: number, front: number, color: number, cap: Coping, rng: Rng): void {
   const back = front - 0.9;
   const segments = outline.slice(0, -1).map((from, index) => [from, outline[index + 1] ?? from] as const);
   const normals = segments.map(([[ax, ay], [bx, by]]): Spot => {
@@ -178,7 +178,7 @@ export function timberDoor(parts: Parts, x0: number, x1: number, height: number,
 }
 
 /** 牆上的鐵壁燈：背板、斜頂、燈罩與外面的細框。 */
-function wallLantern(parts: Parts, x: number, y: number, z: number, lampsLit: boolean, detail: VehicleDetail): void {
+export function wallLantern(parts: Parts, x: number, y: number, z: number, lampsLit: boolean, detail: VehicleDetail): void {
   const iron = 0x2a2622;
   const roof = (reach: number, up: number): Vector3[] => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([dx = 0, dz = 0]) => new Vector3(x + dx * reach, y + up, z + 0.36 + dz * reach));
   const [eave, peak] = [roof(0.3, 1.05), roof(0.07, 1.36)];

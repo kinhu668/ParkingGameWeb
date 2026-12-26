@@ -57,8 +57,10 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'SPINDLE RECORDS',
       'TALL LOAF BAKERY',
       'PUDDLE AND STEM',
+      'FLOWERS',
       'SUNNY GRIDDLE DINER',
       'PAPER LADDER BOOKS',
+      'OPEN',
     ],
   },
   // 街道：沒有基地資料的關（前七個）；2-2 晚上的市區與客滿的停車場。

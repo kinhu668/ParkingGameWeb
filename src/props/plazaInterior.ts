@@ -161,7 +161,7 @@ interface Bookcase {
 }
 
 /** 一座書架：一層一層的書、背板、層板與每 3 ft 一根直板的前緣。最下面兩層多半被擋住，書畫得粗一點。 */
-function bookcase({ from, to, base, rows, room, thick, wood }: Bookcase, rng: Rng): BufferGeometry[] {
+export function bookcase({ from, to, base, rows, room, thick, wood }: Bookcase, rng: Rng): BufferGeometry[] {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const [dx, dz] = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
   const at = (t: number, y: number, out: number): Vector3 => new Vector3(from[0] + dx * t - dz * out, y, from[1] + dz * t + dx * out);
@@ -185,7 +185,7 @@ function bookcase({ from, to, base, rows, room, thick, wood }: Bookcase, rng: Rn
 }
 
 /** 一疊平放的書：每一本的書背、最上面那本的封面、右側的書口；low 兩本併成一本。 */
-function bookStack(x: number, y: number, z: number, height: number, detail: VehicleDetail, rng: Rng): BufferGeometry {
+export function bookStack(x: number, y: number, z: number, height: number, detail: VehicleDetail, rng: Rng): BufferGeometry {
   const merge = detail === 'low' ? 2 : 1;
   const count = Math.ceil(height / merge);
   const at = (u: number, v: number, w: number): Vector3 => new Vector3(u, v, w);
@@ -211,7 +211,7 @@ function bookStack(x: number, y: number, z: number, height: number, detail: Vehi
 }
 
 /** 封面朝外、靠在小架子上的一本書：封面、一塊圖、兩行書名的位置。 */
-function facedBook(x: number, y: number, z: number, height: number, rng: Rng): BufferGeometry {
+export function facedBook(x: number, y: number, z: number, height: number, rng: Rng): BufferGeometry {
   const half = height * (0.33 + 0.05 * rng());
   const at = (u: number, v: number, out: number): Vector3 => new Vector3(x + u * half, y + v * height * 0.97, z - v * height * 0.26 + out);
   const patch = (u: number, v0: number, v1: number, out: number): Vector3[] => [at(-u, v0, out), at(u, v0, out), at(u, v1, out), at(-u, v1, out)];
@@ -220,7 +220,7 @@ function facedBook(x: number, y: number, z: number, height: number, rng: Rng): B
 }
 
 /** 一張書桌：桌面、桌腳，後面一排封面朝外、前面一疊一疊。 */
-function bookTable(x: number, z: number, width: number, detail: VehicleDetail, rng: Rng): BufferGeometry[] {
+export function bookTable(x: number, z: number, width: number, detail: VehicleDetail, rng: Rng): BufferGeometry[] {
   const wood = 0x7a4f2c;
   const parts = [
     item(x - width / 2, x + width / 2, 2.5, 2.66, z - 1.3, z + 1.3, wood),
@@ -532,7 +532,7 @@ export function loaf(x: number, y: number, z: number, length: number, width: num
 const CRUSTS = [0xa9692e, 0xb97d3c, 0x8d5427, 0xc4904e, 0x9b5d2a] as const;
 
 /** 高腳盤上的蛋糕：盤子、蛋糕身、頂上一圈奶油或水果。 */
-function cake(x: number, y: number, z: number, radius: number, [frosting, topping]: readonly [number, number], detail: VehicleDetail): BufferGeometry[] {
+export function cake(x: number, y: number, z: number, radius: number, [frosting, topping]: readonly [number, number], detail: VehicleDetail): BufferGeometry[] {
   const [half, full] = detail === 'low' ? [3, 6] : [7, 14];
   const [plate, tall] = [y + 0.55, radius * 0.95];
   const parts = [
