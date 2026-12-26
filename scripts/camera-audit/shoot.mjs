@@ -8,7 +8,8 @@
 //   CHROME=/usr/bin/google-chrome …                          # 不用 Playwright 自己下載的 Chromium
 // 拍完用 sheet.py 拼成一張聯絡圖。
 //
-// 固定的網址參數：quality=medium、weather=clear（每一關同樣的光，幾何看得最清楚）、touch=off（螢幕操作層不擋車）、lang=en。
+// 固定的網址參數：intro=off（不播開場的空拍鏡頭）、quality=medium、weather=clear（每一關同樣的光，幾何看得最清楚）、
+// touch=off（螢幕操作層不擋車）、lang=en。
 // 不加 fx=off：遮擋半透明是玩家實際看到的畫面的一部分。`x-` 開頭的是關卡自己的天氣（w1_l08 的雨夜）。
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -24,11 +25,11 @@ const VIEWS = ['chase_near', 'chase_far', 'hood', 'cockpit', 'top'];
 const SHOTS = [];
 for (const level of LEVELS) {
   for (const view of VIEWS) {
-    SHOTS.push([`${level}-${view}`, `?level=${level}&view=${view}&touch=off&quality=medium&weather=clear&lang=en`]);
+    SHOTS.push([`${level}-${view}`, `?level=${level}&view=${view}&intro=off&touch=off&quality=medium&weather=clear&lang=en`]);
   }
 }
 for (const view of VIEWS) {
-  SHOTS.push([`x-w1_l08-${view}-rain`, `?level=w1_l08&view=${view}&touch=off&quality=medium&lang=en`]);
+  SHOTS.push([`x-w1_l08-${view}-rain`, `?level=w1_l08&view=${view}&intro=off&touch=off&quality=medium&lang=en`]);
 }
 
 const wanted = process.argv.slice(2);
