@@ -1,7 +1,11 @@
 // 1-5 後巷的東側：木圍籬、鄰居的車庫、自己家開著門的車庫、房子。用關卡的座標（英尺），y = 0 是柏油。
-import { Group } from 'three';
+import { Group, InstancedMesh, Matrix4 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ftToM } from '../core/units';
+import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { LightPanel } from '../render/lightBake';
 import { glowing } from './interiorKit';
+import { occluderBox, registerOccluders } from './occluders';
 import { block } from './partShapes';
 import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
@@ -57,6 +61,13 @@ const ROOF: readonly BuildingBlock[] = [
   { x0: 16, x1: 41, back: -23, front: -11, base: 9.6, top: 12.4 },
 ];
 
+/** 木頭的電線桿，34 ft 高；燈臂伸到巷子上面，燈頭在桿子以西 LAMP_REACH、離地 LAMP_Y。 */
+const POLES = [
+  { x: 11.4, z: 46 },
+  { x: 11.4, z: -46 },
+] as const;
+const [LAMP_REACH, LAMP_Y] = [7.9, 25];
+
 /** 擋光的盒子：與畫出來的圍籬、牆、屋頂一樣大。 */
 export const ALLEY_HOMES_SOLIDS: readonly BuildingBlock[] = [
   ...FENCES.map(([x0, back, x1, front]) => ({ x0, x1, back, front, top: FENCE_TOP })),
@@ -69,6 +80,8 @@ export const ALLEY_HOMES_SOLIDS: readonly BuildingBlock[] = [
 export const HOME_GARAGE_ROOM: BuildingBlock = { x0: 17.5, x1: 39.5, back: -27.5, front: -6.5, top: 9 };
 /** 燈具在這些位置。 */
 export const ALLEY_HOMES_LIGHTS: readonly LightPanel[] = [
+  // 電線桿上的路燈。
+  ...POLES.map(({ x, z }): LightPanel => ({ at: [x - LAMP_REACH, LAMP_Y, z], facing: 'down', size: [2, 1], color: 0xffb066, strength: 8 })),
   // 自己家的車庫：兩組 4 ft 的日光燈，在兩台車中間的正上方；門的兩邊各一盞壁燈。
   { at: [24, 8.7, -17], facing: 'down', size: [4, 1], color: 0xffedd2, strength: 1.6, focus: 0.5 },
   { at: [33, 8.7, -17], facing: 'down', size: [4, 1], color: 0xffedd2, strength: 1.6, focus: 0.5 },
@@ -80,6 +93,36 @@ export const ALLEY_HOMES_LIGHTS: readonly LightPanel[] = [
 
 const solid = ({ x0, x1, front, back, base = 0, top }: BuildingBlock, color: number) => block(x0, x1, base, top, back, front, color);
 
+/** 電線桿一根一個實例：擋在鏡頭與車之間的那一根自己淡掉。 */
+function createPoles(): Group {
+  const poles = new InstancedMesh(
+    mergeGeometries([
+      block(-0.5, 0.5, 0, 34, -0.5, 0.5, 0x4a3b2c),
+      block(-4, 4, 29.4, 29.8, -0.2, 0.2, 0x4a3b2c),
+      block(-LAMP_REACH - 1, 0, LAMP_Y + 0.2, LAMP_Y + 0.5, -0.2, 0.2, 0x6a6a66),
+    ]).scale(ftToM(1), ftToM(1), ftToM(1)),
+    createScenerySurface('mulch', { color: 0xffffff, parameters: { vertexColors: true } }),
+    POLES.length,
+  );
+  poles.name = 'alleyPoles';
+  poles.castShadow = true;
+  poles.receiveShadow = true;
+  POLES.forEach(({ x, z }, index) => {
+    poles.setMatrixAt(index, new Matrix4().makeTranslation(ftToM(x), 0, ftToM(z)));
+  });
+  const group = new Group();
+  group.add(poles);
+  registerOccluders(
+    group,
+    POLES.map(({ x, z }, index) => ({
+      boxes: [occluderBox({ x: ftToM(x), y: ftToM(17), z: ftToM(z) }, { x: ftToM(1), y: ftToM(34), z: ftToM(1) })],
+      parts: [{ mesh: poles, index }],
+      passable: true,
+    })),
+  );
+  return group;
+}
+
 export function createAlleyHomes(options: BuildingOptions): Group {
   const parts = createParts();
   parts.matte.push(...FENCES.map(([x0, back, x1, front]) => solid({ x0, back, x1, front, top: FENCE_TOP }, 0x7a5a3c)));
@@ -90,8 +133,10 @@ export function createAlleyHomes(options: BuildingOptions): Group {
   const roof = createParts();
   roof.matte.push(...ROOF.map((piece) => solid(piece, 0x54504a)));
   roof.inside.push(...[24, 33].map((x) => glowing(block(x - 2, x + 2, 8.8, 8.95, -17.5, -16.5, 0xffffff), [6, 5.4, 4.4])));
+  parts.inside.push(...POLES.map(({ x, z }) => glowing(block(x - LAMP_REACH - 1, x - LAMP_REACH + 1, LAMP_Y, LAMP_Y + 0.2, z - 0.5, z + 0.5, 0xffffff), [8, 5.5, 3.2])));
   const group = new Group();
   group.add(
+    createPoles(),
     assembleBuilding('alleyHomes', parts, {
       ...options,
       blocks: [...FENCE_BLOCKS, ...HOUSES, ...JAMBS.map((jamb) => ({ ...jamb, x1: 20.5 })), ...GARAGE],
