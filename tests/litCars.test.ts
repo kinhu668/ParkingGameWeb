@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ftToM } from '../src/core/units';
 import { createLitCars, createTailGlow } from '../src/effects/litCars';
 import { LEVELS } from '../src/level/levelCatalog';
+import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { sitePlanOf } from '../src/sites';
@@ -32,6 +33,8 @@ describe.each(NIGHT_LEVELS)('%s 亮著燈的車', (_, level, night) => {
       expect(Math.hypot(center.x - ftToM(x), center.z - ftToM(z)), `${String(x)}, ${String(z)}`).toBeLessThan(ftToM(12));
       expect(box.min.y).toBeGreaterThan(0.2);
       expect(box.max.y).toBeLessThan(ftToM(10));
+      // 沒有法線：進了環境光遮蔽那一遍，燈罩會花掉。
+      expect(lenses[index]?.userData[SKIP_AMBIENT_OCCLUSION]).toBe(true);
     });
   });
 

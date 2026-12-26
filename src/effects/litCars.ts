@@ -7,13 +7,13 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   Vector3,
   type BufferGeometry,
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';
+import { createLitLensMaterial } from '../materials/carFinish';
 import { LENS, createDeliveryVanLampGeometry } from '../props/deliveryVan';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { createShaftGeometry, createShaftMaterial, type ShaftSetup } from '../render/lightShaft';
@@ -28,16 +28,16 @@ import { createGlowMesh, lampGlowPoints, litPiece, type GlowPoint } from './vehi
 const LAMPS: Readonly<Record<LitCar['lights'], readonly (readonly [CarModelPart, number, number])[]>> = {
   driving: [
     ['headlight', LENS.head.lit, 5],
-    ['taillight', LENS.red.lit, 0.45],
+    ['taillight', LENS.red.lit, 0.2],
   ],
   braking: [
     ['headlight', LENS.head.lit, 5],
-    ['taillight', LENS.red.lit, 1.5],
+    ['taillight', LENS.red.lit, 0.6],
   ],
   // 美國的車後面多半沒有琥珀色的燈，閃的是紅色的尾燈。
   hazard: [
     ['indicator', LENS.amber.lit, 1.3],
-    ['taillight', LENS.red.lit, 1.5],
+    ['taillight', LENS.red.lit, 0.6],
   ],
 };
 const BRIGHTNESS = { hdr: 2.4, direct: 1 };
@@ -73,7 +73,7 @@ function findCar({ x, z, lights }: LitCar, scene: Object3D): { matrix: Matrix4; 
       if (Math.hypot(at.x - ftToM(x), at.z - ftToM(z)) < 0.15) {
         const pieces = LAMPS[lights].flatMap(([part, color, brightness]) => {
           const geometry = body?.get(part);
-          return geometry === undefined ? [] : [litPiece(geometry, color, brightness)];
+          return geometry === undefined ? [] : [litPiece(geometry, part, color, brightness, lights === 'braking')];
         });
         return {
           matrix,
@@ -155,8 +155,7 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
   const root = new Group();
   root.name = 'litCars';
   const brightness = hdr ? BRIGHTNESS.hdr : BRIGHTNESS.direct;
-  // 鏡片蓋在車身的燈上：往鏡頭偏一點深度，不閃爍；直接就是亮的顏色。
-  const material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const material = createLitLensMaterial();
   material.color.setScalar(brightness);
   const steady: GlowPoint[] = [];
   const blinking: GlowPoint[] = [];
@@ -168,6 +167,8 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     }
     const { matrix, lens, index } = found;
     const mesh = new Mesh(lens, material);
+    // 只有顏色、沒有法線；底下車身的燈罩已經在環境光遮蔽那一遍裡。
+    mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(matrix);
     root.add(mesh);

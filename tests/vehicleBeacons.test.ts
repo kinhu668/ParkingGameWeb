@@ -21,6 +21,7 @@ import {
   createParkedCarLampGeometry,
   createVehicleBeacons,
   lampGlowPoints,
+  litPiece,
 } from '../src/effects/vehicleBeacons';
 import { NO_ALARMS, alarmKinds, stepAlarms, type AlarmState } from '../src/level/alarm';
 import {
@@ -163,9 +164,10 @@ describe('警報燈的疊加層', () => {
     }
   });
 
-  test('疊加層不受光、用頂點顏色、往鏡頭偏一點深度', () => {
+  test('疊加層不受光、用頂點顏色、往鏡頭偏一點深度；沒有法線，不進環境光遮蔽', () => {
     const { root } = build();
-    const { material } = overlay(root, 'delivery_van');
+    const { material, userData } = overlay(root, 'delivery_van');
+    expect(userData[SKIP_AMBIENT_OCCLUSION]).toBe(true);
     expect(material).toBeInstanceOf(MeshBasicMaterial);
     const basic = material as MeshBasicMaterial;
     expect(basic.vertexColors).toBe(true);
@@ -376,6 +378,8 @@ describe('燈周圍的光暈', () => {
         expect(point.color.g).toBeGreaterThan(point.color.r * 0.5);
       } else {
         expect(point.color.r).toBeGreaterThan(point.color.b * 2);
+        // 光暈在尾燈上，不在它與保險桿反光片的中間。
+        expect(point.position.y).toBeGreaterThan(0.6);
       }
     }
   });
@@ -399,6 +403,25 @@ describe('亮起來的鏡片的幾何', () => {
     // 車頭與車尾都有燈。
     expect(box.min.z).toBeLessThan(-dims.lengthM / 4);
     expect(box.max.z).toBeGreaterThan(dims.lengthM / 4);
+  });
+
+  test.each(CAR_MODEL_IDS)('%s：保險桿上的反光片不亮，中間的第三煞車燈踩煞車才亮', (model) => {
+    const source = createCarModelParts(model, 'high').body.get('taillight');
+    if (source === undefined) {
+      throw new Error('這款車沒有尾燈');
+    }
+    const heights = (braking: boolean, middle: boolean): number[] => {
+      const piece = litPiece(source, 'taillight', 0xff0000, 1, braking);
+      const [position, index] = [piece.getAttribute('position'), piece.getIndex()?.array ?? []];
+      return Array.from({ length: index.length / 3 }, (_, triangle) => [0, 1, 2].map((corner) => index[triangle * 3 + corner] ?? 0))
+        .filter((corners) => Math.abs(corners.reduce((sum, at) => sum + position.getX(at), 0) / 3) < 0.25 === middle)
+        .map((corners) => corners.reduce((sum, at) => sum + position.getY(at), 0) / 3);
+    };
+    expect(Math.min(...heights(false, false))).toBeGreaterThan(0.55);
+    expect(heights(false, true)).toEqual([]);
+    expect(heights(true, false)).toEqual(heights(false, false));
+    // 這幾款有第三煞車燈（別款的在擾流板上，或者那個年代還沒有）。
+    expect(heights(true, true).length > 0).toBe(['sedan', 'suv', 'minivan', 'pickup', 'crossover', 'hatchback'].includes(model));
   });
 
   test.each([

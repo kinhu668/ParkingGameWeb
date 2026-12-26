@@ -22,6 +22,7 @@ import {
   PlaneGeometry,
   PointLight,
   ShaderMaterial,
+  Triangle,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -34,6 +35,7 @@ import {
   type LampMotion,
   type LightbarLamps,
 } from '../level/alarm';
+import { createLitLensMaterial } from '../materials/carFinish';
 import { ambulanceLampGlowsFt, createAmbulanceLampGeometry } from '../props/ambulance';
 import { LENS, createDeliveryVanLampGeometry } from '../props/deliveryVan';
 import { obstacleInstances, type ObstacleInstance } from '../props/obstacleMeshes';
@@ -139,14 +141,39 @@ const barLampLevel =
     return lamps[group] ? lamps.level : 0;
   };
 
-/** 車款幾何裡的一個燈組：只留位置，整塊塗成亮起來的顏色（× 亮度）。 */
-export function litPiece(source: BufferGeometry, color: number, brightness = 1): BufferGeometry {
+/** 尾燈那一組裡，這個高度以下的是保險桿上的反光片；離中線這麼近的是第三煞車燈（公尺）。 */
+const REFLECTOR_TOP_M = 0.55;
+const MIDDLE_LAMP_M = 0.25;
+
+/** 依序走過每個三角形的三個頂點。 */
+function eachTriangle(geometry: BufferGeometry, visit: (corners: Triangle, indices: readonly [number, number, number]) => void): void {
+  const position = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  const corners = new Triangle();
+  for (let first = 0; first < (index?.count ?? position.count); first += 3) {
+    const [a, b, c] = [first, first + 1, first + 2].map((at) => index?.getX(at) ?? at) as [number, number, number];
+    corners.setFromAttributeAndIndices(position, a, b, c);
+    visit(corners, [a, b, c]);
+  }
+}
+
+/**
+ * 車款幾何裡的一個燈組：只留位置，整塊塗成亮起來的顏色（× 亮度）。
+ * 尾燈只留真的會亮的：反光片不亮，中間的第三煞車燈踩煞車才亮。
+ */
+export function litPiece(source: BufferGeometry, part: CarModelPart, color: number, brightness = 1, braking = false): BufferGeometry {
   const piece = new BufferGeometry();
   const positions = source.getAttribute('position').clone();
   piece.setAttribute('position', positions);
-  piece.setIndex(
-    source.getIndex()?.clone() ?? Array.from({ length: positions.count }, (_, index) => index),
-  );
+  const kept: number[] = [];
+  const center = new Vector3();
+  eachTriangle(source, (corners, indices) => {
+    const { x, y } = corners.getMidpoint(center);
+    if (part !== 'taillight' || (y > REFLECTOR_TOP_M && (braking || Math.abs(x) > MIDDLE_LAMP_M))) {
+      kept.push(...indices);
+    }
+  });
+  piece.setIndex(kept);
   const lit = new Color(color).multiplyScalar(brightness);
   const colors = new Float32Array(positions.count * 3);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
@@ -164,43 +191,44 @@ export function createParkedCarLampGeometry(body: ReadonlyMap<CarModelPart, Buff
   return mergeGeometries(
     CAR_LAMPS.flatMap(([part, color]) => {
       const geometry = body.get(part);
-      return geometry === undefined ? [] : [litPiece(geometry, color)];
+      return geometry === undefined ? [] : [litPiece(geometry, part, color)];
     }),
   );
 }
 
 /**
  * 一台車亮起來的鏡片四個角落（左前、右前、左後、右後）各一圈光暈：
- * 中心是那一角鏡片的外框中心，顏色是那一角鏡片的平均顏色（車頭偏暖白、車尾偏紅）。
+ * 中心是那一角鏡片的重心，顏色是那一角鏡片的平均顏色（車頭偏暖白、車尾偏紅）。
  * @param geometry 亮起來的鏡片（車身的本地座標、有頂點顏色）
  */
 export function lampGlowPoints(geometry: BufferGeometry): GlowPoint[] {
-  const position = geometry.getAttribute('position');
   const color = geometry.getAttribute('color');
-  const corners = new Map<number, { readonly box: Box3; readonly sum: Color; count: number }>();
-  const point = new Vector3();
+  const corners = new Map<number, { readonly box: Box3; readonly at: Vector3; readonly sum: Color; area: number }>();
+  const center = new Vector3();
   const tint = new Color();
-  for (let vertex = 0; vertex < position.count; vertex += 1) {
-    point.fromBufferAttribute(position, vertex);
-    const key = (point.x < 0 ? 0 : 1) + (point.z < 0 ? 0 : 2);
+  eachTriangle(geometry, (triangle, [vertex]) => {
+    triangle.getMidpoint(center);
+    const key = (center.x < 0 ? 0 : 1) + (center.z < 0 ? 0 : 2);
     let corner = corners.get(key);
     if (corner === undefined) {
-      corner = { box: new Box3(), sum: new Color(0, 0, 0), count: 0 };
+      corner = { box: new Box3(), at: new Vector3(), sum: new Color(0, 0, 0), area: 0 };
       corners.set(key, corner);
     }
-    corner.box.expandByPoint(point);
-    corner.sum.add(tint.fromBufferAttribute(color, vertex));
-    corner.count += 1;
-  }
-  return [...corners.values()].map(({ box, sum, count }) => {
+    const area = triangle.getArea();
+    corner.box.expandByPoint(triangle.a).expandByPoint(triangle.b).expandByPoint(triangle.c);
+    corner.at.addScaledVector(center, area);
+    corner.sum.add(tint.fromBufferAttribute(color, vertex).multiplyScalar(area));
+    corner.area += area;
+  });
+  return [...corners.values()].map(({ box, at, sum, area }) => {
     const size = box.getSize(new Vector3());
     return {
-      position: box.getCenter(new Vector3()),
+      position: at.divideScalar(area),
       sizeM: Math.min(
         Math.max(BEACON.carGlowScale * Math.max(size.x, size.y), BEACON.carGlowMinM),
         BEACON.carGlowMaxM,
       ),
-      color: sum.multiplyScalar(1 / count),
+      color: sum.multiplyScalar(1 / area),
     };
   });
 }
@@ -328,14 +356,7 @@ export function createVehicleBeacons(
   const root = new Group();
   root.name = 'vehicleBeacons';
   const brightness = hdr ? BEACON.lampBrightness.hdr : BEACON.lampBrightness.direct;
-  // 鏡片的疊加層：不受光、不做色調映射（直接就是亮的顏色）；往鏡頭偏一點深度，蓋在車身的鏡片上不閃爍。
-  const material = new MeshBasicMaterial({
-    vertexColors: true,
-    toneMapped: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
-  });
+  const material = createLitLensMaterial();
 
   const overlays: Overlay[] = [];
   const glows: Glow[] = [];
@@ -356,6 +377,8 @@ export function createVehicleBeacons(
     mesh.name = `beacon:${name}`;
     mesh.count = 0;
     mesh.visible = false;
+    // 只有顏色、沒有法線；底下車身的燈罩已經在環境光遮蔽那一遍裡。
+    mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
     // 實例每幀可能換位置（只留亮著的），外框不重算，乾脆不做視錐剔除（整關只有幾個這種網格）。
     mesh.frustumCulled = false;
     root.add(mesh);

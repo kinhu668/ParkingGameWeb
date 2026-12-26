@@ -5,7 +5,7 @@
 // - 車窗：停放的車沿著視線算出座椅、儀表板與另一側的車窗（interior mapping）。
 // - 水珠：晚上下雨的場地（render/siteLight.ts 給 SITE_RAIN），光滑的板子上停滿水珠，各自映著附近的燈。
 // 高度與位置都是車子自己的座標（公尺，輪胎著地點 y = 0）。
-import { Color, type Material } from 'three';
+import { Color, MeshBasicMaterial, type Material } from 'three';
 import { CAR_VISUAL_CONFIG as VISUAL, LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import { replaceOnce, type ShaderSource } from './shaderPatch';
 
@@ -262,6 +262,29 @@ export function addLensFlutes(material: Material): void {
       '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 + 0.34 * flutes( vFluteAt );',
     );
   });
+}
+
+/** 亮著的燈罩，疊在車身的燈罩上：不受光，直接就是頂點的顏色；直紋與一排排反光杯的明暗平均是 1。往鏡頭偏一點深度，不閃爍。 */
+export function createLitLensMaterial(): MeshBasicMaterial {
+  const material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  extend(material, 'litLens', (shader) => {
+    shader.vertexShader = patch(shader.vertexShader, [
+      ['void main() {', 'varying vec2 vLens;\nvoid main() {'],
+      // 沿著燈罩包過車角：車寬與車長兩個方向接成一條。
+      ['#include <project_vertex>', '#include <project_vertex>\nvLens = vec2( abs( transformed.x ) - abs( transformed.z ), transformed.y );'],
+    ]);
+    shader.fragmentShader = patch(shader.fragmentShader, [
+      ['void main() {', `varying vec2 vLens;\n${FLUTES}\nvoid main() {`],
+      [
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float row = vLens.y / 0.034;
+float cup = mix( 1.0 - smoothstep( 0.2, 0.5, abs( fract( row ) - 0.5 ) ), 0.7, smoothstep( 0.2, 0.6, fwidth( row ) ) );
+diffuseColor.rgb *= ( 1.0 + 0.3 * flutes( vLens.x ) ) * ( 0.4 + 0.86 * cup );`,
+      ],
+    ]);
+  });
+  return material;
 }
 
 const vec3Of = (hex: number): string => {
