@@ -200,6 +200,14 @@ export function parseAssistOffParam(urlSearch: string): boolean {
   return params.get(ASSIST_PARAM) === ASSIST_OFF_VALUE || params.get(FX_PARAM) === FX_OFF_VALUE;
 }
 
+const INTRO_PARAM = 'intro';
+const INTRO_OFF_VALUE = 'off';
+
+/** `?intro=off`：進關不播開場的空拍鏡頭，直接就能開（測試與截圖用）。其他的值當作沒給；預設是播。 */
+export function parseIntroOffParam(urlSearch: string): boolean {
+  return new URLSearchParams(urlSearch).get(INTRO_PARAM) === INTRO_OFF_VALUE;
+}
+
 const TOUCH_PARAM = 'touch';
 
 /** `?touch=` 認得的值：`off` 不顯示螢幕操作層；`on` 顯示（現在預設就顯示，留著相容）。 */

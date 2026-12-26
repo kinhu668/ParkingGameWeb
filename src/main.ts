@@ -31,6 +31,7 @@ import {
   parseAssistOffParam,
   parseFxOffParam,
   parseGradeParam,
+  parseIntroOffParam,
   parseLevelParam,
   parseShowAngles,
   parseTouchParam,
@@ -102,6 +103,7 @@ import {
   targetView,
   type CameraSnapshot,
 } from './render/gameCamera';
+import { createIntroCamera, type IntroCamera, type IntroShot } from './render/introCamera';
 import { chaseFarFor } from './render/siteCamera';
 import { motionSubjectAt } from './render/motionBlur';
 import { adaptsResolution, resolveQuality } from './render/quality';
@@ -117,6 +119,7 @@ import { shearCamera } from './render/terrainView';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
 import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
+import { createIntroOverlay, type IntroOverlay } from './ui/introOverlay';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
 import { showChoicesNotice } from './ui/notice';
 import { createReverseAssist } from './ui/reverseAssist';
@@ -334,7 +337,6 @@ function runGame(
   // 避讓的擺位看畫面的長寬比（直式的手機要離得更遠）：先把長寬比設好再就位，第一幀就是對的。
   pipeline.fit(gameCamera.camera);
   gameCamera.snapTo(layout.startState);
-  hud.showCameraView(gameCamera.view());
 
   /** 切換鏡頭：換到循環順序的下一個，記住選擇，HUD 顯示名稱。切換鏡頭鍵與螢幕上的「鏡頭」鍵都走這裡。 */
   function cycleCamera(): void {
@@ -413,6 +415,36 @@ function runGame(
     hudRoot.dataset.results = 'side';
   }
 
+  // 開場的空拍鏡頭：先讓玩家看到要停在哪裡，再飛回車後面。車踩著剎車等第一個輸入、計時也還沒開始，
+  // 所以只要換鏡頭。`?intro=off` 不播；重來不再播。
+  const startView = gameCamera.view();
+  let intro: { readonly camera: IntroCamera; readonly overlay: IntroOverlay } | undefined;
+  if (parseIntroOffParam(window.location.search)) {
+    hud.showCameraView(startView);
+  } else {
+    if (!isChaseView(startView)) {
+      // 車內、引擎蓋與俯視不在車後面：先飛到遠的跟車鏡頭，再切過去。
+      gameCamera.setView('chase_far');
+    }
+    intro = {
+      camera: createIntroCamera(level, gameCamera.camera, gameScene.cameraBlockers, reducedMotion),
+      overlay: createIntroOverlay(hudRoot, level, endIntro),
+    };
+  }
+
+  /** 開場播完或玩家跳過：回到玩家的鏡頭，HUD 出現。 */
+  function endIntro(): void {
+    intro?.overlay.remove();
+    intro = undefined;
+    // 拿來跳過的那個鍵不算操作：按空白鍵跳過不會順便換到倒車檔。
+    input.consumeRestart();
+    input.consumePause();
+    input.consumeToggleCamera();
+    input.consumeGearToggles();
+    gameCamera.setView(startView);
+    hud.showCameraView(startView);
+  }
+
   window.__parkingGame = Object.freeze({
     levelId: level.id,
     snapshot: () => sessionSnapshot(session),
@@ -432,6 +464,7 @@ function runGame(
 
   function frame(nowMs: number): void {
     // 第一幀沒有「上一幀」，經過時間算 0。
+    const firstFrame = lastFrameMs === undefined;
     const frameSeconds = lastFrameMs === undefined ? 0 : Math.max(msToS(nowMs - lastFrameMs), 0);
     lastFrameMs = nowMs;
 
@@ -568,15 +601,31 @@ function runGame(
     shownPose = pose;
     gameScene.update(pose, simSeconds);
     gameCamera.update(pose, session.vehicle.speedMps, frameSeconds);
+    let introShot: IntroShot | null = null;
+    if (intro !== undefined) {
+      // 這時候不是用遊戲鏡頭畫：手機轉了方向，它的長寬比也要跟著變，飛到的時候才接得上。
+      pipeline.fit(gameCamera.camera);
+      introShot = intro.camera.advance(frameSeconds);
+      if (introShot === null) {
+        endIntro();
+      } else {
+        intro.overlay.update(introShot);
+        gameScene.centerRainOn(introShot.camera.position.x, introShot.camera.position.z);
+      }
+    }
+    /** 鏡頭看著的東西：玩家的車，開場時是空拍鏡頭對著的地方。 */
+    const subject: VehiclePose = introShot === null ? pose : { ...pose, ...introShot.focus };
     const view = gameCamera.view();
     const camera =
+      introShot?.camera ??
       resultCamera?.update(
         gameCamera.camera,
         session.status === 'parked',
         pose,
         frameSeconds,
         reducedMotion || view === 'cockpit' || view === 'hood',
-      ) ?? gameCamera.camera;
+      ) ??
+      gameCamera.camera;
     const fromOutside = camera !== gameCamera.camera || isChaseView(view);
     // 駕駛座視角要藏起玻璃，其他模式恢復。
     gameScene.setInteriorView(!fromOutside && view === 'cockpit');
@@ -584,7 +633,14 @@ function runGame(
     gameScene.setHoodView(!fromOutside && view === 'hood');
     gameScene.setLights(carLightsFor(driveInput, session.vehicle.speedMps, gear));
     // 跟車與過關鏡頭：擋在鏡頭與車之間的擺設淡成半透明（暫停時也照真實時間淡，鏡頭仍可切換）。
-    gameScene.fadeOccluders(camera.position, pose, fromOutside, frameSeconds, !fromOutside && view === 'top');
+    // 第一幀就淡完，才不會先看到屋頂、再看它消失。
+    gameScene.fadeOccluders(
+      camera.position,
+      subject,
+      fromOutside,
+      firstFrame ? Infinity : frameSeconds,
+      !fromOutside && view === 'top',
+    );
     // 目標車位的發光標記：停妥後變綠再淡出，重來後回來（暫停時也照真實時間走）。
     gameScene.updateSpotGlow(session.parked, frameSeconds);
     // 被撞的車晃動；它亮著的警報燈跟著車身走，所以排在燈之前。
@@ -593,9 +649,10 @@ function runGame(
     gameScene.updateBeacons(alarms, lampMotion);
     // 景深對焦在玩家車上（俯視不做），鏡頭移動時有很輕的動態模糊；沒開這兩項的畫質級別不算這些。
     const eye = camera.position;
-    const groundYM = gameCamera.groundYM(pose.x, pose.z);
+    const groundYM = gameCamera.groundYM(subject.x, subject.z);
     if (resolution !== undefined) {
-      const scale = resolution.frame(frameSeconds);
+      // 空拍鏡頭看到的東西跟開車時不一樣多，不拿它來量。
+      const scale = introShot === null ? resolution.frame(frameSeconds) : resolutionScale;
       pipeline.setResolutionScale(scale);
       if (scale !== resolutionScale) {
         resolutionScale = scale;
@@ -608,8 +665,12 @@ function runGame(
       quality.depthOfField === null && quality.motionBlur === null
         ? undefined
         : {
-            focus: focusForGameView(view, Math.hypot(eye.x - pose.x, eye.y - groundYM, eye.z - pose.z)),
-            motion: motionSubjectAt(pose.x, pose.z, groundYM),
+            focus: focusForGameView(
+              view,
+              Math.hypot(eye.x - subject.x, eye.y - groundYM, eye.z - subject.z),
+            ),
+            // 空拍時整個畫面都在動，不拖影：車位與車才看得清楚。
+            ...(introShot === null ? { motion: motionSubjectAt(pose.x, pose.z, groundYM) } : {}),
           },
     );
     hud.update(session, gear, targetView(gameCamera, session.layout.spot));

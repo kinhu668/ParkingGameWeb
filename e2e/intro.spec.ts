@@ -1,0 +1,110 @@
+// 開場的空拍鏡頭（docs/web-intro-plan.md）：進關先看到車位、「停在這裡」與關卡名稱，再飛回車後面，HUD 才出現。
+// 點一下或按任意鍵跳過，那一下不算操作；重來不再播。飛的路線在 tests/introCamera.test.ts 測。
+// 畫面一開始就定住，由測試一幀一幀推進，機器快慢都一樣。
+import type { Page } from '@playwright/test';
+import type { SessionSnapshot } from '../src/level/session';
+import { STEPPED_FRAME_MS, installSteppedFrames, stepFrame } from './driving';
+import { expect, test } from './fixtures';
+
+const FRAMES_PER_SECOND = 15;
+
+async function openFrozen(page: Page, query: string): Promise<SessionSnapshot> {
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
+  await page.addInitScript(() => {
+    if (window.__frames !== undefined) {
+      window.__frames.frozen = true;
+    }
+  });
+  await page.goto(`/?${query}&quality=low&intro=on`);
+  return stepFrame(page, STEPPED_FRAME_MS);
+}
+
+/** 往前走幾秒遊戲時間。 */
+async function play(page: Page, seconds: number): Promise<SessionSnapshot> {
+  await page.evaluate(({ frames, frameMs }) => window.__frames?.step(frames, frameMs), {
+    frames: Math.round(seconds * FRAMES_PER_SECOND) - 1,
+    frameMs: STEPPED_FRAME_MS,
+  });
+  return stepFrame(page, STEPPED_FRAME_MS);
+}
+
+test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播完 HUD 出現，車沒動、計時還沒開始', async ({ page }) => {
+  const start = await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+  await expect(page.locator('#intro')).toContainText('1-1');
+  await expect(page.locator('#intro')).toContainText('第一格');
+  await expect(page.locator('#intro')).toContainText('點一下或按任意鍵跳過');
+  await expect(page.locator('#intro-pin')).toHaveText('停在這裡');
+  await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#hud-speed')).toBeHidden();
+
+  const end = await play(page, 4.5);
+  await expect(page.locator('#intro')).toHaveCount(0);
+  await expect(page.locator('#hud-speed')).toBeVisible();
+  expect(end).toMatchObject({ status: 'ready', elapsedS: 0, xFt: start.xFt, zFt: start.zFt });
+});
+
+test('按鍵跳過：那個鍵不算操作，之後才照常作用；重來不再播', async ({ page }) => {
+  await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#intro')).toHaveCount(0);
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#hud-gear')).toHaveAttribute('data-gear', 'forward');
+
+  await page.keyboard.press('Space');
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#hud-gear')).toHaveAttribute('data-gear', 'reverse');
+
+  await page.locator('#touch-restart').click();
+  await stepFrame(page, STEPPED_FRAME_MS);
+  await expect(page.locator('#hud-gear')).toHaveAttribute('data-gear', 'forward');
+  await expect(page.locator('#intro')).toHaveCount(0);
+});
+
+test('按住油門跳過：車馬上走', async ({ page }) => {
+  await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+  await page.keyboard.down('Slash');
+  expect(await play(page, 0.5)).toMatchObject({ status: 'driving' });
+  expect((await stepFrame(page, STEPPED_FRAME_MS)).speedMph).toBeGreaterThan(1);
+});
+
+test('從駕駛座視角進關：一樣從車外看車位，播完回到駕駛座', async ({ page }) => {
+  await openFrozen(page, 'level=w1_l01&lang=zh-TW&view=cockpit');
+  await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
+  await play(page, 4.5);
+  await expect(page.locator('#hud-camera')).toHaveAttribute('data-view', 'cockpit');
+  expect(await page.evaluate(() => window.__parkingGame?.camera().view)).toBe('cockpit');
+});
+
+test('減少動態效果：鏡頭不飛，停在車位前面兩秒就開始', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFrozen(page, 'level=w1_l01&lang=zh-TW');
+  const pin = page.locator('#intro-pin');
+  const before = await pin.boundingBox();
+  await play(page, 1.8);
+  expect(await pin.boundingBox()).toEqual(before);
+  await play(page, 0.3);
+  await expect(page.locator('#intro')).toHaveCount(0);
+});
+
+test.describe('直拿的手機', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('開出去的關、英文：字都在畫面裡；點一下跳過，不會按到底下的按鈕', async ({ page }) => {
+    await openFrozen(page, 'level=w4_l07&lang=en');
+    await expect(page.locator('#intro-pin')).toHaveText('Drive out here');
+    for (const text of [page.locator('.intro-title'), page.locator('#intro-pin'), page.getByText('Tap to skip')]) {
+      await expect(text).toBeInViewport({ ratio: 1 });
+    }
+
+    // 語言按鈕就在這一點底下。
+    const button = await page.locator('#hud-language').evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    });
+    await page.touchscreen.tap(button.x, button.y);
+    await expect(page.locator('#intro')).toHaveCount(0);
+    await stepFrame(page, STEPPED_FRAME_MS);
+    await expect(page.locator('#hud-language')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+});

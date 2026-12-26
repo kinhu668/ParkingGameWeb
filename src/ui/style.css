@@ -989,6 +989,70 @@ body {
   line-height: 1.5;
 }
 
+/* 開場的空拍鏡頭（introOverlay.ts）：蓋滿整個畫面，點哪裡都是跳過。字直接壓在畫面上，上下緣壓暗一點襯底。 */
+.intro {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  padding: max(28px, env(safe-area-inset-top)) max(var(--ui-gap), env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(var(--ui-gap), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(rgb(8 10 14 / 0.55), transparent 24%, transparent 84%, rgb(8 10 14 / 0.5));
+  color: var(--ui-text);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.75);
+  cursor: pointer;
+}
+
+.intro-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: clamp(28px, 6.5vmin, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.intro-number {
+  color: #ffc45c;
+}
+
+/* 指著車位的標示：尖角朝下，與車位的發光標記同色。left、top 由 introOverlay.ts 每幀設。 */
+.intro-pin {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #ffc45c;
+  color: #1d1607;
+  font-size: clamp(17px, 2.6vmin, 22px);
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: none;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+}
+
+.intro-pin::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 50%;
+  border: 10px solid transparent;
+  border-top-color: #ffc45c;
+  border-bottom-width: 0;
+  transform: translateX(-50%);
+}
+
+.intro-pin[hidden] {
+  display: none;
+}
+
+.intro-skip {
+  font-size: 15px;
+}
+
 /* 關卡選擇（首頁）：背景是一張用遊戲自己的畫面算好的圖，整片壓暗；內容置中，視窗太矮時可以捲動。 */
 .level-select {
   position: fixed;

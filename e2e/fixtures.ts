@@ -7,6 +7,14 @@ import { expect, test as base, type Page } from '@playwright/test';
 export const OUTPUT_DIR = 'e2e/output';
 
 export const test = base.extend<{ readonly pageProblems: readonly string[] }>({
+  // 開場的空拍鏡頭預設關著：每個測試都從能開車的那一刻開始（換關時網址參數會跟著走）。
+  // 要看開場的測試自己在網址寫 `intro=on`（intro.spec.ts）。
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page);
+    page.goto = (url, options) =>
+      goto(url.includes('intro=') ? url : `${url}${url.includes('?') ? '&' : '?'}intro=off`, options);
+    await use(page);
+  },
   pageProblems: [
     async ({ page }, use) => {
       const problems: string[] = [];

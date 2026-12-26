@@ -5,6 +5,7 @@ import {
   CAMERA_PRESETS,
   navigationSearch,
   parseGradeParam,
+  parseIntroOffParam,
   parseLevelParam,
   parseShowAngles,
   parseUnlockAllParam,
@@ -152,6 +153,16 @@ describe('parseUnlockAllParam', () => {
 
   test('不是啟動模式：不影響 parseUrlMode', () => {
     expect(parseUrlMode('?unlock=all')).toEqual({ kind: 'game' });
+  });
+});
+
+describe('parseIntroOffParam', () => {
+  test('只有 ?intro=off 不播開場；換關時跟著走', () => {
+    expect(parseIntroOffParam('?level=w1_l01&intro=off')).toBe(true);
+    expect(parseIntroOffParam(navigationSearch('?level=w1_l01&intro=off', 'w1_l02', 'en'))).toBe(true);
+    for (const search of ['', '?intro', '?intro=', '?intro=OFF', '?intro=on', '?level=off']) {
+      expect(parseIntroOffParam(search), search).toBe(false);
+    }
   });
 });
 
