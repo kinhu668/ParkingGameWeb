@@ -199,7 +199,9 @@ export function createCarHeadlights(
   const spotLights = lit ? Math.min(Math.max(Math.round(settings.spotLights), 0), 2) : 0;
   const reach = { value: CONFIG.lightDistanceM };
   if (shafts !== undefined) {
-    root.add(...createHeadlightShafts(car, hdr, shafts, reach));
+    for (const shaft of createHeadlightShafts(car, hdr, shafts, reach)) {
+      root.add(shaft);
+    }
   }
 
   let reversePool: Mesh | undefined;

@@ -15,7 +15,7 @@ import {
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from 'three';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
 import { carBlock, wallBlock } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
@@ -81,6 +81,15 @@ describe('頭燈元件 createCarHeadlights', () => {
     expect(spotLightsOf(root)).toEqual([]);
     expect(poolOf(root, 'headlightPool')).toBeUndefined();
     expect(poolOf(root, 'reversePool')).toBeUndefined();
+  });
+
+  test('乾淨的空氣沒有光柱：什麼都不掛，也不印錯誤', () => {
+    const printed = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const clear = { ...DEFAULT_SHAFT_SETUP, air: { ...DEFAULT_SHAFT_SETUP.air, strength: 0 } };
+    const { root } = createCarHeadlights(QUALITY_PRESETS.high.headlights, true, clear);
+    expect(root.getObjectByName('headlightShaft')).toBeUndefined();
+    expect(printed).not.toHaveBeenCalled();
+    printed.mockRestore();
   });
 
   test('medium：有光斑、沒有真光源', () => {
