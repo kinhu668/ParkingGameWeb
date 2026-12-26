@@ -102,6 +102,10 @@ if ( grain == ${GRAIN.brushed} || grain == ${GRAIN.slotted} ) {
  */
 export function createPartMaterial(room = 0, glow = 0, night = 0): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
+  if (room > 0) {
+    // 晚上的場地光（render/siteLight.ts）認得這個記號：車艙裡比外面暗。
+    material.defines = { ...material.defines, CAR_CABIN: '' };
+  }
   material.onBeforeCompile = (shader) => {
     shader.uniforms['uPartRoom'] = { value: room };
     shader.uniforms['uPartGlow'] = { value: glow };
