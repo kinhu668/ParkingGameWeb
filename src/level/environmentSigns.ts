@@ -123,6 +123,10 @@ export const PROP_SIGNS = {
   stop: 'STOP',
   vanAccessible: 'VAN ACCESSIBLE',
   minimumFine: 'MINIMUM FINE $250',
+  /** 施工牌（roadSigns.ts），三行。 */
+  roadWork: 'ROAD WORK AHEAD',
+  /** 電線桿上直著釘的編號牌。 */
+  poleTag: '2417',
 } as const;
 
 /** 一個環境的全部招牌文字（主招牌在最前面）。 */

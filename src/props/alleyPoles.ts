@@ -6,12 +6,13 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { bent, createAlleyWood, turned, type AlleyParts } from './alleyKit';
+import { bent, createAlleyWood, type AlleyParts } from './alleyKit';
 import { grain, tinge } from './backyardHouses';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerOccluders } from './occluders';
 import { bar, block, only } from './partShapes';
+import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
 import { cable } from './streetDetails';
 import { pipe } from './tubes';
 import { shade } from './victorianHouse';
@@ -61,32 +62,22 @@ function poleGeometry(detail: VehicleDetail): BufferGeometry {
     level(only(block(-0.3, 0.3, 5.2, 6.1, 0.46, 0.5, 0xc7b23a), 'front', 'left', 'right', 'up', 'down')),
   ];
   for (const x of PINS) {
-    const outline = low ? ([[0.08, 0], [0.19, 0.38], [0.01, 0.68]] as const) : ([[0.04, 0], [0.04, 0.26], [0.17, 0.28], [0.19, 0.42], [0.1, 0.5], [0.12, 0.62], [0.01, 0.68]] as const);
-    pieces.push(level(turned(outline, x, ARM_Y + 0.2, -0.46, 0x6d4a35, low ? 5 : 8)));
+    pieces.push(level(pinInsulator(x, ARM_Y + 0.2, -0.46, detail)));
   }
   for (const x of [-1.9, 0.9, 1.9]) {
-    pieces.push(level(turned(low ? [[0.13, 0], [0.12, 0.34]] : [[0.03, 0], [0.13, 0.05], [0.13, 0.3], [0.01, 0.36]], x, SECONDARY_Y + 0.17, -0.46, 0xb8bcb4, low ? 5 : 8)));
+    pieces.push(level(spoolInsulator(x, SECONDARY_Y + 0.17, -0.46, detail)));
   }
   // 往上爬的鐵釘：左右交替，10 ft 以上才有。
   for (let y = 10, side = 1; y < 30; y += low ? 3.6 : 1.5, side = -side) {
-    pieces.push(level(only(bar([side * 0.34, y, 0.06], [side * 0.86, y + 0.03, 0.06], 0.06, 0x5c5f5e), 'left', 'right', 'up', 'down', 'front', 'back')));
+    pieces.push(level(climbingPeg(side, y)));
   }
   return mergeGeometries(pieces);
 }
 
-/** 掛在南邊那一根桿子上的變壓器：灰色的鐵桶、頂上兩個瓷套管、散熱片與鐵架。 */
+/** 掛在南邊那一根桿子上的變壓器。 */
 function transformerGeometry(detail: VehicleDetail): BufferGeometry {
   const rng = createRng(0x71a2);
-  const low = detail === 'low';
-  const [x, y, z, gray] = [0, 25.3, 1.42, 0xa0a6a3];
-  const pieces = [
-    turned(low ? [[0.01, 0], [0.76, 0.08], [0.78, 2.86], [0.01, 3.12]] : [[0.01, 0], [0.72, 0.03], [0.76, 0.12], [0.76, 2.7], [0.82, 2.74], [0.82, 2.9], [0.3, 3.1], [0.01, 3.12]], x, y, z, gray, low ? 9 : 18),
-    ...[-0.34, 0.34].map((dx) => turned(low ? [[0.13, 0], [0.12, 0.3], [0.03, 0.56]] : [[0.05, 0], [0.15, 0.06], [0.08, 0.16], [0.14, 0.24], [0.07, 0.34], [0.12, 0.42], [0.03, 0.56]], x + dx, y + 3, z, 0x6d4a35, low ? 5 : 8)),
-    ...[0.5, 2.2].map((up) => block(-0.3, 0.3, y + up, y + up + 0.24, 0.34, z - 0.6, 0x6b706e)),
-    block(-0.24, 0.24, y + 1.1, y + 1.7, z + 0.74, z + 0.8, 0xd9d3c2),
-    ...(low ? [] : [-1, 1].flatMap((side) => [-0.3, 0, 0.3].map((dz) => only(block(side > 0 ? 0.68 : -0.96, side > 0 ? 0.96 : -0.68, y + 0.5, y + 2.4, z + dz - 0.03, z + dz + 0.03, shade(gray, 0.85)), 'left', 'right', 'front', 'back', 'up', 'down')))),
-  ];
-  return mergeGeometries(pieces.map((piece) => grain(piece, 0, rng)));
+  return mergeGeometries(transformerCan(0, 25.3, 1.42, detail).map((piece) => grain(piece, 0, rng)));
 }
 
 /** 電線桿（與變壓器）。 */

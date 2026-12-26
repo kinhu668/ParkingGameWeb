@@ -35,6 +35,7 @@ import { showChoicesNotice } from '../ui/notice';
 import { createCarMesh } from '../vehicle/carMesh';
 import { CAR_MODEL_IDS } from '../vehicle/carModels';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../vehicle/playerCars';
+import { DRAW_ORDER } from './drawOrder';
 import { createCamera } from './followCamera';
 import { usesHdrChain, type VehicleDetail } from './quality';
 import { SHOWCASE_CONFIG } from './renderConfig';
@@ -180,6 +181,8 @@ function createFloor(): Mesh {
   // CircleGeometry 立在 XY 平面、面朝 +Z；繞 X 轉 −90° 讓它躺平、面朝 +Y。
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  // 與關卡的路面同一個順序：工地的坑（streetFurniture.ts 的洞口）才不會被地台蓋住。
+  floor.renderOrder = DRAW_ORDER.ground;
   return floor;
 }
 
