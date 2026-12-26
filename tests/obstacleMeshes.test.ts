@@ -4,7 +4,7 @@ import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3, type Object3D } fr
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
-import { obbCorners, obbFromFt, obbsOverlap, type Obb } from '../src/level/collision';
+import { obbCorners, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
@@ -58,11 +58,10 @@ function expectFootprintMatches(corners: readonly Vector3[], box: Obb): void {
   });
 }
 
-const MODEL_TYPES = OBSTACLE_TYPES.filter((type): type is ModelObstacleType => type !== 'parked_car');
+const MODEL_TYPES = OBSTACLE_TYPES.filter((type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island');
 
-/** 比人高的大型障礙物（柱子、車庫柱、餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
+/** 比人高的大型障礙物（車庫柱、餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
 const TALL_TYPES: readonly ModelObstacleType[] = [
-  'pillar',
   'garage_column',
   'food_truck',
   'delivery_van',
@@ -120,56 +119,8 @@ describe('各種障礙物的模型', () => {
     expect(OBSTACLE_DEFAULT_SIZE_FT.railing).toEqual({ widthFt: 8, lengthFt: 0.5 });
   });
 
-  test('安全島：貼著車格的那一條長邊（−X）是素的水泥，面向車道的三邊漆紅', () => {
-    const geometry = createObstacleGeometry('lamp_island');
-    const position = geometry.getAttribute('position');
-    const color = geometry.getAttribute('color');
-    const { widthFt, lengthFt } = OBSTACLE_DEFAULT_SIZE_FT.lamp_island;
-    const sides = { stall: new Set<boolean>(), aisle: new Set<boolean>() };
-    for (let vertex = 0; vertex < position.count; vertex += 1) {
-      const x = mToFt(position.getX(vertex));
-      const z = Math.abs(mToFt(position.getZ(vertex)));
-      const red = color.getX(vertex) > 3 * color.getY(vertex);
-      // 路緣正面的底：剛好在外框上。圓弧上的點離外框遠一點，不算。
-      if (Math.abs(Math.abs(x) - widthFt / 2) < 1e-4 || Math.abs(z - lengthFt / 2) < 1e-4) {
-        sides[x < 0 && z < lengthFt / 2 - 3.5 ? 'stall' : 'aisle'].add(red);
-      }
-    }
-    // 兩段接在同一點上，所以貼著車格的那一邊兩種顏色都有。
-    expect(sides.stall).toContain(false);
-    expect([...sides.aisle]).toEqual([true]);
-  });
-
-  test('關卡裡的安全島：heading 的左手邊貼著車格，其餘三邊面向車道', () => {
-    const levels = LEVELS.filter((level) => sitePlanOf(level) === undefined);
-    const islands = levels.flatMap(({ id, stallsFt, obstaclesFt }) =>
-      obstaclesFt.filter(({ type }) => type === 'lamp_island').map((island) => ({ id, stalls: stallsFt.map(obbFromFt), island })),
-    );
-    expect(islands).toHaveLength(2);
-    for (const { id, stalls, island } of islands) {
-      /** 貼著這一邊外側、寬 1 ft 的一條，碰到幾格車格。 */
-      const stallsBeside = (sideFt: number, aheadFt: number, widthFt: number, lengthFt: number): number => {
-        const turn = degToRad(island.headingDeg);
-        const strip = obbFromFt({
-          centerXFt: island.centerXFt + right(turn).x * sideFt + forward(turn).x * aheadFt,
-          centerZFt: island.centerZFt + right(turn).z * sideFt + forward(turn).z * aheadFt,
-          headingDeg: island.headingDeg,
-          widthFt,
-          lengthFt,
-        });
-        return stalls.filter((stall) => obbsOverlap(strip, stall)).length;
-      };
-      const side = island.widthFt / 2 + 0.6;
-      const end = island.lengthFt / 2 + 0.6;
-      expect(stallsBeside(-side, 0, 1, island.lengthFt - 1), `${id} 左手邊`).toBe(2);
-      expect(stallsBeside(side, 0, 1, island.lengthFt), `${id} 右手邊`).toBe(0);
-      expect(stallsBeside(0, end, island.widthFt - 1, 1), `${id} 前面`).toBe(0);
-      expect(stallsBeside(0, -end, island.widthFt - 1, 1), `${id} 後面`).toBe(0);
-    }
-  });
-
   test('`?show=obstacle_<type>` 每一種都登錄了，建得出東西', () => {
-    for (const type of OBSTACLE_TYPES) {
+    for (const type of ['parked_car', ...MODEL_TYPES] as const) {
       expect(SHOWCASE_IDS).toContain(`obstacle_${type}`);
       const object = createShowcaseObject(`obstacle_${type}`, 'low');
       expect(object).toBeDefined();
@@ -193,9 +144,9 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
     const seen = modelIndices(group);
-    // 有基地資料的關，花圃與人行道是一整片基地（sites.test.ts）。
+    // 有基地資料的關，花圃、人行道、牆、柱子是基地的一部分（sites.test.ts）；沒有基地資料的關不能用安全島，畫不出來。
     const modelled = level.obstaclesFt.flatMap(({ type }, index) =>
-      sitePlanOf(level) !== undefined && type === 'lamp_island' ? [] : [index],
+      sitePlanOf(level) !== undefined && ['lamp_island', 'wall', 'garage_column'].includes(type) ? [] : [index],
     );
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
@@ -217,10 +168,8 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
     }
   });
 
-  test('安全島與花台上的灌木都種在自己的外框裡', () => {
-    const planted = level.obstaclesFt.filter(({ type }, index) =>
-      (type === 'planter' || type === 'lamp_island') && modelIndices(group).includes(index),
-    );
+  test('花台上的灌木都種在自己的外框裡', () => {
+    const planted = level.obstaclesFt.filter(({ type }) => type === 'planter');
     const shrubs = group.children.filter((child) => child.name === 'obstacleShrubs');
     expect(shrubs.length > 0).toBe(planted.length > 0);
     for (const mesh of shrubs) {
@@ -237,19 +186,6 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
           return across < bed.widthFt / 2 - 0.5 && along < bed.lengthFt / 2 - 0.5;
         });
         expect(inside).toBe(true);
-      }
-    }
-  });
-
-  test('安全島照自己的長寬建，不是把別的尺寸拉長：轉角才是真的圓弧', () => {
-    for (const child of group.children) {
-      if (child instanceof InstancedMesh && child.name === 'obstacle:lamp_island') {
-        for (let instance = 0; instance < child.count; instance += 1) {
-          const matrix = new Matrix4();
-          child.getMatrixAt(instance, matrix);
-          const scale = new Vector3().setFromMatrixScale(matrix);
-          expect(Math.max(Math.abs(scale.x - 1), Math.abs(scale.z - 1))).toBeLessThan(0.01);
-        }
       }
     }
   });
@@ -431,87 +367,15 @@ describe('貼在模型上的字', () => {
     expect(rear?.zFt).toBeLessThan(size.lengthFt / 2);
   });
 
-  test('交通錐、柱子、鳳梨立牌身上沒有字', () => {
-    for (const type of ['cone', 'pillar', 'pineapple_standee'] as const) {
+  test('交通錐、鳳梨立牌身上沒有字', () => {
+    for (const type of ['cone', 'pineapple_standee'] as const) {
       expect(labelsOf(type, 0)).toEqual([]);
     }
   });
 });
 
-describe('柱列頂上的橫樑', () => {
-  const pillar = OBSTACLE_DEFAULT_SIZE_FT.pillar;
-  const pillarAt = (centerXFt: number, centerZFt: number) => ({
-    type: 'pillar' as const,
-    centerXFt,
-    centerZFt,
-    widthFt: pillar.widthFt,
-    lengthFt: pillar.lengthFt,
-    headingDeg: 0,
-  });
-  /** 每一根樑兩端的位置（英尺，四捨五入到 0.01）與樑身底面的高度（英尺）。 */
-  function beamsOf(source: Parameters<typeof createObstacleMeshes>[0]) {
-    const beams: { ends: string[]; bottomFt: number }[] = [];
-    for (const child of createObstacleMeshes(source, 'low').children) {
-      if (!(child instanceof InstancedMesh) || child.name !== 'pillarBeams') {
-        continue;
-      }
-      child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox ?? new Box3();
-      // 樑不比柱頭寬（俯視時看得到柱頭的兩側），燈具垂在樑下不到半英尺。
-      expect(Math.max(-mToFt(box.min.x), mToFt(box.max.x))).toBeLessThanOrEqual(0.6 + 1e-6);
-      expect(mToFt(box.min.y)).toBeGreaterThanOrEqual(-0.45 - 1e-6);
-      for (let instance = 0; instance < child.count; instance += 1) {
-        const matrix = new Matrix4();
-        child.getMatrixAt(instance, matrix);
-        const ends = [box.min.z, box.max.z].map((z) => {
-          const end = new Vector3(0, 0, z).applyMatrix4(matrix);
-          return `${mToFt(end.x).toFixed(2)},${mToFt(end.z).toFixed(2)}`;
-        });
-        beams.push({ ends: ends.sort(), bottomFt: mToFt(new Vector3().applyMatrix4(matrix).y) });
-      }
-    }
-    return beams;
-  }
-
-  test.each([
-    ['w1_l07', 11],
-    ['w1_l10', 13],
-  ] as const)('%s：%i 根柱子排成一列，相鄰的兩根之間各一根樑，架在柱頭上', (id, pillarCount) => {
-    const level = requireLevel(id);
-    const pillars = level.obstaclesFt.filter((obstacle) => obstacle.type === 'pillar');
-    expect(pillars).toHaveLength(pillarCount);
-    const beams = beamsOf(level);
-    expect(beams).toHaveLength(pillarCount - 1);
-    const sorted = [...pillars].sort((a, b) => a.centerXFt - b.centerXFt);
-    const expected = sorted.slice(1).map((to, index) => {
-      const from = sorted[index] ?? to;
-      return [from, to].map((end) => `${end.centerXFt.toFixed(2)},${end.centerZFt.toFixed(2)}`).sort();
-    });
-    expect(beams.map((beam) => beam.ends).sort()).toEqual(expected.sort());
-    // 樑身的底面就是柱頭的頂面，比車頂（約 5 ft）高得多：車從下面過。
-    const pillarGeometry = createObstacleGeometry('pillar');
-    pillarGeometry.computeBoundingBox();
-    const capitalTopFt = mToFt(pillarGeometry.boundingBox?.max.y ?? 0);
-    expect(capitalTopFt).toBeGreaterThan(9);
-    for (const beam of beams) {
-      expect(beam.bottomFt).toBeCloseTo(capitalTopFt, 4);
-    }
-  });
-
-  test('斜著排的兩根柱子：樑沿著兩根柱子的連線', () => {
-    const beams = beamsOf({ obstaclesFt: [pillarAt(10, 20), pillarAt(16, 28)] });
-    expect(beams.map((beam) => beam.ends)).toEqual([['10.00,20.00', '16.00,28.00']]);
-  });
-
-  test('隔太遠的柱子（超過 14 ft）、單獨一根柱子、沒有柱子的關卡：沒有樑', () => {
-    expect(beamsOf({ obstaclesFt: [pillarAt(0, 0), pillarAt(20, 0)] })).toEqual([]);
-    expect(beamsOf({ obstaclesFt: [pillarAt(0, 0)] })).toEqual([]);
-    expect(beamsOf(requireLevel('w1_l05'))).toEqual([]);
-  });
-});
-
 describe('室內車庫的柱子與限高桿', () => {
-  const heightFt = (type: 'garage_column' | 'clearance_post' | 'pillar'): number => {
+  const heightFt = (type: 'garage_column' | 'clearance_post'): number => {
     const geometry = createObstacleGeometry(type);
     geometry.computeBoundingBox();
     return mToFt(geometry.boundingBox?.max.y ?? 0);
@@ -558,11 +422,10 @@ describe('室內車庫的柱子與限高桿', () => {
     return { bars, signs };
   }
 
-  test('車庫柱剛好頂到天花板（8.2 ft）；戶外柱列的柱子比天花板高，不能用在室內', () => {
+  test('車庫柱剛好頂到天花板（8.2 ft）', () => {
     expect(GARAGE_CONFIG.ceilingFt).toBe(8.2);
     expect(GARAGE_CONFIG.beamClearFt).toBe(6.8);
     expect(heightFt('garage_column')).toBeCloseTo(GARAGE_CONFIG.ceilingFt, 4);
-    expect(heightFt('pillar')).toBeGreaterThan(GARAGE_CONFIG.ceilingFt);
   });
 
   test('柱頂最上面一片是剖面的深色（做在柱子的模型裡，柱子淡掉時跟著淡）', () => {

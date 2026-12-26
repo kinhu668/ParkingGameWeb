@@ -97,15 +97,15 @@ describe('車款表', () => {
 
 describe('車款組合（carModelMix）', () => {
   test('同一個 key 永遠是同一串；台數變多，前面幾台不變', () => {
-    const mix = carModelMix('w1_l07', 23);
+    const mix = carModelMix('w1_l10', 23);
     expect(mix).toHaveLength(23);
-    expect(carModelMix('w1_l07', 23)).toEqual(mix);
-    expect(carModelMix('w1_l07', 4)).toEqual(mix.slice(0, 4));
-    expect(carModelMix('w1_l07', 0)).toEqual([]);
+    expect(carModelMix('w1_l10', 23)).toEqual(mix);
+    expect(carModelMix('w1_l10', 4)).toEqual(mix.slice(0, 4));
+    expect(carModelMix('w1_l10', 0)).toEqual([]);
   });
 
   test('不同的 key 是不同的順序', () => {
-    const keys = ['w1_l03', 'w1_l04', 'w1_l05', 'w1_l07', 'w1_l08', 'w1_l09', 'w1_l03:lot', 'lot:1'];
+    const keys = ['w1_l03', 'w1_l04', 'w1_l05', 'w1_l10', 'w1_l08', 'w1_l09', 'w1_l03:lot', 'lot:1'];
     const mixes = new Set(keys.map((key) => carModelMix(key, 10).join(',')));
     expect(mixes.size).toBeGreaterThanOrEqual(keys.length - 1);
   });

@@ -172,10 +172,10 @@ test('天氣的環境聲：雨、雷雨、雨後各有各的，晴天沒有；�
   for (const [query, ambience] of [
     ['level=w1_l03&weather=rain', 'rain'],
     ['level=w1_l08', 'rain'],
-    ['level=w1_l10', 'rain'],
+    ['level=w4_l07', 'rain'],
     ['level=w1_l04', 'drips'],
     ['level=w1_l03&weather=wet', 'drips'],
-    ['level=w1_l07', 'storm'],
+    ['level=w4_l08', 'storm'],
     ['level=w1_l08&weather=clear', null],
     ['level=w1_l03', null],
     // 環境聲是聲音，不是畫面特效：關掉特效還是有雨聲。
@@ -190,7 +190,7 @@ test('天氣的環境聲：雨、雷雨、雨後各有各的，晴天沒有；�
 
 test('雷聲：雷雨關每打一道閃電排一聲雷（解鎖之後的才算）；雨天沒有閃電也沒有雷', async ({ page }) => {
   test.slow();
-  await page.goto('/?level=w1_l07&lang=zh-TW&quality=low');
+  await page.goto('/?level=w4_l08&lang=zh-TW&quality=low');
   // 解鎖之前打的閃電沒有雷聲（指令直接丟掉，也不補）。
   expect((await nextState(page)).audio.thunders).toBe(0);
   await unlock(page);
@@ -326,26 +326,24 @@ test('背景音樂：夜晚與雷雨播夜晚的那一首，關卡選擇畫面�
 });
 
 /**
- * w1_l07（起點兩側都停著車）：油門加方向盤往右打到底，約 1 秒後車頭右前角撞上右邊那台車的車身側面（約 6 mph）。
+ * w4_l05（路邊停車格，前面 8 ft 停著一台車）：直直踩油門，撞上前面那台車的車尾。
  * 一讀到碰撞就放開；回傳撞到之後車停下來的狀態。
  */
-async function hitNeighbour(page: Page): Promise<{ hit: GameState; rest: GameState }> {
+async function hitCarAhead(page: Page): Promise<{ hit: GameState; rest: GameState }> {
   const before = (await nextState(page)).snapshot.collisions;
-  await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyW');
-  const hit = await watchUntil(page, '撞上隔壁的車', (state) => state.snapshot.collisions > before);
+  const hit = await watchUntil(page, '撞上前面的車', (state) => state.snapshot.collisions > before);
   await page.keyboard.up('KeyW');
-  await page.keyboard.up('KeyD');
   const rest = await watchUntil(page, '車停下來', (state) => state.snapshot.speedMph === 0);
   return { hit, rest };
 }
 
 test('被撞的車會晃：只有那一台、約 1 秒多停住；判定照常、那台車照樣擋路；音樂在警報響時壓低', async ({ page }) => {
   test.slow();
-  await page.goto('/?level=w1_l07&weather=clear&lang=zh-TW&quality=low');
+  await page.goto('/?level=w4_l05&weather=clear&lang=zh-TW&quality=low');
   await unlock(page);
   expect((await nextState(page)).sways).toEqual([]);
-  const { hit, rest } = await hitNeighbour(page);
+  const { hit, rest } = await hitCarAhead(page);
   // 晃的就是被撞（警報響）的那一台。
   expect(hit.alarms).toHaveLength(1);
   expect(hit.sways).toHaveLength(1);
@@ -387,15 +385,13 @@ test('被撞的車會晃：只有那一台、約 1 秒多停住；判定照常�
   await watchUntil(page, '離開滿 1 秒', (state) => state.snapshot.elapsedS > away.snapshot.elapsedS + 1.2);
   await page.keyboard.press('KeyR');
 
-  // 那台車照樣擋路：再踩油門往右打，同一台車的側面又擋住它、又晃一次。
-  // （晃動只讀碰撞盒、不改它，這是程式結構保證的；這裡的三英尺容許量比晃動推開的 0.4 ft 大，量不出那麼細。）
-  const again = await hitNeighbour(page);
+  // 那台車照樣擋路：再踩油門，同一台車又擋住它、又晃一次。
+  const again = await hitCarAhead(page);
   expect(again.hit.snapshot.collisions).toBe(rest.snapshot.collisions + 1);
   expect(again.hit.alarms.map((alarm) => alarm.index)).toEqual([hit.sways[0]?.index]);
   expect(again.hit.sways.every((sway) => sway.index === hit.sways[0]?.index)).toBe(true);
-  // 撞到會彈開一點再停，所以比的是「撞上的那個位置」，只比橫向（x）、容許三英尺：
-  // 那台車的側面沿著 z 方向有 15 ft 長，放開油門後倒車還會滑好幾英尺，第二次撞在側面的哪裡看退了多遠（量到 z 差 1 到 11 ft）。
-  expect(Math.abs(again.hit.snapshot.xFt - hit.snapshot.xFt)).toBeLessThan(3);
+  // 撞到會彈開一點再停，所以比的是「撞上的那個位置」：晃動沒有動到碰撞盒，兩次撞在同一個地方。
+  expect(Math.abs(again.hit.snapshot.xFt - hit.snapshot.xFt)).toBeLessThan(1);
 
   // 警報響完，音樂回來。
   const quiet = await watchUntil(page, '警報響完', (state) => state.alarms.length === 0);
@@ -408,15 +404,15 @@ test('被撞的車會晃：只有那一台、約 1 秒多停住；判定照常�
 test('被撞的車：減少動態效果時只輕輕晃一下；?fx=off 不晃', async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?level=w1_l07&weather=clear&lang=zh-TW&quality=low');
-  const gentle = await hitNeighbour(page);
+  await page.goto('/?level=w4_l05&weather=clear&lang=zh-TW&quality=low');
+  const gentle = await hitCarAhead(page);
   expect(gentle.hit.sways).toHaveLength(1);
   expect(gentle.hit.sways[0]?.amplitude).toBeGreaterThan(0);
   expect(gentle.hit.sways[0]?.amplitude).toBeLessThanOrEqual(0.3);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/?level=w1_l07&weather=clear&lang=zh-TW&quality=low&fx=off');
-  const still = await hitNeighbour(page);
+  await page.goto('/?level=w4_l05&weather=clear&lang=zh-TW&quality=low&fx=off');
+  const still = await hitCarAhead(page);
   expect(still.hit.alarms).toHaveLength(1);
   expect(still.hit.sways).toEqual([]);
   expect(still.rest.sways).toEqual([]);
@@ -479,16 +475,14 @@ test('截圖：被撞的車晃到最斜的那一幀與停下來之後；雨天�
       });
     };
   });
-  await page.goto('/?level=w1_l07&weather=clear&lang=zh-TW');
+  await page.goto('/?level=w4_l05&weather=clear&lang=zh-TW');
   await nextState(page);
-  await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.__frames?.frozen === true, undefined, {
     polling: 100,
     timeout: DEADLINE_MS,
   });
   await page.keyboard.up('KeyW');
-  await page.keyboard.up('KeyD');
   const struck = await readState(page);
   expect(struck.sways).toHaveLength(1);
   await page.evaluate(([count, frameMs]) => window.__frames?.step(count, frameMs), [PEAK_FRAMES, FRAME_MS] as const);
@@ -506,10 +500,10 @@ test('截圖：被撞的車晃到最斜的那一幀與停下來之後；雨天�
   expect(await shownTiltDeg(page, struckIndex)).toBe(0);
   await page.screenshot({ path: `${OUTPUT_DIR}/feedback-sway-rest.png` });
 
-  // 雨天（w1_l08）與雷雨（w1_l07）的開場畫面；雨絲在動，畫得慢，截圖的時限放寬。
+  // 雨夜（w1_l08）與雷雨（w4_l08）的開場畫面；雨絲在動，畫得慢，截圖的時限放寬。
   for (const [name, level] of [
     ['rain-l08', 'w1_l08'],
-    ['storm-l07', 'w1_l07'],
+    ['storm-l08', 'w4_l08'],
   ] as const) {
     await page.goto(`/?level=${level}&lang=zh-TW`);
     await nextState(page);

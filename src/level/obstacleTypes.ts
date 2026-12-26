@@ -26,10 +26,8 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   bollard: { widthFt: 0.8, lengthFt: 0.8 },
   barrier: { widthFt: 6, lengthFt: 1.5 },
   planter: { widthFt: 4, lengthFt: 4 },
-  /** 車排盡頭的安全島：路緣圍起來的花台，中間立一盞路燈（燈由環境佈局擺）。預設比一格車位略小。 */
+  /** 花圃、人行道這些路緣圍起來的地方：只有碰撞盒，畫面是基地的一部分（siteGround.ts），所以只能用在有基地資料的關。 */
   lamp_island: { widthFt: 8, lengthFt: 17 },
-  /** 柱子：方形水泥柱。 */
-  pillar: { widthFt: 2, lengthFt: 2 },
   /** 餐車：車身 7.5 ft 寬靠左（−X），右側 2.5 ft 是撐開的遮陽棚與出餐檯；長度含車頭。 */
   food_truck: { widthFt: 10, lengthFt: 22 },
   /** 郵務／快遞的廂型貨車。 */
@@ -49,7 +47,7 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
    * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。
    */
   railing: { widthFt: 8, lengthFt: 0.5 },
-  /** 室內車庫的結構柱：方形水泥柱，頂到天花板（戶外的 pillar 連柱頭約 11 ft，比車庫的天花板高）。 */
+  /** 結構柱：方形水泥柱。室內車庫的頂到天花板；有基地資料的關由建築的模型畫（電影院樓下）。 */
   garage_column: { widthFt: 2, lengthFt: 2 },
   /**
    * 限高桿的立柱。兩根立柱（中心相距不超過 22 ft）之間自動架一根橫樑、吊一根橫桿與限高牌；

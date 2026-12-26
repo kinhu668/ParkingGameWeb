@@ -1,4 +1,5 @@
 // 跟車鏡頭不會被基地的建築擋住：店面、雨棚、籬笆擋在中間時不會變半透明，鏡頭要自己讓開（建築登記的擋塊）。
+// 屋頂、樓上與柱子擋到車就看穿或淡掉（occlusionFade.test.ts），不算。
 // 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角。不開 WebGL。
 import { Box3, Vector3, type PerspectiveCamera } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -13,7 +14,7 @@ import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { chaseFarFor } from '../src/render/siteCamera';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { carOf } from '../src/vehicle/playerCars';
-import { blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
+import { blockedBetween, buildLevelWorld, fadingMeshes, solidMeshes } from './levelWorld';
 import { reachOf } from './reach';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -53,7 +54,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const buildings = plan.buildings.flatMap((site) => {
     const building = createSiteBuilding(site, { detail: 'low', lampsLit: false });
     building.updateMatrixWorld(true);
-    return solidMeshes(building).map((mesh) => ({ mesh, box: new Box3().setFromObject(mesh) }));
+    const fading = fadingMeshes(building);
+    return solidMeshes(building)
+      .filter((mesh) => !fading.has(mesh))
+      .map((mesh) => ({ mesh, box: new Box3().setFromObject(mesh) }));
   });
   const poses = posesOf(level);
 

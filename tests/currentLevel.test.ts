@@ -34,9 +34,9 @@ describe('目前的關卡', () => {
 
   test('存了就讀得回來；再存一次蓋掉舊的', () => {
     const storage = memoryStorage();
-    storeCurrentLevel(storage, 'w1_l07');
-    expect(storage.items.get(CURRENT_LEVEL_STORAGE_KEY)).toBe('w1_l07');
-    expect(loadCurrentLevel(storage)).toBe('w1_l07');
+    storeCurrentLevel(storage, 'w1_l10');
+    expect(storage.items.get(CURRENT_LEVEL_STORAGE_KEY)).toBe('w1_l10');
+    expect(loadCurrentLevel(storage)).toBe('w1_l10');
     storeCurrentLevel(storage, 'w1_l08');
     expect(loadCurrentLevel(storage)).toBe('w1_l08');
   });

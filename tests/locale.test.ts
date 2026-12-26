@@ -46,13 +46,12 @@ const PLANNED_KEYS = [
   'select.title',
   'select.bestTime',
   'select.locked',
-  // 第 2 階段第 4 輪：第 1 世界 10 關的名稱。
+  // 第 2 階段第 4 輪：w1_ 開頭那幾關的名稱。
   'level.w1_l01.name',
   'level.w1_l02.name',
   'level.w1_l03.name',
   'level.w1_l04.name',
   'level.w1_l05.name',
-  'level.w1_l07.name',
   'level.w1_l08.name',
   'level.w1_l09.name',
   'level.w1_l10.name',

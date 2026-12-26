@@ -1,7 +1,7 @@
 // 有邊界（bounds）的關卡，場地四周長什麼樣子：只做計算（固定種子的亂數），不建立網格、不需要 WebGL。
 // 座標一律是世界座標（公尺）。規則（計畫 §6.2）：bounds 裡「看起來是實體」的東西只能來自關卡 JSON，
-// 所以這裡的背景車、路燈、樹、建築全部放在 bounds 外面；bounds 裡只有平貼地面的標線（含關卡 `rows` 的車位線）、貼在牆面上的門窗招牌，
-// 以及立在關卡 JSON 的安全島（lamp_island，會撞到）上的路燈。
+// 所以這裡的背景車、路燈、樹、建築全部放在 bounds 外面；bounds 裡只有平貼地面的標線（含關卡 `rows` 的車位線）與貼在牆面上的門窗招牌。
+// 有基地資料的關照基地的清單擺（createSiteLayout）。
 // 原型關沒有 bounds，不走這裡（仍然是 lotLayout.ts 的那座停車場）。
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { forward, right, type GroundVector } from '../core/heading';
@@ -1091,8 +1091,6 @@ function addCityStreet(builder: Builder, source: EnvironmentSource, bounds: Boun
 
 const ALLEY = {
   doors: [0x5a3326, 0x2f4a3a, 0x3d4650],
-  rollUp: 0x9aa0a4,
-  rollUpRib: 0x80868a,
   yellow: 0xd6b23a,
   roofUnit: 0x8b9094,
 } as const;
@@ -1118,22 +1116,18 @@ function wallFaceVisible(source: EnvironmentSource, frame: SideFrame, along: num
 
 /**
  * 窄巷：bounds 的四面就是兩旁的建築（obstacleMeshes 畫成很高的磚牆）。這裡補上牆面上的後門、窗、
- * 卸貨口的捲門與招牌、屋頂上的設備、伸到巷子上方的壁燈，以及地上的黃色邊線。
+ * 屋頂上的設備、伸到巷子上方的壁燈，以及地上的黃色邊線。
  */
 function addNarrowAlley(builder: Builder, source: EnvironmentSource, bounds: BoundsFt, rng: Rng): void {
-  const spot = source.spotFt;
-  // 車位的車尾朝向的那一面牆是卸貨口。
-  const dockSide = facingSide(spot.headingDeg + 180);
   for (const side of SIDES) {
     const frame = sideFrame(bounds, side);
     const visible = (along: number): boolean => wallFaceVisible(source, frame, along);
-    const dockAlong = side === 'n' || side === 's' ? spot.centerXFt : spot.centerZFt;
     // 沿牆每隔一段擺一樣東西：後門、窗、窗、後門…；被 JSON 的牆擋住的那一段不擺。
     let slot = 0;
     for (let along = frame.from + 7; along <= frame.to - 7; along += 15, slot += 1) {
       const lit = rng() < 0.45 ? 0.5 + 0.5 * rng() : 0;
       const doorColor = ALLEY.doors[Math.floor(rng() * ALLEY.doors.length)] ?? ALLEY.doors[0];
-      if (!visible(along) || (side === dockSide && Math.abs(along - dockAlong) < 12)) {
+      if (!visible(along)) {
         continue;
       }
       if (slot % 3 === 0) {
@@ -1156,60 +1150,8 @@ function addNarrowAlley(builder: Builder, source: EnvironmentSource, bounds: Bou
       const along = frame.from + (frame.to - frame.from) * offset;
       builder.sideSlab('solid', frame, along - 4, along + 4, 10 + 6 * rng(), 18 + 6 * rng(), 20, 29, ALLEY.roofUnit);
     }
-    if (side === dockSide) {
-      // 卸貨口：一扇大捲門＋橫紋，上面是 LOADING ZONE。門 12 ft、招牌 13 ft；
-      // 卸貨口夾在 JSON 的牆之間（凹槽）時縮到凹槽裡，門的兩側各留半英尺的門框。
-      let clearHalf = 0;
-      while (clearHalf < 7 && visible(dockAlong - clearHalf - 0.25) && visible(dockAlong + clearHalf + 0.25)) {
-        clearHalf += 0.5;
-      }
-      if (clearHalf >= 2) {
-        const doorHalf = Math.min(6, clearHalf - 0.5);
-        builder.sideSlab('decal', frame, dockAlong - doorHalf, dockAlong + doorHalf, -DECAL_DEPTH_FT, 0, 0, 11, ALLEY.rollUp);
-        for (let rib = 1; rib <= 6; rib += 1) {
-          builder.sideSlab('decal', frame, dockAlong - doorHalf, dockAlong + doorHalf, -DECAL_DEPTH_FT - 0.03, 0, rib * 1.55, rib * 1.55 + 0.18, ALLEY.rollUpRib);
-        }
-        builder.sign(frame, signText('narrow_alley', 'LOADING ZONE'), 'alley', dockAlong, 0, 13, Math.min(13, 2 * clearHalf - 0.5), 2.1, 0.3);
-      }
-      const besideDock = dockAlong + 16 <= frame.to - 6 ? dockAlong + 16 : dockAlong - 16;
-      if (visible(besideDock)) {
-        builder.sign(frame, signText('narrow_alley', 'DELIVERIES ONLY'), 'notice', besideDock, 0, 8.4, 9, 1.6, 0.2);
-      } else {
-        // 卸貨口凹在 JSON 的牆裡、這面牆的旁邊被擋住：改掛在相鄰的牆上，離卸貨口最近、整塊都露在外面的位置。
-        const dock = frame.point(dockAlong, 0);
-        const alongX = side === 'n' || side === 's';
-        let nearest: { readonly frame: SideFrame; readonly along: number; readonly distance: number } | undefined;
-        for (const other of SIDES.filter((candidate) => (candidate === 'n' || candidate === 's') !== alongX)) {
-          const otherFrame = sideFrame(bounds, other);
-          for (let along = otherFrame.from + 6; along <= otherFrame.to - 6; along += 1) {
-            const clear = [-4.5, -3, -1.5, 0, 1.5, 3, 4.5].every((offset) => wallFaceVisible(source, otherFrame, along + offset));
-            const at = otherFrame.point(along, 0);
-            const distance = Math.hypot(at.x - dock.x, at.z - dock.z);
-            if (clear && (nearest === undefined || distance < nearest.distance)) {
-              nearest = { frame: otherFrame, along, distance };
-            }
-          }
-        }
-        if (nearest !== undefined) {
-          builder.sign(nearest.frame, signText('narrow_alley', 'DELIVERIES ONLY'), 'notice', nearest.along, 0, 8.4, 9, 1.6, 0.2);
-        }
-      }
-    }
   }
-  // NO PARKING：起點前方、巷子兩側的牆上各一塊。
-  const start = source.startFt;
-  const ahead = forward(degToRad(start.headingDeg));
-  const alongZ = Math.abs(ahead.z) >= Math.abs(ahead.x);
-  const reach = 34;
-  for (const side of alongZ ? (['w', 'e'] as const) : (['n', 's'] as const)) {
-    const frame = sideFrame(bounds, side);
-    const along = alongZ ? start.zFt + ahead.z * reach : start.xFt + ahead.x * reach;
-    const inside = frame.point(along, -0.5);
-    if (!insideWall(source, inside.x, inside.z)) {
-      builder.sign(frame, signText('narrow_alley', 'NO PARKING'), 'warning', along, 0, 7.6, 7, 1.5, 0.2);
-    }
-  }
-  // JSON 的牆朝巷子的那幾面也貼上招牌與窗：找出牆的每一面，面在 bounds 裡面的才貼。
+  // JSON 的牆朝巷子的那幾面也有後門與窗：找出牆的每一面，面在 bounds 裡面的才做。
   for (const obstacle of source.obstaclesFt) {
     if (obstacle.type !== 'wall') {
       continue;
@@ -1284,10 +1226,8 @@ const SLAB_SURFACES: ReadonlyMap<number, SurfaceId> = new Map<number, SurfaceId>
   [0x27566b, 'plastic'],
   [0xb9772a, 'plastic'],
   [0x3b3a36, 'plastic'],
-  // 窄巷：塗裝鋼的後門、瓦楞捲門、鍍鋅的屋頂設備。
+  // 窄巷：塗裝鋼的後門、鍍鋅的屋頂設備。
   ...ALLEY.doors.map((color) => [color, 'paintedMetal'] as const),
-  [ALLEY.rollUp, 'corrugated'],
-  [ALLEY.rollUpRib, 'galvanized'],
   [ALLEY.roofUnit, 'galvanized'],
   // 步驟 5 剩項：沿用這一關已經有的表面，不另外增加 InstancedMesh 種類（每關最多六種）。
   [LOT_DETAIL.bumpColor, 'concrete'],
@@ -1450,12 +1390,6 @@ export function createEnvironmentLayout(
       break;
   }
   addRowStallLines(builder, source);
-  // 場內的安全島（關卡 JSON 的 lamp_island，會撞到）：每一座中間立一盞路燈，大場地的中央才有光。
-  for (const island of source.obstaclesFt) {
-    if (island.type === 'lamp_island') {
-      builder.prop('lamps', { x: island.centerXFt, z: island.centerZFt }, LAMP_SIZE_FT, island.headingDeg);
-    }
-  }
   // 街道與窄巷的路燈是各自的函式排的：一樣每隔一盞掛一台監視器。
   if (builder.lot.cameras.length === 0) {
     builder.lot.lamps.forEach((lamp, index) => {

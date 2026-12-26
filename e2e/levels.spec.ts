@@ -45,14 +45,14 @@ for (const id of [...WORLD_1_IDS, 'w1_l05', 'w1_l09']) {
 }
 
 test('?cam&level&t 可重現：同一個網址重開，截圖逐位元組相同；跟車鏡頭跟著車走', async ({ page }) => {
-  const url = '/?level=w1_l07&cam=top&t=9';
+  const url = '/?level=w1_l03&cam=top&t=9';
   const first = await shot(page, url);
   const second = await shot(page, url);
   expect(second === first, '兩次截圖必須完全相同').toBe(true);
 
   // 跟車鏡頭對準車：路線中途與停妥時車在不同的地方，畫面不同。
-  const midway = await shot(page, '/?level=w1_l07&cam=follow&t=9', 'levels-w1_l07-follow-t9.png');
-  const parked = await shot(page, `/?level=w1_l07&cam=follow&t=${PARKED_T}`, 'levels-w1_l07-follow-parked.png');
+  const midway = await shot(page, '/?level=w1_l03&cam=follow&t=9', 'levels-w1_l03-follow-t9.png');
+  const parked = await shot(page, `/?level=w1_l03&cam=follow&t=${PARKED_T}`, 'levels-w1_l03-follow-parked.png');
   expect(parked === midway).toBe(false);
 });
 

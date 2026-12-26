@@ -62,7 +62,7 @@ test('?weather= 蓋過關卡 JSON；沒給或不認得的值用關卡自己的�
 
 test('雷雨的定格：t=0 沒有在閃，t=2 是第一道閃電（閃光＋電弧）而且可重現；?fx=off 與其他天氣沒有', async ({ page }) => {
   const html = page.locator('html');
-  const storm = '/?level=w1_l07&cam=spot_low';
+  const storm = '/?level=w4_l08&cam=spot_low';
   await captureShot(page, `${storm}&t=0`);
   await expect(html).toHaveAttribute('data-lightning', 'none');
 
@@ -114,7 +114,7 @@ test('濕地的倒影：有積水的天氣 medium 以上是平面反射（軟體
 });
 
 test('平面反射的一般遊戲（雨天的巷子關）：每幀先畫倒影再畫主畫面，掛倒車檔叫出小畫面也沒有錯誤', async ({ page }) => {
-  await page.goto('/?level=w1_l08&quality=medium&lang=zh-TW');
+  await page.goto('/?level=w4_l07&quality=medium&lang=zh-TW');
   await expect(page.locator('#hud-camera')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-ground-mirror', 'planar');
   // 倒車輔助層的小畫面用別的鏡頭畫同一個場景（地面退回只映天空）。

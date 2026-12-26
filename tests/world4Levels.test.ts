@@ -1,5 +1,5 @@
 // 第 4 世界（窄位脫困）：關卡表、官方路線（零碰撞、把數 ≤ max_moves、N 秒內），
-// 以及每一關「一把出不去」的掃描（比照 w1_l08 的做法，附拿掉擋路車的對照組）。
+// 以及每一關「一把出不去」的掃描（附拿掉擋路車的對照組）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { ftToM } from '../src/core/units';

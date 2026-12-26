@@ -2,7 +2,7 @@
 // 招牌文字只來自 environmentSigns 的表；原型關不走這裡。不開 WebGL。
 import { InstancedMesh } from 'three';
 import { describe, expect, test, vi } from 'vitest';
-import { ftToM, mToFt } from '../src/core/units';
+import { ftToM } from '../src/core/units';
 import { ENVIRONMENT_SIGNS, signText, signTextsFor } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import {
@@ -66,20 +66,8 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
   const inside = (x: number, z: number, marginM = EPSILON_M): boolean =>
     x > minX + marginM && x < maxX - marginM && z > minZ + marginM && z < maxZ - marginM;
 
-  /** 這個擺設是不是立在某一座安全島（或花圃）上：桿子或樹幹離碰撞盒的邊至少 2 ft。安全島都是正的。 */
-  const onIsland = (placement: { x: number; z: number }): boolean =>
-    level.obstaclesFt.some((obstacle) => {
-      const turned = obstacle.headingDeg % 180 !== 0;
-      const halfX = (turned ? obstacle.lengthFt : obstacle.widthFt) / 2 - 2;
-      const halfZ = (turned ? obstacle.widthFt : obstacle.lengthFt) / 2 - 2;
-      return (
-        obstacle.type === 'lamp_island' &&
-        Math.abs(mToFt(placement.x) - obstacle.centerXFt) <= halfX &&
-        Math.abs(mToFt(placement.z) - obstacle.centerZFt) <= halfZ
-      );
-    });
-
-  test.each(QUALITY_LEVELS)('%s 畫質：bounds 裡沒有背景車、路燈、樹、建築、桶、錐、標誌（安全島上的燈與樹除外）', (quality) => {
+  // 有基地資料的關，車開得到的地方在 sites.test.ts 量（圍籬後面的院子、花圃都在 bounds 裡）。
+  test.skipIf(sitePlanOf(level) !== undefined).each(QUALITY_LEVELS)('%s 畫質：bounds 裡沒有背景車、路燈、樹、建築、桶、錐、標誌', (quality) => {
     const layout = createEnvironmentLayout(level, QUALITY_PRESETS[quality].props);
     expect(layout).toBeDefined();
     for (const category of PROP_CATEGORIES) {
@@ -87,13 +75,7 @@ describe.each(BOUNDED.map((level) => [level.id, level] as const))('%s 的環境'
         continue;
       }
       for (const placement of layout?.lot[category] ?? []) {
-        // 例外：立在關卡 JSON 的安全島（會撞到）上的路燈、掛在那盞燈上的監視器，與花圃裡的樹。
-        if (['lamps', 'cameras', 'trees'].includes(category) && onIsland(placement)) {
-          continue;
-        }
-        // 有基地資料的關，樹種在花圃裡，樹冠從車頂上方蓋過車格：只看樹幹。
-        const overhead = category === 'trees' && sitePlanOf(level) !== undefined;
-        for (const point of overhead ? [placement] : placementFootprint(placement)) {
+        for (const point of placementFootprint(placement)) {
           expect(inside(point.x, point.z), `${category} @ ${placement.x}, ${placement.z}`).toBe(false);
         }
       }
@@ -169,7 +151,7 @@ describe('四個環境各自認得出來', () => {
   const texts = (id: string): string[] => layoutOf(id).signs.map((sign) => sign.text);
 
   test('大賣場：主招牌 BULKWORTH WHOLESALE CLUB 自發光，還有會員入口與輪胎中心；有一棟大建築', () => {
-    for (const id of ['w1_l07', 'w1_l10', 'w4_l02']) {
+    for (const id of ['w4_l02', 'w4_l04', 'w4_l08']) {
       const layout = layoutOf(id);
       const main = layout.signs.find((sign) => sign.text === ENVIRONMENT_SIGNS.warehouse_club.main);
       expect(main?.glow).toBeGreaterThan(0.5);
@@ -195,45 +177,12 @@ describe('四個環境各自認得出來', () => {
     }
   });
 
-  test('窄巷：LOADING ZONE、DELIVERIES ONLY、NO PARKING；牆上有後門與捲門，沒有背景車與樹', () => {
-    const layout = layoutOf('w1_l08');
-    expect([...new Set(texts('w1_l08'))].sort()).toEqual([...signTextsFor('narrow_alley')].sort());
+  test('窄巷：牆上有後門與遮雨棚，沒有招牌、背景車與樹', () => {
+    const layout = layoutOf('w4_l07');
+    expect(layout.signs).toHaveLength(0);
     expect(layout.slabs.filter((slab) => slab.kind === 'decal').length).toBeGreaterThan(5);
     expect(layout.lot.parkedCars).toHaveLength(0);
     expect(layout.lot.trees).toHaveLength(0);
-  });
-
-  test('w1_l08：卸貨口凹在兩道牆之間（10 ft），LOADING ZONE 比凹槽窄；DELIVERIES ONLY 只有一塊，掛在死巷底露在外面的牆上', () => {
-    const signs = layoutOf('w1_l08').signs;
-    const loading = signs.filter((sign) => sign.text === 'LOADING ZONE');
-    expect(loading).toHaveLength(1);
-    expect(mToFt(loading[0]?.x ?? 0)).toBeCloseTo(46, 5);
-    expect(mToFt(loading[0]?.widthM ?? 0)).toBe(9.5);
-    const notices = signs.filter((sign) => sign.text === 'DELIVERIES ONLY');
-    expect(notices).toHaveLength(1);
-    // 死巷底的牆在 x = 55；整塊告示都在第二段巷子（z −17..0）的範圍裡。
-    expect(mToFt(notices[0]?.x ?? 0)).toBeCloseTo(55, 0);
-    const centerZ = mToFt(notices[0]?.z ?? 0);
-    const half = mToFt(notices[0]?.widthM ?? 0) / 2;
-    expect(centerZ - half).toBeGreaterThan(-17);
-    expect(centerZ + half).toBeLessThan(0);
-  });
-
-  test('卸貨口那面牆沒被夾住時（把 w1_l08 凹槽兩側的牆拿掉）：LOADING ZONE 是 13 ft，DELIVERIES ONLY 掛在同一面牆上', () => {
-    const level = levelById('w1_l08');
-    if (level === undefined) {
-      throw new Error('找不到 w1_l08');
-    }
-    const open = {
-      ...level,
-      obstaclesFt: level.obstaclesFt.filter((obstacle) => !(obstacle.type === 'wall' && obstacle.centerZFt === -25.75)),
-    };
-    const signs = createEnvironmentLayout(open, ULTRA)?.signs ?? [];
-    const loading = signs.find((sign) => sign.text === 'LOADING ZONE');
-    expect(mToFt(loading?.widthM ?? 0)).toBeCloseTo(13, 6);
-    const notices = signs.filter((sign) => sign.text === 'DELIVERIES ONLY');
-    expect(notices).toHaveLength(1);
-    expect(notices[0]?.z).toBe(loading?.z);
   });
 
   test('空地：沒有招牌，四周是假車位與背景車', () => {
@@ -288,9 +237,9 @@ describe('招牌', () => {
 });
 
 describe('場內車排（rows）的車位線', () => {
-  const found = levelById('w1_l07');
+  const found = levelById('w4_l04');
   if (found === undefined) {
-    throw new Error('沒有 w1_l07');
+    throw new Error('沒有 w4_l04');
   }
   /** 拿掉這一關自己的車排，只看測試給的那幾格。 */
   const base = { ...found, stallsFt: [] };
@@ -369,40 +318,5 @@ describe('場內車排（rows）的車位線', () => {
     expect(alongFt[0]).toBeCloseTo(-11, 6);
     expect(alongFt[1]).toBeCloseTo(11, 6);
     expect(alongFt[2]).toBeCloseTo(33, 6);
-  });
-});
-
-describe('場內的安全島（lamp_island）上的路燈', () => {
-  const level = levelById('w1_l07');
-  if (level === undefined) {
-    throw new Error('沒有 w1_l07');
-  }
-  const island = {
-    type: 'lamp_island' as const,
-    centerXFt: 3,
-    centerZFt: -20,
-    headingDeg: 90,
-    widthFt: 8,
-    lengthFt: 17,
-  };
-  const withIsland = { ...level, obstaclesFt: [...level.obstaclesFt, island] };
-  const lampsAt = <T extends { x: number; z: number }>(lamps: readonly T[]): T[] =>
-    lamps.filter((lamp) => Math.abs(lamp.x - ftToM(3)) < EPSILON_M && Math.abs(lamp.z - ftToM(-20)) < EPSILON_M);
-
-  test('每一座安全島的中心立一盞路燈；沒有安全島就沒有這盞燈', () => {
-    expect(lampsAt(createEnvironmentLayout(level, ULTRA)?.lot.lamps ?? [])).toHaveLength(0);
-    const lamps = createEnvironmentLayout(withIsland, ULTRA)?.lot.lamps ?? [];
-    expect(lampsAt(lamps)).toHaveLength(1);
-    expect(lampsAt(lamps)[0]?.headingRad).toBeCloseTo(Math.PI / 2, 9);
-  });
-
-  test.each(QUALITY_LEVELS)('%s 畫質：路燈由近到遠取，離車位近的安全島的燈每一級都留著', (quality) => {
-    const near = { ...island, centerXFt: level.spotFt.centerXFt - 20, centerZFt: level.spotFt.centerZFt };
-    const lamps =
-      createEnvironmentLayout({ ...level, obstaclesFt: [near] }, QUALITY_PRESETS[quality].props)?.lot.lamps ?? [];
-    const kept = lamps.filter(
-      (lamp) => Math.abs(lamp.x - ftToM(near.centerXFt)) < EPSILON_M && Math.abs(lamp.z - ftToM(near.centerZFt)) < EPSILON_M,
-    );
-    expect(kept).toHaveLength(QUALITY_PRESETS[quality].props.lampHeads > 0 ? 1 : 0);
   });
 });

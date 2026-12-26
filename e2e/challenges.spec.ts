@@ -18,7 +18,7 @@ import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
 /** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
 const SAVE_KEY = 'parkinggame.save.v1';
 /** 現在的關卡版次（src/core/save.ts 的 LEVELS_REVISION）。 */
-const LEVELS_REVISION = 3;
+const LEVELS_REVISION = 4;
 /** 一般車位的五項挑戰，依顯示順序。 */
 const BAY_CHALLENGES = ['time', 'no_collisions', 'centered', 'head_in', 'back_in'];
 

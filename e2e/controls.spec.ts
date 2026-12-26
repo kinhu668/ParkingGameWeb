@@ -10,10 +10,9 @@ const CONTROLS_KEY = 'parkinggame.controls.v1';
 /** w1_l01 的起點 z（ft）：車頭朝北（−Z），前面是 100 多 ft 的走道。 */
 const W1_L01_START_Z_FT = 55;
 /**
- * 要來回倒車的測試用的關：w1_l07 的起點車頭朝北（−Z）停在車位裡，正後方是 24 ft 的走道、正前方是空格與另一條走道，
- * 前後都有路。換成晴天：這些測試看的是按鍵與檔位，雷雨的特效只會拖慢軟體算圖。
+ * 要來回倒車的測試用的關：w1_l01 的起點車頭朝北（−Z），前面 60 ft、後面 20 ft 都是空的，而且是晴天，軟體算圖不會太慢。
  */
-const REVERSE_LEVEL_URL = '/?level=w1_l07&weather=clear';
+const REVERSE_LEVEL_URL = '/?level=w1_l01';
 /** 位置比對的容許誤差（ft）。 */
 const POSITION_TOLERANCE_FT = 0.01;
 

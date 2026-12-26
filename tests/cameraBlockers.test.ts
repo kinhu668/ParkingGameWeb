@@ -125,15 +125,15 @@ describe('收集擋塊', () => {
     },
   );
 
-  test('巷子（w1_l08）：兩旁的整棟建築是擋塊，四面的高度各自不同；路燈不是', () => {
-    const level = levelById('w1_l08');
+  test('巷子（w4_l07）：兩旁的整棟建築是擋塊，四面的高度各自不同；路燈不是', () => {
+    const level = levelById('w4_l07');
     if (level === undefined) {
-      throw new Error('找不到 w1_l08');
+      throw new Error('找不到 w4_l07');
     }
     const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS.medium));
     // 南面那一棟（車的正後方）：比遠距離跟車鏡頭的高度矮——鏡頭原本就是落在它的屋頂上方。
     const south = blockers.find(
-      (blocker) => mToFt(blocker.center.z) > 100 && mToFt(blocker.size.x) > 100,
+      (blocker) => mToFt(blocker.center.z) > 60 && mToFt(blocker.size.x) > 60,
     );
     if (south === undefined) {
       throw new Error('找不到南面的建築');

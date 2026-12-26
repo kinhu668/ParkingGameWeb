@@ -1,6 +1,6 @@
 // 基地上的建築（src/props/siteBuildings.ts）：佔的範圍、法線、招牌的字、繪製數與三角形數、鏡頭的擋塊。
 // 這裡沒有 DOM，跑得起來就代表招牌與貼圖都不靠 canvas。
-import { Mesh, Vector3, type Group } from 'three';
+import { InstancedMesh, Matrix4, Mesh, Vector3, type Group } from 'three';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
@@ -30,6 +30,8 @@ interface Rules {
   readonly triangles: Readonly<Record<VehicleDetail, number>>;
   /** 超出正面（z = 0）最多多遠：地上的東西、立體字、9 ft 以上的雨遮。null = 沒有店前走道的佈景。 */
   readonly reach: { readonly ground: number; readonly letters: number; readonly above: number } | null;
+  /** 沒有店前走道的：最前面（+Z）到哪裡。 */
+  readonly front?: number;
 }
 
 const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
@@ -82,6 +84,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     signs: ['BULKWORTH FUEL'],
     triangles: { low: 9_000, high: 32_000 },
     reach: null,
+    front: 26,
   },
   backyards: {
     environment: 'open_lot',
@@ -92,6 +95,52 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     signs: [],
     triangles: { low: 9_000, high: 32_000 },
     reach: null,
+    front: 45,
+  },
+  // 下面四個用關卡的座標（一整片基地的牆，不是一棟店面）。
+  alleyWest: {
+    environment: 'narrow_alley',
+    left: -70.5,
+    right: -5,
+    back: -101,
+    top: 34,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 97,
+  },
+  alleyHomes: {
+    environment: 'narrow_alley',
+    left: 3,
+    right: 112,
+    back: -101,
+    top: 36,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 93,
+  },
+  cinemaHall: {
+    environment: 'open_lot',
+    left: -84.5,
+    right: 38.5,
+    back: -121,
+    top: 43,
+    signs: [],
+    triangles: { low: 12_000, high: 45_000 },
+    reach: null,
+    front: -11,
+  },
+  cinemaFront: {
+    environment: 'open_lot',
+    left: 36.5,
+    right: 141,
+    back: -121,
+    top: 47,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: -10,
   },
 };
 
@@ -104,27 +153,43 @@ interface Corner {
 
 const build = (id: SiteBuildingId, detail: VehicleDetail, lampsLit = false): Group => createSiteBuilding({ id, x: 0, z: 0 }, { detail, lampsLit });
 
-const meshesOf = (building: Group): Mesh[] => building.children.filter((child): child is Mesh => child instanceof Mesh);
+/** 整棟的網格；會看穿的屋頂另外成一組（Occluder.roof），也算在裡面。 */
+function meshesOf(building: Group): Mesh[] {
+  const meshes: Mesh[] = [];
+  building.traverse((object) => {
+    if (object instanceof Mesh) {
+      meshes.push(object);
+    }
+  });
+  return meshes;
+}
 /** 網格的名字是「建築:材質」。 */
 const kindOf = (name: string): string => name.split(':')[1] ?? name;
 
-/** 真的有畫出來的三角形（索引沒用到的頂點不算），每三個角一組。 */
+/** 真的有畫出來的三角形（索引沒用到的頂點不算），每三個角一組；重複的東西（InstancedMesh）每一個都算。 */
 function cornersOf(building: Group): Corner[] {
-  return meshesOf(building).flatMap(({ name, geometry }) => {
-    const positions = geometry.getAttribute('position');
-    const normals = geometry.getAttribute('normal');
-    return Array.from(geometry.getIndex()?.array ?? [], (vertex) => ({
-      mesh: kindOf(name),
-      position: new Vector3().fromBufferAttribute(positions, vertex).multiplyScalar(mToFt(1)),
-      normal: new Vector3().fromBufferAttribute(normals, vertex),
-    }));
+  return meshesOf(building).flatMap((mesh) => {
+    const positions = mesh.geometry.getAttribute('position');
+    const normals = mesh.geometry.getAttribute('normal');
+    const count = mesh instanceof InstancedMesh ? mesh.count : 1;
+    return Array.from({ length: count }, (_, instance) => {
+      const place = new Matrix4();
+      if (mesh instanceof InstancedMesh) {
+        mesh.getMatrixAt(instance, place);
+      }
+      return Array.from(mesh.geometry.getIndex()?.array ?? [], (vertex) => ({
+        mesh: kindOf(mesh.name),
+        position: new Vector3().fromBufferAttribute(positions, vertex).applyMatrix4(place).multiplyScalar(mToFt(1)),
+        normal: new Vector3().fromBufferAttribute(normals, vertex).transformDirection(place),
+      }));
+    }).flat();
   });
 }
 
 const CASES = SITE_BUILDING_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
 
 describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
-  const { left, right, back, top, triangles, reach } = RULES[id];
+  const { left, right, back, top, triangles, reach, front = Infinity } = RULES[id];
   const building = build(id, detail);
   const corners = cornersOf(building);
   const outside = corners.filter(({ position }) => position.z > SLACK_FT);
@@ -136,7 +201,9 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     expect(low).toBeGreaterThanOrEqual(left - SLACK_FT);
     expect(high).toBeLessThanOrEqual(right + SLACK_FT);
     expect(high - low).toBeGreaterThan((right - left) * 0.9);
-    expect(corners.every(({ position }) => position.z >= back - SLACK_FT)).toBe(true);
+    const zs = corners.map(({ position }) => position.z);
+    expect(zs.reduce((a, b) => Math.min(a, b))).toBeGreaterThanOrEqual(back - SLACK_FT);
+    expect(zs.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(front + SLACK_FT);
     expect(ys.reduce((a, b) => Math.min(a, b))).toBeGreaterThan(-0.2);
     expect(ys.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(top + SLACK_FT);
   });
@@ -167,7 +234,6 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
 
   test('繪製數與三角形數在預算內；實心的東西投影也受影，玻璃不擋光', () => {
     const meshes = meshesOf(building);
-    expect(meshes.length).toBe(building.children.length);
     expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
     expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
     for (const { name, castShadow, receiveShadow } of meshes) {

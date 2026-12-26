@@ -81,7 +81,7 @@ describe('哪些東西會晃、晃多大', () => {
       expect(swaysWhenHit(type)).toBe(true);
     }
     const others = OBSTACLE_TYPES.filter((type) => !swaysWhenHit(type));
-    expect(others).toEqual(expect.arrayContaining(['pillar', 'cone', 'shopping_cart', 'cart_corral']));
+    expect(others).toEqual(expect.arrayContaining(['garage_column', 'cone', 'shopping_cart', 'cart_corral']));
     expect(others).toHaveLength(OBSTACLE_TYPES.length - 5);
   });
 

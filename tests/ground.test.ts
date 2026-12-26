@@ -622,7 +622,7 @@ describe('濕地／積水的倒影', () => {
   test('做法的矩陣：乾的天氣與 low 沒有；有積水的天氣 medium 以上是平面反射；級別沒開倒影那一遍就只映天空', () => {
     for (const weather of WEATHER_IDS) {
       const strength = weatherPreset(weather).ground.reflection;
-      const wet = weather === 'rain' || weather === 'storm' || weather === 'wet';
+      const wet = ['rain', 'storm', 'wet', 'rain_night'].includes(weather);
       expect(strength > 0, weather).toBe(wet);
       expect(groundMirrorMode(QUALITY_PRESETS.low.ground, strength), `${weather} low`).toBe('none');
       for (const level of ['medium', 'high', 'ultra'] as const) {

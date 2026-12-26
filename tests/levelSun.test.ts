@@ -13,6 +13,9 @@ import {
 } from '../src/render/weatherPresets';
 import { SITE_LEVELS } from './siteLevels';
 
+/** 有基地資料、而且有太陽的關；晚上的（1-5、1-6）是月光，照天氣的預設。 */
+const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => level.weather !== 'night' && level.weather !== 'rain_night');
+
 /** bounds 的某一邊往場地裡面的方向（世界座標 x、z）。 */
 const INWARD = {
   n: { x: 0, z: 1 },
@@ -40,8 +43,8 @@ function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): 
 }
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
-  test('有基地的關與 w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
-    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual([...SITE_LEVELS.map(({ id }) => id), 'w1_l05'].sort());
+  test('白天有基地的關與 w1_l05 有覆寫，斜坡另外指定；其餘關卡與原型關都是這種天氣的預設', () => {
+    expect(Object.keys(LEVEL_SUN_AZIMUTH_DEG).sort()).toEqual([...SUNLIT_SITES.map(({ id }) => id), 'w1_l05'].sort());
     expect(sunAzimuthDeg('clear', 'c3_slope')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
     expect(sunAzimuthDeg('clear', 'c3_slope', true)).toBe(232);
     for (const weather of WEATHER_IDS) {
@@ -56,7 +59,7 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test.each(SITE_LEVELS.map(({ id, level }) => [id, level.weather] as const))(
+  test.each(SUNLIT_SITES.map(({ id, level }) => [id, level.weather] as const))(
     '%s（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北',
     (id, weather) => {
       const toSun = forward(degToRad(sunAzimuthDeg(weather, id)));
@@ -85,9 +88,9 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test('沒被連坐：w1_l10（樓在北邊）在晴天仍用預設方位，影子照舊落進場地', () => {
-    expect(sunAzimuthDeg('clear', 'w1_l10')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
-    expect(shadowIntoLot('w1_l10', 'clear')).toBeGreaterThan(0.7);
+  test('沒被連坐：w4_l02（樓在北邊）在晴天仍用預設方位，影子照舊落進場地', () => {
+    expect(sunAzimuthDeg('clear', 'w4_l02')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
+    expect(shadowIntoLot('w4_l02', 'clear')).toBeGreaterThan(0.7);
   });
 
   test('覆寫只動方位：仰角不變，太陽仍在地平線上方同一個高度', () => {

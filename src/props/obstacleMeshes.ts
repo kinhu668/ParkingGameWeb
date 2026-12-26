@@ -46,12 +46,9 @@ import { createDeliveryVanGeometry } from './deliveryVan';
 import { createFireHydrantGeometry } from './fireHydrant';
 import { FINE_LEAVES, SHRUB_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { createFoodTruckGeometry } from './foodTruck';
-import { createLampIslandGeometry, islandShrubs, type ShrubSpot } from './lampIsland';
 import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
-import { createColonnadeBeamGeometry } from './colonnadeBeam';
 import { createGarageColumnGeometry } from './garageColumn';
 import { createGarageParapetGeometry } from './garageRamp';
-import { createPillarGeometry } from './pillar';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
@@ -331,20 +328,21 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 花台：水泥箱、深色的土；灌木另外種（shrubsOn）。 */
+/** 花台：水泥箱、深色的土；灌木另外種（createPlanterShrubs）。 */
 function planterParts(): BufferGeometry[] {
   return [box(4, 1.5, 4, 0, 0, 0, 0x9a9a8e), box(3.5, 0.14, 3.5, 0, 1.5, 0, 0x3b2e24)];
 }
 
-const PLANTER_SHRUBS: readonly ShrubSpot[] = [
+/** 灌木在模型裡的中心與半徑（英尺）。 */
+const PLANTER_SHRUBS = [
   { x: -0.75, y: 2.2, z: -0.6, radius: 1.05 },
   { x: 0.7, y: 2.3, z: 0.5, radius: 1.15 },
   { x: -0.5, y: 2.1, z: 0.9, radius: 0.85 },
   { x: 0.8, y: 2, z: -0.9, radius: 0.8 },
 ];
 
-/** 畫成實例化模型的類型（停放車輛另外走 createParkedCars）。 */
-export type ModelObstacleType = Exclude<ObstacleType, 'parked_car'>;
+/** 畫成實例化模型的類型（停放車輛另外走 createParkedCars，安全島是基地的一部分：siteGround.ts）。 */
+export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island'>;
 
 /** 每一種的幾何（公尺）。牆是單位方塊（底面在 y = 0），高度與顏色由實例決定。 */
 export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry {
@@ -373,10 +371,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return assemble(barrierParts());
     case 'planter':
       return assemble(planterParts());
-    case 'lamp_island':
-      return createLampIslandGeometry();
-    case 'pillar':
-      return createPillarGeometry();
     case 'food_truck':
       return createFoodTruckGeometry();
     case 'delivery_van':
@@ -411,7 +405,7 @@ const OBSTACLE_METALNESS_MAX = 0.45;
 const UPRIGHT_OBSTACLES: ReadonlySet<ObstacleType> = new Set(['fire_hydrant', 'trash_bin']);
 
 /** 每種障礙物是什麼表面（牆另外依環境決定，見 WALL_SURFACES）。 */
-export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_car' | 'wall'>, SurfaceId>> = {
+export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall'>, SurfaceId>> = {
   cone: 'plastic',
   shopping_cart: 'galvanized',
   cart_corral: 'galvanized',
@@ -423,8 +417,6 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ObstacleType, 'parked_ca
   bollard: 'paintedMetal',
   barrier: 'plastic',
   planter: 'concrete',
-  lamp_island: 'pavement',
-  pillar: 'concrete',
   // 這幾台車用車漆（沒有髒污與水痕的疊層）：塗裝鋼的鏽斑會點在深色的玻璃與輪胎上。
   food_truck: 'carPaint',
   delivery_van: 'carPaint',
@@ -467,14 +459,13 @@ function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry, heightScale =
     .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));
 }
 
-/** 安全島與花台裡的灌木：葉子有自己的材質，不能併進障礙物的模型。 */
-function shrubsOn(type: ObstacleType, obstacles: readonly ObbFt[], detail: VehicleDetail): InstancedMesh | undefined {
-  const matrices = obstacles.flatMap((obstacle, index) => {
-    const spots = type === 'lamp_island' ? islandShrubs(obstacle.lengthFt) : type === 'planter' ? PLANTER_SHRUBS : [];
+/** 花台裡的灌木：葉子有自己的材質，不能併進障礙物的模型。 */
+function createPlanterShrubs(planters: readonly ObbFt[], detail: VehicleDetail): InstancedMesh {
+  const matrices = planters.flatMap((obstacle, index) => {
     const place = new Matrix4()
       .makeTranslation(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt))
       .multiply(new Matrix4().makeRotationY(headingToRotationY(degToRad(obstacle.headingDeg))));
-    return spots.map(({ x, y, z, radius }, spot) =>
+    return PLANTER_SHRUBS.map(({ x, y, z, radius }, spot) =>
       new Matrix4()
         .compose(
           new Vector3(ftToM(x), ftToM(y), ftToM(z)),
@@ -484,9 +475,6 @@ function shrubsOn(type: ObstacleType, obstacles: readonly ObbFt[], detail: Vehic
         .premultiply(place),
     );
   });
-  if (matrices.length === 0) {
-    return undefined;
-  }
   const shrubs = new InstancedMesh(createShrub(detail), createLeafMaterial(FINE_LEAVES, detail === 'low'), matrices.length);
   matrices.forEach((matrix, index) => {
     shrubs.setMatrixAt(index, matrix);
@@ -629,14 +617,12 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
   return [];
 }
 
-/** 相鄰兩根柱子的中心相距不超過這麼多英尺，柱頭上就跨一根橫樑（柱列的柱距是 10.5 ft）。 */
-const PILLAR_BEAM_MAX_SPAN_FT = 14;
 /** 限高桿：兩根立柱的中心相距不超過這麼多英尺，中間就架一根橫桿（一個車道 10–20 ft）。 */
 const CLEARANCE_BAR_MAX_SPAN_FT = 22;
 /** 限高牌（橫桿兩面各一塊）：最寬多寬、多高（英尺）。 */
 const CLEARANCE_SIGN_FT = { maxWidth: 9, height: 0.8 } as const;
 
-/** 一對立柱之間的跨距：長度（英尺，取到 0.01）、正中間的位置（英尺）與兩根的連線方向。 */
+/** 一對限高桿立柱之間的跨距：長度（英尺，取到 0.01）、正中間的位置（英尺）與兩根的連線方向。 */
 interface PostSpan {
   readonly spanFt: number;
   readonly centerXFt: number;
@@ -645,15 +631,15 @@ interface PostSpan {
   readonly dzFt: number;
 }
 
-/** 每一對中心相距不超過 maxSpanFt 的立柱。 */
-function postSpans(posts: readonly ObbFt[], maxSpanFt: number): PostSpan[] {
+/** 每一對近到要架一根橫桿的立柱。 */
+function clearanceSpans(posts: readonly ObbFt[]): PostSpan[] {
   const spans: PostSpan[] = [];
   posts.forEach((from, index) => {
     for (const to of posts.slice(index + 1)) {
       const dxFt = to.centerXFt - from.centerXFt;
       const dzFt = to.centerZFt - from.centerZFt;
       const spanFt = Math.round(Math.hypot(dxFt, dzFt) * 100) / 100;
-      if (spanFt <= maxSpanFt) {
+      if (spanFt <= CLEARANCE_BAR_MAX_SPAN_FT) {
         spans.push({
           spanFt,
           centerXFt: (from.centerXFt + to.centerXFt) / 2,
@@ -668,30 +654,24 @@ function postSpans(posts: readonly ObbFt[], maxSpanFt: number): PostSpan[] {
 }
 
 /**
- * 跨在一對對立柱之間的東西（柱列頂上的橫樑、限高桿的橫桿）：模型的本地 Z 對準兩根立柱的連線，原點在正中間、高度 yM。
+ * 限高桿的橫桿：模型的本地 Z 對準兩根立柱的連線，原點在正中間、樑底的高度。
  * 只是裝飾，不是障礙物：車從下面過。同一種跨距共用一個 InstancedMesh。
  */
-function createSpanMeshes(
-  spans: readonly PostSpan[],
-  yM: number,
-  createGeometry: (spanFt: number) => BufferGeometry,
-  material: MeshStandardMaterial,
-  name: string,
-): InstancedMesh[] {
+function clearanceBars(spans: readonly PostSpan[], material: MeshStandardMaterial): InstancedMesh[] {
   const matricesBySpan = new Map<number, Matrix4[]>();
   for (const span of spans) {
     const matrix = new Matrix4().compose(
-      new Vector3(ftToM(span.centerXFt), yM, ftToM(span.centerZFt)),
+      new Vector3(ftToM(span.centerXFt), ftToM(GARAGE_CONFIG.beamClearFt), ftToM(span.centerZFt)),
       new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(span.dxFt, span.dzFt)),
       new Vector3(1, 1, 1),
     );
     matricesBySpan.set(span.spanFt, [...(matricesBySpan.get(span.spanFt) ?? []), matrix]);
   }
   return [...matricesBySpan].map(([spanFt, matrices]) => {
-    const mesh = new InstancedMesh(createGeometry(spanFt), material, matrices.length);
+    const mesh = new InstancedMesh(createClearanceBarGeometry(spanFt), material, matrices.length);
     matrices.forEach((matrix, instance) => mesh.setMatrixAt(instance, matrix));
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.name = name;
+    mesh.name = 'clearanceBars';
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
@@ -725,9 +705,9 @@ function clearanceSigns(spans: readonly PostSpan[]): Mesh[] {
  * 建立障礙物與邊界的模型。
  * 子物件：每種障礙物一個 InstancedMesh（`obstacle:<type>`，userData.obstacleIndices 是各實例在 JSON 裡的索引）、
  * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）、
- * 柱列頂上的橫樑（`pillarBeams`）。
+ * 限高桿的橫桿（`clearanceBars`）。
  * @param detail 停放車輛輪圈的細分（跟著畫質級別）
- * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界與柱列的橫樑不動；
+ * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界與限高桿的橫桿不動；
  *   擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createObstacleMeshes(
@@ -774,11 +754,11 @@ export function createObstacleMeshes(
     return obstacle;
   };
 
-  // 有基地資料的關，花圃、人行道與路緣是一整片基地（siteGround.ts），不是一個個障礙物的模型。
+  // 有基地資料的關：牆與柱子在建築的模型裡（siteBuildings.ts）。
   const hasSite = sitePlanOf(source) !== undefined;
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
-    if (indices === undefined || (hasSite && type === 'lamp_island')) {
+    if (indices === undefined || type === 'lamp_island' || (hasSite && (type === 'wall' || type === 'garage_column'))) {
       continue;
     }
     if (type === 'parked_car') {
@@ -806,9 +786,7 @@ export function createObstacleMeshes(
       group.add(cars);
       continue;
     }
-    // 安全島照這一關的尺寸建（同一關裡的都一樣大）；其餘的用預設尺寸的模型。
-    const geometry =
-      type === 'lamp_island' ? createLampIslandGeometry(obstacleAt(indices[0] ?? 0)) : createObstacleGeometry(type);
+    const geometry = createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(
       geometry,
@@ -871,37 +849,15 @@ export function createObstacleMeshes(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
-    const shrubs = shrubsOn(type, indices.map(obstacleAt), detail);
-    if (shrubs !== undefined) {
-      group.add(shrubs);
+    if (type === 'planter') {
+      group.add(createPlanterShrubs(indices.map(obstacleAt), detail));
     }
     registerOccluders(group, occluders);
     registerCameraBlockers(group, blockers);
-    // 柱列頂上的橫樑：相鄰的柱子連成一道拱廊，不是一根根孤立的柱子。
-    const beams =
-      type === 'pillar'
-        ? createSpanMeshes(
-            postSpans(indices.map(obstacleAt), PILLAR_BEAM_MAX_SPAN_FT),
-            heightM,
-            createColonnadeBeamGeometry,
-            materialFor(OBSTACLE_SURFACES.pillar),
-            'pillarBeams',
-          )
-        : [];
-    if (beams.length > 0) {
-      group.add(...beams);
-    }
     if (type === 'clearance_post') {
-      const spans = postSpans(indices.map(obstacleAt), CLEARANCE_BAR_MAX_SPAN_FT);
-      const bars = createSpanMeshes(
-        spans,
-        ftToM(GARAGE_CONFIG.beamClearFt),
-        createClearanceBarGeometry,
-        materialFor(OBSTACLE_SURFACES.clearance_post),
-        'clearanceBars',
-      );
-      if (bars.length > 0) {
-        group.add(...bars, ...clearanceSigns(spans));
+      const spans = clearanceSpans(indices.map(obstacleAt));
+      for (const part of [...clearanceBars(spans, materialFor(OBSTACLE_SURFACES.clearance_post)), ...clearanceSigns(spans)]) {
+        group.add(part);
       }
     }
   }

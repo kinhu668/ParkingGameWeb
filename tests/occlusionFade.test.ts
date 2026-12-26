@@ -2,6 +2,7 @@
 import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { isChaseView } from '../src/core/cameraView';
+import { forward, headingFromDirection } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
 import { levelById } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
@@ -9,6 +10,8 @@ import { createEnvironment } from '../src/props/environments';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { occluderBox, occludersOf, registerOccluders } from '../src/props/occluders';
 import { createParkedCars } from '../src/props/parkedCars';
+import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
+import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
 import {
   blocksView,
@@ -23,6 +26,7 @@ import {
 import { LOT_PROPS_CONFIG, OCCLUSION_FADE_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { CAR_MODEL_IDS } from '../src/vehicle/carModels';
+import { buildLevelWorld, roofMeshes } from './levelWorld';
 
 const FRAME_SECONDS = 1 / 60;
 /** 車在原點、車頭朝北（−Z）；鏡頭在車後方（+Z）。 */
@@ -477,14 +481,14 @@ describe('背景車', () => {
   });
 });
 
-describe('w1_l07：退到走道南緣時的近距離跟車鏡頭', () => {
-  const level = levelById('w1_l07');
+describe('w4_l02：車後面有一根路燈時的近距離跟車鏡頭', () => {
+  const level = levelById('w4_l02');
   if (level === undefined) {
-    throw new Error('找不到 w1_l07');
+    throw new Error('找不到 w4_l02');
   }
   const layout = createEnvironmentLayout(level, QUALITY_PRESETS.ultra.props);
   if (layout === undefined) {
-    throw new Error('w1_l07 沒有環境佈局');
+    throw new Error('w4_l02 沒有環境佈局');
   }
   const environment = createEnvironment(level.layout.spot, layout, QUALITY_PRESETS.ultra.props, true);
 
@@ -498,9 +502,15 @@ describe('w1_l07：退到走道南緣時的近距離跟車鏡頭', () => {
     );
   });
 
-  test('車後方那一根路燈（邊界外、正對車尾的那根）被淡掉；其他路燈、樹、建築都不淡', () => {
-    // 車在 A 走道南緣、車頭朝北：鏡頭在車後 18 ft，邊界外 6 ft 的那根路燈就夾在鏡頭與車之間。
-    const pose: VehiclePose = { x: ftToM(-17), z: ftToM(53), headingRad: 0, steerRad: 0 };
+  test('車後方那一根路燈（正對車尾）被淡掉；其他路燈、樹、建築都不淡', () => {
+    // 車朝場地裡面，路燈在車後 13 ft：夾在鏡頭（車後 18 ft）與車之間。
+    const lamp = layout.lot.lamps[0];
+    if (lamp === undefined) {
+      throw new Error('w4_l02 沒有路燈');
+    }
+    const headingRad = headingFromDirection(-lamp.x, -lamp.z);
+    const ahead = forward(headingRad);
+    const pose: VehiclePose = { x: lamp.x + ahead.x * ftToM(13), z: lamp.z + ahead.z * ftToM(13), headingRad, steerRad: 0 };
     const camera = createGameCamera('chase_near', pose).camera;
     const fade = createOcclusionFade(environment);
     fade.update(camera.position, pose, true, FRAME_SECONDS);
@@ -514,12 +524,116 @@ describe('w1_l07：退到走道南緣時的近距離跟車鏡頭', () => {
     expect(fadedIn('foliage')).toBe(0);
     expect(fadedIn('environmentSlabs')).toBe(0);
     expect(fadedIn('buildings')).toBe(0);
-    // 鏡頭就在邊界外那一列背景車的車頭旁邊：貼著鏡頭的那一台也淡，最多一台。
+    // 鏡頭旁邊停著的背景車：貼著鏡頭的那一台也淡，最多一台。
     const fadedCars = CAR_MODEL_IDS.reduce(
       (total, model) => total + fadedIn(`parkedCars:${model}:paint`),
       0,
     );
     expect(fadedCars).toBeLessThanOrEqual(1);
     expect(fade.fadedCount()).toBe(1 + fadedCars);
+  });
+});
+
+describe('車開得到它底下的屋頂', () => {
+  /** 車上面的屋頂（離地 3–4 m、10 × 10 m），與鏡頭和車之間的一塊招牌。 */
+  function scene(): { root: Group; roof: Mesh<BoxGeometry, MeshStandardMaterial>; sign: Mesh<BoxGeometry, MeshStandardMaterial> } {
+    const root = new Group();
+    const add = (center: Vector3, size: Vector3, roof: boolean): Mesh<BoxGeometry, MeshStandardMaterial> => {
+      const mesh = new Mesh(new BoxGeometry(size.x, size.y, size.z), new MeshStandardMaterial());
+      mesh.position.copy(center);
+      mesh.castShadow = true;
+      const group = new Group();
+      group.add(mesh);
+      root.add(group);
+      registerOccluders(group, [{ boxes: [occluderBox(center, size)], parts: [], meshes: [mesh], passable: true, ...(roof ? { roof } : {}) }]);
+      return mesh;
+    };
+    return {
+      root,
+      roof: add(new Vector3(0, 3.5, 0), new Vector3(10, 1, 10), true),
+      sign: add(new Vector3(0, 1.5, 4), new Vector3(1, 1, 0.1), false),
+    };
+  }
+  /** 在屋頂上面、車的後方。 */
+  const ABOVE = { x: 0, y: 7, z: 11 };
+  const settle = (fade: ReturnType<typeof createOcclusionFade>, camera: typeof ABOVE, active: boolean, fromAbove?: boolean): void => {
+    for (let frame = 0; frame < 60; frame += 1) {
+      fade.update(camera, POSE, active, FRAME_SECONDS, fromAbove);
+    }
+  };
+
+  test('擋在鏡頭與車之間：整個看穿、不佔深度，影子留著；不擋了恢復原樣', () => {
+    const { root, roof } = scene();
+    const fade = createOcclusionFade(root);
+    fade.update(ABOVE, POSE, true, FRAME_SECONDS);
+    expect(roof.material.transparent).toBe(true);
+    expect(roof.material.opacity).toBeLessThan(1);
+    expect(roof.material.opacity).toBeGreaterThan(0);
+    settle(fade, ABOVE, true);
+    expect(roof.material).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
+    expect(roof.userData[SKIP_AMBIENT_OCCLUSION]).toBe(true);
+    expect([roof.visible, roof.castShadow]).toEqual([true, true]);
+    settle(fade, { x: 0, y: 1.5, z: 11 }, true);
+    expect(roof.material).toMatchObject({ opacity: 1, transparent: false, colorWrite: true, depthWrite: true });
+    expect(roof.userData[SKIP_AMBIENT_OCCLUSION]).toBe(false);
+  });
+
+  test('俯視：不管有沒有擋到車都看穿；只有屋頂，招牌不淡', () => {
+    const { root, roof, sign } = scene();
+    const fade = createOcclusionFade(root);
+    settle(fade, { x: 40, y: 20, z: 0 }, false, true);
+    expect([roof.material.opacity, sign.material.opacity]).toEqual([0, 1]);
+    // 換到別的鏡頭就回來。
+    settle(fade, { x: 40, y: 20, z: 0 }, false);
+    expect(roof.material.opacity).toBe(1);
+  });
+
+  test('只收屋頂的時候（?fx=off）：招牌擋住車也不淡，屋頂照樣看穿', () => {
+    const { root, roof, sign } = scene();
+    const both = createOcclusionFade(root);
+    const onlyRoofs = createOcclusionFade(root, true);
+    expect([both.count, onlyRoofs.count]).toEqual([2, 1]);
+    settle(onlyRoofs, ABOVE, true);
+    settle(onlyRoofs, CAMERA, true);
+    expect(sign.material.opacity).toBe(1);
+    settle(onlyRoofs, ABOVE, true);
+    expect(roof.material.opacity).toBe(0);
+  });
+
+  test('倒車輔助層的小畫面看到的是有屋頂的樣子，畫完恢復成看穿', () => {
+    const { root, roof } = scene();
+    const fade = createOcclusionFade(root);
+    settle(fade, ABOVE, true);
+    let during = -1;
+    fade.drawUnfaded(() => {
+      during = roof.material.opacity;
+      expect(roof.material).toMatchObject({ colorWrite: true, depthWrite: true });
+    });
+    expect(during).toBe(1);
+    expect(roof.material).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
+  });
+
+  test('遊戲裡的兩個屋頂（1-5 的車庫、1-6 的影廳）：車停在車位上時蓋在車上面，不擋跟車鏡頭', () => {
+    for (const id of ['w1_l08', 'w1_l10']) {
+      const level = levelById(id);
+      if (level === undefined) {
+        throw new Error(`找不到 ${id}`);
+      }
+      const { spot, startState } = level.layout;
+      const world = buildLevelWorld(level, QUALITY_PRESETS.medium);
+      const roofs = roofMeshes(world);
+      expect(roofs.size, id).toBeGreaterThan(0);
+      const fade = createOcclusionFade(world, true);
+      expect(fade.count, id).toBe(1);
+      settle(fade, { x: spot.x, y: 20, z: spot.z }, false, true);
+      for (const roof of roofs) {
+        expect(((roof as Mesh).material as MeshStandardMaterial).opacity, roof.name).toBe(0);
+      }
+      // 停在車位上，遠距離跟車：鏡頭可以待在屋頂的範圍裡。
+      const pose = { ...startState, x: spot.x, z: spot.z, headingRad: spot.headingRad };
+      const blockers = collectCameraBlockers(world);
+      const above = { x: spot.x, y: 20, z: spot.z };
+      expect(clearFraction({ x: pose.x, y: 1, z: pose.z }, above, blockers, 0.1), id).toBe(1);
+    }
   });
 });

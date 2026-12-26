@@ -292,7 +292,7 @@ describe('parseLensFxParam（?fx= 對景深、動態模糊、鏡頭光暈的意�
   test('on 與 off 原樣傳回；可以和其他參數並用', () => {
     expect(parseLensFxParam('?fx=on')).toBe('on');
     expect(parseLensFxParam('?fx=off')).toBe('off');
-    expect(parseLensFxParam('?level=w1_l07&quality=high&fx=on&lang=en')).toBe('on');
+    expect(parseLensFxParam('?level=w4_l08&quality=high&fx=on&lang=en')).toBe('on');
   });
 
   test('沒給、空值或不認得的值 → undefined（由裝置決定）', () => {

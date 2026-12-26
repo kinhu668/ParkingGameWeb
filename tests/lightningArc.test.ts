@@ -1,5 +1,5 @@
 // 閃電的電弧：形狀與落點只由種子與「第幾道」決定；整條都在場地外面、不從玩家頭上穿過、不會塞住鏡頭；
-// 第一道（t = 2）在 w1_l07 的固定鏡頭與朝前看的遊戲鏡頭裡看得到；網格跟著閃光亮與淡。不開 WebGL。
+// 第一道（t = 2）在 w4_l08 的固定鏡頭裡看得到，沿路朝前看的遊戲鏡頭也看得到幾道；網格跟著閃光亮與淡。不開 WebGL。
 import { AdditiveBlending, Mesh, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
@@ -90,7 +90,7 @@ function visibleSegments(camera: PerspectiveCamera, bolts: readonly Bolt[]): num
 }
 
 describe('電弧的形狀', () => {
-  const area = areaOf(levelOf('w1_l07'));
+  const area = areaOf(levelOf('w4_l08'));
 
   test('同樣的種子與第幾道永遠是同一條；換種子或換一道就不同', () => {
     for (let strike = 0; strike < 5; strike += 1) {
@@ -291,9 +291,9 @@ describe('電弧在場地外面、離鏡頭遠', () => {
   });
 });
 
-describe('第一道（t = 2）在截圖鏡頭裡看得到', () => {
-  test('w1_l07：?cam=spot_low、?cam=top 與遊戲裡朝前看的四個鏡頭的畫面裡都有電弧', () => {
-    const level = levelOf('w1_l07');
+describe('電弧在畫面裡看得到', () => {
+  test('w4_l08：第一道（t = 2）在 ?cam=spot_low、?cam=top 的畫面裡', () => {
+    const level = levelOf('w4_l08');
     const bolts = strikeBolts(SEED, 0, areaOf(level));
     const vehicle = vehicleOnRouteAt(level, LIGHTNING_CONFIG.firstStrikeS) ?? level.layout.startState;
     const { spot } = level.layout;
@@ -301,12 +301,16 @@ describe('第一道（t = 2）在截圖鏡頭裡看得到', () => {
       visibleSegments(createPresetCamera(preset, vehicle.x, vehicle.z, spot), bolts);
     expect(seen('spot_low')).toBeGreaterThanOrEqual(2);
     expect(seen('top')).toBeGreaterThanOrEqual(1);
-    // 起點停在柱廊對面那一排車位裡、車頭朝柱廊：第一道打在柱廊後面，正好在擋風玻璃前方。
-    // （?cam=follow 是以車為中心往下看的陡角度，車離車位 60 ft 時照不到那麼遠，所以不列。）
-    for (const view of ['chase_near', 'chase_far', 'hood', 'cockpit'] as const) {
+  });
+
+  test.each(['chase_near', 'chase_far', 'hood', 'cockpit'] as const)('w4_l08 沿官方路線，%s 看得到不只一道', (view) => {
+    const level = levelOf('w4_l08');
+    const seen = lightningSchedule(SEED, level.timeLimitS).filter((timeS, strike) => {
+      const vehicle = vehicleOnRouteAt(level, timeS) ?? level.layout.startState;
       const { camera } = createGameCamera(view, vehicle);
-      expect(visibleSegments(camera, bolts), view).toBeGreaterThanOrEqual(1);
-    }
+      return visibleSegments(camera, strikeBolts(SEED, strike, areaOf(level))) > 0;
+    });
+    expect(seen.length).toBeGreaterThan(1);
   });
 
   test('每一關的 ?cam=spot_low：第一道的主電弧在畫面裡（方位以車位為準，所以每一關都一樣）', () => {
@@ -323,7 +327,7 @@ describe('第一道（t = 2）在截圖鏡頭裡看得到', () => {
 });
 
 describe('電弧的網格', () => {
-  const area = areaOf(levelOf('w1_l07'));
+  const area = areaOf(levelOf('w4_l08'));
   const fog = WEATHER_PRESETS.storm.fog;
 
   test('還沒打過（定格的 t = 0）或沒在閃：整組不畫', () => {

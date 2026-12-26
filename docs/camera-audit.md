@@ -34,5 +34,5 @@
   node scripts/camera-audit/shoot.mjs
   python3 scripts/camera-audit/sheet.py e2e/output/camera-audit e2e/output/camera-audit-sheet.png
   ```
-- e2e：`e2e/camera.spec.ts` 用巷子關（w1_l10）的開場確認遠、近距離跟車都在巷子裡、畫面中央是車。
+- e2e：`e2e/camera.spec.ts` 用巷子關（w4_l07）的開場確認遠、近距離跟車都在巷子裡、畫面中央是車。
   `window.__parkingGame.camera()` 回報鏡頭的位置、視角與車在畫面上的位置（唯讀）。

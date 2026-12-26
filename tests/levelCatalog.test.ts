@@ -2,7 +2,7 @@
 // 以及這一輪釘住的兩個方向：w1_l03 的起點 heading 是 180（面向目標）、原型關是 0。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
-import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
+import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
@@ -26,11 +26,11 @@ import zhTW from '../src/locale/zh-TW.json';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 import { reachOf } from './reach';
 
-/** 每個世界的關，依關卡順序（docs/web-rollout-plan.md §2；還沒合併的關先排在它的合併版旁邊）。 */
+/** 每個世界的關，依關卡順序（docs/web-rollout-plan.md §2）。 */
 const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   0: ['prototype'],
   // 停車場入門。
-  1: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l07', 'w1_l10'],
+  1: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10'],
   // 路邊停車：郵局的斜車格、市區平地、三種坡度。
   2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l02', 'w2_l04'],
   // 立體停車場。
@@ -368,8 +368,8 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     };
   }
 
-  test('是 w1_l03、w1_l07、w1_l10（第 1 世界的後半）', () => {
-    expect(parked.map((level) => level.id)).toEqual(['w1_l03', 'w1_l07', 'w1_l10']);
+  test('是 w1_l03', () => {
+    expect(parked.map((level) => level.id)).toEqual(['w1_l03']);
   });
 
   test.each([-1, -0.5, 0, 0.5, 1].flatMap((steer) => cases.map(([id, level]) => [id, steer, level] as const)))(
@@ -385,7 +385,7 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     },
   );
 
-  // 玩家回報（2026-11-18）：w1_l07 的兩個交通錐貼在車頭前 3 ft，開場鏡頭被車頭擋住看不到，一踩油門就白撞一次。
+  // 玩家回報（2026-11-18）：有一關的交通錐貼在車頭前 3 ft，開場鏡頭被車頭擋住看不到，一踩油門就白撞一次。
   test.each(cases)(
     '%s：沒有貼著車頭擺的障礙物：直直往前，先碰到的不是自己那一格底的路緣（場地邊緣），就是 10 ft 以外的東西',
     (_id, level) => {
@@ -393,29 +393,6 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
       expect(what).not.toBe('nothing');
       if (what !== 'bounds') {
         expect(freeFt).toBeGreaterThan(10);
-      }
-    },
-  );
-
-  test.each(['w1_l07', 'w1_l10'])(
-    '%s：擋路的是對面那一格深處的兩個交通錐，一左一右、中線留空（引擎蓋鏡頭的正前方看得穿）',
-    (id) => {
-      const level = mustFind(id);
-      expect(firstBump(level).what).toBe('cone');
-      // 正前方那一格（背對背的那一排）裡的交通錐：離車頭 10 ft 以上，還在那一格裡（兩旁有停放車夾著，繞不過去）。
-      const ahead = level.obstaclesFt.filter(
-        (obstacle) =>
-          obstacle.type === 'cone' &&
-          Math.abs(obstacle.centerXFt - level.startFt.xFt) < 4.5 &&
-          obstacle.centerZFt > 3 &&
-          obstacle.centerZFt < 21,
-      );
-      expect(ahead.map((cone) => cone.centerXFt - level.startFt.xFt).sort((a, b) => a - b)).toEqual([
-        expect.closeTo(-1.6, 6),
-        expect.closeTo(1.6, 6),
-      ]);
-      for (const cone of ahead) {
-        expect(level.startFt.zFt - 7.5 - (cone.centerZFt + cone.lengthFt / 2)).toBeGreaterThan(10);
       }
     },
   );
@@ -486,127 +463,65 @@ describe('w1_l01（第一格）', () => {
   });
 });
 
-describe('w1_l08（死巷角落）', () => {
+describe('w1_l08（回家）', () => {
   const level = mustFind('w1_l08');
-  const spot = level.spotFt;
-  /** 牆塊（heading 0）在 x、z 兩個方向佔的範圍（ft）。 */
-  const walls = level.obstaclesFt
-    .filter((obstacle) => obstacle.type === 'wall')
-    .map((wall) => ({
-      minX: wall.centerXFt - wall.widthFt / 2,
-      maxX: wall.centerXFt + wall.widthFt / 2,
-      minZ: wall.centerZFt - wall.lengthFt / 2,
-      maxZ: wall.centerZFt + wall.lengthFt / 2,
-    }));
+  const target = { x: level.spotFt.centerXFt, z: level.spotFt.centerZFt };
+  const cars = level.obstaclesFt.filter(({ type }) => type === 'parked_car' || type === 'delivery_van' || type === 'dumpster' || type === 'trash_bin');
 
-  test('巷口朝北出發；窄巷、雨天、角度容許 6°；卸貨位 9 × 17.5 ft、heading 180（車頭朝外 = 倒車入庫）', () => {
-    expect(level.startFt).toEqual({ xFt: 1.3, zFt: 80, headingDeg: 0 });
-    expect(level.environment).toBe('narrow_alley');
-    expect(level.weather).toBe('rain');
-    expect(level.parking).toBe('bay');
-    expect(spot).toMatchObject({
-      centerXFt: 46,
-      centerZFt: -25.75,
-      widthFt: 9,
-      lengthFt: 17.5,
-      headingDeg: 180,
-      angleToleranceDeg: 6,
-    });
+  test('從街上右轉進巷子（車頭朝西），開進自己家的車庫；角度容許 8°', () => {
+    expect(level.startFt).toEqual({ xFt: 62, zFt: 112, headingDeg: 270 });
+    expect(level.spotFt).toMatchObject({ centerXFt: 28.4, centerZFt: -13.2, widthFt: 8.6, lengthFt: 18, headingDeg: 90, angleToleranceDeg: 8 });
   });
 
-  test('卸貨位是死巷底北側的凹槽：兩側的牆相距 10 ft（車位 9 ft 寬），底是北邊界，開口在 z = −17', () => {
-    const beside = walls.filter((wall) => wall.minZ < spot.centerZFt && wall.maxZ > spot.centerZFt);
-    expect(beside).toHaveLength(2);
-    expect(Math.max(...beside.map((wall) => wall.minX))).toBe(51);
-    expect(Math.min(...beside.map((wall) => wall.maxX))).toBe(41);
-    expect(beside.map((wall) => wall.maxZ)).toEqual([-17, -17]);
-    expect(level.boundsFt?.minZFt).toBe(spot.centerZFt - spot.lengthFt / 2);
+  test('只有巷子這一條路：巷口封起來就到不了；往北被貨車與等著的車塞住', () => {
+    expect(reachOf(level).within(target.x, target.z, 1)).toBe(true);
+    expect(reachOf(level, (x, z) => Math.abs(x) < 10 && Math.abs(z - 80) < 3).within(target.x, target.z, 1)).toBe(false);
+    expect(reachOf(level).within(0, -80, 5)).toBe(false);
   });
 
-  test('死巷：東邊界只比車位中線多 9 ft（15 ft 長的車開不過去再倒進來）；第二段巷子寬 17 ft', () => {
-    expect((level.boundsFt?.maxXFt ?? 0) - spot.centerXFt).toBe(9);
-    // 第二段巷子夾在北側牆塊的南緣（z = −17）與南側牆塊的北緣（z = 0）之間。
-    const south = walls.filter((wall) => wall.minZ >= 0);
-    expect(south).toHaveLength(2);
-    expect(Math.min(...south.map((wall) => wall.minZ))).toBe(0);
-  });
-
-  test('凹槽正對面是迴轉用的短巷（17.5 ft 寬、26 ft 深）：車頭朝南停進去，直直倒車就停進卸貨位', () => {
-    // 短巷：西側牆塊的東緣 x = 37.5 到東邊界 x = 55；南端被另一個牆塊在 z = 26 封住。
-    const south = walls.filter((wall) => wall.minZ >= 0);
-    expect(Math.max(...south.map((wall) => wall.maxX).filter((maxX) => maxX < spot.centerXFt))).toBe(37.5);
-    expect(Math.min(...south.filter((wall) => wall.maxX > spot.centerXFt).map((wall) => wall.minZ))).toBe(26);
-    // 車停在短巷裡、對正車位中線、車頭朝南：只踩倒車，不打方向盤。
-    let session = startSession({
-      ...level.layout,
-      startState: { ...level.layout.startState, x: ftToM(46), z: ftToM(11), headingRad: degToRad(180) },
-    });
-    for (let step = 0; step < 40 * 60 && session.status !== 'parked'; step += 1) {
-      const slow = Math.abs(session.vehicle.speedMps) < 1.2;
-      const inBay = session.vehicle.z <= ftToM(spot.centerZFt + 1);
-      session = stepSession(session, { throttle: slow && !inBay ? -1 : 0, steer: 0, brake: inBay });
+  test('三戶的車庫門前（門到巷子邊的 7 ft）都沒有東西擋著', () => {
+    for (const doorZ of [59, -17, -59]) {
+      const apron = obbFromFt({ centerXFt: 13.5, centerZFt: doorZ, headingDeg: 0, widthFt: 7, lengthFt: 16 });
+      expect(cars.filter((car) => obbsOverlap(obbFromFt(car), apron)), `z ${doorZ}`).toEqual([]);
     }
-    expect(session.status).toBe('parked');
-    expect(session.collisions).toBe(0);
+  });
+
+  test('車庫的門 16 ft 寬：旁邊那一格停著家裡的休旅車，自己這一格前面留得下一台車的長度', () => {
+    const jambs = level.obstaclesFt.filter(({ type, centerXFt }) => type === 'wall' && centerXFt === 17.25);
+    expect(jambs.map(({ centerZFt, lengthFt }) => centerZFt + (centerZFt > -17 ? -lengthFt / 2 : lengthFt / 2)).sort((a, b) => a - b)).toEqual([-25, -9]);
+    const suv = level.obstaclesFt.find(({ model, centerXFt }) => model === 'suv' && centerXFt < 40);
+    expect(suv?.centerZFt).toBeLessThan(target.z - 7);
+    expect(level.obstaclesFt.some((obstacle) => obbsOverlap(obbFromFt(obstacle), obbFromFt({ ...level.spotFt, headingDeg: 90 })))).toBe(false);
   });
 });
 
-describe('w1_l08：車頭一把轉不進凹槽（要三點調頭，或倒車進去）', () => {
-  /** 開始把方向盤打到底時車身中心的 x（ft）：掃描的範圍。 */
-  const TURN_IN_FROM_FT = 28;
-  const TURN_IN_TO_FT = 41;
+describe('w1_l10（週五晚上）', () => {
+  const level = mustFind('w1_l10');
+  const target = { x: level.spotFt.centerXFt, z: level.spotFt.centerZFt };
+  const reached = (closed?: (x: number, z: number) => boolean): boolean => reachOf(level, closed).within(target.x, target.z, 1);
 
-  /**
-   * 從第二段巷子朝東的每一條車道、每一個時機把方向盤往左打到底，轉正之後直行進車位；
-   * 回傳沒有碰撞就停妥的那幾次（車道 z、開始打方向盤時車身中心的 x，ft）。
-   */
-  function cleanNoseIns(level: LevelDefinition): { laneZFt: number; turnInXFt: number }[] {
-    const clean: { laneZFt: number; turnInXFt: number }[] = [];
-    for (let laneZFt = -13.5; laneZFt <= -3.5; laneZFt += 0.5) {
-      for (let turnInXFt = TURN_IN_FROM_FT; turnInXFt <= TURN_IN_TO_FT; turnInXFt += 0.25) {
-        const startState = { ...level.layout.startState, x: ftToM(turnInXFt), z: ftToM(laneZFt), headingRad: degToRad(90) };
-        // 起跑的位置壓在垃圾箱上的（最南邊的車道、太早的時機）不算一次嘗試。
-        if (vehicleHits(startState, level.layout.obstacles ?? []).length > 0) {
-          continue;
-        }
-        let session = startSession({ ...level.layout, startState });
-        let straight = false;
-        for (let step = 0; step < 30 * 60 && session.status !== 'parked' && session.collisions === 0; step += 1) {
-          const headingDeg = radToDeg(session.vehicle.headingRad);
-          straight = straight || headingDeg < 1.5 || headingDeg > 358.5;
-          const inBay = session.vehicle.z <= ftToM(level.spotFt.centerZFt + 1.5);
-          const slow = Math.abs(session.vehicle.speedMps) < 1.2;
-          session = stepSession(session, { throttle: slow && !inBay ? 1 : 0, steer: straight ? 0 : -1, brake: inBay });
-        }
-        if (session.status === 'parked' && session.collisions === 0) {
-          clean.push({ laneZFt, turnInXFt });
-        }
-      }
+  test('從門口的接送區出發（車頭朝西），停進樓下最裡面的小車位；角度容許 8°', () => {
+    expect(level.startFt).toEqual({ xFt: 77, zFt: -17, headingDeg: 270 });
+    expect(level.spotFt).toMatchObject({ centerXFt: -54.58, centerZFt: -22, widthFt: 9, lengthFt: 18, headingDeg: 0, angleToleranceDeg: 8 });
+    expect(level.markingsFt.map(({ type }) => type)).toEqual(['compact']);
+  });
+
+  test('兩台並排臨停的車把走道變成之字形：第一台要從南邊過，第二台要從北邊過', () => {
+    expect(reached()).toBe(true);
+    expect(reached((x, z) => Math.abs(x - 1) < 3 && z > -3)).toBe(false);
+    expect(reached((x, z) => Math.abs(x + 36) < 3 && z < 3 && z > -13)).toBe(false);
+    // 從另一邊鑽不過去。
+    expect(reached((x, z) => Math.abs(x - 1) < 3 && z < -3)).toBe(true);
+    expect(reached((x, z) => Math.abs(x + 36) < 3 && z > 3)).toBe(true);
+  });
+
+  test('車位夾在兩根柱子中間，柱子之間 9 ft 多一點；柱子都不在車格裡', () => {
+    const columns = level.obstaclesFt.filter(({ type }) => type === 'garage_column');
+    const beside = columns.map(({ centerXFt, widthFt }) => Math.abs(centerXFt - target.x) - widthFt / 2).sort((a, b) => a - b);
+    expect((beside[0] ?? 0) + (beside[1] ?? 0)).toBeCloseTo(9.17, 2);
+    for (const stall of [...level.stallsFt, { ...level.spotFt, headingDeg: 0 }]) {
+      expect(columns.some((column) => obbsOverlap(obbFromFt(column), obbFromFt(stall))), `(${stall.centerXFt}, ${stall.centerZFt})`).toBe(false);
     }
-    return clean;
-  }
-
-  test('凹槽 13 ft 寬的話一把就轉得進去（對照組）；10 ft 寬就不行', () => {
-    const raw = RAW_FILES['../src/levels/w1_l08.json'] as { obstacles: { type: string; pos: number[]; size?: number[] }[] };
-    const wide = parseLevel(
-      {
-        ...raw,
-        obstacles: raw.obstacles.map((obstacle) =>
-          obstacle.type !== 'wall' || obstacle.pos[2] !== -25.75
-            ? obstacle
-            : (obstacle.pos[0] ?? 0) < 46
-              ? { ...obstacle, pos: [16.25, 0, -25.75], size: [46.5, 17.5] }
-              : { ...obstacle, pos: [53.75, 0, -25.75], size: [2.5, 17.5] },
-        ),
-      },
-      'w1_l08（13 ft 凹槽）',
-    );
-    const control = cleanNoseIns(wide);
-    expect(control.length).toBeGreaterThan(0);
-    // 掃描的時機範圍兩頭都比對照組成功的時機寬：沒有把解切掉。
-    expect(Math.min(...control.map((attempt) => attempt.turnInXFt))).toBeGreaterThan(TURN_IN_FROM_FT + 2);
-    expect(Math.max(...control.map((attempt) => attempt.turnInXFt))).toBeLessThan(TURN_IN_TO_FT - 2);
-    expect(cleanNoseIns(mustFind('w1_l08'))).toEqual([]);
   });
 });
 
@@ -618,16 +533,9 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     ['w1_l03', 'open_lot', 'dusk', true, ['parked_car', 'lamp_island']],
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'lamp_island', 'shopping_cart', 'cart_corral', 'railing']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'mailbox']],
-    ['w1_l07', 'warehouse_club', 'storm', true, ['parked_car', 'pillar', 'surf_suv', 'cone']],
-    ['w1_l08', 'narrow_alley', 'rain', false, ['wall', 'dumpster', 'pallet', 'pallet_stack', 'trash_bin']],
+    ['w1_l08', 'narrow_alley', 'rain_night', false, ['parked_car', 'wall', 'dumpster', 'trash_bin', 'delivery_van']],
     ['w1_l09', 'city_street', 'night', false, ['parked_car', 'ambulance', 'cone', 'planter', 'fire_hydrant']],
-    [
-      'w1_l10',
-      'warehouse_club',
-      'rain',
-      true,
-      ['parked_car', 'pillar', 'food_truck', 'shopping_cart', 'cart_corral', 'pineapple_standee', 'lamp_island', 'cone'],
-    ],
+    ['w1_l10', 'open_lot', 'night', false, ['parked_car', 'garage_column', 'wall', 'lamp_island']],
   ];
 
   test.each(PLAN)('%s：%s、%s，起點在車位裡 = %s，障礙物類型齊全', (id, environment, weather, parked, obstacleTypes) => {
@@ -657,9 +565,9 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     }
   });
 
-  test('六種環境、七種天氣都用到', () => {
+  test('六種環境、八種天氣都用到', () => {
     expect(new Set(LEVELS.map((level) => level.environment)).size).toBe(6);
-    expect(new Set(LEVELS.map((level) => level.weather)).size).toBe(7);
+    expect(new Set(LEVELS.map((level) => level.weather)).size).toBe(8);
   });
 
   test('路邊平行停車都在第 2 世界', () => {
@@ -721,8 +629,7 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w1_l03', 0],
     ['w1_l04', 90],
     ['w1_l05', 45],
-    ['w1_l07', 0],
-    ['w1_l08', 0],
+    ['w1_l08', 90],
     ['w1_l09', null],
     ['w1_l10', 0],
     ['w2_l01', null],
@@ -777,13 +684,14 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
         continue;
       }
       const toward = forward(degToRad(spotFt.headInHeadingDeg));
-      /** 從車位中心往車頭（+1）或車尾（−1）走一個車位長的那一點，是不是被擋住。 */
-      const blocked = (sign: 1 | -1): boolean => {
-        const x = spotFt.centerXFt + toward.x * sign * spotFt.lengthFt;
-        const z = spotFt.centerZFt + toward.z * sign * spotFt.lengthFt;
-        const outside = x <= boundsFt.minXFt || x >= boundsFt.maxXFt || z <= boundsFt.minZFt || z >= boundsFt.maxZFt;
-        return outside || [...level.obstaclesFt, ...level.stallsFt].some((box) => inBox(box, x, z));
-      };
+      /** 從車位的那一頭（車頭 +1、車尾 −1）往外走到離中心一個車位長，路上有沒有被擋住。 */
+      const blocked = (sign: 1 | -1): boolean =>
+        [0.6, 0.7, 0.8, 0.9, 1].some((lengths) => {
+          const x = spotFt.centerXFt + toward.x * sign * lengths * spotFt.lengthFt;
+          const z = spotFt.centerZFt + toward.z * sign * lengths * spotFt.lengthFt;
+          const outside = x <= boundsFt.minXFt || x >= boundsFt.maxXFt || z <= boundsFt.minZFt || z >= boundsFt.maxZFt;
+          return outside || [...level.obstaclesFt, ...level.stallsFt].some((box) => inBox(box, x, z));
+        });
       expect(blocked(1), `${level.id} 車頭那一端`).toBe(true);
       expect(blocked(-1), `${level.id} 車尾那一端`).toBe(false);
     }

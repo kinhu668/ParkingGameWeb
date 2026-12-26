@@ -23,7 +23,7 @@ import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
 /** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
 const SAVE_KEY = 'parkinggame.save.v1';
 /** 現在的關卡版次（src/core/save.ts 的 LEVELS_REVISION）；存檔一寫就帶著它。 */
-const LEVELS_REVISION = 3;
+const LEVELS_REVISION = 4;
 /** 第 1 關：車從 (4, 55) ft 朝北出發，直行後左轉進西側那一排的空位（e2e/driving.ts 的 W1_L01_HEAD_IN）。 */
 const FIRST_LEVEL_ID = 'w1_l01';
 const FIRST_LEVEL_START_Z_FT = 55;
@@ -439,14 +439,14 @@ test('關卡選擇標出目前的關卡：第一次來沒有；進關再回來�
   await expect(html).toHaveAttribute('lang', 'en');
   await expect(current.locator('.level-card-badge')).toHaveText('Current');
 
-  // 用 ?level= 直接進還鎖著的第 7 關再回來：那張卡仍然鎖著、不能點，但標成目前；第 1 關不再標。
-  await page.goto('/?level=w1_l07&lang=en');
-  await expect(html).toHaveAttribute('data-level', 'w1_l07');
+  // 用 ?level= 直接進還鎖著的最後一關再回來：那張卡仍然鎖著、不能點，但標成目前；第 1 關不再標。
+  await page.goto('/?level=w1_l10&lang=en');
+  await expect(html).toHaveAttribute('data-level', 'w1_l10');
   await setFrozen(page, true);
   await page.locator('#hud-level-select').click();
   await expect(page.locator('#level-select')).toBeVisible();
   await expect(current).toHaveCount(1);
-  await expect(current).toHaveAttribute('data-level', 'w1_l07');
+  await expect(current).toHaveAttribute('data-level', 'w1_l10');
   await expect(current).toHaveAttribute('data-state', 'locked');
   await expect(current).toBeDisabled();
   await expect(badges).toHaveCount(1);

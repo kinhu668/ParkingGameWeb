@@ -3,7 +3,8 @@
 //    不然 HUD 有指標（車位方向指標，或「車位在後方」的提示）。
 // 2. 沿參考路線開一趟（平地各關）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
 //    （離車位中心 12 ft 內、車已經在車位上或正要進去時除外；倒車時指標收起、倒車輔助層接手，也除外）。
-// 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到）。
+// 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的 w1_l09 是開場就看得到；
+//    w1_l08 的車位在自己家的車庫裡，從巷子看到的是亮著的門口與指標：停妥前至少 3 秒看得到標記）。
 // 分成幾個檔案跑（targetVisibility*.test.ts）：一個檔案只用得到一個核心。
 // 不開 WebGL：場景照 createGameScene 的組法在 Node 裡組出來（tests/levelWorld.ts），視線用真的網格打 Raycaster。
 import { Vector3, type Mesh, type PerspectiveCamera } from 'three';
@@ -25,7 +26,7 @@ import type { SightBox } from '../src/render/occlusionFade';
 import { QUALITY_PRESETS, SPOT_GLOW_CONFIG } from '../src/render/renderConfig';
 import { spotHintVisible, targetPointerReadout } from '../src/ui/hud';
 import type { Gear } from '../src/vehicle/gearbox';
-import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
+import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
 
 const ASPECTS = [
   ['橫式 16:9', 16 / 9],
@@ -117,16 +118,19 @@ function glowSeen(camera: PerspectiveCamera, spot: ParkingSpot, glow: Glow, mesh
 }
 
 interface World {
-  /** 擋得住視線的網格（路燈與樹只淡不擋，不算）。 */
-  readonly hardMeshes: Mesh[];
+  /** 擋得住視線的網格（路燈與樹只淡不擋，不算；俯視一直看穿車位上面的屋頂，也不算）。 */
+  readonly hardMeshes: (view: GameCameraView) => Mesh[];
   readonly blockers: readonly SightBox[];
   readonly glow: Glow;
 }
 
 function worldOf(level: LevelDefinition): World {
   const root = buildLevelWorld(level, QUALITY_PRESETS.medium);
+  const hard = solidMeshes(root).filter((mesh) => !PASSABLE_MESHES.has(mesh.name));
+  const roofs = roofMeshes(root);
+  const underRoofs = hard.filter((mesh) => !roofs.has(mesh));
   return {
-    hardMeshes: solidMeshes(root).filter((mesh) => !PASSABLE_MESHES.has(mesh.name)),
+    hardMeshes: (view) => (view === 'top' ? underRoofs : hard),
     blockers: collectCameraBlockers(root),
     glow: glowOf(level.layout.spot),
   };
@@ -172,6 +176,8 @@ interface RouteLog {
   readonly firstTurnS: number | null;
   /** 發光標記第一次進畫面的時間；整趟都沒有（或沒有要記）是 null。 */
   readonly firstSeenS: number | null;
+  /** 停妥的時間。 */
+  readonly parkedS: number;
   /** 既看不到發光標記、也沒有車位方向指標的時刻（秒）。 */
   readonly unmarkedS: number[];
   readonly parked: boolean;
@@ -197,6 +203,7 @@ function driveRoute(
   }
   const { spot } = level.layout;
   const start = level.layout.startState;
+  const hardMeshes = world.hardMeshes(view);
   const game = cameraAtStart(view, level, world, aspect);
   let session = startSession(level.layout);
   let driver = INITIAL_DRIVER_STATE;
@@ -215,7 +222,7 @@ function driveRoute(
     if (!needsMark && !(trackFirstSeen && firstSeenS === null)) {
       return;
     }
-    const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes);
+    const seen = glowSeen(game.camera, spot, world.glow, hardMeshes);
     if (seen && firstSeenS === null) {
       firstSeenS = seconds;
     }
@@ -248,11 +255,13 @@ function driveRoute(
       check(seconds);
     }
   }
-  return { firstTurnS, firstSeenS, unmarkedS, parked: session.status === 'parked' };
+  return { firstTurnS, firstSeenS, parkedS: steps * FIXED_STEP_SECONDS, unmarkedS, parked: session.status === 'parked' };
 }
 
 /** 轉完第一個彎之後多久之內要看過發光標記（秒）。 */
 const SEEN_WITHIN_S = 1;
+/** 車位在自己家的車庫裡：從巷子看不進去，要轉到門口才看得到標記；離停妥至少還有這麼多秒。 */
+const INDOOR_SPOT = { id: 'w1_l08', seenBeforeParkedS: 3 };
 
 /** 開場看得到車位，開出去的關看得到出口（檔頭的 1）。 */
 export function targetAtStart(): void {
@@ -264,7 +273,7 @@ export function targetAtStart(): void {
       test.each(GAME_CAMERA_VIEWS)('%s：看得到車位的發光標記，不然 HUD 有指標', (view) => {
         const game = cameraAtStart(view, level, world, aspect);
         const session = startSession(level.layout);
-        const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes);
+        const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes(view));
         const pointer = targetPointerReadout(session, 'forward', targetView(game, spot), false) !== null;
         const hint = spotHintVisible(session, 'forward', false);
         expect(seen || pointer || hint).toBe(true);
@@ -309,7 +318,7 @@ export function targetAtStart(): void {
         const { camera } = cameraAtStart(view, level, world, aspect);
         camera.updateMatrixWorld(true);
         camera.updateProjectionMatrix();
-        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, world.hardMeshes) / points.length);
+        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, world.hardMeshes(view)) / points.length);
         expect(Math.max(...fractions)).toBeGreaterThanOrEqual(EXIT_ARROW_SEEN_FRACTION);
       });
     });
@@ -334,7 +343,8 @@ export function targetAlongRoute(levels: readonly LevelDefinition[]): void {
           expect(log.firstTurnS === null).toBe(id === 'w1_l09');
           if (mustSeeEarly) {
             // 沒有彎的 w1_l09：開場就要看得到。
-            const deadlineS = log.firstTurnS === null ? 0 : log.firstTurnS + SEEN_WITHIN_S;
+            const afterTurnS = log.firstTurnS === null ? 0 : log.firstTurnS + SEEN_WITHIN_S;
+            const deadlineS = id === INDOOR_SPOT.id ? log.parkedS - INDOOR_SPOT.seenBeforeParkedS : afterTurnS;
             expect(log.firstSeenS ?? Infinity).toBeLessThanOrEqual(deadlineS);
           }
         });

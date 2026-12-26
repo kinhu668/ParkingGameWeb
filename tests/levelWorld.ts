@@ -10,6 +10,7 @@ import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
+import { occludersOf, type Occluder } from '../src/props/occluders';
 import { createSite } from '../src/props/site';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 import { sitePlanOf } from '../src/sites';
@@ -61,6 +62,29 @@ export function solidMeshes(root: Object3D): Mesh[] {
     }
   });
   return meshes;
+}
+
+/** 車開得到它底下的屋頂與樓上（Occluder.roof）的網格：跟車時擋到車就整個看穿，俯視一直看穿。 */
+export function roofMeshes(root: Object3D): ReadonlySet<Object3D> {
+  return meshesOf(root, ({ roof }) => roof === true);
+}
+
+/** 擋到跟車鏡頭時會淡掉、鏡頭不讓位的網格：屋頂、柱子、燈桿與樹。 */
+export function fadingMeshes(root: Object3D): ReadonlySet<Object3D> {
+  return meshesOf(root, ({ passable }) => passable === true);
+}
+
+/** 登記過的擺設（occluders.ts）裡，符合條件的那些用到的網格。 */
+function meshesOf(root: Object3D, wanted: (occluder: Occluder) => boolean): ReadonlySet<Object3D> {
+  const found = new Set<Object3D>();
+  root.traverse((object) => {
+    for (const occluder of occludersOf(object).filter(wanted)) {
+      for (const mesh of [...(occluder.meshes ?? []), ...occluder.parts.map((part) => part.mesh)]) {
+        found.add(mesh);
+      }
+    }
+  });
+  return found;
 }
 
 /** 路燈（含掛在燈桿上的監視器）與樹：擋到時只淡不擋（細桿、樹冠），視線穿過它們不算「被場景擋住」。 */

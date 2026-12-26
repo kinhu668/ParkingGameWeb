@@ -54,8 +54,8 @@ describe('關卡選擇的卡片', () => {
   });
 
   test('用 ?level= 直接進了還鎖著的關：那張卡仍然鎖著，但照樣標成目前', () => {
-    const cards = levelCards(levels, EMPTY_SAVE, false, 'w1_l07');
-    const card = cards.find((candidate) => candidate.id === 'w1_l07');
+    const cards = levelCards(levels, EMPTY_SAVE, false, 'w1_l10');
+    const card = cards.find((candidate) => candidate.id === 'w1_l10');
     expect(card).toMatchObject({ state: 'locked', current: true });
     expect(cards.filter((candidate) => candidate.current)).toHaveLength(1);
   });
