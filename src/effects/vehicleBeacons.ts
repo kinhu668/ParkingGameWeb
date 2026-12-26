@@ -377,6 +377,8 @@ export function createVehicleBeacons(
     mesh.name = `beacon:${name}`;
     mesh.count = 0;
     mesh.visible = false;
+    // 每台一個亮度：先給，著色器在載入時就照這樣編譯，警報響起的那一刻不必重編。
+    mesh.setColorAt(0, new Color());
     // 只有顏色、沒有法線；底下車身的燈罩已經在環境光遮蔽那一遍裡。
     mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
     // 實例每幀可能換位置（只留亮著的），外框不重算，乾脆不做視錐剔除（整關只有幾個這種網格）。
