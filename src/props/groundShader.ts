@@ -494,14 +494,15 @@ vec4 groundGlintHash( vec2 cell ) {
 	return fract( ( q.xxyz + q.yzzw ) * q.zywx );
 }
 // 濕柏油的粒料各朝各的方向：每一格裡有一顆，映出上方或下方某一處；燈的倒影就散成一長條碎光。
+// 只有燈、招牌這種亮的東西閃得出來：越暗的東西越少顆亮，照著燈的牆不會變成滿地排得整整齊齊的點。
 vec3 groundGlints( vec2 uv, float cellM ) {
 	vec2 at = vGroundXZ / cellM;
 	vec4 random = groundGlintHash( floor( at ) );
 	float shape = 1.0 - smoothstep( 0.1, 0.4, length( fract( at ) - 0.3 - 0.4 * random.zw ) );
 	vec3 light = textureLod( uGroundReflection, uv + vec2( random.x - 0.5, 14.0 * ( random.y + random.z - 1.0 ) ) * 0.025, 1.0 ).rgb;
-	// 只有燈、招牌這種亮的東西閃得出來，暗的牆與天空不會變成滿地的碎片。
 	float bright = max( light.r, max( light.g, light.b ) );
-	return light * shape * bright / ( bright + 0.6 );
+	bright /= bright + 1.6;
+	return light * shape * bright * smoothstep( random.x, random.x + 0.25, bright * 1.6 );
 }
 #endif
 
