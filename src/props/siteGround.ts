@@ -86,7 +86,7 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
       ]),
     ),
     ...plan.walks.map(({ rect, jointX, jointZ }) =>
-      pave(rect, { heightAt: (x, z) => walkHeight(plan, x, z), jointX, jointZ, breaksX, breaksZ }),
+      pave(rect, { heightAt: (x, z) => walkHeight(plan, x, z), jointX, jointZ, breaksX, breaksZ, skirt: true }),
     ),
     ...plan.cornerFills.map(cornerFill),
   ];
@@ -97,7 +97,7 @@ function redCurbParts(plan: SitePlan): BufferGeometry[] {
   return plan.curbs.filter(({ paint }) => paint === 'red').map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), red));
 }
 
-/** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。 */
+/** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。貼著鋪面、牆腳的邊沒有路緣擋著，直立的側面封到地面。 */
 const MULCH_EDGE_RISE = 0.78;
 export const MULCH_TOP_FT = 0.58;
 const MULCH_SLOPE_FT = 1.6;
@@ -107,8 +107,13 @@ function mulchParts({ beds }: SitePlan): BufferGeometry[] {
     const loop = traceCurb(outline, { closed: true });
     return [
       sweepProfile(loop, [
+        // 藏在路緣微微後傾的正面後面。
         [
-          { inFt: 0.1, rise: MULCH_EDGE_RISE, color: MULCH },
+          { inFt: 0.03, rise: 0, color: MULCH },
+          { inFt: 0.06, rise: MULCH_EDGE_RISE, color: MULCH },
+        ],
+        [
+          { inFt: 0.06, rise: MULCH_EDGE_RISE, color: MULCH },
           { inFt: 0.7, rise: 0.25, y: 0.36, color: MULCH },
           { inFt: MULCH_SLOPE_FT, rise: 0, y: MULCH_TOP_FT, color: MULCH },
         ],
@@ -136,8 +141,10 @@ function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly Poi
       parts.push(cylinder(0.05, 0.05, 0.2, x + sideX * 0.47, 2.56, z + sideZ * 0.47, 0x6f7274, 6));
     }
   }
+  // 頂端一樣高；站在坡道斜翼上的，腳往下伸到斜面。
   for (const { x, z } of plan.bollards) {
-    parts.push(cylinder(0.3, 0.3, 3.2, x, CURB_HEIGHT_FT, z, BOLLARD_YELLOW, 16), cylinder(0.05, 0.3, 0.16, x, CURB_HEIGHT_FT + 3.2, z, BOLLARD_YELLOW, 16));
+    const [foot, top] = [walkHeight(plan, x, z) - 0.05, CURB_HEIGHT_FT + 3.2];
+    parts.push(cylinder(0.3, 0.3, top - foot, x, foot, z, BOLLARD_YELLOW, 16), cylinder(0.05, 0.3, 0.16, x, top, z, BOLLARD_YELLOW, 16));
   }
   // 格柵：深色的井口，上面一排鐵條。
   for (const { x, z } of plan.inlets) {

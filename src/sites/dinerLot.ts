@@ -5,10 +5,12 @@ import { accessAisle, boundaryCars, stallLines, streetCar, stripe, throatCorner 
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 const STREET: StreetPlan = { side: 'west', curb: 64.5, driveways: [[-13, 13]] };
-/** 街邊人行道的裡側、籬笆、東邊的地界。 */
+/** 街邊人行道的裡側、籬笆、東邊的地界（也是籬笆）。 */
 const WALK_BACK_X = -58;
 const FENCE_Z = 37;
 const EAST_X = 57;
+/** 花圃的覆土在邊上往下斜；籬笆那兩邊多鋪一段到籬笆後面，籬笆腳下才是平的。 */
+const PAST_FENCE = 1.7;
 /** 店前走道：路緣、裡側（雨棚的外緣）、餐館正面的底下。 */
 const STORE_CURB_Z = -30;
 const WALK_FRONT_Z = STORE_CURB_Z - 0.45;
@@ -20,7 +22,7 @@ const DINER_X = [-27, 45] as const;
 const flush = { height: CURB_FLUSH_FT };
 const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
-/** 車格的邊線；兩頭的是花圃的路緣，不畫。 */
+/** 車格的邊線；兩頭的是花圃的路緣，不畫。北排中間是無障礙車格，它的通道在東邊（車頭朝北時乘客那一側）。 */
 const STALL_EDGES_X = [-31.5, -22.5, -13.5, -4.5, 4.5, 13.5, 22.5, 31.5] as const;
 
 export const DINER_LOT: SitePlan = {
@@ -53,9 +55,9 @@ export const DINER_LOT: SitePlan = {
     [at(WALK_BACK_X, STORE_CURB_Z, 0), ...throatCorner(STREET, -13, -1), at(-40.5, -13, 3), at(-40.5, STORE_CURB_Z, 0)],
     // 車道開口南邊、籬笆前面、走道盡頭，連成一片。
     [
-      at(WALK_BACK_X, FENCE_Z, 0),
-      at(EAST_X, FENCE_Z, 0),
-      at(EAST_X, STORE_CURB_Z, 0),
+      at(WALK_BACK_X, FENCE_Z + PAST_FENCE, 0),
+      at(EAST_X + PAST_FENCE, FENCE_Z + PAST_FENCE, 0),
+      at(EAST_X + PAST_FENCE, STORE_CURB_Z, 0),
       at(40.5, STORE_CURB_Z, 0),
       at(40.5, -12, 2.4),
       at(45.5, -12, 1.5),
@@ -79,13 +81,21 @@ export const DINER_LOT: SitePlan = {
     ],
     [at(-38, WALK_NORTH_Z, 0), at(DINER_X[0], WALK_NORTH_Z, 0), at(DINER_X[0], -42, 0), at(-38, -42, 0)],
     // 餐館東邊。
-    [at(DINER_X[1], WALK_NORTH_Z, 0), at(EAST_X, WALK_NORTH_Z, 0), at(EAST_X, LAWN_NORTH_Z, 0), at(DINER_X[1], LAWN_NORTH_Z, 0)],
+    [
+      at(DINER_X[1], WALK_NORTH_Z, 0),
+      at(EAST_X + PAST_FENCE, WALK_NORTH_Z, 0),
+      at(EAST_X + PAST_FENCE, LAWN_NORTH_Z, 0),
+      at(DINER_X[1], LAWN_NORTH_Z, 0),
+    ],
   ],
   walks: [
     // 店前 8 ft，一路接到街上；餐館前面鋪進雨棚與門口底下。
     { rect: [WALK_BACK_X + 0.1, WALK_NORTH_Z, DINER_X[0], WALK_FRONT_Z], jointX: 5 },
     { rect: [DINER_X[0], WALK_NORTH_Z - 7.2, DINER_X[1], WALK_FRONT_Z], jointX: 5, jointZ: 7.6 },
     { rect: [DINER_X[1], WALK_NORTH_Z, EAST_X, WALK_FRONT_Z], jointX: 5 },
+    // 車道以外的地方往前補到花圃的邊。
+    { rect: [WALK_BACK_X + 0.1, WALK_FRONT_Z, -40.2, STORE_CURB_Z + 0.15], jointX: 5 },
+    { rect: [40.2, WALK_FRONT_Z, EAST_X, STORE_CURB_Z + 0.15], jointX: 5 },
     // 露台鋪到餐館的牆腳（側門從這裡出來）；南邊是進出口。
     { rect: [-44, -42, -38, WALK_NORTH_Z] },
     { rect: [-52, -66, DINER_X[0] + 0.3, -42], jointX: 7.45, jointZ: 8.4 },
@@ -100,20 +110,20 @@ export const DINER_LOT: SitePlan = {
   inlets: [{ x: -37.5, z: 0 }],
   stripes: [
     ...stallLines('northSouth', 12, 29.9, STALL_EDGES_X),
-    ...stallLines('northSouth', -12, -29.9, [...STALL_EDGES_X.slice(0, 3), ...STALL_EDGES_X.slice(6)]),
-    ...stallLines('northSouth', -12, -29.9, [-4.5, 4.5, 13.5], 'blue'),
+    ...stallLines('northSouth', -12, -29.9, [...STALL_EDGES_X.slice(0, 2), ...STALL_EDGES_X.slice(5)]),
+    ...stallLines('northSouth', -12, -29.9, STALL_EDGES_X.slice(2, 5), 'blue'),
     ...accessAisle([-4.5, -29.7, 4.5, -12], [-4.5, -12, 4.5, -12]),
     // 出場那一半的停止線。
     stripe([-54.75, -12, -54.75, -1.5], 'white', 1.5),
   ],
   marks: [
     { kind: 'stop', x: -49.3, z: -6.6, headingDeg: 270 },
-    { kind: 'access', x: 9, z: -15.6, headingDeg: 0 },
+    { kind: 'access', x: -9, z: -15.6, headingDeg: 0 },
     { kind: 'noParking', x: 0, z: -15.4, headingDeg: 0 },
   ],
   posts: [
     { kind: 'stop', x: -55.6, z: -15, headingDeg: 90 },
-    { kind: 'access', x: 9, z: -31.6, headingDeg: 180 },
+    { kind: 'vanAccess', x: -9, z: -31.6, headingDeg: 180 },
   ],
   monument: null,
   bollards: [],
@@ -174,8 +184,8 @@ export const DINER_LOT: SitePlan = {
   treeLines: [
     { line: [67, -96, 67, 34], count: 7, width: 20, height: 25 },
     { line: [92, -130, 92, 100], count: 9, width: 26, height: 33 },
-    { line: [-90, 112, 130, 112], count: 9, width: 25, height: 35 },
-    { line: [-70, -126, 130, -126], count: 9, width: 26, height: 38 },
+    { line: [-42, 112, 130, 112], count: 7, width: 25, height: 35 },
+    { line: [-42, -126, 130, -126], count: 7, width: 26, height: 38 },
     { line: [-126, -190, -126, 190], count: 15, width: 20, height: 25 },
   ],
   backdrops: [

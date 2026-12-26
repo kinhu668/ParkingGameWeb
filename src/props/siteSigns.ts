@@ -12,10 +12,12 @@ import {
   type BufferGeometry,
   type Texture,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { headingToRotationY } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import { PROP_SIGNS } from '../level/environmentSigns';
 import { createScenerySurface } from '../materials/surfaceMaterial';
-import type { MonumentPlan, SitePlan } from '../sites/sitePlan';
+import type { GroundMark, MonumentPlan, SignPost, SitePlan } from '../sites/sitePlan';
 import { createPaintPlane, drawRoadText, paintTexture } from './groundMarkings';
 import { createSignMesh } from './signs';
 
@@ -92,8 +94,8 @@ function stopTexture(): Texture | undefined {
   });
 }
 
-/** 藍底白圖案的立牌，下面兩行字。 */
-function accessPlateTexture(): Texture | undefined {
+/** 藍底白圖案的立牌，下面是罰款；廂型車格多一行字。 */
+function accessTexture(van: boolean): Texture | undefined {
   return plateTexture(192, 384, (context) => {
     context.fillStyle = ACCESS_BLUE;
     context.fillRect(0, 0, 192, 232);
@@ -102,12 +104,14 @@ function accessPlateTexture(): Texture | undefined {
     context.strokeStyle = WHITE;
     drawAccessSymbol(context, 8, 28, 176);
     context.fillStyle = ACCESS_BLUE;
-    drawRoadText(context, PROP_SIGNS.vanAccessible, 96, 292, 170, 30);
-    drawRoadText(context, PROP_SIGNS.minimumFine, 96, 356, 170, 26);
+    if (van) {
+      drawRoadText(context, PROP_SIGNS.vanAccessible, 96, 292, 170, 30);
+    }
+    drawRoadText(context, PROP_SIGNS.minimumFine, 96, van ? 356 : 322, 170, 26);
   });
 }
 
-function solid(geometry: BufferGeometry, material: MeshStandardMaterial, x: number, y: number, z: number): Mesh {
+function solid(geometry: BufferGeometry, material: MeshStandardMaterial, x = 0, y = 0, z = 0): Mesh {
   const mesh = new Mesh(geometry, material);
   mesh.position.set(ftToM(x), ftToM(y), ftToM(z));
   mesh.castShadow = true;
@@ -117,15 +121,39 @@ function solid(geometry: BufferGeometry, material: MeshStandardMaterial, x: numb
 
 const boxFt = (x: number, y: number, z: number): BoxGeometry => new BoxGeometry(ftToM(x), ftToM(y), ftToM(z));
 
-/** 一根方管立桿，桿頂一片牌子；牌面朝 +Z（要朝哪裡由呼叫端轉），背面是鋁的原色。 */
-function postSign(face: BufferGeometry, texture: Texture | undefined, color: string, metal: MeshStandardMaterial, topFt: number, faceHalfFt: number): Group {
-  const sign = new Group();
-  const paint = new MeshStandardMaterial({ roughness: 0.45, color: texture === undefined ? color : 0xffffff, ...(texture === undefined ? {} : { map: texture }) });
-  const front = solid(face, paint, 0, topFt - faceHalfFt, 0.13);
-  const back = solid(face, metal, 0, topFt - faceHalfFt, 0.11);
-  back.rotation.y = Math.PI;
-  sign.add(solid(boxFt(0.17, topFt, 0.17), metal, 0, topFt / 2, 0), front, back);
-  return sign;
+/** 同一種標示擺到每一個位置、合成一份：在原點做好的幾何，−Z 轉到 headingDeg 的方向。 */
+const spread = (geometry: BufferGeometry, spots: readonly (GroundMark | SignPost)[]): BufferGeometry =>
+  mergeGeometries(
+    spots.map(({ x, z, headingDeg }) =>
+      geometry.clone().rotateY(headingToRotationY(degToRad(headingDeg))).translate(ftToM(x), 0, ftToM(z)),
+    ),
+  );
+
+/** 立牌：方管的桿子，桿頂一片牌子，背面是鋁的原色。同一種牌面一個網格，桿子與背面全部合在一起。 */
+function postSigns(posts: readonly SignPost[]): Mesh[] {
+  const accessFace = new PlaneGeometry(ftToM(1.2), ftToM(2.4));
+  const plates = {
+    stop: { face: new CircleGeometry(ftToM(1.35), 8, Math.PI / 8), draw: stopTexture, color: STOP_RED, topFt: 8.4, halfFt: 1.35 },
+    access: { face: accessFace, draw: () => accessTexture(false), color: ACCESS_BLUE, topFt: 7.6, halfFt: 1.2 },
+    vanAccess: { face: accessFace, draw: () => accessTexture(true), color: ACCESS_BLUE, topFt: 7.6, halfFt: 1.2 },
+  };
+  const signs: Mesh[] = [];
+  const metal: BufferGeometry[] = [];
+  for (const [kind, { face, draw, color, topFt, halfFt }] of Object.entries(plates)) {
+    const spots = posts.filter((post) => post.kind === kind);
+    if (spots.length === 0) {
+      continue;
+    }
+    const centerY = ftToM(topFt - halfFt);
+    const texture = draw();
+    const front = face.clone().rotateY(Math.PI).translate(0, centerY, ftToM(-0.13));
+    signs.push(solid(spread(front, spots), new MeshStandardMaterial({ roughness: 0.45, ...(texture === undefined ? { color } : { map: texture }) })));
+    metal.push(
+      spread(boxFt(0.17, topFt, 0.17).translate(0, ftToM(topFt / 2), 0), spots),
+      spread(face.clone().translate(0, centerY, ftToM(-0.11)), spots),
+    );
+  }
+  return [...signs, solid(mergeGeometries(metal), new MeshStandardMaterial({ color: 0x9da3a6, roughness: 0.5, metalness: 0.7 }))];
 }
 
 /** 入口的店名矮牌：石材的底座、深色的牌箱、兩面都有字。 */
@@ -164,8 +192,7 @@ function monumentSign({ x: centerX, z, rows }: MonumentPlan): Group {
 export function createSiteSigns(plan: SitePlan): Group {
   const signs = new Group();
   signs.name = 'siteSigns';
-  const metal = new MeshStandardMaterial({ color: 0x9da3a6, roughness: 0.5, metalness: 0.7 });
-  // 地面字：名字、寬、長（英尺）、貼圖。
+  // 地面字：名字、寬、長（英尺）、貼圖。同一種的合成一個網格。
   const paint = {
     stop: {
       name: 'stopPaint',
@@ -195,20 +222,12 @@ export function createSiteSigns(plan: SitePlan): Group {
       }),
     },
   };
-  for (const { kind, x, z, headingDeg } of plan.marks) {
-    const { name, width, length, texture } = paint[kind];
-    signs.add(createPaintPlane(name, ftToM(x), ftToM(z), degToRad(headingDeg), ftToM(width), ftToM(length), texture));
+  for (const [kind, { name, width, length, texture }] of Object.entries(paint)) {
+    const plane = createPaintPlane(name, 0, 0, 0, ftToM(width), ftToM(length), texture);
+    plane.geometry = spread(plane.geometry, plan.marks.filter((mark) => mark.kind === kind));
+    signs.add(plane);
   }
-
-  const stop = { face: new CircleGeometry(ftToM(1.35), 8, Math.PI / 8), texture: stopTexture(), color: STOP_RED, topFt: 8.4, faceHalfFt: 1.35 };
-  const access = { face: new PlaneGeometry(ftToM(1.2), ftToM(2.4)), texture: accessPlateTexture(), color: ACCESS_BLUE, topFt: 7.6, faceHalfFt: 1.2 };
-  for (const { kind, x, z, headingDeg } of plan.posts) {
-    const { face, texture, color, topFt, faceHalfFt } = kind === 'stop' ? stop : access;
-    const post = postSign(face, texture, color, metal, topFt, faceHalfFt);
-    post.position.set(ftToM(x), 0, ftToM(z));
-    post.rotation.y = Math.PI - degToRad(headingDeg);
-    signs.add(post);
-  }
+  signs.add(...postSigns(plan.posts));
   if (plan.monument !== null) {
     signs.add(monumentSign(plan.monument));
   }

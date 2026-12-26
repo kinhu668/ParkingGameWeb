@@ -100,15 +100,15 @@ export const CLUB_LOT: SitePlan = {
       ],
     },
     { paint: 'red', points: [at(FUEL.eastX, FUEL.northZ), at(FUEL.eastX, FUEL.southZ)] },
-    // 西邊的停車場繞一圈。
-    { paint: 'red', points: [{ ...at(-88, WALK_BACK_Z), ...flush }, at(-88, WALK_BACK_Z - 3), at(-88, 69, 3), at(-93, 69)] },
-    { paint: 'plain', points: [at(-93, 69), at(-106, 69, 1.5), at(-106, -84, 1.5), at(-93, -84)] },
+    // 西邊的停車場繞一圈；紅漆收在轉角的圓弧之後。
+    { paint: 'red', points: [{ ...at(-88, WALK_BACK_Z), ...flush }, at(-88, WALK_BACK_Z - 3), at(-88, 69, 3), at(-91.5, 69)] },
+    { paint: 'plain', points: [at(-91.5, 69), at(-106, 69, 1.5), at(-106, -84, 1.5), at(-90.5, -84)] },
     {
       paint: 'red',
-      points: [at(-93, -84), at(-88, -84, 2), at(-88, STORE_CURB_Z, 3), at(-62, STORE_CURB_Z, 3), at(-62, -84, 2), at(-57, -84)],
+      points: [at(-90.5, -84), at(-88, -84, 2), at(-88, STORE_CURB_Z, 3), at(-62, STORE_CURB_Z, 3), at(-62, -84, 2), at(-59.5, -84)],
     },
-    { paint: 'plain', points: [at(-57, -84), at(-44, -84, 1.5), at(-44, 69, 1.5), at(-57, 69)] },
-    { paint: 'red', points: [at(-57, 69), at(-62, 69, 3), at(-62, WALK_BACK_Z - 3), { ...at(-62, WALK_BACK_Z), ...flush }] },
+    { paint: 'plain', points: [at(-59.5, -84), at(-44, -84, 1.5), at(-44, 69, 1.5), at(-58.5, 69)] },
+    { paint: 'red', points: [at(-58.5, 69), at(-62, 69, 3), at(-62, WALK_BACK_Z - 3), { ...at(-62, WALK_BACK_Z), ...flush }] },
   ],
   beds: [
     // 街邊到兩塊停車場之間的綠帶，一路到店前走道；西排車格南端的花圃也連在一起。
@@ -181,6 +181,8 @@ export const CLUB_LOT: SitePlan = {
     { x: 12, z: STORE_CURB_Z, radius: 3, sideX: 1, sideZ: -1 },
     { x: -88, z: STORE_CURB_Z, radius: 3, sideX: -1, sideZ: -1 },
     { x: -62, z: STORE_CURB_Z, radius: 3, sideX: 1, sideZ: -1 },
+    { x: FUEL.westX, z: FUEL.southZ, radius: 3, sideX: -1, sideZ: 1 },
+    { x: FUEL.westX, z: FUEL.northZ, radius: 3, sideX: -1, sideZ: -1 },
   ],
   gutters: [
     [0, -82, 0, 11],
@@ -215,8 +217,10 @@ export const CLUB_LOT: SitePlan = {
   ],
   posts: [
     { kind: 'stop', x: 46, z: 81.6, headingDeg: 0 },
-    { kind: 'access', x: -31.2, z: -61.5, headingDeg: 90 },
+    // 車頭朝西時通道在右手邊（乘客那一側）的是廂型車格。
+    { kind: 'vanAccess', x: -31.2, z: -61.5, headingDeg: 90 },
     { kind: 'access', x: -36.8, z: -79.5, headingDeg: 90 },
+    { kind: 'stop', x: -90, z: 81.6, headingDeg: 0 },
   ],
   monument: {
     x: 34,

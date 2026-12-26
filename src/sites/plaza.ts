@@ -126,7 +126,7 @@ export const PLAZA: SitePlan = {
   ],
   posts: [
     { kind: 'stop', x: -14, z: 75.6, headingDeg: 0 },
-    { kind: 'access', x: -31.2, z: -22.5, headingDeg: 90 },
+    { kind: 'vanAccess', x: -31.2, z: -22.5, headingDeg: 90 },
   ],
   monument: {
     x: -24.5,

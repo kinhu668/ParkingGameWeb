@@ -21,6 +21,8 @@ export interface PaveOptions {
   readonly breaksX?: readonly number[];
   readonly breaksZ?: readonly number[];
   readonly color?: number;
+  /** 四周垂直的側面，往下到地面：旁邊的花圃比鋪面低，看得到水泥的厚度。 */
+  readonly skirt?: boolean;
 }
 
 const JOINT_HALF_FT = 0.035;
@@ -41,7 +43,7 @@ function cuts(from: number, to: number, joint: number | undefined, breaks: reado
 
 /** 一片鋪面：縫是暗的細條，每一塊水泥的深淺差一點。 */
 export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): BufferGeometry {
-  const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE } = options;
+  const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE, skirt = false } = options;
   const xs = cuts(x0, x1, jointX, breaksX);
   const zs = cuts(z0, z1, jointZ, breaksZ);
   const positions: number[] = [];
@@ -50,6 +52,16 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
   const indices: number[] = [];
   const seam = new Color(JOINT);
   const slab = new Color();
+  /** 四個角：從外面看是左上、右上、左下、右下。 */
+  const quad = (corners: readonly (readonly [number, number, number])[], normal: readonly [number, number, number], paint: Color): void => {
+    const first = positions.length / 3;
+    for (const corner of corners) {
+      positions.push(...corner);
+      normals.push(...normal);
+      colors.push(paint.r, paint.g, paint.b);
+    }
+    indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
+  };
   xs.slice(0, -1).forEach((left, column) => {
     zs.slice(0, -1).forEach((top, row) => {
       const right = xs[column + 1]?.at ?? left.at;
@@ -60,15 +72,27 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
       const unit = Math.hypot(slopeX, 1, slopeZ);
       const tone = 1 + 0.1 * (Math.abs(Math.sin(left.slab * 12.9898 + top.slab * 78.233) * 43758.5453) % 1 - 0.5);
       const paint = left.seam || top.seam ? seam : slab.setHex(color).multiplyScalar(tone);
-      const first = positions.length / 3;
-      positions.push(left.at, y[0], top.at, right, y[1], top.at, left.at, y[2], bottom, right, y[3], bottom);
-      for (let corner = 0; corner < 4; corner += 1) {
-        normals.push(-slopeX / unit, 1 / unit, -slopeZ / unit);
-        colors.push(paint.r, paint.g, paint.b);
-      }
-      indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
+      quad(
+        [[left.at, y[0], top.at], [right, y[1], top.at], [left.at, y[2], bottom], [right, y[3], bottom]],
+        [-slopeX / unit, 1 / unit, -slopeZ / unit],
+        paint,
+      );
     });
   });
+  if (skirt) {
+    const side = (ax: number, az: number, bx: number, bz: number, normalX: number, normalZ: number): void =>
+      quad([[ax, heightAt(ax, az), az], [bx, heightAt(bx, bz), bz], [ax, 0, az], [bx, 0, bz]], [normalX, 0, normalZ], slab.setHex(color));
+    xs.slice(0, -1).forEach(({ at }, index) => {
+      const next = xs[index + 1]?.at ?? at;
+      side(next, z0, at, z0, 0, -1);
+      side(at, z1, next, z1, 0, 1);
+    });
+    zs.slice(0, -1).forEach(({ at }, index) => {
+      const next = zs[index + 1]?.at ?? at;
+      side(x0, at, x0, next, -1, 0);
+      side(x1, next, x1, at, 1, 0);
+    });
+  }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));

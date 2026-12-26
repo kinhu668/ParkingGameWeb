@@ -339,8 +339,8 @@ describe('w1_l03（先出來）', () => {
   });
 
   test('餐館門前的無障礙車格與它旁邊的通道空著；兩排車位夾一條 24 ft 的走道', () => {
+    expect(carIn(-9, -21)).toBe(false);
     expect(carIn(0, -21)).toBe(false);
-    expect(carIn(9, -21)).toBe(false);
     const mouths = level.stallsFt.map((stall) => Math.abs(stall.centerZFt) - stall.lengthFt / 2);
     expect(new Set(mouths)).toEqual(new Set([12]));
   });

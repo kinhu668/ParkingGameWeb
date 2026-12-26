@@ -19,7 +19,7 @@ const HALF_FT = 420;
 const JOINTS_TO_FT = 130;
 
 /** 街邊的路緣與人行道在沿街的座標 along 這裡多高：開口處降到平，兩側各一段斜坡。 */
-export function frontageHeight({ driveways }: StreetPlan, along: number): number {
+function frontageHeight({ driveways }: StreetPlan, along: number): number {
   const out = Math.min(...driveways.map(([from, to]) => Math.max(from - along, along - to)));
   return Math.min(CURB_HEIGHT_FT, Math.max(CURB_FLUSH_FT, (out / S.dipRun) * CURB_HEIGHT_FT));
 }
@@ -64,7 +64,7 @@ export function createStreetParts(street: StreetPlan, mulchColor: number, coverC
   const parts: StreetParts = {
     concrete: [
       ...curbLine(near, 1, [gutter, ...curb], height, dips),
-      pave(across(near - S.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips }),
+      pave(across(near - S.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true }),
       ...curbLine(farCurb, -1, [gutter, ...curb]),
       pave(across(farCurb + 0.5, farCurb + 0.5 + S.farWalk), { jointX: 5 }),
     ],

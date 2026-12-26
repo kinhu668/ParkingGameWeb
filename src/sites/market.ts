@@ -146,7 +146,9 @@ export const MARKET: SitePlan = {
     ...([[-111, WEST - LOT_HALF], [WEST + LOT_HALF, -LOT_HALF], [LOT_HALF, EAST - LOT_HALF], [EAST + LOT_HALF, 113]] as const).map(
       ([x0, x1]) => ({ rect: [x0 - 0.3, WALK_FRONT_Z, x1 + 0.3, STORE_CURB_Z + 0.15] as const, jointX: 5 }),
     ),
+    // 往街上的步道；車格以南沒有路緣，往西補到花圃的邊。
     { rect: [LOT_HALF + 0.45, WALK_FRONT_Z, PATH_EAST + 0.1, WALK_BACK_Z - 0.1], jointZ: 5 },
+    { rect: [LOT_HALF - 0.1, BED_Z + 0.45, LOT_HALF + 0.45, WALK_BACK_Z - 0.1], jointZ: 5 },
   ],
   ramps: LOTS.map((lot) => ({ x: lot + RAMP_X, z: WALK_FRONT_Z, half: RAMP_HALF })),
   warningTiles: LOTS.map((lot) => [lot + RAMP_X - RAMP_HALF, WALK_FRONT_Z - 3, lot + RAMP_X + RAMP_HALF, WALK_FRONT_Z] as const),
@@ -177,7 +179,7 @@ export const MARKET: SitePlan = {
   ]),
   posts: LOTS.flatMap((lot) => [
     { kind: 'stop', x: lot - THROAT_HALF - 2, z: 53.4, headingDeg: 0 } as const,
-    { kind: 'access', x: lot - LOT_HALF - 1.2, z: -35, headingDeg: 90 } as const,
+    { kind: 'vanAccess', x: lot - LOT_HALF - 1.2, z: -35, headingDeg: 90 } as const,
   ]),
   monument: {
     x: 22.4,

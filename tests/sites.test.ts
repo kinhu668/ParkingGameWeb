@@ -77,6 +77,45 @@ function* verticesOf(root: Object3D): Generator<{ readonly name: string; readonl
   }
 }
 
+/** 從上往下看的高度圖（英尺）：每一格是格子中心最高的那一面；蓋不到的是 0。 */
+function heightMap(meshes: readonly Mesh[], area: Rect, cell: number) {
+  const [columns, rows] = [Math.ceil((area.maxX - area.minX) / cell), Math.ceil((area.maxZ - area.minZ) / cell)];
+  const heights = new Float32Array(columns * rows);
+  /** 蓋到 [low, high] 的格子：第幾格到第幾格。 */
+  const span = (low: number, high: number, from: number, count: number): readonly [number, number] => [
+    Math.max(0, Math.floor((low - from) / cell)),
+    Math.min(count - 1, Math.floor((high - from) / cell)),
+  ];
+  for (const { geometry } of meshes) {
+    const [position, index] = [geometry.getAttribute('position'), geometry.getIndex()];
+    const corner = (at: number): readonly [number, number, number] => {
+      const vertex = index?.getX(at) ?? at;
+      return [mToFt(position.getX(vertex)), mToFt(position.getY(vertex)), mToFt(position.getZ(vertex))];
+    };
+    for (let at = 0; at < (index ?? position).count; at += 3) {
+      const [a, b, c] = [corner(at), corner(at + 1), corner(at + 2)];
+      const area2 = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      if (Math.abs(area2) < 1e-9) {
+        continue;
+      }
+      const [left, right] = span(Math.min(a[0], b[0], c[0]), Math.max(a[0], b[0], c[0]), area.minX, columns);
+      const [top, bottom] = span(Math.min(a[2], b[2], c[2]), Math.max(a[2], b[2], c[2]), area.minZ, rows);
+      for (let row = top; row <= bottom; row += 1) {
+        for (let column = left; column <= right; column += 1) {
+          const [x, z] = [area.minX + (column + 0.5) * cell - c[0], area.minZ + (row + 0.5) * cell - c[2]];
+          const u = ((b[2] - c[2]) * x + (c[0] - b[0]) * z) / area2;
+          const v = ((c[2] - a[2]) * x + (a[0] - c[0]) * z) / area2;
+          if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) {
+            const cellIndex = row * columns + column;
+            heights[cellIndex] = Math.max(heights[cellIndex] ?? 0, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+          }
+        }
+      }
+    }
+  }
+  return { columns, rows, at: (column: number, row: number): number => heights[row * columns + column] ?? 0 };
+}
+
 /** 點在多邊形（花圃的外框）裡面。 */
 function insideOutline(outline: readonly PointFt[], x: number, z: number): boolean {
   let inside = false;
@@ -344,11 +383,12 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
 
     test('地面字照資料的數量', () => {
-      const signs = createSiteSigns(plan);
+      const signs = meshesOf(createSiteSigns(plan));
       for (const [kind, name] of [['stop', 'stopPaint'], ['access', 'accessPaint'], ['noParking', 'aislePaint']] as const) {
         const count = plan.marks.filter((mark) => mark.kind === kind).length;
         expect(count).toBeGreaterThan(0);
-        expect(signs.children.filter((sign) => sign.name === name), name).toHaveLength(count);
+        // 一個字是一片四個頂點的平面。
+        expect(signs.find((sign) => sign.name === name)?.geometry.getAttribute('position').count, name).toBe(count * 4);
       }
     });
 
@@ -372,6 +412,83 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const box = new Box3().setFromObject(pavement ?? ground);
       expect(mToFt(box.max.y)).toBeCloseTo(CURB_HEIGHT_FT, 2);
     });
+  });
+
+  describe('地面', () => {
+    const ground = meshesOf(createSiteGround(plan, 'high', new Group()));
+    const named = (...names: readonly string[]): Mesh[] => ground.filter(({ name }) => names.includes(name));
+
+    test('高起來的鋪面、花圃與路緣之間沒有露出路面的縫', () => {
+      const cell = 0.15;
+      const area: Rect = { minX: LOT.minX - 40, maxX: LOT.maxX + 40, minZ: LOT.minZ - 40, maxZ: LOT.maxZ + 40 };
+      const map = heightMap(named('sitePavement', 'siteRedCurbs', 'siteMulch', 'siteGroundCover'), area, cell);
+      const slots = new Set<string>();
+      for (const [lines, length, height] of [
+        [map.rows, map.columns, (line: number, along: number) => map.at(along, line)],
+        [map.columns, map.rows, (line: number, along: number) => map.at(line, along)],
+      ] as const) {
+        for (let line = 0; line < lines; line += 1) {
+          /** 上一格高起來的東西，之後只有路面。 */
+          let raised = -Infinity;
+          for (let along = 0; along < length; along += 1) {
+            const y = height(line, along);
+            if (y > 0.33) {
+              // 0.3 到 1 ft 寬。
+              if (along - raised > 2 && along - raised < 8) {
+                const [column, row] = lines === map.rows ? [along, line] : [line, along];
+                slots.add(`(${(area.minX + column * cell).toFixed(0)}, ${(area.minZ + row * cell).toFixed(0)})`);
+              }
+              raised = along;
+            } else if (y > 0.12) {
+              raised = -Infinity;
+            }
+          }
+        }
+      }
+      expect([...slots]).toEqual([]);
+    });
+
+    test('花圃的覆土鋪到外框，側面封到地面', () => {
+      const foot = [...named('siteMulch').flatMap((mesh) => [...verticesOf(mesh)])].filter(({ y }) => Math.abs(y) < 1e-6);
+      for (const { x, z } of plan.beds.flatMap((outline) => traceCurb(outline, { closed: true }))) {
+        expect(Math.min(...foot.map((at) => Math.hypot(at.x - x, at.z - z))), `(${x}, ${z})`).toBeLessThan(0.05);
+      }
+    });
+
+    test('防撞柱的腳都碰得到鋪面', () => {
+      const posts = named('siteFittings').flatMap((mesh) => [...verticesOf(mesh)]);
+      for (const { x, z } of plan.bollards) {
+        const foot = Math.min(...posts.filter((at) => Math.hypot(at.x - x, at.z - z) < 0.31).map(({ y }) => y));
+        const paving = heightMap(named('sitePavement'), { minX: x - 0.05, maxX: x + 0.05, minZ: z - 0.05, maxZ: z + 0.05 }, 0.1).at(0, 0);
+        expect(paving, `(${x}, ${z})`).toBeGreaterThan(0);
+        expect(foot, `(${x}, ${z})`).toBeLessThanOrEqual(paving);
+      }
+    });
+  });
+
+  test('廂型車的無障礙車格：車頭朝著立牌停，通道在右手邊（乘客那一側）', () => {
+    const vans = plan.posts.filter(({ kind }) => kind === 'vanAccess');
+    expect(vans.length).toBeGreaterThan(0);
+    for (const { x, z, headingDeg } of vans) {
+      // 牌面對著車頭；heading 的右手邊是 (cos, sin)。
+      const nose = ((headingDeg + 180) * Math.PI) / 180;
+      const beside = plan.marks
+        .filter(({ kind }) => kind === 'noParking')
+        .map((mark) => ({ right: (mark.x - x) * Math.cos(nose) + (mark.z - z) * Math.sin(nose), away: Math.hypot(mark.x - x, mark.z - z) }))
+        .sort((a, b) => a.away - b.away)[0];
+      expect(beside?.right, `(${x}, ${z})`).toBeCloseTo(9, 1);
+    }
+  });
+
+  test('外圍的樹不長在街上與人行道上', () => {
+    const { side, curb } = plan.street;
+    const planting = createSitePlanting(plan, 'high', []);
+    const trunks = planting.getObjectByName('backdropTrunks');
+    expect(trunks).toBeInstanceOf(InstancedMesh);
+    for (const { x, z } of verticesOf(trunks ?? planting)) {
+      const out = (side === 'south' ? z : -x) - curb;
+      expect(out < -STREET_FT.walk || out > STREET_FT.farCurb + STREET_FT.farWalk, `(${x}, ${z})`).toBe(true);
+    }
   });
 
   describe('燈桿', () => {
