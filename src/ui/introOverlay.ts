@@ -8,10 +8,10 @@ import type { IntroShot } from '../render/introCamera';
 import { createUiBuilder } from './dom';
 
 /**
- * 開場時 HUD 的不透明度：看不出來，但不是 0。0 的話瀏覽器根本不畫，等到車交給玩家的那一刻才第一次畫，會頓 0.1 秒以上；
- * 這樣在開頭鏡頭還停著的時候就畫好了。
+ * 開場時 HUD 的不透明度：不到螢幕的半階（1/255 的一半），一個像素都不會變，但不是 0。0 的話瀏覽器根本不畫，
+ * 等到車交給玩家的那一刻才第一次畫，會頓 0.1 秒以上；這樣在開頭鏡頭還停著的時候就畫好了。
  */
-const HUD_HIDDEN = 0.01;
+const HUD_HIDDEN = 0.001;
 
 export interface IntroOverlay {
   /** 每一幀：標示跟著車位走；落地的前半字淡掉，後半 HUD 淡入，同時開始能操作。 */

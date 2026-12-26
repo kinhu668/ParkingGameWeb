@@ -45,7 +45,10 @@ test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播�
   await expect(page.locator('#intro')).toContainText('點一下或按任意鍵跳過');
   await expect(page.locator('#intro-pin')).toHaveText('停在這裡');
   await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
-  expect(Number(await hudOpacity(page))).toBeLessThan(0.02);
+  // 藏著的 HUD 一個像素都不改（不到螢幕的半階），但不是 0：0 的話要等到交車那一刻才第一次畫，會頓一下。
+  const hidden = Number(await hudOpacity(page));
+  expect(hidden).toBeGreaterThan(0);
+  expect(hidden).toBeLessThan(0.5 / 255);
 
   const end = await play(page, 4.5);
   await expect(page.locator('#intro')).toHaveCount(0);
