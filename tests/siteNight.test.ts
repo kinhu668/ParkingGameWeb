@@ -1,6 +1,7 @@
 // 晚上有燈的場地（props/siteNight.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
 import {
   Box3,
+  type DataTexture,
   Group,
   LineBasicMaterial,
   Matrix4,
@@ -23,7 +24,7 @@ import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
 import { createSiteGround } from '../src/props/siteGround';
 import { createWallLampCones, litObject, nightLightInput, nightObjects } from '../src/props/siteNight';
-import { bakeLight, type BakedLight } from '../src/render/lightBake';
+import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
@@ -138,6 +139,25 @@ it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或�
 });
 
 describe('著色器', () => {
+  it('先掛上空的貼圖，光算好之後才裝進去', () => {
+    const [entry] = NIGHT_LEVELS;
+    if (entry === undefined) {
+      throw new Error('沒有晚上的場地');
+    }
+    const { input } = inputOf(entry, 'low');
+    const baked = layOutLight(input);
+    const light = installSiteLight(baked, false);
+    const brightest = (table: string): number => {
+      const { data } = (light.uniforms[table]?.value as DataTexture).image as { data: Uint16Array };
+      return data.reduce((most, value) => Math.max(most, value), 0);
+    };
+    expect([brightest('siteCells'), brightest('siteFloor')]).toEqual([0, 0]);
+    bakeLight(input, baked);
+    light.upload();
+    expect(brightest('siteCells')).toBeGreaterThan(0);
+    expect(brightest('siteFloor')).toBeGreaterThan(0);
+  });
+
   it('雨的線段照它那裡的光決定多亮：查同一份光，加在畫面上', () => {
     const [entry] = NIGHT_LEVELS;
     if (entry === undefined) {

@@ -167,13 +167,14 @@ const USE_LIGHT = /* glsl */ `
 #endif
 `;
 
-function halfFloats({ data }: LightTexels): Uint16Array<ArrayBuffer> {
-  const halves = new Uint16Array(data.length);
+/** 把光的數字裝進貼圖。 */
+function fill(texture: DataTexture | Data3DTexture, { data }: LightTexels): void {
+  const halves = texture.image.data as Uint16Array;
   // 幾百萬個數字：用迴圈，Uint16Array.from 加上函式慢十倍。
   for (let index = 0; index < data.length; index += 1) {
     halves[index] = DataUtils.toHalfFloat(data[index] ?? 0);
   }
-  return halves;
+  texture.needsUpdate = true;
 }
 
 function toTexture<T extends DataTexture | Data3DTexture>(texture: T): T {
@@ -181,13 +182,14 @@ function toTexture<T extends DataTexture | Data3DTexture>(texture: T): T {
   texture.type = HalfFloatType;
   texture.minFilter = LinearFilter;
   texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
   // three 替每個材質複製一份 uniform，貼圖也跟著複製，而每複製一次整張就重傳一次：大家用同一個。
   return Object.assign(texture, { clone: () => texture });
 }
 
 export interface SiteLight {
   readonly uniforms: Readonly<Record<string, IUniform>>;
+  /** 光算好了：裝進貼圖。要在第一次畫之前。 */
+  upload(): void;
   /** 雨只在光裡看得到：這個材質的線段照它那裡的光決定多亮，沒有光的地方看不見。 */
   lightRain(material: LineBasicMaterial): void;
   /** 玩家車尾亮著哪些燈。 */
@@ -197,7 +199,8 @@ export interface SiteLight {
 }
 
 /**
- * 把烘好的光掛進 three（之後才編譯的材質都用它）；不給 = 用回 three 原本的。建立場景時、畫第一幀之前呼叫。
+ * 把場地的光掛進 three（之後才編譯的材質都用它）；不給 = 用回 three 原本的。建立場景時、建立材質之前呼叫。
+ * @param baked 格子排好就可以掛；光算好之後再呼叫 upload
  * @param raining 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）
  */
 export function installSiteLight(baked: BakedLight, raining: boolean): SiteLight;
@@ -212,16 +215,19 @@ export function installSiteLight(baked: BakedLight | undefined, raining: boolean
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
   const car = new Float32Array(9);
   car.set(REAR_LAMPS.tail, 6);
-  const uniforms = {
-    siteCells: { value: toTexture(new Data3DTexture(halfFloats(baked.texels), ...baked.texels.size)) },
-    siteFloor: { value: toTexture(new DataTexture(halfFloats(baked.floor), baked.floor.size[0], baked.floor.size[1])) },
-    siteCar: { value: car },
-  };
+  const { texels, floor } = baked;
+  const cells = toTexture(new Data3DTexture(new Uint16Array(texels.data.length), ...texels.size));
+  const ground = toTexture(new DataTexture(new Uint16Array(floor.data.length), floor.size[0], floor.size[1]));
+  const uniforms = { siteCells: { value: cells }, siteFloor: { value: ground }, siteCar: { value: car } };
   for (const shader of LIT_SHADERS) {
     Object.assign(shader.uniforms, uniforms);
   }
   return {
     uniforms,
+    upload() {
+      fill(cells, texels);
+      fill(ground, floor);
+    },
     lightRain(material) {
       material.blending = AdditiveBlending;
       material.toneMapped = false;

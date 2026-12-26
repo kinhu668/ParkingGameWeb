@@ -376,7 +376,6 @@ function runGame(
         renderer,
         quality,
         hudRoot,
-        gameScene.scene,
         gameScene.drawAssistViews,
         // 夜晚、雷雨的小畫面把暗處抬亮（主畫面的曝光不變）。
         weatherPreset(resolveWeather(window.location.search, level.weather)).assistView,

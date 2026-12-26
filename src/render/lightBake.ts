@@ -209,6 +209,13 @@ const blocksAhead = (blocks: readonly LightBlock[], { at, axis, rangeFt }: Emitt
     return ax * dx + az * dz + farthest + ay * ((ay > 0 ? top : base) - at[1]) > 0;
   });
 
+/** 燈到一列格子（高度 y、位置 z 固定，從西到東）之間的盒子：其他的擋不到這一列。 */
+const blocksBetween = (blocks: readonly LightBlock[], [, lampY, lampZ]: Vec3, y: number, z: number): LightBlock[] =>
+  blocks.filter((block) => {
+    const halfZ = Math.abs(block.sin) * block.halfX + Math.abs(block.cos) * block.halfZ;
+    return Math.max(y, lampY) >= block.base && Math.min(y, lampY) <= block.top && Math.max(z, lampZ) >= block.z - halfZ && Math.min(z, lampZ) <= block.z + halfZ;
+  });
+
 function add(data: Float32Array, index: number, [r, g, b]: Vec3, by: number): void {
   data[index] = (data[index] ?? 0) + r * by;
   data[index + 1] = (data[index + 1] ?? 0) + g * by;
@@ -252,19 +259,23 @@ function lightCells(
     const faint = FAINTEST / 8 / Math.max(...rgb);
     // 相鄰的格子多半被同一個盒子擋住：先試上一次擋住的那一個。
     let last = near[0];
+    let between = near;
     const from = low.map((start, axis) => Math.max(0, Math.floor(((at[axis] ?? 0) - rangeFt - start) / cellFt))) as unknown as Vec3;
     const to = low.map((start, axis) => Math.min(cells[axis] ?? 0, Math.ceil(((at[axis] ?? 0) + rangeFt - start) / cellFt))) as unknown as Vec3;
     eachCell(from, to, (x, y, z) => {
+      const [px, py, pz] = [low[0] + (x + 0.5) * cellFt, low[1] + (y + 0.5) * cellFt, low[2] + (z + 0.5) * cellFt];
+      if (x === from[0]) {
+        between = blocksBetween(near, at, py, pz);
+      }
       if (open[cell(x, y, z)] === 0) {
         return;
       }
-      const [px, py, pz] = [low[0] + (x + 0.5) * cellFt, low[1] + (y + 0.5) * cellFt, low[2] + (z + 0.5) * cellFt];
       const [dx, dy, dz] = [px - at[0], py - at[1], pz - at[2]];
       const light = reach(emitter, dx, dy, dz);
       if (light < faint || (last !== undefined && crosses(last, px, py, pz, at[0], at[1], at[2]))) {
         return;
       }
-      for (const block of near) {
+      for (const block of between) {
         if (crosses(block, px, py, pz, at[0], at[1], at[2])) {
           last = block;
           return;
@@ -453,13 +464,8 @@ function fillRoom(
 
 const blank = (size: Vec3): LightTexels => ({ data: new Float32Array(size[0] * size[1] * size[2] * CHANNELS), size });
 
-/** 算出整個場地的光。 */
-export function bakeLight({ lights, blocks, rooms, area: [x0, z0, x1, z1], height, cellFt, floorTexelFt }: LightBakeInput): BakedLight {
-  const floorLow = [x0, z0] as const;
-  const floor = blank([Math.ceil((x1 - x0) / floorTexelFt), Math.ceil((z1 - z0) / floorTexelFt), 1]);
-  const direct = lights.flatMap(emittersOf);
-  lightFloor(floor, floorLow, floorTexelFt, direct, blocks);
-
+/** 排好整個場地的格子與地面圖；光都還是 0，由 bakeLight 填。 */
+export function layOutLight({ rooms, area: [x0, z0, x1, z1], height, cellFt, floorTexelFt }: LightBakeInput): BakedLight {
   const siteCells: Vec3 = [Math.ceil((x1 - x0) / cellFt), Math.ceil(height / cellFt), Math.ceil((z1 - z0) / cellFt)];
   const grids: LightGrid[] = [{ low: [x0, 0, z0], cells: siteCells, cellFt, firstRow: 0 }];
   let rows = FACES * siteCells[1];
@@ -468,7 +474,21 @@ export function bakeLight({ lights, blocks, rooms, area: [x0, z0, x1, z1], heigh
     grids.push({ low: [room.x0, 0, room.back], cells, cellFt: ROOM_CELL_FT, firstRow: rows });
     rows += FACES * cells[1];
   }
-  const texels = blank([siteCells[0], rows, siteCells[2]]);
+  return {
+    texels: blank([siteCells[0], rows, siteCells[2]]),
+    grids,
+    floor: blank([Math.ceil((x1 - x0) / floorTexelFt), Math.ceil((z1 - z0) / floorTexelFt), 1]),
+    floorLow: [x0, z0],
+    floorTexelFt,
+  };
+}
+
+/** 算出整個場地的光，填進 baked。 */
+export function bakeLight(input: LightBakeInput, baked = layOutLight(input)): BakedLight {
+  const { lights, blocks, rooms } = input;
+  const { texels, grids, floor, floorLow, floorTexelFt } = baked;
+  const direct = lights.flatMap(emittersOf);
+  lightFloor(floor, floorLow, floorTexelFt, direct, blocks);
   const emitters = [...direct, ...bounceEmitters(floor, floorLow, floorTexelFt)];
   grids.forEach((grid, index) => {
     lightCells(texels, grid, emitters, blocks, index === 0 ? [...blocks, ...rooms.map(wallBlock)] : blocks);
@@ -476,5 +496,5 @@ export function bakeLight({ lights, blocks, rooms, area: [x0, z0, x1, z1], heigh
       fillRoom(texels, grid, floor, floorLow, floorTexelFt);
     }
   });
-  return { texels, grids, floor, floorLow, floorTexelFt };
+  return baked;
 }

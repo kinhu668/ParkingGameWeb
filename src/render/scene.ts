@@ -121,10 +121,11 @@ import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
-import { bakeLight } from './lightBake';
+import { bakeLight, layOutLight } from './lightBake';
 import { createShaftDepth, setSceneShaftDepth, type ShaftSetup } from './lightShaft';
 import { captureLocalReflection } from './localReflection';
 import { collectCameraBlockers } from './cameraBlockers';
+import { doWhileCompiling } from './compileTogether';
 import { createOcclusionFade, type Point3, type SightBox } from './occlusionFade';
 import { fitShadowBox, type ShadowBox } from './shadowArea';
 import { installSiteLight } from './siteLight';
@@ -688,7 +689,7 @@ export function createGameScene(
   const bounds = level?.boundsFt;
   const environmentLayout =
     level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
-  // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。
+  // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。要算一秒左右，等編譯的時候才算。
   const night =
     site?.night === undefined || level === undefined || environmentLayout === undefined || !preset.lampsOn
       ? undefined
@@ -699,7 +700,14 @@ export function createGameScene(
           environmentLayout.lot.lamps,
           quality.siteLight,
         );
-  const siteLight = installSiteLight(night === undefined ? undefined : bakeLight(night), preset.rain > 0);
+  const baked = night === undefined ? undefined : layOutLight(night);
+  const siteLight = installSiteLight(baked, preset.rain > 0);
+  if (night !== undefined) {
+    doWhileCompiling(scene, () => {
+      bakeLight(night, baked);
+      siteLight?.upload();
+    });
+  }
   // 建築的影子長度有上限：太陽很低時樓的影子不會拉過整個場地（props/shadowReach.ts）。
   const buildingShadowHeightM = buildingShadowMaxHeightM(sunDirection);
 

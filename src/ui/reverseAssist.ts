@@ -88,13 +88,11 @@ export function createReverseAssist(
   renderer: WebGLRenderer,
   quality: QualitySettings,
   root: HTMLElement,
-  scene: Scene,
   drawScene?: AssistSceneGuard,
   view?: AssistViewPreset,
   terrain?: Terrain,
 ): ReverseAssist {
   const views = createReverseAssistViews(renderer, quality, drawScene, view, terrain);
-  views.warmUp(scene);
   const project = createGuideProjector(car);
   const ui = createUiBuilder();
 
@@ -193,9 +191,15 @@ export function createReverseAssist(
 
   let visibility = ASSIST_HIDDEN;
   let shownOpacity = 0;
+  let frameCount = 0;
 
   return {
     frame(frameScene, pose, drive, frameSeconds) {
+      // 小畫面的著色器先在背景編譯，第一次倒車才不會卡一下；等主畫面出來了再排，載入才不用多等這一份。
+      frameCount += 1;
+      if (frameCount === 2) {
+        views.warmUp(frameScene);
+      }
       visibility = nextAssistVisibility(visibility, drive, frameSeconds);
       const { opacity } = visibility;
       if (opacity !== shownOpacity) {
