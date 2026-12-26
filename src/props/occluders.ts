@@ -20,7 +20,7 @@ export interface Occluder {
   readonly boxes: readonly Matrix4[];
   /** 畫出這樣東西的實例（同一樣東西可以跨好幾個 InstancedMesh：車殼各分區＋輪胎＋輪圈）。 */
   readonly parts: readonly OccluderPart[];
-  /** 不是實例的網格（招牌的牌面）：材質必須是它自己專用的，淡的時候直接改它的透明度。 */
+  /** 不是實例的網格（招牌的牌面）：材質必須是它自己專用的，淡的時候把那個材質藏起來、改畫替身。 */
   readonly meshes?: readonly Mesh[];
   /** 併在別的網格裡、沒辦法單獨淡的小東西（背景車車牌上的字）：淡的時候藏起來，恢復時再顯示。 */
   readonly setHidden?: (hidden: boolean) => void;

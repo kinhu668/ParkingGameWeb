@@ -85,7 +85,7 @@ describe('每台車的亂數', () => {
     expect(fade.fadedCount()).toBe(1);
     for (const part of ['paint', 'rest']) {
       const source = instancedPart(cars, `parkedCars:suv:${part}`);
-      const standIn = source.children.find((child): child is Mesh => child instanceof Mesh);
+      const standIn = source.children.find((child): child is Mesh => child instanceof Mesh && child.visible);
       const seed = standIn?.geometry.getAttribute('carSeed');
       expect(seed).toBeInstanceOf(InstancedBufferAttribute);
       expect(Array.from(seed?.array ?? [])).toEqual([seeds[1]]);

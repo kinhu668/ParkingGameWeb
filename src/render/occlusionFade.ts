@@ -1,8 +1,8 @@
 // 跟車鏡頭的遮擋半透明：擋在鏡頭與玩家車之間的擺設淡成半透明，不擋了再淡回來。
 // 判定：從鏡頭到車身上幾個點各拉一條線段，線段穿過某樣擺設的佔地方塊（往外擴一點）就算擋住；
 // 線段到車身為止，所以車後面（更遠處）的建築不會被淡掉。鏡頭貼在擺設旁邊或裡面時也算。
-// 做法：InstancedMesh 沒辦法只讓一個實例半透明，所以把那個實例縮成零（藏起來），原地放一個
-// 同幾何、半透明材質的替身；恢復時把實例的矩陣放回去、替身藏起來。沒有東西被擋時場景與原本完全相同。
+// 做法：把擋住的那一個藏起來（InstancedMesh 沒辦法只讓一個實例半透明：把那個實例縮成零），原地放一個
+// 同幾何、半透明材質的替身；恢復時放回原本的、替身藏起來。原本的材質都不改，沒有東西被擋時場景與原本完全相同。
 // 車開得到它底下的屋頂（Occluder.roof）整個看穿，不是留三成；俯視鏡頭一直看穿它，才看得到底下的車位。
 // 淡出只屬於跟車鏡頭的主畫面：同一個場景還要給倒車輔助層的四個小畫面畫（後視鏡、鳥瞰、倒後鏡頭），
 // 那些鏡頭沒有被擋，要用 drawUnfaded 暫時把擺設放回不透明再畫。
@@ -203,11 +203,16 @@ export interface OcclusionFade {
   placed(part: OccluderPart, target: Matrix4): Matrix4;
 }
 
-/** 一個實例的替身。 */
+/** 一個替身：平常藏著，淡的時候畫它。 */
 interface StandIn {
-  readonly part: OccluderPart;
+  /** 替的是哪個網格。 */
+  readonly source: Mesh;
+  /** 替的是哪一個實例；整個網格一起淡的（招牌的牌面、屋頂）沒有。 */
+  readonly part: OccluderPart | undefined;
   readonly mesh: Mesh;
   readonly material: Material;
+  /** 原本寫不寫深度：貼在車身上的字不寫。 */
+  readonly depthWrite: boolean;
   /** 實例原本的矩陣（藏起來時實例被縮成零）。 */
   readonly original: Matrix4;
 }
@@ -218,7 +223,7 @@ interface FadeGroup {
   opacity: number;
   /** 正在晃（剛被撞）：擋住視線也不淡。 */
   moving: boolean;
-  /** 第一次被擋住時才建立。 */
+  /** 第一次被擋住時才建立；每種網格的第一組在載入時就建好（見 createOcclusionFade）。 */
   standIns: StandIn[] | undefined;
 }
 
@@ -256,15 +261,15 @@ function standInGeometry(part: OccluderPart): BufferGeometry {
   return geometry;
 }
 
-function createStandIn(part: OccluderPart): StandIn | undefined {
-  const source = singleMaterial(part.mesh.material);
-  if (source === undefined) {
+function createStandIn(source: Mesh, part?: OccluderPart): StandIn | undefined {
+  const own = singleMaterial(source.material);
+  if (own === undefined) {
     return undefined;
   }
-  const material = source.clone();
+  const material = own.clone();
   // clone 不會帶著著色器掛鉤：庫材質（三面投影）與標線的替身要長得跟原本一樣，淡掉時紋路才不會突然消失。
-  material.onBeforeCompile = source.onBeforeCompile;
-  material.customProgramCacheKey = source.customProgramCacheKey;
+  material.onBeforeCompile = own.onBeforeCompile;
+  material.customProgramCacheKey = own.customProgramCacheKey;
   material.transparent = true;
   // 分兩遍畫的葉子（foliage.ts）：替身沒有先畫的那一遍，照平常的方式比深度、寫深度。
   if (material.depthFunc === EqualDepth) {
@@ -273,6 +278,7 @@ function createStandIn(part: OccluderPart): StandIn | undefined {
   }
   // 實例的顏色乘進替身的材質裡。
   if (
+    part !== undefined &&
     part.mesh.instanceColor !== null &&
     (material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial)
   ) {
@@ -281,25 +287,32 @@ function createStandIn(part: OccluderPart): StandIn | undefined {
     material.color.multiply(tint);
   }
   const original = new Matrix4();
-  part.mesh.getMatrixAt(part.index, original);
-  const mesh = new Mesh(standInGeometry(part), material);
-  mesh.name = `${part.mesh.name}:faded`;
+  part?.mesh.getMatrixAt(part.index, original);
+  const mesh = new Mesh(part === undefined ? source.geometry : standInGeometry(part), material);
+  mesh.name = `${source.name}:faded`;
   mesh.matrixAutoUpdate = false;
   mesh.matrix.copy(original);
   // 影子照舊：東西還在那裡，只是看得穿。
-  mesh.castShadow = part.mesh.castShadow;
+  mesh.castShadow = source.castShadow;
   // 影子的長度有上限的建築（shadowReach.ts）：替身用同一個深度材質，淡掉時影子不會突然變長。
-  if (part.mesh.customDepthMaterial !== undefined) {
-    mesh.customDepthMaterial = part.mesh.customDepthMaterial;
+  if (source.customDepthMaterial !== undefined) {
+    mesh.customDepthMaterial = source.customDepthMaterial;
   }
-  mesh.receiveShadow = part.mesh.receiveShadow;
+  mesh.receiveShadow = source.receiveShadow;
   mesh.renderOrder = STAND_IN_RENDER_ORDER;
   mesh.visible = false;
   // 半透明的替身沒有實體表面，不參與環境光遮蔽。
   mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
-  part.mesh.add(mesh);
+  source.add(mesh);
   mesh.updateMatrixWorld(true);
-  return { part, mesh, material, original };
+  return { source, part, mesh, material, depthWrite: material.depthWrite, original };
+}
+
+/** 一樣東西的全部替身。 */
+function createStandIns({ parts, meshes = [] }: Occluder): StandIn[] {
+  return [...parts.map((part) => createStandIn(part.mesh, part)), ...meshes.map((mesh) => createStandIn(mesh))].filter(
+    (standIn): standIn is StandIn => standIn !== undefined,
+  );
 }
 
 function setInstanceMatrix(part: OccluderPart, matrix: Matrix4): void {
@@ -307,25 +320,19 @@ function setInstanceMatrix(part: OccluderPart, matrix: Matrix4): void {
   part.mesh.instanceMatrix.needsUpdate = true;
 }
 
-/** 實例與替身換手：swapped = 畫替身（實例藏起來），否則畫原本的實例。併在別處的小東西跟著藏／顯示。 */
+/** 原本的與替身換手：swapped = 畫替身（原本的藏起來），否則畫原本的。併在別處的小東西跟著藏／顯示。 */
 function swapStandIns(group: FadeGroup, swapped: boolean): void {
-  for (const standIn of group.standIns ?? []) {
-    setInstanceMatrix(standIn.part, swapped ? HIDDEN_MATRIX : standIn.original);
-    standIn.mesh.visible = swapped;
+  for (const { source, part, mesh, original } of group.standIns ?? []) {
+    const own = singleMaterial(source.material);
+    if (part !== undefined) {
+      setInstanceMatrix(part, swapped ? HIDDEN_MATRIX : original);
+    } else if (own !== undefined) {
+      // 替身掛在它底下，不能把網格藏起來：藏它自己專用的材質。
+      own.visible = !swapped;
+    }
+    mesh.visible = swapped;
   }
   group.occluder.setHidden?.(swapped);
-}
-
-/** 不是實例的網格（招牌的牌面、屋頂）：只改它專用材質的不透明度；全透明的不佔深度，但照樣投影。 */
-function setMeshOpacity(group: FadeGroup, opacity: number): void {
-  for (const mesh of group.occluder.meshes ?? []) {
-    const material = singleMaterial(mesh.material);
-    if (material !== undefined) {
-      material.opacity = opacity;
-      material.colorWrite = opacity > 0;
-      material.depthWrite = opacity > 0;
-    }
-  }
 }
 
 /** 把這樣東西畫成 opacity 的不透明度（1 = 原本的樣子）。 */
@@ -333,27 +340,18 @@ function applyOpacity(group: FadeGroup, opacity: number): void {
   const wasFaded = group.opacity < 1;
   const faded = opacity < 1;
   group.opacity = opacity;
-  if (faded && group.standIns === undefined) {
-    group.standIns = group.occluder.parts
-      .map(createStandIn)
-      .filter((standIn): standIn is StandIn => standIn !== undefined);
+  if (faded) {
+    group.standIns ??= createStandIns(group.occluder);
   }
-  const standIns = group.standIns ?? [];
   if (faded !== wasFaded) {
     swapStandIns(group, faded);
-    for (const mesh of group.occluder.meshes ?? []) {
-      const material = singleMaterial(mesh.material);
-      if (material !== undefined) {
-        material.transparent = faded;
-        material.needsUpdate = true;
-      }
-      mesh.userData[SKIP_AMBIENT_OCCLUSION] = faded;
-    }
   }
-  for (const standIn of standIns) {
-    standIn.material.opacity = opacity;
+  // 全透明的（屋頂）不佔深度，但照樣投影。
+  for (const { material, depthWrite } of group.standIns ?? []) {
+    material.opacity = opacity;
+    material.colorWrite = opacity > 0;
+    material.depthWrite = depthWrite && opacity > 0;
   }
-  setMeshOpacity(group, opacity);
 }
 
 /**
@@ -381,10 +379,22 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
     }
   });
 
+  // 半透明的那一版要另外編譯著色器，開到一半才編畫面會停住：每種網格先做好第一組替身，跟著場景一起在載入時編譯
+  // （renderer.compile 連藏著的也編）。之後做的替身用的是同樣的著色器，不必再編。
+  const prepared = new Set<Mesh>();
+  for (const group of groups) {
+    const { parts, meshes = [] } = group.occluder;
+    const sources = [...parts.map(({ mesh }) => mesh), ...meshes];
+    if (sources.some((mesh) => !prepared.has(mesh))) {
+      group.standIns = createStandIns(group.occluder);
+      sources.forEach((mesh) => prepared.add(mesh));
+    }
+  }
+
   const groupOf = (part: OccluderPart): FadeGroup | undefined =>
     groups.find((group) => group.occluder.parts.some((other) => samePart(other, part)));
   const standInOf = (group: FadeGroup, part: OccluderPart): StandIn | undefined =>
-    group.standIns?.find((standIn) => samePart(standIn.part, part));
+    group.standIns?.find((standIn) => standIn.part !== undefined && samePart(standIn.part, part));
 
   return {
     count: groups.length,
@@ -439,17 +449,14 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
     },
     drawUnfaded(draw) {
       const faded = groups.filter((group) => group.opacity < 1);
-      // 實例放回原位、替身藏起來；牌面的材質留在半透明那一路（不必重編著色器），不透明度先拉回 1。
       for (const group of faded) {
         swapStandIns(group, false);
-        setMeshOpacity(group, 1);
       }
       try {
         draw();
       } finally {
         for (const group of faded) {
           swapStandIns(group, true);
-          setMeshOpacity(group, group.opacity);
         }
       }
     },

@@ -207,8 +207,17 @@ function instanceScale(mesh: InstancedMesh, index: number): number {
   return new Vector3().setFromMatrixScale(matrix).length();
 }
 
-function standIns(mesh: InstancedMesh): Mesh[] {
-  return mesh.children.filter((child): child is Mesh => child instanceof Mesh);
+/** 正在畫的替身（載入時先做好、還藏著的不算）。 */
+function standIns(mesh: Mesh): Mesh[] {
+  return mesh.children.filter((child): child is Mesh => child instanceof Mesh && child.visible);
+}
+
+/** 不是實例的網格（牌面、屋頂）現在畫成什麼樣子：淡著時是替身的材質，否則是它自己的。 */
+function drawnMaterial(mesh: Mesh): MeshStandardMaterial {
+  const [standIn] = standIns(mesh);
+  // 兩個不會同時畫，也不會都不畫。
+  expect((mesh.material as MeshStandardMaterial).visible).toBe(standIn === undefined);
+  return (standIn ?? mesh).material as MeshStandardMaterial;
 }
 
 describe('只淡擋住的那一個實例', () => {
@@ -274,6 +283,28 @@ describe('只淡擋住的那一個實例', () => {
   });
 });
 
+describe('半透明的那一版著色器在載入時就編譯', () => {
+  test('每種網格都先有一個藏著的替身；開的時候才做的替身，著色器的設定和先做好的一樣', () => {
+    const { root, mesh } = poleScene();
+    const hooked = mesh.material as MeshStandardMaterial;
+    hooked.customProgramCacheKey = () => 'poles';
+    const fade = createOcclusionFade(root);
+    expect(standIns(mesh)).toHaveLength(0);
+    const early = mesh.children as Mesh[];
+    expect(early).toHaveLength(1);
+    // 第 2 根沒有先做：擋住時才做。
+    const pose: VehiclePose = { ...POSE, x: ftToM(-15), z: ftToM(-24) };
+    fade.update({ ...CAMERA, x: ftToM(-15), z: ftToM(-24) + CAMERA.z }, pose, true, FRAME_SECONDS);
+    const [late] = standIns(mesh);
+    expect(late).toBeDefined();
+    expect(late).not.toBe(early[0]);
+    for (const standIn of mesh.children as Mesh[]) {
+      const material = standIn.material as MeshStandardMaterial;
+      expect([material.transparent, material.customProgramCacheKey(), material.onBeforeCompile]).toEqual([true, 'poles', hooked.onBeforeCompile]);
+    }
+  });
+});
+
 describe('不是跟車鏡頭的畫面（倒車輔助層的四個小畫面）：drawUnfaded', () => {
   /** 一根燈桿加一片它專用材質的牌面（像招牌柱、回收架的 CART RETURN）。 */
   function signPoleScene(): {
@@ -307,7 +338,7 @@ describe('不是跟車鏡頭的畫面（倒車輔助層的四個小畫面）：d
     const standInMaterial = standIn?.material as MeshStandardMaterial;
     const fadedOpacity = standInMaterial.opacity;
     expect(fadedOpacity).toBeLessThan(1);
-    expect(sign.material.opacity).toBe(fadedOpacity);
+    expect(drawnMaterial(sign)).toMatchObject({ opacity: fadedOpacity, transparent: true });
     const fadedMatrices = Array.from(mesh.instanceMatrix.array);
 
     let draws = 0;
@@ -317,7 +348,7 @@ describe('不是跟車鏡頭的畫面（倒車輔助層的四個小畫面）：d
       expect(Array.from(mesh.instanceMatrix.array)).toEqual(before);
       expect(standIn?.visible).toBe(false);
       expect(hidden).toEqual([false, false, false]);
-      expect(sign.material.opacity).toBe(1);
+      expect(drawnMaterial(sign)).toBe(sign.material);
       // 共用的材質照舊沒被動過。
       expect((mesh.material as MeshStandardMaterial).opacity).toBe(1);
     });
@@ -328,8 +359,7 @@ describe('不是跟車鏡頭的畫面（倒車輔助層的四個小畫面）：d
     expect(instanceScale(mesh, 0)).toBe(0);
     expect(standIn?.visible).toBe(true);
     expect(standInMaterial.opacity).toBe(fadedOpacity);
-    expect(sign.material.opacity).toBe(fadedOpacity);
-    expect(sign.material.transparent).toBe(true);
+    expect(drawnMaterial(sign)).toMatchObject({ opacity: fadedOpacity, transparent: true });
     expect(hidden).toEqual([true, false, false]);
     expect(fade.fadedCount()).toBe(2);
 
@@ -346,8 +376,8 @@ describe('不是跟車鏡頭的畫面（倒車輔助層的四個小畫面）：d
     expect(fade.fadedCount()).toBe(0);
     expect(Array.from(mesh.instanceMatrix.array)).toEqual(before);
     expect(standIn?.visible).toBe(false);
-    expect(sign.material.opacity).toBe(1);
-    expect(sign.material.transparent).toBe(false);
+    expect(drawnMaterial(sign)).toBe(sign.material);
+    expect(sign.material).toMatchObject({ opacity: 1, transparent: false });
   });
 
   test('沒有東西淡掉：直接跑 draw，實例緩衝區不必重新上傳', () => {
@@ -415,8 +445,7 @@ describe('w1_l04：推車回收架', () => {
     const corralMesh = obstacles.getObjectByName('obstacle:cart_corral');
     expect(corralMesh instanceof InstancedMesh && standIns(corralMesh).length).toBe(1);
     for (const sign of signs) {
-      expect(sign.material.transparent).toBe(true);
-      expect(sign.material.opacity).toBe(OCCLUSION_FADE_CONFIG.opacity);
+      expect(drawnMaterial(sign)).toMatchObject({ opacity: OCCLUSION_FADE_CONFIG.opacity, transparent: true });
     }
 
     for (let frame = 0; frame < 30; frame += 1) {
@@ -424,8 +453,7 @@ describe('w1_l04：推車回收架', () => {
     }
     expect(fade.fadedCount()).toBe(0);
     for (const sign of signs) {
-      expect(sign.material.transparent).toBe(false);
-      expect(sign.material.opacity).toBe(1);
+      expect(drawnMaterial(sign)).toBe(sign.material);
     }
   });
 });
@@ -566,26 +594,41 @@ describe('車開得到它底下的屋頂', () => {
     const { root, roof } = scene();
     const fade = createOcclusionFade(root);
     fade.update(ABOVE, POSE, true, FRAME_SECONDS);
-    expect(roof.material.transparent).toBe(true);
-    expect(roof.material.opacity).toBeLessThan(1);
-    expect(roof.material.opacity).toBeGreaterThan(0);
+    expect(drawnMaterial(roof).transparent).toBe(true);
+    expect(drawnMaterial(roof).opacity).toBeLessThan(1);
+    expect(drawnMaterial(roof).opacity).toBeGreaterThan(0);
     settle(fade, ABOVE, true);
-    expect(roof.material).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
-    expect(roof.userData[SKIP_AMBIENT_OCCLUSION]).toBe(true);
-    expect([roof.visible, roof.castShadow]).toEqual([true, true]);
+    expect(drawnMaterial(roof)).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
+    const [standIn] = standIns(roof);
+    expect(standIn?.userData[SKIP_AMBIENT_OCCLUSION]).toBe(true);
+    // 替身掛在屋頂底下：屋頂自己不能藏起來，否則影子也沒了。
+    expect([roof.visible, standIn?.castShadow]).toEqual([true, true]);
     settle(fade, { x: 0, y: 1.5, z: 11 }, true);
+    expect(drawnMaterial(roof)).toBe(roof.material);
     expect(roof.material).toMatchObject({ opacity: 1, transparent: false, colorWrite: true, depthWrite: true });
-    expect(roof.userData[SKIP_AMBIENT_OCCLUSION]).toBe(false);
+  });
+
+  test('原本就半透明、不寫深度的（貼在車身上的字）淡過一次之後還是原樣，淡的時候也不寫深度', () => {
+    const { root, sign } = scene();
+    sign.material.transparent = true;
+    sign.material.depthWrite = false;
+    const fade = createOcclusionFade(root);
+    settle(fade, CAMERA, true);
+    expect(drawnMaterial(sign)).toMatchObject({ opacity: OCCLUSION_FADE_CONFIG.opacity, colorWrite: true, depthWrite: false });
+    settle(fade, CAMERA, false);
+    expect(drawnMaterial(sign)).toBe(sign.material);
+    expect(sign.material).toMatchObject({ opacity: 1, transparent: true, depthWrite: false });
   });
 
   test('俯視：不管有沒有擋到車都看穿；只有屋頂，招牌不淡', () => {
     const { root, roof, sign } = scene();
     const fade = createOcclusionFade(root);
     settle(fade, { x: 40, y: 20, z: 0 }, false, true);
-    expect([roof.material.opacity, sign.material.opacity]).toEqual([0, 1]);
+    expect(drawnMaterial(roof).opacity).toBe(0);
+    expect(drawnMaterial(sign)).toBe(sign.material);
     // 換到別的鏡頭就回來。
     settle(fade, { x: 40, y: 20, z: 0 }, false);
-    expect(roof.material.opacity).toBe(1);
+    expect(drawnMaterial(roof)).toBe(roof.material);
   });
 
   test('只收屋頂的時候（?fx=off）：招牌擋住車也不淡，屋頂照樣看穿', () => {
@@ -595,22 +638,21 @@ describe('車開得到它底下的屋頂', () => {
     expect([both.count, onlyRoofs.count]).toEqual([2, 1]);
     settle(onlyRoofs, ABOVE, true);
     settle(onlyRoofs, CAMERA, true);
-    expect(sign.material.opacity).toBe(1);
+    expect(drawnMaterial(sign)).toBe(sign.material);
     settle(onlyRoofs, ABOVE, true);
-    expect(roof.material.opacity).toBe(0);
+    expect(drawnMaterial(roof).opacity).toBe(0);
   });
 
   test('倒車輔助層的小畫面看到的是有屋頂的樣子，畫完恢復成看穿', () => {
     const { root, roof } = scene();
     const fade = createOcclusionFade(root);
     settle(fade, ABOVE, true);
-    let during = -1;
+    let during: MeshStandardMaterial | undefined;
     fade.drawUnfaded(() => {
-      during = roof.material.opacity;
-      expect(roof.material).toMatchObject({ colorWrite: true, depthWrite: true });
+      during = drawnMaterial(roof);
     });
-    expect(during).toBe(1);
-    expect(roof.material).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
+    expect(during).toBe(roof.material);
+    expect(drawnMaterial(roof)).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
   });
 
   test('遊戲裡的兩個屋頂（1-5 的車庫、1-6 的影廳）：車停在車位上時蓋在車上面，不擋跟車鏡頭', () => {
@@ -627,7 +669,7 @@ describe('車開得到它底下的屋頂', () => {
       expect(fade.count, id).toBe(1);
       settle(fade, { x: spot.x, y: 20, z: spot.z }, false, true);
       for (const roof of roofs) {
-        expect(((roof as Mesh).material as MeshStandardMaterial).opacity, roof.name).toBe(0);
+        expect(drawnMaterial(roof as Mesh).opacity, roof.name).toBe(0);
       }
       // 停在車位上，遠距離跟車：鏡頭可以待在屋頂的範圍裡。
       const pose = { ...startState, x: spot.x, z: spot.z, headingRad: spot.headingRad };
