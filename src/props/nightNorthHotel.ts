@@ -474,7 +474,7 @@ function build(shop: Shop): void {
   place(parts, EAST, X1, 0, (side) => {
     sideWall({ ...shop, parts: side });
   });
-  addressPlate(parts, 81.9, 8.4, 0.12);
+  addressPlate(parts, 744, 81.9, 8.4, 0.12);
   // 屋頂：樓梯間、冷氣、通風管。
   parts.stucco.push(block(74, 82, 23.4, 31, -34, -24, 0x7d7263));
   parts.trim.push(block(73.8, 82.2, 31, 31.3, -34.2, -23.8, STONE), solid(77, 79.8, 23.5, 30, -24, -23.9, 0x59615d));

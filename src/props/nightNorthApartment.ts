@@ -361,7 +361,7 @@ function build(shop: Shop): void {
   pottedShrub(parts, ARCH.x0 - 3.2, 1.2, 0.62, 0x7c3f2a, 0x3f5a34, detail, 2201);
   pottedShrub(parts, ARCH.x1 + 3.2, 1.2, 0.62, 0x7c3f2a, 0x3f5a34, detail, 2202);
   parts.metal.push(solid(ARCH.x1 + 1.35, ARCH.x1 + 1.75, 3.7, 5, 0.12, 0.2, 0xb29a62));
-  addressPlate(parts, ARCH.x0 - 1.8, 5.2, 0.12);
+  addressPlate(parts, 712, ARCH.x0 - 1.8, 5.2, 0.12);
   electricalBox(parts, -75.2, 3.2, 0.12, 9.9);
   gasMeters(shop);
   spout(shop, -109.2, 0.12, 27.6, shade(PLASTER, 0.62));

@@ -186,7 +186,7 @@ export function iceCreamShop(parts: Parts, { detail, lampsLit }: BuildingOptions
   openings(parts, lampsLit, detail);
   giantCone(parts, 55.6, detail);
   parts.letters.push(lettering(signText('post_office', 'SNOWDRIFT ICE CREAM'), { x: 69.4, y: 11.55, z: FACE_Z, height: 1.55, depth: 0.32, color: BERRY }, detail));
-  addressPlate(parts, 72.4, 7.4, FACE_Z);
+  addressPlate(parts, 140, 72.4, 7.4, FACE_Z);
   shell(parts, parts.brick, { x0: X0, x1: X1, back: BACK, front: FACE_Z - 0.05, base: 0, top: TOP - 0.05, deck: DECK, color: 0xc7a58c, cap: { height: 0.3, out: 0, color: 0xaeb2ae } });
   roofing(parts, [X0, X1], [BACK, FACE_Z], DECK, 0xd3d1c8, detail);
   rooftopUnit(parts, 74, DECK, -26, 9, detail);

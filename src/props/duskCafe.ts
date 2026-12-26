@@ -258,7 +258,7 @@ function sideWall(street: Street, { top, foot, upper, perch, street: ground, bea
     local.trim.push(slab(door.x0 - 0.7, door.x1 + 0.7, 7.75, 7.95, 0, 2, TRIM), slab(door.x0 - 0.6, door.x1 + 0.6, 7.5, 7.75, 0, 1.8, shade(TRIM, 0.9)), ...[door.x0 - 0.5, door.x1 + 0.2].map((x) => thin(detail, slab, x, x + 0.3, 6.6, 7.5, 0, 1.1, TRIM)));
     wallLantern(local, door.x1 + 1.2, 5.2, 0, lampsLit, detail);
   });
-  addressPlate(parts, door.x0 - 1.1, door.level + 5.4, 0);
+  addressPlate(parts, 1112, door.x0 - 1.1, door.level + 5.4, 0);
   raised(parts, ground, (local) => {
     electricalBox(local, 3.4, 3.4, 0, 12);
     electricalBox(local, 5, 3.4, 0, 12);

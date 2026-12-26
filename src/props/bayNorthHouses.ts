@@ -52,7 +52,6 @@ import {
   kneeBrace,
   lantern,
   meters,
-  numbers,
   pot,
   quoins,
   roofThings,
@@ -65,7 +64,7 @@ import {
 import { bracket, circle, molding, relief } from './northKit';
 import { block, only, prism, shade } from './partShapes';
 import { post, slab, spread, type Spot } from './plazaStores';
-import { louver, type Opening } from './storefrontKit';
+import { addressPlate, louver, type Opening } from './storefrontKit';
 
 const WHITE = 0xf3ede1;
 
@@ -99,7 +98,7 @@ export function mediterraneanHouse(house: House): void {
   entrance(house, entry);
   frontDoor(house, door, -6, { color: wood, trim: 0x6a4732, glass: 4 });
   lantern(house, 9.6, 6.6, 0.05);
-  numbers(house, 2182, 9.6, 5.7, 0.05);
+  addressPlate(parts, 2182, 9.6, 5.43, 0.05);
   pot(house, 1.2, 1, 0.75, tile, 0x5a7a42);
   pot(house, 9.8, 1, 0.8, tile, 0x4f7040);
   meters(house, 11.2, 1);
@@ -143,7 +142,7 @@ export function italianateHouse(house: House): void {
   parts.trim.push(molding([[14.2, 0], [14.2, 1.6], [23, 1.6], [23, 0]], [[-0.2, 14.6], [0, 14.6], [0, 15.3], [0.2, 15.4], [0.5, 15.7], [0.5, 15.9]], cream), only(block(14, 23.2, 14.6, 15.85, 0, 1.8, 0xb7b1a4), 'up', 'down'));
   solid(house, [14, 23.2], 2.1, [14.6, 16.6]);
   flowerBox(house, [15.4, 21.8], 15.85, 0.6, navy, 0xe6dccb);
-  numbers(house, 2194, 18.6, 15.2, 1.65);
+  addressPlate(parts, 2194, 18.6, 14.93, 1.65);
   meters(house, 13.6, 1);
   spout(house, 24.1, crown, shade(body, 0.9));
   flatRoof(house, { color: body, top: top - 1.4, tone: 0x8b8a86, cap: cream });
@@ -200,7 +199,7 @@ export function queenAnneHouse(house: House): void {
     balustrade(house, 14.6, 23.8, y, 2.4, y > 20 ? 1.4 : 2.5, WHITE);
   }
   balustrade(house, 14.6, 23.8, 11.2, 2.4, 1.3, WHITE);
-  numbers(house, 2206, 19.2, 12.95, 2.93);
+  addressPlate(parts, 2206, 19.2, 12.68, 2.93);
   lantern(house, 22.5, 7.4, -3.55);
   doormat(house, 19.1, 3, -2, 0x5d4c38);
   meters(house, 13, 1);
@@ -247,7 +246,7 @@ export function stickHouse(house: House): void {
   }
   hood(house, { x0: 1.6, x1: 9, y: 11.8, out: 2.6, rise: 1.7, trim: WHITE, fill: red, tiles: [0x5c6964, 0x6e7c74] });
   lantern(house, 10.1, 7.4, 0.08);
-  numbers(house, 2218, 10.1, 6.4, 0.08);
+  addressPlate(parts, 2218, 10.1, 6.13, 0.08);
   meters(house, 10.6, 1);
   doormat(house, 5.3, 3.6, -2.6, 0x6d5a42);
   spout(house, wide - 0.9, crown, shade(body, 0.92));
@@ -296,7 +295,7 @@ export function bowHouse(house: House): void {
   facets(house, [[14.2, 0], [14.2, 1.9]], (side) => balustrade(side, 0, side.wide, 13.4, 0, 2.4, WHITE));
   facets(house, [[24, 1.9], [24, 0]], (side) => balustrade(side, 0, side.wide, 13.4, 0, 2.4, WHITE));
   parts.trim.push(...[14.2, 24].map((x) => slab(x - 0.36, x + 0.36, 13.4, 16.1, 1.75, 2.45, WHITE)));
-  numbers(house, 2236, 19.1, 12.2, 2.22);
+  addressPlate(parts, 2236, 19.1, 11.93, 2.22);
   doormat(house, 19.1, 2.6, -2.8, 0x5b4a3c);
   meters(house, 14, 1);
   pot(house, 23.9, 3.1, 0.62, 0xa85f42, 0x4a6a3a);
@@ -352,8 +351,8 @@ export function twinHouse(house: House): void {
   balustrade(house, 14, 26, 13.05, 2.2, 2.3, ivory);
   parts.trim.push(...[14.1, 20, 25.9].map((x) => slab(x - 0.32, x + 0.32, 13.05, 15.6, 1.9, 2.5, ivory)));
   lantern(house, 20, 16.4, 0.08);
-  numbers(house, 2250, 17.3, 12.5, 2.42);
-  numbers(house, 2252, 22.7, 12.5, 2.42);
+  addressPlate(parts, 2250, 17.3, 12.23, 2.42);
+  addressPlate(parts, 2252, 22.7, 12.23, 2.42);
   flowerBox(house, [15.2, 18.2], 21.6, 0.1, teal, 0xc23a4e);
   flowerBox(house, [21.8, 24.8], 21.6, 0.1, teal, 0xd86a8a);
   meters(house, 11.6, 2);
@@ -403,7 +402,7 @@ export function craftsmanHouse(house: House): void {
   }
   parts.trim.push(slab(13.8, 23.8, 11, 12.2, -1.2, 0.5, cream), ...[13.4, 23.4].map((x) => slab(x, x + 0.8, 11.2, 12, -0.9, 0.9, oak)));
   lantern(house, 21.9, 8.2, -4.95);
-  numbers(house, 2264, 18.8, 11.6, 0.52);
+  addressPlate(parts, 2264, 18.8, 11.33, 0.52);
   doormat(house, 18.8, 2.8, -3.6, 0x50483c);
   meters(house, 13, 1);
   spout(house, 24.2, eave, shade(cream, 0.9));
@@ -467,7 +466,7 @@ export function cornerHouse(house: House): void {
   entrance(house, entry);
   frontDoor(house, door, -4, { color: wine, trim, glass: 2.8 });
   lantern(house, 9.6, 6, 0.05);
-  numbers(house, 2290, 9.6, 5, 0.05);
+  addressPlate(parts, 2290, 9.6, 4.73, 0.05);
   pot(house, 1, 1, 0.6, 0x4a5f58, 0x5a7a42);
   pot(house, 9.4, 1, 0.7, 0x4a5f58, 0x4f7040);
   meters(house, 11.4, 1);

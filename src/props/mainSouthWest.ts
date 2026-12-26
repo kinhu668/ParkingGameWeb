@@ -243,7 +243,7 @@ export function florist(parts: Parts, lampsLit: boolean, detail: VehicleDetail):
     flowerBush(parts, { at: [x, height + 0.75, z], radii: [0.85, 1, 0.8], leaf: 0x4d7838, petals: BUNCHES[kind]?.petals ?? [], heads: 20, size: 0.12, cards: 20 }, detail, rng);
   }
   wallLantern(parts, 25.45, 6, wallZ + 0.33, lampsLit, detail);
-  addressPlate(parts, 37.45, 6.6, wallZ + 0.33);
+  addressPlate(parts, 141, 37.45, 6.6, wallZ + 0.33);
   downspout(parts, x0 + 0.3, wallZ + 0.3, 12.9, FERN_DARK, detail);
   weather(parts, detail, [center, 32, 13.3, 9, 1, wallZ + 0.36, 91], [center, 30, 9.3, 8, 1.6, wallZ + 0.3, 92]);
 }
@@ -388,7 +388,7 @@ export function sunnyDiner(parts: Parts, lampsLit: boolean, detail: VehicleDetai
   for (const [index, y] of [5.68, 4.93, 4.18].entries()) {
     parts.matte.push(polygons([spread(0, Math.PI * 2, 10).slice(0, -1).map((angle) => new Vector3(menuX - 0.42 + Math.cos(angle) * 0.27, y + Math.sin(angle) * 0.27, menuZ + 0.04))], [0xe2a04a, 0xc9583a, 0xf0c85a][index] ?? 0xe2a04a));
   }
-  addressPlate(parts, 70.2, 7.2, -0.45);
+  addressPlate(parts, 117, 70.2, 7.2, -0.45);
   downspout(parts, x1 - 0.5, -0.45, 9.4, 0x74402f, detail);
   weather(parts, detail, [55, 32, 14.7, 9, 0.8, wallZ, 101], [51, 19, sill - 0.2, 9, 1.1, -0.6, 102], [40, 2, 9.4, 3, 3, -0.43, 103]);
 }
@@ -618,7 +618,7 @@ export function books(parts: Parts, lampsLit: boolean, detail: VehicleDetail): v
   timberDoor(parts, door0 + 0.36, door1 - 0.36, 7.45, doorZ, OXBLOOD, door1 - 0.66, detail);
   parts.glass.push(panel(door0 + 0.4, door1 - 0.4, 7.65, 9.3, doorZ, 0xffffff));
   parts.stone.push(only(block(door0 + 0.1, door1 - 0.1, 0, 0.2, doorZ, wallZ + 0.35, 0xb8ab93), 'front', 'up'));
-  addressPlate(parts, 87, 5.6, wallZ);
+  addressPlate(parts, 111, 87, 5.6, wallZ);
   parts.steel.push(slab(92.7, 93.5, 3.4, 3.62, wallZ, wallZ + 0.08, 0xc9a96a));
   for (const x of [87, 93.1]) {
     wallLantern(parts, x, 6.5, wallZ, lampsLit, detail);

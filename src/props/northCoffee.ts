@@ -246,7 +246,7 @@ export function coffeeShop(parts: Parts, { detail, lampsLit }: BuildingOptions):
   cornerEntrance(parts, detail);
   front(parts, lampsLit, detail);
   stripedAwning(parts, WINDOWS[0][0] - 0.35, WINDOWS[1][1] + 0.35, FACE_Z, detail, [CREAM, 0x3c6650]);
-  addressPlate(parts, -100.55, 8.4, FACE_Z);
+  addressPlate(parts, 112, -100.55, 8.4, FACE_Z);
   bistroTable(parts, -95.6, detail);
   bistroTable(parts, -85.8, detail);
   sandwichBoard(parts, -102.6, 1.5);

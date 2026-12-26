@@ -290,7 +290,7 @@ function pavement(parts: AlleyParts, { detail }: BuildingOptions, rng: Rng): voi
     const [x, y] = [index % 2 === 0 ? -0.44 : 0.44, 3 - Math.floor(index / 2) * 0.84];
     parts.matte.push(...[round(x, y, 0.05, 0.35, index % 3 === 0 ? 0x9a2f22 : 0xe8e2d2, low ? 6 : 12), round(x, y, 0.065, 0.28, broth, low ? 6 : 12), round(x - 0.08, y - 0.06, 0.08, 0.1, 0xf0dfae, 6)].map((piece) => piece.rotateX(-0.17).translate(-13.6, 0, 1.2)));
   }
-  addressPlate(parts, 3.2, 6.3, SKIN_Z);
+  addressPlate(parts, 741, 3.2, 6.3, SKIN_Z);
 }
 
 /** 屋頂：女兒牆、廚房的排煙管、冷氣、通風帽。 */

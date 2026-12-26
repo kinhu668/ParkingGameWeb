@@ -87,7 +87,7 @@ function front(parts: AlleyParts, options: BuildingOptions, rng: Rng): void {
   if (!low) {
     parts.matte.push(panel(middle + 0.5, middle + 1.1, 4.7, 5.5, SHOP.z + 0.02, 0xe7e2d2), panel(middle + 0.58, middle + 1.02, 5.05, 5.42, SHOP.z + 0.03, 0x2e6f8e), round(middle + 1.7, 5.1, SHOP.z + 0.02, 0.28, 0xb03a2c, 14), round(middle + 1.7, 5.1, SHOP.z + 0.03, 0.2, 0xe7e2d2, 14));
   }
-  addressPlate(parts, 4.7, 7.4, 0.01);
+  addressPlate(parts, 717, 4.7, 7.4, 0.01);
   // 有人把一張椅子留在門外。
   parts.enamel.push(...chair(0, 0, 0xc8682f, low, ['up', 'left', 'right']).map((piece) => piece.rotateY(Math.PI + 0.35).translate(19.4, 0, 0.55)));
 }

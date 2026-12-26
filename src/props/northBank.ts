@@ -124,7 +124,7 @@ function front(parts: Parts, detail: VehicleDetail): void {
   }
   parts.trim.push(only(block(X0, X1, ARCHITRAVE - 0.02, ARCHITRAVE, WALL - 0.6, FRONT, STONE), 'down'));
   parts.stains.push(...SIDES.map((side) => stain(CENTER + side * 7.95, 2, 4.35, 4, 2, WALL, 1000 + side)));
-  addressPlate(parts, CENTER + 3.7, 6.6, WALL);
+  addressPlate(parts, 144, CENTER + 3.7, 6.6, WALL);
 }
 
 /** 橫帶、簷口、齒飾與三角楣；從西邊轉 3 ft、東邊一路走到底。 */

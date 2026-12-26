@@ -509,7 +509,7 @@ function portal(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
     parts.inside.push(...poster(x, 5.45, z + 0.2, 3.05, colors, offset));
     parts.glass.push(panel(x - 1.55, x + 1.55, 5.4, 9.8, z + 0.26, 0xffffff));
   }
-  addressPlate(parts, 44, 10.8, z);
+  addressPlate(parts, 1171, 44, 10.8, z);
   hoseBib(parts, 18.7, z + 0.35);
   for (const x of [x0 + 1, x1 - 1]) {
     parts.trim.push(

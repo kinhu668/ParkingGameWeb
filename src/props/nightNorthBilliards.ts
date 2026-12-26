@@ -322,7 +322,7 @@ function build(shop: Shop): void {
   doorway(shop);
   eightBall(shop);
   cornice(shop);
-  addressPlate(parts, -26.4, 6.2, 0);
+  addressPlate(parts, 724, -26.4, 6.2, 0);
   spout(shop, -33.5, 0, 17.6, 0x3a2f28);
   parts.trim.push(tube(0.1, 0.1, 2.6, -26.5, 1, 0.3, 0x55504a, 6));
   rooftop(shop, 17.8, [[-22, -24, 7]], [[-10, -14, 0.8], [-4, -30, 0.6]]);

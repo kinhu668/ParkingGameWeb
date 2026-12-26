@@ -141,7 +141,7 @@ function shopfront(parts: AlleyParts, options: BuildingOptions): void {
   // 門外的特價書車與一盆花。
   bargainCart(parts, low);
   pottedShrub(parts, 92.9, 0.85, 0.6, 0x7a4a36, 0x5c7d4e, detail, 881);
-  addressPlate(parts, 85.9, 6.6, -0.02);
+  addressPlate(parts, 711, 85.9, 6.6, -0.02);
 }
 
 /** 掛在鐵架上的小木牌：一截蠟燭，火焰是亮的。 */

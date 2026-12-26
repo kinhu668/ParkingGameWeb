@@ -154,7 +154,8 @@ function crown(parts: Parts, detail: VehicleDetail): void {
   );
   const text = signText('post_office', 'MAPLE HOLLOW POST OFFICE');
   parts.letters.push(lettering(text, { x: POST_CENTER, y: 19, z: WALL_Z, height: 1.55, depth: 0.2, color: 0x4a3722 }, detail));
-  shell(parts, parts.brick, { ...POST_OFFICE, front: WING_Z - 0.3, base: 0, top: top - 0.1, deck: DECK_FT, color: 0xc7a58c, cap: { height: 0.3, out: 0, color: shade(LIMESTONE, 0.9) } });
+  // 側面的磚牆退 0.03 ft，讓轉過牆角的石頭蓋在外面。
+  shell(parts, parts.brick, { ...POST_OFFICE, x0: x0 + 0.03, x1: x1 - 0.03, front: WING_Z - 0.3, base: 0, top: top - 0.1, deck: DECK_FT, color: 0xc7a58c, cap: { height: 0.3, out: 0, color: shade(LIMESTONE, 0.9) } });
 }
 
 /** 一扇銅門：門框、下半的銅板、玻璃外面的直格、直的長把手。 */
@@ -250,7 +251,7 @@ function wing(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   upperWindow(parts, [win0, win1, sill, head], z + 0.25, { paint: BRONZE, curtain: 0xcdbf9d, blind: 0.4 }, detail);
   parts.inside.push(...stairHall([door0 - 0.3, door1 + 0.3], z - 0.25, detail));
   lantern(parts, -73.2, 6.2, WING_Z, 0.6, lampsLit, detail);
-  addressPlate(parts, -79.1, 6.3, WING_Z);
+  addressPlate(parts, 114, -79.1, 6.3, WING_Z);
   downspout(parts, -79.3, WING_Z, 20.7, 0x6b5a43, detail);
   parts.stains.push(stain((win0 + win1) / 2, 2.4, sill - 0.25, 4, 2.2, WING_Z, 5521));
 }

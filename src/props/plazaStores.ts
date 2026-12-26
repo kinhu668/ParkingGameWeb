@@ -370,7 +370,7 @@ function noodles(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
       parts.matte.push(round(0.18, 0.08, -0.09, -0.1, 0xb98468), round(0.09, 0.1, 0.17, -0.14, 0xf0dfae), panel(x + 0.02, x + 0.27, y + 0.06, y + 0.36, menuZ + 0.08, 0x26302a));
     }
   }
-  addressPlate(parts, menuX, 7.35, entryZ);
+  addressPlate(parts, 211, menuX, 7.35, entryZ);
 
   downspout(parts, -104.1, wallZ, 17, BLACK_STEEL, detail);
   hoseBib(parts, -103.1, wallZ);
@@ -700,7 +700,7 @@ function books(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
     wallLantern(parts, x, 7.4, pierZ, lampsLit, detail);
   }
   bladeSign(parts, front1 + 1.5, 12.1, 1.75, pierZ, detail);
-  addressPlate(parts, front1 + 1.4, 5.7, pierZ);
+  addressPlate(parts, 217, front1 + 1.4, 5.7, pierZ);
   electricalBox(parts, front0 - 1.45, 3.2, pierZ, 6.6);
   parts.brick.push(...[...painted, ...teeth].map((piece) => repaint(piece, new Color().setScalar(PAINT_LIFT))));
   parts.stains.push(
@@ -937,7 +937,7 @@ function bakery(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   louver(parts, 96.8, 12.9, kitchenZ, 2.4, 1.2, WHITE, detail);
   louver(parts, 83.4, 12.9, kitchenZ, 2.4, 1.2, WHITE, detail);
   hoseBib(parts, 77, kitchenZ + 0.14);
-  addressPlate(parts, 52.32, 8.2, wallZ + 0.16);
+  addressPlate(parts, 221, 52.32, 8.2, wallZ + 0.16);
   for (const x of [71.2, 76.6]) {
     gooseneck(parts, x, 9.2, kitchenZ + 0.1, lampsLit, detail);
   }

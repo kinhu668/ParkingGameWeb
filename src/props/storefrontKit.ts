@@ -26,7 +26,7 @@ import { createInteriorMaterial, createStorefrontGlass, glowing } from './interi
 import { createBinGeometry, tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
 import { bar, block, cylinder, drips, only, polygons, shade, type Point } from './partShapes';
-import { lettering } from './signLetters';
+import { flatNumber, lettering } from './signLetters';
 
 /**
  * 一種材質一個網格。trim 是烤漆的金屬（窗框、雨遮、招牌的外框、壓頂），metal 是舊的、掉漆的鐵件，steel 是拋光的不鏽鋼（照得出四周）；
@@ -285,12 +285,10 @@ export function louver(parts: Parts, x: number, y: number, z: number, width: num
   parts.stains.push(stain(x, width, y, 3, 2.4, z, Math.round(x * 7) + 60));
 }
 
-/** 門牌：一塊淺色的小牌子，三道深色的刻痕代表號碼。 */
-export function addressPlate(parts: Parts, x: number, y: number, z: number): void {
-  parts.trim.push(
-    only(block(x - 0.5, x + 0.5, y, y + 0.55, z, z + 0.06, 0xe6e0d0), 'front', 'left', 'right', 'up', 'down'),
-    ...[-0.25, 0, 0.25].map((dx) => panel(x + dx - 0.05, x + dx + 0.05, y + 0.13, y + 0.42, z + 0.07, 0x2b2a28)),
-  );
+/** 門牌：淺色的小牌子，深色的號碼。 */
+export function addressPlate(parts: Parts, value: number, x: number, y: number, z: number): void {
+  const half = 0.13 * String(value).length + 0.12;
+  parts.trim.push(panel(x - half, x + half, y, y + 0.55, z + 0.05, 0xe6e0d0), flatNumber(value, x, y + 0.275, z + 0.07, 0.34, 0x2b2a28));
 }
 
 // ── 屋頂與雨遮 ───────────────────────────────────────────────────────────

@@ -56,7 +56,6 @@ import {
   kneeBrace,
   lantern,
   meters,
-  numbers,
   pot,
   roofThings,
   shutters,
@@ -67,7 +66,7 @@ import {
 import { bracket, circle, molding, relief, reveals, roofing } from './northKit';
 import { block, only, polygons, shade } from './partShapes';
 import { post, shapedParapet, slab, spread, type Spot } from './plazaStores';
-import { louver, panel, type Opening } from './storefrontKit';
+import { addressPlate, louver, panel, type Opening } from './storefrontKit';
 
 const WHITE = 0xf3ede1;
 
@@ -112,7 +111,7 @@ export function romeoHouse(house: House): void {
   for (const x of [entry.x0 - 0.1, entry.x1 + 0.1]) {
     railing(parts.metal, [x, 3.2, -0.4], [x, ground(x) + 0.2, end], 2.8, 0.45, 0.06, iron, detail);
   }
-  numbers(house, 2243, 17.4, 7.4, 0.08);
+  addressPlate(parts, 2243, 17.4, 7.13, 0.08);
   lantern(house, 17.4, 5.2, 0.08);
   meters(house, 22.8, 1);
   spout(house, 24.6, crown, shade(body, 0.9));
@@ -168,7 +167,7 @@ export function eastlakeHouse(house: House): void {
     relief(circle(0.5, 10), [18, 11.45], 0.1, 0.4, gold),
   );
   flowerBox(house, [14.8, 21.2], 17, 0.1, wine, 0xe6dccb);
-  numbers(house, 2257, 18, 12.42, 1.22);
+  addressPlate(parts, 2257, 18, 12.15, 1.22);
   lantern(house, 21.8, 7.2, 0.32);
   doormat(house, 18, 3, -2.4, 0x5b4a3c);
   meters(house, 12.4, 1);
@@ -239,7 +238,7 @@ export function colonialHouse(house: House): void {
   facet(house, [13.9, 1.1], [23.3, 1.1], (side) => pediment(side.parts, [0, side.wide], 11.8, 1.7, 0.95, 0.26, WHITE, WHITE));
   solid(house, [13.9, 23.3], 2.05, [10.9, 13.5]);
   gableRoof(house, { span: [13.9, 23.3], depth: [0, 2.05], eave: 11.8, ridge: 13.52, tiles: [0x6b6660, 0x7a746c], under: WHITE });
-  numbers(house, 2283, 18.6, 11.24, 1.72);
+  addressPlate(parts, 2283, 18.6, 10.97, 1.72);
   lantern(house, 13.7, 6.2, 0.08);
   meters(house, 23.4, 1);
   // 右牆朝階梯花園。
@@ -287,7 +286,7 @@ export function mansardHouse(house: House): void {
   doors.forEach((door) => frontDoor(house, door, -2.6, { color: plum, trim: cream, glass: 2.6, transom: 1.1 }));
   [13.7, 21.5].forEach((x) => stepWall(house, x - 0.4, x + 0.4, treads, 0xb5ada4));
   hood(house, { x0: 13.9, x1: 21.3, y: 11.3, out: 2.2, rise: 1.3, trim: cream, fill: soft });
-  numbers(house, 2301, 17.6, 11.1, 0.25);
+  addressPlate(parts, 2301, 17.6, 10.83, 0.25);
   lantern(house, 22.6, 6.4, 0.08);
   pot(house, 22.8, 1.1, 0.7, 0x6d5a78, 0x5a7a42);
   doormat(house, 17.6, 3.2, -1.7, 0x4c4350);
@@ -342,7 +341,7 @@ export function narrowHouse(house: House): void {
     railing(parts.metal, [x, 3.4, 0], [x, ground(x) + 0.2, end], 2.8, 0.45, 0.06, 0x22262a, detail);
   }
   hood(house, { x0: 10.3, x1: 15.1, y: 11.8, out: 2, rise: 1.3, trim: WHITE, fill: soft, tiles: [0x4d565e, 0x606a72] });
-  numbers(house, 2319, 12.7, 11.6, 0.22);
+  addressPlate(parts, 2319, 12.7, 11.33, 0.22);
   spout(house, wide - 0.7, crown, shade(body, 0.9));
   // 左牆朝橫街，門口的人行道是平的。
   facet(house, [0, -DEEP], [0, 0], (side) => {
@@ -441,7 +440,7 @@ export function tudorHouse(house: House): void {
   roofing(parts, [0, wide], [-DEEP, -23], eave, 0x8f8a82, detail);
   sideWalls(house, body, eave);
   chimney(house, 10, -4.4, eave, 12.4);
-  numbers(house, 2235, 9.2, 6.2, 0.02);
+  addressPlate(parts, 2235, 9.2, 5.93, 0.02);
   lantern(house, 9.2, 6.9, 0.02);
   meters(house, 23.6, 1, 0.3);
   spout(house, 10, eave - 0.6, timber);
@@ -519,7 +518,7 @@ export function gambrelHouse(house: House): void {
   roofing(parts, [0, wide], [-DEEP, -26], eave, 0x8c8a80, detail);
   sideWalls(house, sage, eave);
   chimney(house, 18.6, -11, 27, 8.4);
-  numbers(house, 2221, 18.5, 11.42, 0.2);
+  addressPlate(parts, 2221, 18.5, 11.15, 0.2);
   lantern(house, 13.2, 7, 0.1);
   doormat(house, 18.6, 4, -4.2, 0x59483a);
   pot(house, 23.9, 1.1, 0.7, 0xa9694c, 0x54703a);
@@ -567,7 +566,7 @@ export function missionHouse(house: House): void {
   }
   ironBalcony(house, 15.4, 21.6, 15.2, 2, 0x2a2b2c);
   [15.5, 21.5].forEach((x) => lantern(house, x, 6.8, 0.02));
-  numbers(house, 2207, wide / 2, 12.3, 0.02);
+  addressPlate(parts, 2207, wide / 2, 12.03, 0.02);
   [13.8, 23.2].forEach((x) => pot(house, x, 1.2, 0.85, tile, 0x4f7040));
   meters(house, 28.6, 2);
   spout(house, 9.6, 24.6, shade(body, 0.92));

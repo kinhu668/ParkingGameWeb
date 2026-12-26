@@ -186,7 +186,7 @@ function cornerEntrance(parts: Parts, lampsLit: boolean, detail: VehicleDetail):
     const diamonds = spread(x0 + 0.62, x1 - 0.62, 8).flatMap((x) => [0.65, 1.15, 1.65].map((z) => corners.map(([dx, dz]) => new Vector3(x + dx * 0.16, 0.035, z + dz * 0.16))));
     local.matte.push(polygons(diamonds, GREEN));
   }
-  addressPlate(local, middle, 8.1, -0.86);
+  addressPlate(local, 177, middle, 8.1, -0.86);
   for (const x of [0.45, length - 0.45]) {
     wallLantern(local, x, 6.3, 0, lampsLit, detail);
   }
@@ -495,7 +495,7 @@ export function records(parts: Parts, detail: VehicleDetail): void {
     slab(door0 + 0.42, door0 + 0.54, 2.7, 4.9, doorZ + 0.24, doorZ + 0.34, 0xe2dfd6),
     ...[2.95, 4.55].map((y) => slab(door0 + 0.44, door0 + 0.52, y, y + 0.09, doorZ + 0.06, doorZ + 0.26, 0xcfcbc0)),
   );
-  addressPlate(parts, -44.15, 8, doorZ + 0.06);
+  addressPlate(parts, 171, -44.15, 8, doorZ + 0.06);
   // 門玻璃上貼的傳單：只有色塊，沒有字。
   if (!low) {
     const flyers = [[-44, 5.6, 0xe9dcc0, 0xb0452f], [-43.35, 5.25, 0xe2a83a, 0x2a2b2d], [-43.95, 4.4, 0xd98a90, 0x2a5566]] as const;
@@ -717,8 +717,9 @@ export function bakery(parts: Parts, lampsLit: boolean, detail: VehicleDetail): 
   fanlight(parts, BAKERY_DOOR, SPRING, ARCH_TOP - SPRING - 0.1, doorZ, WALNUT, detail);
   parts.stucco.push(archHead(BAKERY_DOOR, SPRING, ARCH_TOP, wallZ - 1.3, 0.7, CREAM_STUCCO, steps));
 
-  // 牆腳的花磚繞過每一根牆墩。
-  const piers: readonly Span[] = [[x0, BAKERY_BAYS[0][0]], [BAKERY_BAYS[0][1], door0], [door1, BAKERY_BAYS[1][0]], [BAKERY_BAYS[1][1], x1]];
+  // 牆腳的花磚繞過每一根牆墩，比牆凸出一點。
+  const over = 0.02;
+  const piers: readonly Span[] = [[x0, BAKERY_BAYS[0][0] + over], [BAKERY_BAYS[0][1] - over, door0 + over], [door1 - over, BAKERY_BAYS[1][0] + over], [BAKERY_BAYS[1][1] - over, x1]];
   for (const span of piers) {
     talavera(parts, span, 0.36, 2.2, wallZ + 0.07, detail);
     parts.enamel.push(only(block(...span, 0.36, 2.2, wallZ - 0.4, wallZ + 0.06, COBALT), 'left', 'right', 'up'));
@@ -754,7 +755,7 @@ export function bakery(parts: Parts, lampsLit: boolean, detail: VehicleDetail): 
   }
   clayPot(parts, -20.75, 0.45, detail, rng);
   clayPot(parts, -9.25, 0.45, detail, rng);
-  addressPlate(parts, -9.25, 5, wallZ);
+  addressPlate(parts, 147, -9.25, 5, wallZ);
   downspout(parts, x1 - 0.55, wallZ, 14.9, 0x6b4a38, detail);
   weather(
     parts,

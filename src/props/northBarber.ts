@@ -35,7 +35,7 @@ function shopFront(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void
   const left = X0 + 1.4;
   parts.brick.push(
     wall([X0, X1, 0, 10.1], FACE_Z, BRICK, [[left, SHOP_END, 0, 9.9], [STAIRS[0], STAIRS[1], 0, 9.9]], 0.9),
-    only(block(SHOP_END, SHOP_END + 0.1, 0, 9.9, DOOR_Z, FACE_Z - 0.5, BRICK), 'left'),
+    only(block(SHOP_END, SHOP_END + 0.1, 0, 9.9, DOOR_Z, FACE_Z - 0.9, BRICK), 'left'),
   );
   parts.stone.push(...[[X0, left], [SHOP_END, STAIRS[0]], [STAIRS[1], X1]].map(([a = 0, b = 0]) => slab(a, b, 0, 0.75, FACE_Z - 0.3, FACE_Z + 0.09, 0x837d73)));
   shopWindow(parts, [left, LINE], [WINDOW_END, LINE], GLASS, detail);
@@ -73,8 +73,8 @@ function shopFront(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void
   const z = LINE - 0.9;
   const door = 0x6d2f2b;
   parts.matte.push(
-    only(block(a - 0.1, a, 0, 9.9, z - 0.1, FACE_Z - 0.5, WOOD), 'right'),
-    only(block(b, b + 0.1, 0, 9.9, z - 0.1, FACE_Z - 0.5, WOOD), 'left'),
+    only(block(a - 0.1, a, 0, 9.9, z - 0.1, FACE_Z - 0.9, WOOD), 'right'),
+    only(block(b, b + 0.1, 0, 9.9, z - 0.1, FACE_Z - 0.9, WOOD), 'left'),
     slab(a, b, 0.05, 7.4, z - 0.2, z, door),
     ...[[0.95, 1.7], [2.1, 4.1], [4.7, 6.9]].flatMap(([low = 0, high = 0]) =>
       [[a + 0.45, (a + b) / 2 - 0.16], [(a + b) / 2 + 0.16, b - 0.45]].map(([left = 0, right = 0]) => thin(detail, slab, left, right, low, high, z, z + 0.05, shade(door, 1.14))),
@@ -91,7 +91,7 @@ function shopFront(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void
     thin(detail, slab, a + 0.3, b - 0.3, 0.12, 0.68, z, z + 0.04, BRASS),
   );
   parts.metal.push(slab(b + 0.2, b + 0.55, 4.2, 5, FACE_Z, FACE_Z + 0.08, 0x9d8a5c));
-  addressPlate(parts, (SHOP_END + STAIRS[0]) / 2, 9.05, FACE_Z);
+  addressPlate(parts, 132, (SHOP_END + STAIRS[0]) / 2, 9.05, FACE_Z);
 
   // 店招與它上面一條木簷。
   parts.matte.push(rail(X0, X1, 9.9, 10.4, FACE_Z - 0.1, FACE_Z + 0.12, WOOD), panel(X0, X1, 10.4, 12.4, FACE_Z + 0.04, shade(WOOD, 0.85)));

@@ -113,7 +113,7 @@ export function terracotta(street: Street): BuildingBlock {
     electricalBox(local, -39.7, 1.2, 0, 5.4);
   });
   raised(parts, sill(-23.4), (local) => hoseBib(local, -23.4, 0));
-  addressPlate(parts, -53.6, entry.level + 5.6, 0.02);
+  addressPlate(parts, 1124, -53.6, entry.level + 5.6, 0.02);
 
   // 樓上：磚牆上的單扇窗與兩座凸窗中間的小浴室窗。
   const singles = [[-59.2, -56], [-22.4, -19.2], [-17, -13.8]] as const;
@@ -231,7 +231,7 @@ export function burntOrange(street: Street): BuildingBlock {
     }
   });
   hangingLantern(street, center, lobby.head - 2.7, -2, lobby.head, 0.42);
-  addressPlate(parts, center, lobby.head + 1.75, 0.1);
+  addressPlate(parts, 1152, center, lobby.head + 1.75, 0.1);
 
   // 方的凸窗：二樓到四樓，三面都有窗；簷口繞著它們走。
   const bays = [36, 68].map((x): Spot[] => [[x - 5.6, 0], [x - 5.6, 3], [x + 5.6, 3], [x + 5.6, 0]]);
@@ -343,7 +343,7 @@ export function paleYellow(street: Street): BuildingBlock {
     }
   });
   hangingLantern(street, center, lobby.head - 2.4, -1.6, lobby.head, 0.3);
-  addressPlate(parts, lobby.x0 - 2.6, lobby.level + 4.6, 0.02);
+  addressPlate(parts, 1140, lobby.x0 - 2.6, lobby.level + 4.6, 0.02);
 
   bayWindow(street, { plan, windows: [0, 1, 1, 1, 1, 0], skin: 'stucco', color: body, trim, glazing: steel }, [second, third], storey, rng);
   parts.gravel.push(lid(plan, top - 0.06, 0xa39a8a));
@@ -454,7 +454,7 @@ export function dustyRose(street: Street): BuildingBlock {
   raised(parts, level, (local) => glassDoor(local, a + 0.7, b - 0.7, 7.4, -2.2, 0x9da3a2, b - 1.2));
   parts.trim.push(slab(a - 1.6, b + 1.6, head + 1.5, head + 1.9, 0, 2.6, 0x9da3a2), slab(a - 1.4, b + 1.4, head + 1.9, head + 2.05, 0, 2.3, granite));
   parts.inside.push(glowing(only(block(a - 1.2, b + 1.2, head + 1.44, head + 1.5, 0.3, 2.3, 0xffffff), 'down'), lampsLit ? [2.4, 1.7, 0.9] : [0.4, 0.38, 0.34]));
-  addressPlate(parts, a - 2, level + 5.4, 0.02);
+  addressPlate(parts, 1170, a - 2, level + 5.4, 0.02);
   raised(parts, sill(103), (local) => {
     hoseBib(local, 101.6, 0);
   });

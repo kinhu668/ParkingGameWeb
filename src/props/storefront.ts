@@ -237,7 +237,7 @@ function market(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   electricalBox(parts, -31.4, 7.2, wingZ, 9.6);
   louver(parts, -26, 17, wingZ, 2.4, 1.4, 0xb5a88e, detail);
   louver(parts, 26, 17, wingZ, 2.4, 1.4, 0xb5a88e, detail);
-  addressPlate(parts, 16.5, 7.6, -0.5);
+  addressPlate(parts, 147, 16.5, 7.6, -0.5);
 }
 
 const BRICK = 0x844a30;
@@ -365,7 +365,7 @@ function hardware(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void 
   downspout(parts, -86.5, -0.62, 16.2, 0x4a4f50, detail);
   downspout(parts, -35.4, -0.62, 16.2, 0x4a4f50, detail);
   electricalBox(parts, -88.7, 4.2, wallZ, 9.8);
-  addressPlate(parts, -51.7, 7.2, -0.62);
+  addressPlate(parts, 141, -51.7, 7.2, -0.62);
   parts.stains.push(stain(-94, 18, 16.3, 11, 3.6, wallZ, 91), stain(-60, 46, 16.3, 20, 1.2, wallZ, 92));
 }
 
@@ -506,7 +506,7 @@ function tenants(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   downspout(parts, 69.2, -0.7, 15.7, 0xb0b3a5, detail);
   downspout(parts, 102.7, -0.7, 15.7, 0xb0b3a5, detail);
   louver(parts, 37.9, 12.2, wallZ, 1.8, 1.3, 0x858d80, detail);
-  addressPlate(parts, 70.2, 7.4, -0.7);
+  addressPlate(parts, 151, 70.2, 7.4, -0.7);
   parts.stains.push(stain(52, 32, 15.8, 14, 2.6, wallZ, 131), stain(86, 30, 15.8, 12, 2.4, wallZ, 132));
 }
 

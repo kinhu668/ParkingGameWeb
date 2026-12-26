@@ -394,7 +394,7 @@ function build(shop: Shop): void {
   upstairs(shop);
   neonGuitar(shop);
   parts.stone.push(strip(x0, x1, head, head + 0.5, 0, 0.3, shade(CREAM, 1.03)));
-  addressPlate(parts, 35, 6.3, 0);
+  addressPlate(parts, 734, 35, 6.3, 0);
   spout(shop, 35.5, 0.34, 23, shade(CREAM, 0.7));
   skylight(parts, 25, 25.6, -20);
   rooftop(shop, 25.6, [[12, -26, 7]], [[30, -34, 0.7]]);

@@ -166,11 +166,11 @@ const skirt = (parts: Parts, { x0, x1, foot }: Lot, sill: Street['sill'], color:
 };
 
 /** 一棟都有的雜物：電表、水龍頭、門牌、落水管、屋頂的通風管；drips 是簷下水痕到哪裡為止。 */
-function odds(street: Street, { x0, x1, top }: Lot, look: Look, { meters, plate, drips = x1 }: { readonly meters: number; readonly plate: Spot; readonly drips?: number }): void {
+function odds(street: Street, { x0, x1, top }: Lot, look: Look, { meters, number, plate, drips = x1 }: { readonly meters: number; readonly number: number; readonly plate: Spot; readonly drips?: number }): void {
   const { parts, sill, detail } = street;
   raised(parts, sill(meters) + 0.4, (local) => electricalBox(local, meters, 2.4, 0, 6));
   raised(parts, sill(meters + 1.6), (local) => hoseBib(local, meters + 1.6, 0));
-  addressPlate(parts, plate[0], plate[1], 0.02);
+  addressPlate(parts, number, plate[0], plate[1], 0.02);
   raised(parts, sill(x0 + 0.7), (local) => downspout(local, x0 + 0.6, 0, top - 2.6 - sill(x0 + 0.7), shade(look.body, 0.88), detail));
   roofVent(parts, (x0 + x1) / 2 + 4, top - 2, -16, 0.4, detail);
   skylight(parts, (x0 + x1) / 2 - 4, top - 2, -28);
@@ -223,7 +223,7 @@ export function creamCorner(street: Street): BuildingBlock {
   // 側面的屋簷在煙囪那裡斷開。
   clayTiles(street, [[x0, 0], [x1, 0], [x1, -12.4]], top + 0.1, 2.5, 1.5);
   clayTiles(street, [[x1, -17.2], [x1, BACK]], top + 0.1, 2.5, 1.5);
-  odds(street, lot, look, { meters: 72, plate: [85, hall.level + 5.6] });
+  odds(street, lot, look, { meters: 72, number: 1117, plate: [85, hall.level + 5.6] });
 
   along(street, [x1, 0], [x1, BACK], (side) => {
     const { parts: local } = side;
@@ -342,7 +342,7 @@ export function sageStreamline(street: Street): BuildingBlock {
   parts.trim.push(...[0, 0.5].map((y) => rail(x0, x1, top - 1.4 + y, top - 1.2 + y, 0, 0.12, look.trim)));
   parts.stucco.push(only(block(47, 58, top - 0.05, top + 0.9, -0.9, 0, look.body), 'front', 'left', 'right', 'back'));
   parts.trim.push(slab(46.9, 58.1, top + 0.9, top + 1.1, -1, 0.12, look.trim));
-  odds(street, lot, look, { meters: 44.6, plate: [35, hall.level + 5.4], drips: 43 });
+  odds(street, lot, look, { meters: 44.6, number: 1131, plate: [35, hall.level + 5.4], drips: 43 });
   flank(street, lot, 'right', sill(79) + 30, (side) => {
     for (const [a, b] of [[8, 11.4], [24, 27.4], [35, 38.4]] as const) {
       flatWindow(side, [a, b, second + 2.6, second + 6.8], look.trim, homeOf(rng));
@@ -390,7 +390,7 @@ export function tanMediterranean(street: Street): BuildingBlock {
   clayTiles(street, [[x0, 0], [x1, 0]], top - 0.1, 1.5, 1);
   // 門旁邊的彩磚。
   parts.enamel.push(...spread(14.6, 15.8, 2).slice(1).flatMap((x, column) => [0, 1, 2, 3].map((row) => panel(x - 0.56, x - 0.04, hall.level + 3 + row * 0.56, hall.level + 3.52 + row * 0.56, 0.03, [0x2f6f78, 0xd9a441, 0xa8432f][(row + column) % 3] ?? 0x2f6f78))));
-  odds(street, lot, look, { meters: 26.6, plate: [15.1, hall.level + 6] });
+  odds(street, lot, look, { meters: 26.6, number: 1137, plate: [15.1, hall.level + 6] });
   flank(street, lot, 'right', sill(48) + 33, () => undefined);
   return blockOf(lot);
 }
@@ -440,7 +440,7 @@ export function pinkMission(street: Street): BuildingBlock {
   const leaf = low ? 5 : 9;
   parts.trim.push(...[[0, 0.42], [0.42, 0], [0, -0.42], [-0.42, 0]].map(([u = 0, v = 0]) => relief(circle(0.5, leaf), [middle + u, top + 1.5 + v], 0.07, 0.05, 0x4a3230)), relief(circle(1.25, low ? 8 : 18), [middle, top + 1.5], 0.03, 0.01, look.trim));
   parts.trim.push(...ledge([[x0, 0], [x1, 0]], [[0, top - 1.5], [0.2, top - 1.4], [0.34, top - 1.1], [0.34, top - 0.95], [0, top - 0.85]], look.trim));
-  odds(street, lot, look, { meters: -8.4, plate: [-2.6, hall.level + 5.6] });
+  odds(street, lot, look, { meters: -8.4, number: 1143, plate: [-2.6, hall.level + 5.6] });
   flank(street, lot, 'right', sill(20) + 31, (side) => {
     for (const [a, b] of [[9, 12], [28, 31]] as const) {
       flatWindow(side, [a, b, second + 3.4, second + 7.4], look.trim, homeOf(rng));
@@ -484,7 +484,7 @@ export function paleBlue(street: Street): BuildingBlock {
     parts.trim.push(slab(a - 0.1, b + 0.1, top + high, top + high + 0.22, -1, 0.14, look.trim));
   }
   parts.trim.push(relief(circle(0.72, detail === 'low' ? 8 : 16), [-36, top + 0.7], 0, 0.2, look.trim), ...[-1, 1].map((side) => relief(circle(0.34, 6), [-36 + side * 1.5, top + 0.62], 0, 0.14, look.trim)));
-  odds(street, lot, look, { meters: -41, plate: [-42.6, hall.level + 5.2] });
+  odds(street, lot, look, { meters: -41, number: 1155, plate: [-42.6, hall.level + 5.2] });
   flank(street, lot, 'right', sill(-8) + 34, () => undefined);
   return blockOf(lot);
 }
@@ -518,7 +518,7 @@ export function yellowBow(street: Street): BuildingBlock {
   bayWindow(street, { plan, windows: [1, 1, 1, 1, 1], skin: 'stucco', color: shade(look.body, 1.04), trim: look.trim, glazing: look.glazing }, [first, second], 9.6, rng);
   parts.matte.push(molding(plan, [[0.5, second + 9.6], [0.5, second + 9.8], [-1.2, second + 11.2], [-2.6, second + 11.9]], [WOOD, CLAY, shade(CLAY, 0.92)]));
   clayTiles(street, [[x0, 0], [x1, 0]], top + 0.1, 1.3, 0.9);
-  odds(street, lot, look, { meters: -62, plate: [-58, hall.level + 5.6] });
+  odds(street, lot, look, { meters: -62, number: 1161, plate: [-58, hall.level + 5.6] });
   flank(street, lot, 'right', sill(-36) + 32, (side) => {
     for (const [a, b] of [[10, 13], [30, 33]] as const) {
       flatWindow(side, [a, b, second + 3, second + 7], look.trim, homeOf(rng));
@@ -552,7 +552,7 @@ export const beigePair: readonly ((street: Street) => BuildingBlock)[] = [
     bayWindow(street, { plan, windows: [0, 3, 0], skin: 'stucco', color: look.body, trim: look.trim, glazing: look.glazing }, [first, second], 9.5, rng);
     parts.gravel.push(lid(plan, second + 9.5, 0x9a958a));
     clayTiles(street, [[x0, 0], [x1, 0]], top + 0.1, 2.6, 1.5);
-    odds(street, lot, look, { meters: -115, plate: [-109.8, hall.level + 5.4] });
+    odds(street, lot, look, { meters: -115, number: 1179, plate: [-109.8, hall.level + 5.4] });
     flank(street, lot, 'right', sill(-90) + 31, () => undefined);
     return blockOf(lot);
   },
@@ -582,7 +582,7 @@ export const beigePair: readonly ((street: Street) => BuildingBlock)[] = [
     }
     parts.trim.push(...ledge([[x0, 0], [x1, 0]], [[0, top - 1.8], [0.24, top - 1.7], [0.5, top - 1.3], [0.5, top - 1.1], [0, top - 1]], look.trim));
     crest(parts, [[-97, top + 0.4], [-95, top + 1.7], [-90, top + 2.2], [-85, top + 1.7], [-83, top + 0.4]], top - 0.1, look.body, look.trim);
-    odds(street, lot, look, { meters: -92, plate: [-85.6, hall.level + 5.2] });
+    odds(street, lot, look, { meters: -92, number: 1173, plate: [-85.6, hall.level + 5.2] });
     flank(street, lot, 'right', sill(-64) + 34, () => undefined);
     return blockOf(lot);
   },

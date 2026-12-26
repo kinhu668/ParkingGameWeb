@@ -123,7 +123,7 @@ function entrance(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void 
   parts.trim.push(polygons([at(0.05, 1), at(0.06, 0.9), nut(1.5, 0.07, 6), nut(1.32, 0.08, 6), nut(0.72, 0.09, 14), nut(0.58, 0.1, 14)], [0x3b4a4e, 0xb9b3a3, 0x3b4a4e, 0x8d6f45, 0x3b4a4e, 0xb9b3a3]));
   parts.trim.push(tube(0.2, 0.34, 0.24, middle, 8.32, -2.6, IRON, segments));
   parts.inside.push(bulb(0.32, middle, 8.3, -2.6, segments, lampsLit));
-  addressPlate(parts, 0.75, 6.4, FACE_Z);
+  addressPlate(parts, 124, 0.75, 6.4, FACE_Z);
 }
 
 /** 獨輪車：鐵皮車斗、木把手、支腳與前面的輪子（車頭朝西）。 */

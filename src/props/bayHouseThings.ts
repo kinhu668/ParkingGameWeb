@@ -7,8 +7,7 @@ import { arc, facet, gableRoof, loft, moved, pairs, pediment, ribbon, solid, str
 import { bracket, circle, relief } from './northKit';
 import { bar, block, only, polygons, shade } from './partShapes';
 import { bicycle, post, quad, rail, slab, spread, thin, wallLantern, type Spot } from './plazaStores';
-import { addressPlate, downspout, electricalBox, hoseBib, panel, pottedShrub, roofVent, skylight, tube, type Opening } from './storefrontKit';
-import { houseNumber } from './signLetters';
+import { downspout, electricalBox, hoseBib, panel, pottedShrub, roofVent, skylight, tube, type Opening } from './storefrontKit';
 
 // ── 瓦與雕花 ─────────────────────────────────────────────────────────────
 
@@ -207,15 +206,6 @@ export function shutters({ parts, detail }: House, [x0, x1, y0, y1]: Opening, wi
 
 /** 壁燈（店面的那一種）。 */
 export const lantern = ({ parts, lampsLit, detail }: House, x: number, y: number, z: number): void => wallLantern(parts, x, y, z, lampsLit, detail);
-
-/** 門牌；low 只有一塊牌子與幾道刻痕。 */
-export function numbers({ parts, detail }: House, value: number, x: number, y: number, z: number): void {
-  if (detail === 'low') {
-    addressPlate(parts, x, y - 0.27, z);
-    return;
-  }
-  parts.matte.push(...houseNumber(value, 0, 0, -0.1).map((piece) => piece.scale(0.62, 0.62, 0.62).rotateY(Math.PI).translate(x, y, z)));
-}
 
 /** 電表與瓦斯表、它們的管子、牆上的水龍頭：跟著門口的人行道。 */
 export function meters(house: House, x: number, count: number, z = 0): void {

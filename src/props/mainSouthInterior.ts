@@ -594,10 +594,11 @@ export function floristInterior(detail: VehicleDetail): BufferGeometry[] {
   const [x0, x1, backZ, ceiling] = [4.6, 37.4, -15, 9.9];
   const [sage, wood] = [0x7f8d68, 0x7d5a38];
   parts.push(...hall({ x0, x1, frontZ: -3.1, backZ, ceiling, floor: 0x7d7666, wall: sage, top: 0x77745c }, detail));
-  // 門退在後面；兩側櫥窗前的天花板另外補。
+  // 門退在後面；兩側櫥窗前的天花板與側牆另外補。
   for (const [a, b] of [[x0, 25.6], [33.2, x1]] as const) {
     parts.push(plain(only(block(a, b, ceiling, ceiling + 0.1, -3.1, -1.7, 0x77745c), 'down')));
   }
+  parts.push(plain(only(block(x0 - 0.1, x0, 0, ceiling, -3.1, -1.7, sage), 'right')), plain(only(block(x1, x1 + 0.1, 0, ceiling, -3.1, -1.7, sage), 'left')));
   const green = sketch();
   const plant = (x: number, y: number, z: number, reach: number, tall: number, trail = 0): void => {
     parts.push(round(reach * 0.42, reach * 0.3, reach * 0.62, x, y, z, pick(rng, [0xa85f42, 0xc9bda0, 0x64798a, 0x84523c], 0xa85f42), low ? 2 : 4));

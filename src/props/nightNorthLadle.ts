@@ -429,7 +429,7 @@ function build(shop: Shop): void {
   storefront(shop);
   canopy(shop);
   fin(shop);
-  addressPlate(parts, 65.4, 7.9, 0.06);
+  addressPlate(parts, 742, 65.4, 7.9, 0.06);
   // 屋頂：廚房的排煙管、兩個大風扇、冷氣。
   rooftop(shop, 15.8, [[57, -30, 8]], [[49, -12, 1.5], [53.5, -13, 1.1]]);
   parts.metal.push(block(44, 47, 15.8, 18.6, -22, -19, 0x8d918e), block(44.6, 46.4, 16.4, 18, -19, -13, 0x9a9e9b));
