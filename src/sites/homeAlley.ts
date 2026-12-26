@@ -48,14 +48,14 @@ export const HOME_ALLEY: SitePlan = {
   monument: null,
   bollards: [],
   trees: [
+    // 街邊人行道上的兩棵，種在路緣後面的樹穴裡：樹穴每個畫質都有，所以排最前面。
+    { x: -47, z: 97, crown: 7, height: 14 },
+    { x: 77.5, z: 97, crown: 7, height: 14 },
     { x: 26, z: 82, crown: 12, height: 17 },
     { x: 34, z: 10, crown: 12, height: 18 },
     { x: 49, z: -29, crown: 12, height: 17 },
     { x: 33, z: -38, crown: 11, height: 16 },
     { x: 47, z: 33, crown: 11, height: 15 },
-    // 街邊人行道上的兩棵，種在路緣後面的樹穴裡。
-    { x: -47, z: 97, crown: 7, height: 14 },
-    { x: 77.5, z: 97, crown: 7, height: 14 },
     { x: 47, z: 72, crown: 11, height: 16 },
     { x: 47, z: -60, crown: 12, height: 18 },
   ],
@@ -96,7 +96,8 @@ export const HOME_ALLEY: SitePlan = {
   treeLines: [
     { line: [130, -90, 130, 80], count: 7, width: 22, height: 26 },
     { line: [150, -100, 150, 70], count: 7, width: 25, height: 31 },
-    { line: [-110, -130, 110, -130], count: 9, width: 24, height: 30 },
+    // 雙數：中間空出來的是巷子。
+    { line: [-110, -130, 110, -130], count: 8, width: 24, height: 30 },
     { line: [-170, 156, 230, 156], count: 12, width: 20, height: 24 },
   ],
   backdrops: [

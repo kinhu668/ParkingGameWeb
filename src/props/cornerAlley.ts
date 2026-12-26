@@ -86,15 +86,15 @@ function brickwork(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
       parts.brick.push(panel(x, x + wide, y, y + tall, 0.008, shade(BRICK, 0.78 + 0.5 * rng())));
     }
   }
-  // 蓋掉塗鴉的油漆：一塊疊一塊，沒有一塊顏色對得上。
-  for (const [x0, x1, y0, y1, color] of [
-    [23.9, 31.2, 0.5, 5.6, 0x9b9384],
-    [29.4, 38.6, 0.5, 6.4, 0x85877f],
-    [30.6, 33, 3.2, 4.4, 0xa79f8b],
-    [38.6, 45.2, 0.5, 5.1, 0x9b9384],
-    [1.2, 5.6, 0.5, 4.8, 0x7e7468],
-  ] as const) {
-    parts.brick.push(panel(x0, x1, y0, y1, 0.012 + 0.002 * (x0 % 3), color));
+  // 蓋掉塗鴉的油漆：一塊疊一塊，沒有一塊顏色對得上；都在窗戶底下。
+  const paints = [
+    [23.9, 31.2, 3, 0x9b9384],
+    [29.8, 38.6, 4.2, 0x85877f],
+    [37.9, 45.2, 5.1, 0x9b9384],
+    [1.2, 5.6, 4.8, 0x7e7468],
+  ] as const;
+  for (const [index, [x0, x1, top, color]] of paints.entries()) {
+    parts.brick.push(panel(x0, x1, 0.5, top, 0.012 + 0.005 * index, color));
   }
   parts.stone.push(only(block(-0.05, DOOR.x0 - 0.35, -0.15, 0.55, 0, 0.27, 0x77736a), 'front', 'left', 'right', 'up'), only(block(DOOR.x1 + 0.35, LENGTH, -0.15, 0.55, 0, 0.27, 0x77736a), 'front', 'left', 'right', 'up'));
   // 樓上的腰線與女兒牆的壓頂；壓頂底下往下流的黑水痕。
@@ -282,6 +282,12 @@ function robin(x: number, y: number, detail: VehicleDetail): { readonly body: Tu
   };
 }
 
+/** 圓角的牌子在這個高度往內縮多少；fromEnd 是離上緣或下緣多遠。 */
+function roundedInset(fromEnd: number, corner: number): number {
+  const from = Math.max(0, corner - fromEnd);
+  return corner - Math.sqrt(Math.max(0, corner * corner - from * from));
+}
+
 /** 平貼的那一面：知更鳥、DELI、指向街上的箭頭，外面一圈圓角的框。 */
 function flatNeon(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail): void {
   const stain = streaks(detail);
@@ -294,10 +300,7 @@ function flatNeon(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail): 
   const border = frameTube(x - half + 0.2, x + half - 0.2, y0 + 0.2, y1 - 0.2, 0.55, detail);
   const red = [...body, ...(detail === 'low' ? word : word.flatMap((line) => doubled(line, 0.065))), border];
   const corner = 0.42;
-  const inset = (y: number): number => {
-    const from = Math.max(0, corner - Math.min(y - y0, y1 - y));
-    return corner - Math.sqrt(Math.max(0, corner * corner - from * from));
-  };
+  const inset = (y: number): number => roundedInset(Math.min(y - y0, y1 - y), corner);
   parts.inside.push(litFace([...red, ...arrow], [y0, y1], (y) => [x - half + inset(y), x + half - inset(y)], z, paint, 'red', lampsLit, detail));
   parts.metal.push(rim(frameTube(x - half, x + half, y0, y1, corner, detail).points, z + 0.03, z - back, 0x3a3836));
   glassTubes(parts, red, tubeZ, detail === 'low' ? 0.062 : 0.052, 'red', lampsLit, detail);
@@ -318,10 +321,7 @@ function bladeFace(parts: AlleyParts, text: string, sign: number, lampsLit: bool
   const tubes = letters.flatMap((letter, index) => letterAt(letter, 0, y1 - 0.75 - (index + 1) * pitch + 0.2, pitch - 0.42, detail, true).tubes);
   const border = frameTube(-half + 0.18, half - 0.18, y0 + 0.2, y1 - 0.2, 0.6, detail);
   const corner = 0.72;
-  const inset = (y: number): number => {
-    const from = Math.max(0, corner - Math.min(y - y0, y1 - y));
-    return corner - Math.sqrt(Math.max(0, corner * corner - from * from));
-  };
+  const inset = (y: number): number => roundedInset(Math.min(y - y0, y1 - y), corner);
   const lines = detail === 'low' ? tubes : tubes.flatMap((line) => doubled(line, 0.075));
   parts.inside.push(litFace([...lines, border], [y0, y1], (y) => [-half + inset(y), half - inset(y)], -0.2, 0x31413f, 'red', lampsLit, detail));
   glassTubes(parts, [...lines, border], -0.07, detail === 'low' ? 0.066 : 0.055, 'red', lampsLit, detail);

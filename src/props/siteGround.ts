@@ -58,7 +58,7 @@ function walkHeight({ ramps }: SitePlan, x: number, z: number): number {
 }
 
 /** 路緣的圓角後面，水泥補滿到直角（內凹）或圓心（外凸）。 */
-function cornerFill({ x, z, radius, sideX, sideZ, convex }: CornerFill): BufferGeometry {
+function cornerFill({ x, z, radius, sideX, sideZ, convex, color = CONCRETE }: CornerFill): BufferGeometry {
   // 兩邊的路緣從直角往哪裡去：內凹的離開水泥那一側，外凸的往水泥那一側。
   const away = convex === undefined ? -6 : 6;
   const alongX = { x: x + sideX * away, z };
@@ -68,7 +68,7 @@ function cornerFill({ x, z, radius, sideX, sideZ, convex }: CornerFill): BufferG
   const line = sideX * sideZ * away > 0 ? [alongX, turn, alongZ] : [alongZ, turn, alongX];
   const back = insetLine(traceCurb(line), 0.45).slice(1, -1);
   const inside = convex === undefined ? 0.45 : radius;
-  return fillOutline([...back, new Vector2(x + sideX * inside, z + sideZ * inside)], CURB_HEIGHT_FT, CONCRETE);
+  return fillOutline([...back, new Vector2(x + sideX * inside, z + sideZ * inside)], CURB_HEIGHT_FT, color);
 }
 
 /** 燈桿的水泥墩、沒漆的路緣、V 溝、人行道。 */
@@ -135,7 +135,7 @@ function mulchParts({ beds }: SitePlan): BufferGeometry[] {
 }
 
 /** 種在街邊人行道上的樹（街在南邊的基地才有）：腳下留一塊土，5 ft 長、2 ft 寬，貼著路緣。 */
-function treeWells({ street, trees }: SitePlan): RectFt[] {
+export function treeWells({ street, trees }: SitePlan): RectFt[] {
   const back = street.curb - sectionOf(street).walk;
   return trees.filter(({ z }) => street.side === 'south' && z > back && z < street.curb).map(({ x, z }) => [x - 2.5, z - 1, x + 2.5, z + 1]);
 }

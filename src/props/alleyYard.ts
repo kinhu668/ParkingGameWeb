@@ -5,12 +5,12 @@ import type { Rng } from '../core/rng';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, RIDGED, bent, damp, place, spans, streaks, type AlleyParts } from './alleyKit';
-import { domeLamp, glowPanel, mixed } from './alleyWindows';
+import { domeLamp, glowPanel } from './alleyWindows';
 import { bar, block, only, roller, type Point } from './partShapes';
 import { airConditioner, louver, MEMBRANE, panel, roofVent, tube, type BuildingBlock } from './storefrontKit';
 import { cable } from './streetDetails';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
+import { mixed, polygons, shade } from './victorianHouse';
 
 const LENGTH = 88;
 const FRONT_Z = 44;
@@ -213,9 +213,7 @@ function fence(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail, rng:
     // 柱子：方的鋼柱，腳下一圈水泥，頂上焊一片蓋板。
     parts.rust.push(only(block(x - 0.17, x + 0.17, 0, 7.02, -0.32, 0.02, shade(0x75645a, 0.85 + 0.3 * rng())), 'front', 'left', 'right', 'up'));
     parts.stone.push(only(block(x - 0.42, x + 0.42, -0.1, 0.09, -0.6, 0.03, 0x7b766b), 'front', 'left', 'right', 'up'));
-    if (next !== undefined && x < GATE.x0 - 1) {
-      bay(parts, x + 0.17, next - 0.17, detail, rng);
-    } else if (next !== undefined && x > GATE.x1) {
+    if (next !== undefined && (x < GATE.x0 - 1 || x > GATE.x1)) {
       bay(parts, x + 0.17, next - 0.17, detail, rng);
     }
   }

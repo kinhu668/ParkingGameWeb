@@ -4,7 +4,7 @@
 import { CircleGeometry, CylinderGeometry, LatheGeometry, PlaneGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { face, glowing, GOODS_SEED, item, plain, type Rgb } from './interiorKit';
+import { dot, face, glow, glowing, GOODS_SEED, item, plain, sheet, turned, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, only, type Point } from './partShapes';
 import { panel } from './storefrontKit';
@@ -80,24 +80,6 @@ function lit(parts: readonly BufferGeometry[], power: number): BufferGeometry[] 
     }
   }
   return [...parts];
-}
-
-function glow({ lights, power }: Room, geometry: BufferGeometry, [red, green, blue]: Rgb): void {
-  lights.push(glowing(geometry, [red * power, green * power, blue * power]));
-}
-
-/** 直立的一片牆，分成幾格：燈光的漸層才畫得出來。 */
-function sheet(x0: number, x1: number, y0: number, y1: number, z: number, color: number, columns = 1, rows = 1): BufferGeometry {
-  return plain(tinted(new PlaneGeometry(x1 - x0, y1 - y0, columns, rows).translate((x0 + x1) / 2, (y0 + y1) / 2, z), color));
-}
-
-function dot(x: number, y: number, z: number, radius: number, color: number, segments: number): BufferGeometry {
-  return plain(tinted(new CircleGeometry(radius, segments).translate(x, y, z), color));
-}
-
-/** 車出來的圓東西：[半徑, 高度] 由下往上。 */
-function turned(profile: readonly (readonly [number, number])[], x: number, z: number, color: number, segments: number): BufferGeometry {
-  return plain(tinted(new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), segments).translate(x, 0, z), color));
 }
 
 /** 鍍鉻的圓桶：左右各一道亮的反光，正中間映到外面暗的停車場。 */

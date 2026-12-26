@@ -3,12 +3,11 @@
 import { Vector3, type BufferGeometry } from 'three';
 import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { WEST, damp, place, spans, type AlleyParts } from './alleyKit';
-import { mixed } from './alleyWindows';
+import { EAST, WEST, damp, place, spans, type AlleyParts } from './alleyKit';
 import { grain, tinge, timber } from './backyardHouses';
 import { bar, block, only } from './partShapes';
 import { panel, type BuildingBlock } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
+import { mixed, polygons, shade } from './victorianHouse';
 
 /** 削了角的直板、橫的長板、漆過有壓頂的直板、把柱子與橫木露在外面的直板。 */
 type Style = 'pickets' | 'slats' | 'capped' | 'framed';
@@ -19,7 +18,7 @@ interface Run {
   readonly back: number;
   readonly x1: number;
   readonly front: number;
-  readonly yard: 'e' | 's' | 'n';
+  readonly yard: 'e' | 'w' | 's' | 'n';
   readonly style: Style;
   readonly gate?: number;
 }
@@ -27,6 +26,9 @@ interface Run {
 const RUNS: readonly Run[] = [
   // 南邊的鄰居：最舊的一道，灰掉的雪松。
   { x0: 10, back: 70, x1: 10.5, front: 92, yard: 'e', style: 'pickets', gate: 6.2 },
+  // 沿著街邊的人行道，到房子的牆角折回去。
+  { x0: 10, back: 91.5, x1: 54, front: 92, yard: 'n', style: 'pickets' },
+  { x0: 53.5, back: 86, x1: 54, front: 92, yard: 'w', style: 'pickets' },
   { x0: 10, back: 70, x1: 17, front: 70.5, yard: 's', style: 'pickets' },
   { x0: 10, back: 47.5, x1: 17, front: 48, yard: 'n', style: 'pickets' },
   { x0: 10, back: 40, x1: 10.5, front: 48, yard: 'e', style: 'pickets' },
@@ -52,7 +54,7 @@ const GATE_WIDE = 3.4;
 export const FENCE_SOLIDS: readonly BuildingBlock[] = RUNS.map(({ x0, back, x1, front }) => ({ x0, x1, back, front, top: TOP }));
 /** 對鏡頭來說圍籬往院子那一側厚 2 ft（太薄的東西不擋鏡頭：cameraBlockers.ts）、高 9 ft（從上面越過去的時候，看得到整台車）。 */
 export const FENCE_BLOCKS: readonly BuildingBlock[] = RUNS.map(({ x0, back, x1, front, yard }) => ({
-  x0,
+  x0: yard === 'w' ? x1 - 2 : x0,
   x1: yard === 'e' ? x0 + 2 : x1,
   back: yard === 'n' ? front - 2 : back,
   front: yard === 's' ? back + 2 : front,
@@ -109,7 +111,7 @@ function hardware(parts: AlleyParts, gate: number, z: number): void {
   );
 }
 
-/** 削了角的雪松板：高低不齊、少了一片、換過幾片新的，後面露出柱頂。 */
+/** 削了角的雪松板：高低不齊、換過幾片新的，少了一片的地方露出後面的橫木。 */
 function pickets(parts: AlleyParts, length: number, gate: number | undefined, detail: VehicleDetail, rng: Rng): void {
   const z = -0.05;
   const step = 0.475;
@@ -125,7 +127,7 @@ function pickets(parts: AlleyParts, length: number, gate: number | undefined, de
     const top = (inGate ? 5.86 : 5.98) - 0.13 * rng() * rng();
     parts.wood.push(board(x0 + 0.012, x1 - 0.012 - 0.03 * rng(), 0.05 + 0.08 * rng(), top, z - 0.018 * rng(), shade(color, 0.86 + 0.26 * rng()), 0.1, detail, rng));
   }
-  parts.wood.push(timber([0, length], [0, 0.42], [-0.12, -0.012], shade(WEATHERED[0], 0.72), rng, 'front', 'up'));
+  parts.wood.push(timber([0, length], [0, 0.42], [-0.12, -0.012], shade(WEATHERED[0], 0.72), rng, 'front', 'up'), ...[1.1, 4.7].map((y) => timber([0, length], [y, y + 0.3], [-0.3, -0.16], shade(WEATHERED[0], 0.8), rng, 'front')));
   if (gate !== undefined) {
     hardware(parts, gate, z);
   }
@@ -222,8 +224,8 @@ const FACE = { pickets: -0.006, slats: -0.18, capped: -0.214, framed: -0.394 } a
 /** 全部的圍籬。 */
 export function alleyFences(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
   for (const { x0, back, x1, front, yard, style, gate } of RUNS) {
-    const length = yard === 'e' ? front - back : x1 - x0;
-    const [turn, x, z] = yard === 'e' ? [WEST, x0, back] : yard === 's' ? [Math.PI, x1, back] : [0, x0, front];
+    const length = yard === 'e' || yard === 'w' ? front - back : x1 - x0;
+    const [turn, x, z] = { e: [WEST, x0, back], w: [EAST, x1, front], s: [Math.PI, x1, back], n: [0, x0, front] }[yard] as [number, number, number];
     place(parts, turn, x, z, (side) => {
       BUILD[style](side, length, gate, detail, rng);
       // 板縫後面是黑的；從院子那一側看過來是一整面木板。

@@ -6,13 +6,13 @@ import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, bent, place, streaks, type AlleyParts } from './alleyKit';
-import { glowPanel, mixed } from './alleyWindows';
+import { glowPanel } from './alleyWindows';
 import { glowing } from './interiorKit';
 import { bar, block, only, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { airConditioner, louver, MEMBRANE, panel, roofVent, tube, wall, type BuildingBlock, type Opening } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
+import { mixed, polygons, shade } from './victorianHouse';
 
 const WALL_X = -10.3;
 const [FRONT_Z, LENGTH, TALL_LENGTH] = [-44, 40, 16];

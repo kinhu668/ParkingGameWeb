@@ -199,7 +199,7 @@ export function createCinemaFront(options: BuildingOptions): Group {
 
   ticketBooth(parts, BOOTH, PLAZA_FT, signText('open_lot', 'TICKETS'), options);
   redCarpet(parts, [73, 81, LOBBY.front, -21.1], PLAZA_FT, options);
-  ropeStands(parts, [72.4, 81.6], [-24.4, -37.4], PLAZA_FT, options);
+  ropeStands(parts, [72.4, 81.6], [-24.4, -30.4], PLAZA_FT, options);
   planters(parts, [57, 97], options.detail === 'low' ? [50.5] : [50.5, 106.5], LOBBY.front, PLAZA_FT, options);
   const wallUnit = createParts();
   for (const x of SCONCES) {

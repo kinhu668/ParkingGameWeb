@@ -37,6 +37,9 @@ export function neonTube(points: readonly Vector3[], radius: number, color: Neon
   return glowing(tube, neon(color, options));
 }
 
+/** 光暈的中間比兩側凸出多少：兩支管子的光暈重疊時，離管子近（比較亮）的那一片在前面。 */
+const HALO_RIDGE_FT = 0.06;
+
 /**
  * 管子後面被照亮的底板：中間亮、往兩側暗到和底板一樣黑。只能貼在很暗的板子上。
  * @param facing 板子的朝向；管子離板子多遠就往後退多少（back）
@@ -51,7 +54,7 @@ export function neonHalo(points: readonly Vector3[], width: number, color: NeonC
   for (const [index, point] of points.entries()) {
     const across = facing.clone().cross(directionAt(points, index, closed)).normalize();
     for (const side of [-1, 0, 1]) {
-      const at = point.clone().addScaledVector(across, (side * width) / 2).addScaledVector(facing, -back);
+      const at = point.clone().addScaledVector(across, (side * width) / 2).addScaledVector(facing, (side === 0 ? HALO_RIDGE_FT : 0) - back);
       positions.push(at.x, at.y, at.z);
       colors.push(...(side === 0 ? core : edge));
     }

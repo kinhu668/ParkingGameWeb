@@ -293,6 +293,18 @@ describe('招牌與鏡頭', () => {
     expect(texts.every((text) => signTextsFor(environment).includes(text))).toBe(true);
   });
 
+  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach === null))('%s：擋鏡頭的方塊不超出建築的範圍', (id) => {
+    const { left, right, back, top, front = Infinity } = RULES[id];
+    for (const matrix of cameraBlockerBoxesOf(build(id, 'low'))) {
+      const [low, high] = [new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)].map((corner) => corner.applyMatrix4(matrix).multiplyScalar(mToFt(1))) as [Vector3, Vector3];
+      expect(Math.min(low.x, high.x)).toBeGreaterThanOrEqual(left - SLACK_FT);
+      expect(Math.max(low.x, high.x)).toBeLessThanOrEqual(right + SLACK_FT);
+      expect(Math.min(low.z, high.z)).toBeGreaterThanOrEqual(back - SLACK_FT);
+      expect(Math.max(low.z, high.z)).toBeLessThanOrEqual(front + SLACK_FT);
+      expect(high.y).toBeLessThanOrEqual(top + SLACK_FT);
+    }
+  });
+
   // 夠不夠把鏡頭擋在外面，由 siteChaseCamera.test.ts 實際開一圈來看。
   test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach !== null))('%s：擋鏡頭的方塊都在建築裡：牆從地面到屋頂、前緣就是正面，雨棚與屋頂的招牌在高處', (id) => {
     const { left, right, back, top, reach } = RULES[id];

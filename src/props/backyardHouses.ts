@@ -1,6 +1,6 @@
 // 1-3 籬笆後面隔壁的兩棟房子，看到的是背面：左邊兩層、雨淋板牆，右邊一層、灰泥牆。零件與材質用 storefrontKit.ts 的，另外加一種木頭。
 // 單位是英尺。座標照「從停車場看過去」：x 往右（西）、+Z 朝停車場、y = 0 是花圃的高度；backyards.ts 最後把整組轉 180 度擺進場景。
-import { Color, LatheGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import { LatheGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
@@ -8,7 +8,7 @@ import { face, glowing, item, lightRoom, plain, roomShell, type Rgb } from './in
 import { tinted } from './lotProps';
 import { bar, blob, block, only, type BoxFace, type Point } from './partShapes';
 import { addParts, createParts, disc, electricalBox, glazing, louver, panel, stain, tube, wall, type BuildingOptions, type Opening, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
+import { mixed, polygons, shade } from './victorianHouse';
 
 // ── 共用 ─────────────────────────────────────────────────────────────────
 
@@ -37,8 +37,6 @@ export function tinge(geometry: BufferGeometry, at: (x: number, y: number, z: nu
   }
   return geometry;
 }
-
-const blend = (from: number, to: number, t: number): number => new Color(from).lerp(new Color(to), t).getHex();
 
 /** 牆與柱子埋進土裡的深度。 */
 const BASE = -0.15;
@@ -126,7 +124,7 @@ export function shingles([a, b, c, d]: Slope, colors: readonly [number, number],
       const next = from + piece * (0.4 + 1.2 * rng());
       const to = length - next < 0.5 ? length : next;
       faces.push([at(from / length, low), at(to / length, low), at(to / length, high), at(from / length, high)]);
-      tones.push(shade(blend(colors[0], colors[1], rng()), 0.88 + 0.24 * rng()));
+      tones.push(shade(mixed(colors[0], colors[1], rng()), 0.88 + 0.24 * rng()));
       from = to;
     }
   }
@@ -252,7 +250,7 @@ function plaster([x0, x1, y0, y1]: Opening, color: number, openings: readonly Op
  * 朝 +Z 的雨淋板：一條一條，下緣凸出、底下一道暗線；碰到開口就斷開。
  * @param span 每個高度的左右兩端（山牆越往上越窄）
  */
-function siding(
+export function siding(
   [y0, y1]: readonly [number, number],
   span: (y: number) => readonly [number, number],
   color: number,

@@ -179,10 +179,11 @@ function shopfront(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail, 
   parts.steel.push(only(block(-27.55, -27.45, 2.2, 3.6, 2.5, 2.6, 0xb9bdbc), 'front', 'left', 'right'));
 }
 
+/** 貼著最後一格櫥窗：再往巷口，人行道就開始往下斜了。 */
 function newspaperBoxes(parts: AlleyParts): void {
-  place(parts, 0, 0, 0.9, (side) => {
-    newspaperBox(side, 25.2, 0x9c3a2e);
-    newspaperBox(side, 27, 0x2f5a86);
+  place(parts, 0, 0, -0.35, (side) => {
+    newspaperBox(side, 21.4, 0x9c3a2e);
+    newspaperBox(side, 23.2, 0x2f5a86);
     for (const list of [side.metal, side.matte]) {
       list.forEach((piece) => piece.translate(0, SHOP.floor, 0));
     }
@@ -224,6 +225,7 @@ function upperFloor(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail,
   };
   band(23, 23.35, 0.3);
   band(23.35, 24.6, 0.16, 0.92);
+  band(24.6, 24.95, 0.1, 0.6);
   band(24.95, 25.35, 1.15, 1.05);
   band(25.35, 26, 1.5, 1.1);
   const step = detail === 'low' ? 3.7 : 1.24;

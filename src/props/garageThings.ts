@@ -426,14 +426,3 @@ export function cordCoil(parts: AlleyParts, x: number, y: number, z: number, col
   parts.matte.push(only(block(x - 0.06, x + 0.06, y + 0.3, y + 0.52, z - 0.06, z + 0.1, DARK), 'front', 'left', 'right'));
 }
 
-/** 立在地上的吸塵器：黑桶、黃的頭、繞在前面的軟管。 */
-export function shopVac(parts: AlleyParts, x: number, z: number, detail: VehicleDetail): void {
-  const sides = detail === 'low' ? 8 : 14;
-  parts.matte.push(
-    turned([[0.42, 0.25], [0.46, 1.15]], x, 0, z, 0x2c2e31, sides),
-    turned([[0.5, 1.15], [0.5, 1.32], [0.36, 1.62], [0.02, 1.68]], x, 0, z, 0xb8862a, sides),
-    pipe([[x - 0.05, 1.3, z + 0.42], [x - 0.42, 1.2, z + 0.42], [x - 0.5, 0.7, z + 0.35], [x - 0.1, 0.35, z + 0.5], [x + 0.36, 0.45, z + 0.42]], 0.07, 0x1f2022, detail === 'low' ? 4 : 7),
-    ...[-0.36, 0.36].map((dx) => block(x + dx - 0.09, x + dx + 0.09, 0.05, 0.26, z + 0.2, z + 0.4, DARK)),
-  );
-  parts.trim.push(pipe(arc(x, 1.62, z, 0.2, 0, 180, 4), 0.035, DARK, 5));
-}

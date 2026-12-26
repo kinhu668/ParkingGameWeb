@@ -6,7 +6,7 @@ import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
 import { WEST, damp, place, streaks, type AlleyParts } from './alleyKit';
-import { grain, shingles, tinge, timber, type Slope } from './backyardHouses';
+import { grain, shingles, siding, tinge, timber, type Slope } from './backyardHouses';
 import { lantern } from './homeGarage';
 import { tinted } from './lotProps';
 import { bar, block, only } from './partShapes';
@@ -109,23 +109,8 @@ function southGarage(parts: AlleyParts, lampsLit: boolean, detail: VehicleDetail
 function northGarage(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
   const length = NORTH.front - NORTH.back;
   const { x0, x1, top } = DOOR;
-  const exposure = detail === 'low' ? 0.9 : 0.45;
-  const lap = (a: number, b: number, from: number): void => {
-    const faces: Vector3[][] = [];
-    const paints: number[] = [];
-    for (let y = from; y < NORTH.eave; y += exposure) {
-      const high = Math.min(NORTH.eave, y + exposure);
-      faces.push(
-        [new Vector3(a, y, 0.04), new Vector3(b, y, 0.04), new Vector3(b, high, -0.03), new Vector3(a, high, -0.03)],
-        [new Vector3(a, y, -0.03), new Vector3(b, y, -0.03), new Vector3(b, y, 0.04), new Vector3(a, y, 0.04)],
-      );
-      paints.push(shade(SIDING, (y < 1 ? 0.72 : 0.92) + 0.12 * rng()), shade(SIDING, 0.3));
-    }
-    parts.trim.push(polygons(faces, paints));
-  };
-  lap(0, x0, 0.5);
-  lap(x1, length, 0.5);
-  lap(x0, x1, top + 0.4);
+  // 往牆裡縮：板子的下緣不能凸進車道。
+  parts.trim.push(siding([0.5, NORTH.eave], () => [0, length], SIDING, [[x0, x1, 0, top + 0.4]], detail, rng, []).translate(0, 0, -0.035));
   parts.stucco.push(...[[0, x0], [x1, length]].map(([a = 0, b = 0]) => only(block(a, b, -0.15, 0.5, -0.2, 0.03, 0x8d877b), 'front', 'up')));
   parts.trim.push(
     ...[x0 - 0.42, x1].map((x) => only(block(x, x + 0.42, 0, top + 0.42, -0.3, 0.05, WHITE), 'front', 'left', 'right')),

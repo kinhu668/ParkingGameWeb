@@ -115,6 +115,8 @@ export interface CornerFill extends PointFt {
   readonly sideX: 1 | -1;
   readonly sideZ: 1 | -1;
   readonly convex?: true;
+  /** 不給 = 水泥。 */
+  readonly color?: number;
 }
 
 /** 貼在地上的一條漆。 */

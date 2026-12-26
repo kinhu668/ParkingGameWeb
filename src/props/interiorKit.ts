@@ -5,17 +5,21 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  CircleGeometry,
   CustomBlending,
   DataTexture,
+  LatheGeometry,
   LinearFilter,
   LinearMipmapLinearFilter,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
+  PlaneGeometry,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
+  Vector2,
 } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
@@ -321,6 +325,23 @@ export function glowing(geometry: BufferGeometry, light: Rgb): BufferGeometry {
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: count }, () => light).flat()), 3));
   return plain(geometry);
 }
+
+/** 發光的零件放進房間：顏色乘上開燈的程度。 */
+export function glow({ lights, power }: { readonly lights: BufferGeometry[]; readonly power: number }, geometry: BufferGeometry, [red, green, blue]: Rgb): void {
+  lights.push(glowing(geometry, [red * power, green * power, blue * power]));
+}
+
+/** 朝 +Z 的一片牆，分成幾格，燈光的漸層才畫得出來。 */
+export const sheet = (x0: number, x1: number, y0: number, y1: number, z: number, color: number, columns = 1, rows = 1): BufferGeometry =>
+  plain(tinted(new PlaneGeometry(x1 - x0, y1 - y0, columns, rows).translate((x0 + x1) / 2, (y0 + y1) / 2, z), color));
+
+/** 朝 +Z 的圓片，或一塊扇形。 */
+export const dot = (x: number, y: number, z: number, radius: number, color: number, segments: number, from = 0, to = Math.PI * 2): BufferGeometry =>
+  plain(tinted(new CircleGeometry(radius, segments, from, to).translate(x, y, z), color));
+
+/** 車出來的圓東西：[半徑, 高度] 由下往上。 */
+export const turned = (profile: readonly (readonly [number, number])[], x: number, z: number, color: number, segments: number): BufferGeometry =>
+  plain(tinted(new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), segments).translate(x, 0, z), color));
 
 /** 天花板下的一段燈管。 */
 export function fluorescent(x: number, y: number, z: number, length: number, light: Rgb): BufferGeometry {

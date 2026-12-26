@@ -3,7 +3,7 @@
 import type { Rng } from '../core/rng';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
-import { EAST, WEST, place, streaks, type AlleyParts } from './alleyKit';
+import { WEST, place, streaks, type AlleyParts } from './alleyKit';
 import { hipRoof } from './alleyNeighbours';
 import { glowPanel, sashWindow, type Sash, type WindowLife } from './alleyWindows';
 import { lantern } from './homeGarage';
@@ -132,10 +132,9 @@ export function alleyHouses(parts: AlleyParts, lampsLit: boolean, detail: Vehicl
     });
     place(parts, 0, x0, front, (side) => windowsOn(side, south, trim, lampsLit, detail, rng));
   }
-  // 自己家的煙囪，與屋頂上的兩根排氣管；北面臥室的一扇窗。
+  // 自己家的煙囪，與三間屋頂上各一根的排氣管。
   parts.stucco.push(only(block(78, 81.6, 18, 27.6, -11, -8.6, 0x8a5a48), 'left', 'right', 'front', 'back'));
   parts.stucco.push(only(block(77.8, 81.8, 27.6, 28, -11.2, -8.4, 0x9c9486), 'left', 'right', 'front', 'back', 'up'));
   const sides = detail === 'low' ? 5 : 8;
   parts.trim.push(tube(0.16, 0.16, 2, 66, 19.6, -30, 0x6c7072, sides), tube(0.16, 0.16, 2, 62.5, 10.6, 24, 0x6c7072, sides), tube(0.16, 0.16, 2, 60, 11, 70, 0x6c7072, sides));
-  place(parts, EAST, 110, -7, (side) => windowsOn(side, [[8, 3, 11.6, 4.4, 'curtain']], HOME.trim, lampsLit, detail, rng));
 }

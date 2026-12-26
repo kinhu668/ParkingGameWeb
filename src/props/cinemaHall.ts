@@ -31,6 +31,8 @@ const TUBES = [
 ].flatMap(({ z, from, every }) => Array.from({ length: 8 }, (_, index) => ({ x: -54 + 12.1 * index, z })).filter((_, index) => index % every === from));
 /** 樓板邊緣的霓虹線：南面一整條，轉過東邊的角到大廳為止。 */
 const SLAB_NEON = { y: 11.5, out: 0.24 } as const;
+/** 牆上的三道流線往東頂到第三支直鰭。 */
+const STREAMLINE_EAST_X = 27.4;
 /** 樓梯間南面：門、壁燈、玻璃磚窗。 */
 const STAIR = { door: -64.6, lamp: -68.6, window: [-79, -72] } as const;
 
@@ -48,6 +50,9 @@ export const CINEMA_HALL_LIGHTS: readonly LightPanel[] = [
   { at: [-23, SLAB_NEON.y, -12.7], facing: 180, size: [122, 0.3], color: 0x38e0bc, strength: 1.6 },
   { at: [-23, SLAB_NEON.y + 0.9, -11.5], facing: 'up', size: [122, 0.3], color: 0x38e0bc, strength: 14 },
   { at: [38.3, SLAB_NEON.y, -26], facing: 90, size: [26, 0.3], color: 0x38e0bc, strength: 0.4 },
+  // 直鰭上的金色、流線之間的紅色：都往回照在牆上。光只算到 32 ft 高，再往上的牆沿用最上面那一格。
+  { at: [24.6, 25, -11], facing: 0, size: [22, 22], color: 0xffa838, strength: 0.6 },
+  { at: [(UPPER.x0 + STREAMLINE_EAST_X) / 2, 31.8, -12.4], facing: 0, size: [STREAMLINE_EAST_X - UPPER.x0, 1.6], color: 0xff2a12, strength: 1.5 },
   // 樓梯間：玻璃磚窗、門旁的壁燈。
   { at: [-75.5, 5.6, -16.9], facing: 180, size: [7, 6], color: 0xffc98a, strength: 0.4 },
   { at: [STAIR.lamp, 7.3, -16.7], facing: 180, size: [0.6, 0.6], color: 0xffd9a0, strength: 0.35 },
@@ -148,19 +153,20 @@ function auditorium(parts: Parts, options: BuildingOptions): void {
     parts.stucco.push(joint(x0, 13.8, y - 0.04, y + 0.04, front, WALL_COLOR));
   }
   // 三道流線，西邊收在牆角、東邊頂到直鰭；之間是深色的凹槽，裡面走紅色的霓虹。
-  const straight: Station[] = [{ x: x0, z: front, nx: 0, nz: 1 }, { x: 14.6, z: front, nx: 0, nz: 1 }];
-  for (const y of [34.1, 35.5, 36.9]) {
+  const straight: Station[] = [x0, STREAMLINE_EAST_X].map((x) => ({ x, z: front, nx: 0, nz: 1 }));
+  for (const y of [33.4, 34.8, 36.2]) {
     parts.trim.push(sweep(straight, halfRound(0, y, 0.26, detail === 'low' ? 2 : 5), OXBLOOD, true));
   }
-  for (const y of [34.8, 36.2]) {
-    const line = [new Vector3(x0 + 0.4, y, front + 0.2), new Vector3(14.4, y, front + 0.2)];
-    parts.trim.push(only(block(x0, 14.6, y - 0.45, y + 0.45, front, front + 0.04, 0x0d0a0c), 'front'));
+  for (const y of [34.1, 35.5]) {
+    const line = [new Vector3(x0 + 0.4, y, front + 0.2), new Vector3(STREAMLINE_EAST_X - 0.2, y, front + 0.2)];
+    parts.trim.push(only(block(x0, STREAMLINE_EAST_X, y - 0.45, y + 0.45, front, front + 0.04, 0x0d0a0c), 'front'));
     parts.inside.push(neonTube(line, 0.07, 'red', options), neonHalo(line, 0.9, 'red', options, new Vector3(0, 0, 1), 0.14));
   }
-  parts.trim.push(only(block(x0, 14.8, 39.4, 39.9, front, front + 0.16, OXBLOOD), 'front', 'up', 'down', 'left', 'right'));
+  // 最上面一條頂到最高的那一支。
+  parts.trim.push(only(block(x0, 33.6, 39.4, 39.9, front, front + 0.16, OXBLOOD), 'front', 'up', 'down', 'left'));
   fins(parts, options);
   slabEdge(parts, options);
-  // 東面的收邊與西面的壁柱。
+  // 西面的壁柱。
   for (const z of [-39, -60, -80, -100]) {
     parts.trim.push(only(block(x0 - 0.22, x0, SOFFIT, 41.2, z - 0.7, z + 0.7, shade(IVORY, 0.92)), 'left', 'front', 'back'));
   }

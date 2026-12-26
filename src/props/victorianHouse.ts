@@ -118,6 +118,9 @@ export function shade(color: number, scale: number): number {
   return channel(16) | channel(8) | channel(0);
 }
 
+/** 兩個顏色之間。 */
+export const mixed = (from: number, to: number, t: number): number => new Color(from).lerp(new Color(to), t).getHex();
+
 /**
  * 橫的雨淋板：沿著牆的平面圖（從左到右，外面在 −Z 那一側）一條一條疊上去，下緣凸出、底下一道暗線。
  * 每一塊板子的深淺略有不同；牆腳與簷下積灰，比較暗。

@@ -163,7 +163,8 @@ export function ceiling(parts: Parts, { slab: { x0, x1, back, front, y }, tubes,
     parts.stone.push(only(block(x - 0.02, x + 0.02, y - 0.012, y, back, front, shade(slab, 0.6)), 'down'));
   }
   for (const z of columnRows) {
-    parts.stone.push(only(block(x0, x1, y - 0.46, y, z - 0.85, z + 0.85, shade(slab, 0.94)), 'front', 'back', 'down', 'left', 'right'));
+    // 東端縮進柱子裡一點，不跟柱面齊平。
+    parts.stone.push(only(block(x0, x1 - 0.05, y - 0.46, y, z - 0.85, z + 0.85, shade(slab, 0.94)), 'front', 'back', 'down', 'left', 'right'));
     for (let x = x0 + 8; !low && x < x1; x += 8) {
       parts.stone.push(only(block(x - 0.018, x + 0.018, y - 0.47, y - 0.46, z - 0.85, z + 0.85, shade(slab, 0.55)), 'down'));
     }

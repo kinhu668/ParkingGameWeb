@@ -1,10 +1,10 @@
 // 電影院玻璃大廳的店內（cinemaFront.ts）：花紋地毯、賣爆米花的長櫃台、菜單燈箱、往影廳的門、吊燈與幾個客人。
 // 大廳靠吊燈與燈箱照亮：每個頂點依離燈的遠近與角度算明暗，烘在頂點顏色裡（和 dinerInterior.ts 同一種做法）。
 // 用關卡的座標（英尺）；只從南邊的玻璃外面看，所以朝北的面不畫。
-import { CircleGeometry, LatheGeometry, PlaneGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
+import { LatheGeometry, PlaneGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { dim, neonTube } from './cinemaKit';
-import { glowing, GOODS_SEED, item, plain, stocked, type Rgb } from './interiorKit';
+import { dot, glow, GOODS_SEED, item, plain, sheet, stocked, turned, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, only, rod, type Point } from './partShapes';
 import { panel, type BuildingOptions } from './storefrontKit';
@@ -75,20 +75,9 @@ export function lit(parts: readonly BufferGeometry[], power: number, lamps: read
   return [...parts];
 }
 
-function glow({ lights, power }: Room, geometry: BufferGeometry, [red, green, blue]: Rgb): void {
-  lights.push(glowing(geometry, [red * power, green * power, blue * power]));
-}
-
-/** 朝 +Z 的一片牆，分成幾格，光的漸層才畫得出來。 */
-const sheet = (x0: number, x1: number, y0: number, y1: number, z: number, color: number, columns = 1, rows = 1): BufferGeometry =>
-  plain(tinted(new PlaneGeometry(x1 - x0, y1 - y0, columns, rows).translate((x0 + x1) / 2, (y0 + y1) / 2, z), color));
-
 /** 朝上的地板、朝下的天花板。 */
 const level = (x0: number, x1: number, z0: number, z1: number, y: number, color: number, columns: number, rows: number, up: boolean): BufferGeometry =>
   plain(tinted(new PlaneGeometry(x1 - x0, z1 - z0, columns, rows).rotateX(up ? -Math.PI / 2 : Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2), color));
-
-const dot = (x: number, y: number, z: number, radius: number, color: number, segments: number, from = 0, to = Math.PI * 2): BufferGeometry =>
-  plain(tinted(new CircleGeometry(radius, segments, from, to).translate(x, y, z), color));
 
 /** 打褶的布幕，朝 +Z：一折往前、一折往後，沒有縫。 */
 function drapes(x0: number, x1: number, y0: number, y1: number, z: number, pleats: number, color: number): BufferGeometry {
@@ -102,10 +91,6 @@ function drapes(x0: number, x1: number, y0: number, y1: number, z: number, pleat
   }
   return plain(polygons(faces, colors));
 }
-
-/** 車出來的圓東西：[半徑, 高度] 由下往上。 */
-const turned = (profile: readonly (readonly [number, number])[], x: number, z: number, color: number, segments: number): BufferGeometry =>
-  plain(tinted(new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), segments).translate(x, 0, z), color));
 
 // ── 地板、天花板、吊燈 ───────────────────────────────────────────────────
 

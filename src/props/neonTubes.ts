@@ -2,7 +2,7 @@
 import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { arc, type AlleyParts } from './alleyKit';
-import { plain, type Rgb } from './interiorKit';
+import { glowing, plain, type Rgb } from './interiorKit';
 import { bar, block, only, type Point } from './partShapes';
 import { pipe } from './tubes';
 import { polygons, shade } from './victorianHouse';
@@ -111,7 +111,7 @@ export function glassTubes(parts: AlleyParts, tubes: readonly Tube[], z: number,
   const light: Rgb = lampsLit ? [r * tone, g * tone, b * tone] : UNLIT;
   for (const { points, closed = false } of tubes) {
     const line = points.map(([x, y]): Point => [x, y, z]);
-    parts.inside.push(lit(pipe(line, radius, 0xffffff, low ? 3 : 6, closed ? 'joined' : 'capped'), light));
+    parts.inside.push(glowing(pipe(line, radius, 0xffffff, low ? 3 : 6, closed ? 'joined' : 'capped'), light));
     const [first, last] = [line[0], line[line.length - 1]];
     if (!low && !closed && first !== undefined && last !== undefined) {
       // 兩端塗黑、折進鐵盒裡。
@@ -119,15 +119,6 @@ export function glassTubes(parts: AlleyParts, tubes: readonly Tube[], z: number,
     }
   }
 }
-
-/** 每個頂點同一個亮度。 */
-const lit = (geometry: BufferGeometry, [r, g, b]: Rgb): BufferGeometry => {
-  const colors = geometry.getAttribute('color');
-  for (let index = 0; index < colors.count; index += 1) {
-    colors.setXYZ(index, r, g, b);
-  }
-  return plain(geometry);
-};
 
 /**
  * 鐵盒的正面：漆的顏色，加上管子照在上面的光（離管子越近越亮）；切成 step 見方的小格。

@@ -6,8 +6,8 @@ import { createRng, type Rng } from '../core/rng';
 import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, WEST, arc, blot, damp, indoors, place, raked, smear, streaks, type AlleyParts } from './alleyKit';
-import { grain, shingles, timber, type Slope } from './backyardHouses';
-import { bicycle, carton, cordCoil, extinguisher, gardenTools, ladder, pegboard, shelving, shopVac, surfboard, toolChest, tote, waterHeater } from './garageThings';
+import { grain, shingles, siding, timber, type Slope } from './backyardHouses';
+import { bicycle, carton, cordCoil, extinguisher, gardenTools, ladder, pegboard, shelving, surfboard, toolChest, tote, waterHeater } from './garageThings';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { bar, block, only, rod, type BoxFace, type Point } from './partShapes';
@@ -81,7 +81,9 @@ function studWall(parts: AlleyParts, length: number, gap: Span, detail: VehicleD
   const pitch = low ? 2 : 4 / 3;
   const wood = parts.wood;
   const inGap = (x: number): boolean => x > gap[0] - 0.1 && x < gap[1] + 0.1;
-  wood.push(indoors(timber([0, length], [0, JOIST[1]], [-BOARD - 0.1, -BOARD - 0.03], 0x22170d, rng, 'front')));
+  // 牆板與它後面的黑底兩端都伸進牆角，跟隔壁那面牆的接起來。
+  const ends = [-BOARD, length + BOARD] as const;
+  wood.push(indoors(timber(ends, [0, JOIST[1]], [-BOARD - 0.1, -BOARD - 0.03], 0x22170d, rng, 'front')));
   // 牆板：接縫落在立柱上，每一塊的顏色都不同。
   const rows = low ? 7 : 14;
   const tall = (JOIST[1] - foot) / rows;
@@ -89,7 +91,7 @@ function studWall(parts: AlleyParts, length: number, gap: Span, detail: VehicleD
     const y = foot + row * tall;
     for (let x = 0; x < length - 0.01; ) {
       const next = low ? length : Math.min(length, x + pitch * (3 + Math.floor(5 * rng())));
-      wood.push(indoors(timber([x + 0.01, next - 0.01], [y + 0.012, y + tall - 0.012], [-BOARD - 0.02, -BOARD], SHEATHING, rng, 'front')));
+      wood.push(indoors(timber([x === 0 ? ends[0] : x + 0.01, next === length ? ends[1] : next - 0.01], [y + 0.012, y + tall - 0.012], [-BOARD - 0.02, -BOARD], SHEATHING, rng, 'front')));
       x = next;
     }
   }
@@ -111,7 +113,7 @@ function studWall(parts: AlleyParts, length: number, gap: Span, detail: VehicleD
   for (const [y0, y1] of [[foot, foot + 0.125], [top - 0.25, top - 0.13], [top - 0.12, top]] as const) {
     wood.push(indoors(timber([0, length], [y0, y1], [-BOARD, -STUD + 0.005], FIR, rng, 'front', 'up', 'down')));
   }
-  parts.slab.push(only(block(0, length, 0, foot, -BOARD, 0.02, 0x9d988c), 'front', 'up'));
+  parts.slab.push(only(block(...ends, 0, foot, -BOARD, 0.02, 0x9d988c), 'front', 'up'));
 }
 
 /** 外牆：灰泥，屋簷下與牆腳的水痕。朝 +Z。 */
@@ -186,7 +188,8 @@ function doorway(parts: AlleyParts, roof: AlleyParts, detail: VehicleDetail, rng
   });
   // 裡面：短牆的立柱與板子，直的軌道與滾輪。
   for (const [a, b, edge] of [[back - 2.5, back, back - 0.13], [front, front + 2.5, front + 0.13]] as const) {
-    parts.wood.push(lumber(block(17.12, 17.2, 0, 9, a, b, shade(SHEATHING, 0.95)), 0, rng, 'right'));
+    const [from, to] = a < back ? [a - BOARD, b] : [a, b + BOARD];
+    parts.wood.push(lumber(block(17.12, 17.2, 0, JOIST[1], from, to, shade(SHEATHING, 0.95)), 0, rng, 'right'));
     for (const z of [a + 0.07, (a + b) / 2, b - 0.07]) {
       parts.wood.push(lumber(block(17.2, 17.36, 0, 9, z - 0.0625, z + 0.0625, FIR), Math.PI / 2, rng, 'right', 'front', 'back'));
     }
@@ -342,20 +345,8 @@ function gable(roof: AlleyParts, detail: VehicleDetail, rng: Rng): void {
   }
   // 兩端的山牆：一條一條的雨淋板，照屋頂的斜度收窄；西邊的從門頭板上面開始。
   for (const [turn, x, from] of [[WEST, FACADE_X, 7.55], [EAST, ROOM.x1 + OUTER, EAVE_Y]] as const) {
-    const exposure = low ? 0.9 : 0.45;
-    const boards: Vector3[][] = [];
-    const paints: number[] = [];
-    for (let y = from; y < top - 0.3; y += exposure) {
-      const high = Math.min(top - 0.2, y + exposure);
-      const half = (level: number): number => Math.min(11.1, (top - 0.18 - level) / pitch);
-      const tone = 0.93 + 0.14 * rng();
-      boards.push(
-        [new Vector3(-half(y), y, 0.09), new Vector3(half(y), y, 0.09), new Vector3(half(high), high, 0.01), new Vector3(-half(high), high, 0.01)],
-        [new Vector3(-half(y), y, 0), new Vector3(half(y), y, 0), new Vector3(half(y), y, 0.09), new Vector3(-half(y), y, 0.09)],
-      );
-      paints.push(shade(SIDING, tone), shade(SIDING, 0.3));
-    }
-    roof.trim.push(polygons(boards, paints).rotateY(turn).translate(x, 0, middle));
+    const half = (y: number): number => Math.min(11.1, (top - 0.18 - y) / pitch);
+    roof.trim.push(siding([from, top - 0.2], (y) => [-half(y), half(y)], SIDING, [], detail, rng, []).rotateY(turn).translate(x, 0, middle));
   }
   // 牆角的直板與山牆尖上的通氣口、托住屋簷的三支斜撐。
   for (const z of [-27.95, -6.05]) {
@@ -476,7 +467,6 @@ function belongings(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
     carton(side, [2.2, 3.15], 7.2, 0.7, [0.1, 0.85], 0x9c7a50, rng);
     tote(side, [3.45, 4.8], 6.28, 1, [0.04, 0.96], 0xb8bdbd, 0x3d6f8f);
     tote(side, [4.92, 6.3], 6.28, 1.15, [0.04, 0.94], 0x5a6166, 0xa3622a);
-    shopVac(side, 5.7, 0.62, detail);
   });
   // 北牆（本地 x = x − 17.5）：門邊的高層板、休旅車上方的腳踏車。
   place(parts, 0, ROOM.x0, ROOM.back, (side) => {

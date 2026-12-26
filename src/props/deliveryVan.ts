@@ -100,7 +100,7 @@ export function createDeliveryVanGeometry(): BufferGeometry {
     slopedPanel(0.06, 0.06, 1.5, 4.9, -8.5, 5.9, -8.3, TRIM),
     // 水箱罩、前保險桿、車牌。
     box(3.4, 1.3, 0.08, 0, 2.4, -9.84, TRIM),
-    box(6.6, 0.7, 0.5, 0, 1.2, -9.75, TRIM),
+    box(6.6, 0.7, 0.46, 0, 1.2, -9.73, TRIM),
     box(1, 0.45, 0.06, 0, 1.35, -10, 0xe8e6dc).translate(0, 0, 0.03),
     // 捲門：門框、橫向的肋、把手、後踏板、車牌。
     box(5.6, 6.5, 0.08, 0, 2.2, 9.6, panel),

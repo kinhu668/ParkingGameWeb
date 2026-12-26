@@ -122,7 +122,7 @@ export function redCarpet(parts: Parts, [x0, x1, back, front]: readonly [number,
 /** 地毯兩旁的銅柱，柱子之間垂著酒紅的絨繩。 */
 export function ropeStands(parts: Parts, xs: readonly number[], [first, last]: readonly [number, number], floor: number, { detail }: BuildingOptions): void {
   const low = detail === 'low';
-  const count = low ? 4 : 5;
+  const count = 3;
   const profile = low
     ? [[0.52, 0], [0.08, 0.18], [0.08, 2.95], [0.19, 3.17], [0, 3.38]]
     : [[0.58, 0], [0.58, 0.07], [0.4, 0.17], [0.075, 0.32], [0.075, 2.8], [0.13, 2.84], [0.07, 2.98], [0.18, 3.16], [0.14, 3.36], [0, 3.42]];

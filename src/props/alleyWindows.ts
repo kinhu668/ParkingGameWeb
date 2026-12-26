@@ -1,6 +1,6 @@
 // 後巷兩側晚上的窗：上下拉的木窗，裡面亮著燈（捲簾、窗簾、看得到房間）或是黑的；鐵窗、窗型冷氣，與大圓罩的彎頸燈。
 // 朝 +Z 做，牆面在 z = 0、窗在牆的開口裡往後退。單位是英尺。
-import { CircleGeometry, Color, SphereGeometry, type BufferGeometry } from 'three';
+import { CircleGeometry, SphereGeometry, type BufferGeometry } from 'three';
 import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { bent, streaks, turned, type AlleyParts } from './alleyKit';
@@ -191,6 +191,3 @@ export function jarLamp(parts: AlleyParts, x: number, y: number, out: number, li
   );
   parts.inside.push(glowing(turned([[0.02, -0.3], [0.1, -0.25], [0.14, -0.08], [0.14, 0.25]], x, y, out, 0xffffff, sides), scaled(light, lampsLit ? 1.6 : 0.24)));
 }
-
-/** 兩個顏色之間。 */
-export const mixed = (from: number, to: number, t: number): number => new Color(from).lerp(new Color(to), t).getHex();
