@@ -477,57 +477,73 @@ function addLamps(
 
 /** 停車場與街邊的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
 const YOUNG_GIRTH = 0.5;
+/** 比這還高的是長了很多年的大樹：樹幹粗得多，樹冠寬、好幾團。 */
+const GROWN_HEIGHT_M = ftToM(28);
+const GROWN_TRUNK = 2.6;
 
-/** 樹：有枝的樹幹＋兩團樹冠；灌木是貼地的一叢。葉子共用一個材質。 */
+/** 樹冠的一團葉子：從樹幹往哪一邊（弧度）、多遠（樹冠半徑的比例）、中心多高、半高（樹高的比例）、半徑（樹冠半徑的比例）。 */
+interface CrownClump {
+  readonly turn: number;
+  readonly out: number;
+  readonly y: number;
+  readonly tall: number;
+  readonly wide: number;
+}
+/** 主樹冠在上半部；第二團小一點、偏一邊、高一點，樹形才不是一顆球。 */
+const YOUNG_CROWN: readonly CrownClump[] = [
+  { turn: 0, out: 0, y: 0.62, tall: 0.36, wide: 1 },
+  { turn: 0, out: 0.45, y: 0.74, tall: 0.24, wide: 0.62 },
+];
+const GROWN_CROWN: readonly CrownClump[] = [
+  { turn: 0, out: 0.08, y: 0.7, tall: 0.25, wide: 0.7 },
+  { turn: 0.5, out: 0.52, y: 0.55, tall: 0.19, wide: 0.56 },
+  { turn: 2.6, out: 0.54, y: 0.6, tall: 0.18, wide: 0.52 },
+  { turn: 4.4, out: 0.5, y: 0.5, tall: 0.17, wide: 0.54 },
+  { turn: 5.4, out: 0.3, y: 0.83, tall: 0.16, wide: 0.42 },
+];
+
+/** 樹：有枝的樹幹＋幾團樹冠；灌木是貼地的一叢。葉子共用一個材質。 */
 function addPlants(
   group: Group,
   trees: readonly PropPlacement[],
   bushes: readonly PropPlacement[],
   detail: VehicleDetail,
 ): void {
-  const trunkRadiusM = ftToM(0.55);
+  const grown = (tree: PropPlacement): boolean => tree.sizeY > GROWN_HEIGHT_M;
+  const trunkRadiusM = (tree: PropPlacement): number => ftToM(0.55) * (grown(tree) ? GROWN_TRUNK : 1);
   const trunks = instanced(
     createBranchedTrunk(YOUNG_GIRTH),
     // 樹不在材質庫裡：樹幹照舊是單色。
     new MeshStandardMaterial({ color: LOT.trunkColor, roughness: 0.95 }),
     trees.map((tree) => ({
       ...atPlacement(tree),
-      scaleX: trunkRadiusM,
+      scaleX: trunkRadiusM(tree),
       scaleY: tree.sizeY * 0.5,
-      scaleZ: trunkRadiusM,
+      scaleZ: trunkRadiusM(tree),
     })),
     { name: 'treeTrunks', castShadow: true },
   );
 
-  const crowns: InstanceTransform[] = [];
-  for (const tree of trees) {
-    const radiusM = tree.sizeX / 2;
-    const ahead = forward(tree.headingRad);
-    const rotationY = headingToRotationY(tree.headingRad);
-    // 主樹冠在上半部；第二團小一點、偏一邊、高一點，樹形才不是一顆球。
-    crowns.push({
-      x: tree.x,
-      y: tree.sizeY * 0.62,
-      z: tree.z,
-      rotationY,
-      scaleX: radiusM,
-      scaleY: tree.sizeY * 0.36,
-      scaleZ: radiusM * (0.85 + 0.15 * tree.variant),
-    });
-    crowns.push({
-      x: tree.x + ahead.x * radiusM * 0.45,
-      y: tree.sizeY * 0.74,
-      z: tree.z + ahead.z * radiusM * 0.45,
-      rotationY: rotationY + 1,
-      scaleX: radiusM * 0.62,
-      scaleY: tree.sizeY * 0.24,
-      scaleZ: radiusM * 0.62,
-    });
-  }
+  const crownsOf = trees.map((tree) =>
+    (grown(tree) ? GROWN_CROWN : YOUNG_CROWN).map(({ turn, out, y, tall, wide }, index): InstanceTransform => {
+      const radiusM = tree.sizeX / 2;
+      const ahead = forward(tree.headingRad + turn);
+      return {
+        x: tree.x + ahead.x * radiusM * out,
+        y: tree.sizeY * y,
+        z: tree.z + ahead.z * radiusM * out,
+        rotationY: headingToRotationY(tree.headingRad) + index,
+        scaleX: radiusM * wide,
+        scaleY: tree.sizeY * tall,
+        scaleZ: radiusM * wide * (index === 0 ? 0.85 + 0.15 * tree.variant : 1),
+      };
+    }),
+  );
+  const crowns = crownsOf.flat();
   const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
   const foliage = instanced(createTreeCrown(detail), leaves, crowns, {
     name: 'foliage',
-    colors: crowns.map((_, index) => new Color(TREE_COLORS[(index >> 1) % TREE_COLORS.length])),
+    colors: crownsOf.flatMap((clumps, tree) => clumps.map(() => new Color(TREE_COLORS[tree % TREE_COLORS.length]))),
   });
   const shrubs = instanced(
     createShrub(detail),
@@ -555,13 +571,14 @@ function addPlants(
     leanCrownShadow(foliage);
   }
   // 擋到跟車鏡頭時整棵一起淡：樹幹一塊、樹冠一塊（樹冠是橢球，方塊取小一點，角落的空氣不算）。灌木很矮，不淡。
+  let nextCrown = 0;
   registerOccluders(
     group,
     trees.map((tree, index) => ({
       boxes: [
         occluderBox(
           { x: tree.x, y: tree.sizeY * 0.25, z: tree.z },
-          { x: 2 * trunkRadiusM, y: tree.sizeY * 0.5, z: 2 * trunkRadiusM },
+          { x: 2 * trunkRadiusM(tree), y: tree.sizeY * 0.5, z: 2 * trunkRadiusM(tree) },
         ),
         occluderBox(
           { x: tree.x, y: tree.sizeY * 0.64, z: tree.z },
@@ -570,8 +587,7 @@ function addPlants(
       ],
       parts: [
         ...instanceParts([trunks], index),
-        ...instanceParts([foliage], 2 * index),
-        ...instanceParts([foliage], 2 * index + 1),
+        ...(crownsOf[index] ?? []).flatMap(() => instanceParts([foliage], nextCrown++)),
       ],
       // 樹：鏡頭穿過樹冠時只淡，不為它讓位。
       passable: true,
