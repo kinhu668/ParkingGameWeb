@@ -219,9 +219,10 @@ export interface FurnitureItem extends PointFt {
   readonly headingDeg: number;
 }
 
-/** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。 */
+/** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。正面朝南；turned = 轉 180°，站在街的南側。 */
 export interface SiteBuilding extends PointFt {
   readonly id: SiteBuildingId;
+  readonly turned?: true;
 }
 
 /** 晚上亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */

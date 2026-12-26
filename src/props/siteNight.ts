@@ -85,7 +85,7 @@ export const litObject = (objects: readonly NightObject[], { x, z }: LitCar): Ni
 /** 建築的牆上、桿子上一小盞往下照的燈，在空氣裡打出的光錐（一整排的燈管、招牌底下那種一大片的沒有）。 */
 export function createWallLampCones({ buildings }: SitePlan, hdr: boolean, { air, quality, depth }: ShaftSetup): Mesh[] {
   const lamps = buildings
-    .flatMap(({ id }) => nightOf(id)?.lights ?? [])
+    .flatMap((building) => nightOf(building)?.lights ?? [])
     .filter(({ facing, size }) => facing === 'down' && Math.max(...size) <= 2);
   return lamps.map(({ at: [x, y, z], color }) => {
     const lengthM = ftToM(y);
@@ -110,7 +110,7 @@ export function nightLightInput(
   lamps: readonly PropPlacement[],
   cells: Pick<LightBakeInput, 'cellFt' | 'floorTexelFt'>,
 ): LightBakeInput {
-  const nights = buildings.flatMap(({ id }) => nightOf(id) ?? []);
+  const nights = buildings.flatMap((building) => nightOf(building) ?? []);
   const lights: readonly LightPanel[] = [
     ...nights.flatMap((night) => night.lights),
     ...lamps.map(lampHeadPosition).map(({ x, y, z }) => ({ ...LAMP, at: [mToFt(x), mToFt(y), mToFt(z)] as const })),

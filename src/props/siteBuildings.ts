@@ -14,6 +14,8 @@ import { createClubFront } from './clubFront';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
 import { createGasStation } from './gasStation';
+import { createMainNorth } from './mainNorth';
+import { createMainSouth } from './mainSouth';
 import { createPlazaRow } from './plazaStores';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
@@ -21,13 +23,15 @@ import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
   readonly baseFt: number;
-  /** 晚上的關：燈具發的光、擋光的盒子（render/lightBake.ts；關卡的座標）。 */
-  readonly night?: {
-    readonly lights: readonly LightPanel[];
-    readonly solids: readonly BuildingBlock[];
-    /** 牆很薄、裡面亮著燈的房間。 */
-    readonly rooms?: readonly BuildingBlock[];
-  };
+  /** 晚上的關：燈具發的光、擋光的盒子（render/lightBake.ts），用這一棟的本地座標。 */
+  readonly night?: BuildingNight;
+}
+
+interface BuildingNight {
+  readonly lights: readonly LightPanel[];
+  readonly solids: readonly BuildingBlock[];
+  /** 牆很薄、裡面亮著燈的房間。 */
+  readonly rooms?: readonly BuildingBlock[];
 }
 
 const BUILDERS = {
@@ -44,17 +48,44 @@ const BUILDERS = {
     night: { lights: ALLEY_HOMES_LIGHTS, solids: ALLEY_HOMES_SOLIDS, rooms: [HOME_GARAGE_ROOM] },
   },
   cinemaHall: { create: createCinemaHall, baseFt: 0, night: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
+  mainNorth: { create: createMainNorth, baseFt: CURB_HEIGHT_FT },
+  mainSouth: { create: createMainSouth, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;
 export const SITE_BUILDING_IDS = Object.keys(BUILDERS) as readonly SiteBuildingId[];
 
-export const nightOf = (id: SiteBuildingId): Builder['night'] => (BUILDERS[id] as Builder).night;
+/** 這一棟晚上的燈與牆，換成關卡的座標。 */
+export function nightOf({ id, x, z, turned }: SiteBuilding): BuildingNight | undefined {
+  const { night, baseFt } = BUILDERS[id] as Builder;
+  if (night === undefined) {
+    return undefined;
+  }
+  const side = turned ? -1 : 1;
+  const block = ({ x0, x1, front, back, base = 0, top }: BuildingBlock): BuildingBlock => ({
+    x0: x + Math.min(side * x0, side * x1),
+    x1: x + Math.max(side * x0, side * x1),
+    front: z + Math.max(side * front, side * back),
+    back: z + Math.min(side * front, side * back),
+    base: baseFt + base,
+    top: baseFt + top,
+  });
+  return {
+    lights: night.lights.map(({ at, facing, ...light }) => ({
+      ...light,
+      at: [x + side * at[0], baseFt + at[1], z + side * at[2]],
+      facing: typeof facing === 'number' && turned ? facing + 180 : facing,
+    })),
+    solids: night.solids.map(block),
+    ...(night.rooms === undefined ? {} : { rooms: night.rooms.map(block) }),
+  };
+}
 
-export function createSiteBuilding({ id, x, z }: SiteBuilding, options: BuildingOptions): Group {
+export function createSiteBuilding({ id, x, z, turned }: SiteBuilding, options: BuildingOptions): Group {
   const { create, baseFt } = BUILDERS[id];
   const building = create(options);
   building.position.set(ftToM(x), ftToM(baseFt), ftToM(z));
+  building.rotation.y = turned ? Math.PI : 0;
   return building;
 }

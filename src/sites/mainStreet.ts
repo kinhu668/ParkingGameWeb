@@ -213,7 +213,10 @@ export const MAIN_STREET: SitePlan = {
     { x: -204, z: 27.4, headingDeg: 90, model: 'pickup', variant: 0.8 },
   ],
   hedges: [...NORTH_HEDGES, ...NORTH_HEDGES.map(acrossLine)],
-  buildings: [],
+  buildings: [
+    { id: 'mainNorth', x: 0, z: -FACE_Z },
+    { id: 'mainSouth', x: 0, z: FACE_Z, turned: true },
+  ],
   treeLines: [
     // 隔著路口的行道樹、街廓裡面、天邊前面的一排。
     ...[-1, 1].flatMap((side) =>

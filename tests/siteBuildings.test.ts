@@ -97,6 +97,26 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 45,
   },
+  mainNorth: {
+    environment: 'post_office',
+    left: -108,
+    right: 108,
+    back: -56,
+    top: 34,
+    signs: [],
+    triangles: { low: 16_000, high: 55_000 },
+    reach: { ground: 3, letters: 1, above: 6 },
+  },
+  mainSouth: {
+    environment: 'post_office',
+    left: -108,
+    right: 108,
+    back: -46,
+    top: 30,
+    signs: [],
+    triangles: { low: 16_000, high: 55_000 },
+    reach: { ground: 3, letters: 1, above: 6 },
+  },
   // 下面四個用關卡的座標（一整片基地的牆，不是一棟店面）。
   alleyWest: {
     environment: 'narrow_alley',
@@ -263,11 +283,12 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
 });
 
 describe('晚上的燈', () => {
-  const withLights = SITE_BUILDING_IDS.filter((id) => nightOf(id) !== undefined);
+  const lightsOf = (id: SiteBuildingId) => nightOf({ id, x: 0, z: 0 })?.lights ?? [];
+  const withLights = SITE_BUILDING_IDS.filter((id) => lightsOf(id).length > 0);
 
   test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {
     const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' ? [position] : []));
-    for (const { at, facing, size } of nightOf(id)?.lights ?? []) {
+    for (const { at, facing, size } of lightsOf(id)) {
       const [x, y, z] = at;
       const [wide, high] = size;
       const half = typeof facing !== 'number' ? [wide / 2, 0, high / 2] : facing % 180 === 0 ? [wide / 2, high / 2, 0] : [0, high / 2, wide / 2];
