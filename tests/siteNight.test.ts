@@ -93,7 +93,7 @@ it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；�
 
 it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點點；倒影是地面的那一張', () => {
   const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, up: { value: new Vector3(0, 1, 0) }, strength: { value: 1 } };
-  const water = createGutterWater([{ line: [0, -100, 0, 92], width: 2 }, { line: [10, 5, 30, 5] }], reflection, { value: 0 });
+  const water = createGutterWater([{ line: [0, -100, 0, 92], width: 2 }, { line: [10, 5, 30, 5] }], reflection, { value: 0 }, false);
   water.geometry.computeBoundingBox();
   const { min, max } = water.geometry.boundingBox ?? new Box3();
   expect([min.x, max.x, min.z, max.z].map((value) => Math.round(mToFt(value) * 10) / 10)).toEqual([-1, 30, -100, 92]);
@@ -101,6 +101,15 @@ it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點�
   expect(mToFt(max.y)).toBeGreaterThan(SLAB_LIFT_FT);
   expect(mToFt(max.y)).toBeLessThan(0.03);
   expect((water.material as ShaderMaterial).uniforms.reflection).toBe(reflection.texture);
+  expect((water.material as ShaderMaterial).defines).toEqual({});
+});
+
+it('斜坡上沿著路緣流的水：流的方向寫在頂點上，急流的波紋與白沫', () => {
+  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, up: { value: new Vector3(0, 1, 0) }, strength: { value: 1 } };
+  const water = createGutterWater([{ line: [92, 18, -300, 18] }], reflection, { value: 0 }, true);
+  const along = water.geometry.getAttribute('along');
+  expect(new Set(Array.from({ length: along.count }, (_, index) => [along.getX(index), along.getY(index), along.getZ(index)].map((value) => Math.round(value)).join()))).toEqual(new Set(['-1,0,0']));
+  expect((water.material as ShaderMaterial).defines).toEqual({ STEEP: '' });
 });
 
 it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或沒下雨就是原本的材質', () => {

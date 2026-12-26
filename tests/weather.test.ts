@@ -129,9 +129,9 @@ describe('天氣預設值', () => {
     expect(dusk.lampsOn).toBe(true);
   });
 
-  test('照 1-1 調過的是晴天、黃昏、雨後與兩種晚上：拍四周當環境光、車位標記淡一點、後製收斂；其餘的天氣照級別原本的', () => {
+  test('照 1-1 調過的是晴天、黃昏、雨天、雨後與兩種晚上：拍四周當環境光、車位標記淡一點、後製收斂；其餘的天氣照級別原本的', () => {
     const { high, low } = QUALITY_PRESETS;
-    for (const weather of ['clear', 'dusk', 'wet', 'night', 'rain_night'] as const) {
+    for (const weather of ['clear', 'dusk', 'rain', 'wet', 'night', 'rain_night'] as const) {
       expect(weatherPreset(weather).surroundings?.fill, weather).toBeLessThan(isNight(weather) ? 1 : 0.5);
       expect(weatherPreset(weather).spotGlow, weather).toBeLessThan(1);
       const calm = weatherQuality(high, weather);
@@ -142,7 +142,7 @@ describe('天氣預設值', () => {
       // 沒有後製的級別不會多出後製。
       expect(weatherQuality(low, weather)).toMatchObject({ lens: null, ambientOcclusion: null });
     }
-    for (const weather of ['rain', 'storm', 'garage'] as const) {
+    for (const weather of ['storm', 'garage'] as const) {
       expect(weatherPreset(weather).surroundings, weather).toBeNull();
       expect(weatherPreset(weather).spotGlow, weather).toBe(1);
       expect(weatherQuality(high, weather), weather).toBe(high);

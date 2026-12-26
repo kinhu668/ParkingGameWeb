@@ -1,6 +1,6 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
 // 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。室內車庫的日光燈（garage）也是其中一筆。
-// 晴天、黃昏、雨後、夜晚、雨夜照 1-1 的做法調過（surroundings、weatherQuality）；雨、雷雨、車庫等到它們那一批
+// 晴天、黃昏、雨、雨後、夜晚、雨夜照 1-1 的做法調過（surroundings、weatherQuality）；雷雨、車庫等到它們那一批
 // （docs/web-rollout-plan.md §4）。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
 // 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨、夜晚、雨夜才換，其餘用 three 原本的）。
 import type { Scene } from 'three';
@@ -366,20 +366,20 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
   rain: {
     sky: RAIN_SKY,
     sun: { color: 0xc3ccd8, intensity: 0.9, azimuthDeg: -32, elevationDeg: 40 },
-    fog: { color: 0x7a838c, nearM: ftToM(60), farM: ftToM(380), groundColor: 0x30343a },
+    fog: { color: 0x838a90, nearM: ftToM(80), farM: ftToM(460), groundColor: 0x30343a },
     hemisphere: { skyColor: 0xa9b6c6, groundColor: 0x4c4f55, intensity: 0.75 },
-    ground: RAINY_GROUND,
+    ground: { ...RAINY_GROUND, film: { reflectance: 0.05, grazing: 0.85, streak: 0.18, glints: 4, ripples: 3 } },
     rain: 0.6,
     lightning: false,
     lampsOn: true,
     surfaceWetness: 0.85,
     // 雨幕：貼地一層水氣，路燈與車燈在雨裡打出看得見的光柱。
-    air: { mistDensityPerM: 0.022, mistHeightM: ftToM(13), lampShaft: 3.1, headlightShaft: 1.2 },
+    air: { mistDensityPerM: 0.009, mistHeightM: ftToM(13), lampShaft: 3.1, headlightShaft: 1.2 },
     assistView: { darkGain: 1.5, kneeLuma: 0.3 },
     post: LAMP_LIT_POST,
-    look: RAIN_LOOK,
-    spotGlow: 1,
-    surroundings: null,
+    look: { ...RAIN_LOOK, contrast: 1.16 },
+    spotGlow: 0.75,
+    surroundings: { skyTint: [1.05, 1.02, 0.98], fill: 0.4 },
   },
   // 雨後：雲散了一半、斜而暖的太陽、大片潮濕的柏油與積水（映出天空、車與店面）、路燈不亮。
   wet: {
