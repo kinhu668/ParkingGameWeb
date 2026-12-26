@@ -54,7 +54,7 @@ export const HOME_ALLEY: SitePlan = {
     { x: 33, z: -38, crown: 11, height: 16 },
     { x: 47, z: 33, crown: 11, height: 15 },
     // 街邊人行道上的兩棵，種在路緣後面的樹穴裡。
-    { x: -32.5, z: 97, crown: 7, height: 14 },
+    { x: -47, z: 97, crown: 7, height: 14 },
     { x: 77.5, z: 97, crown: 7, height: 14 },
     { x: 47, z: 72, crown: 11, height: 16 },
     { x: 47, z: -60, crown: 12, height: 18 },

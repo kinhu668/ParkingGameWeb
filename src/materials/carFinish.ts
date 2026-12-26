@@ -70,6 +70,9 @@ float streetShade( vec3 dir, float rough ) {
   return mix( mix( 0.42, 1.0, sky ), 0.24, road );
 }
 float carDust() {
+  #ifdef SITE_RAIN
+    return 0.0; // 下雨：沖乾淨了
+  #endif
   float low = 1.0 - smoothstep( 0.22, 0.72, vCarPos.y );
   #ifndef PARKED_CAR
     // 玩家車的烤漆在 0.12 m 以下只有後視鏡（它的座標以自己為原點），不算。
