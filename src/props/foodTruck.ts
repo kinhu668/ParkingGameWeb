@@ -61,7 +61,7 @@ function cabParts(): BufferGeometry[] {
     // 擋風玻璃（中柱分兩片）、上方遮陽板與空白招牌帶
     box(6.2, 3.2, 0.08, BODY_X, 5.3, -9.02, GLASS),
     box(0.16, 3.2, 0.12, BODY_X, 5.3, -9.04, YELLOW),
-    box(6.9, 0.14, 0.7, BODY_X, 8.6, -9.25, DARK),
+    box(6.8, 0.14, 0.7, BODY_X, 8.6, -9.25, DARK),
     box(5.6, 0.6, 0.06, BODY_X, 8.85, -9.02, CREAM),
     bar([BODY_X - 1.6, 5.35, -9.1], [BODY_X - 0.3, 6.3, -9.1], 0.06, DARK),
     bar([BODY_X + 1.5, 5.35, -9.1], [BODY_X + 2.8, 6.3, -9.1], 0.06, DARK),
@@ -79,8 +79,8 @@ function cabParts(): BufferGeometry[] {
       box(1.1, 1.4, 0.06, BODY_X + side * 2.55, 2.35, -10.62, CHROME),
       // 側窗、車門縫、門把、踏階
       box(0.08, 3, 2.5, face, 5.3, -7.45, GLASS),
-      box(0.05, 6.4, 0.06, face + side * 0.02, 2.9, -5.95, DARK),
-      box(0.05, 2.3, 0.06, face + side * 0.02, 2.9, -8.9, DARK),
+      box(0.05, 6.4, 0.06, face + side * 0.03, 2.9, -5.95, DARK),
+      box(0.05, 2.3, 0.06, face + side * 0.03, 2.9, -8.9, DARK),
       box(0.08, 0.12, 0.45, face + side * 0.03, 4.8, -6.35, CHROME),
       box(0.5, 0.12, 1.6, face - side * 0.05, 1.7, -6.5, DARK),
       // 輪拱上緣
@@ -118,13 +118,13 @@ function cargoParts(): BufferGeometry[] {
     box(0.06, 3.4, 2.6, left, 5.2, -1.5, CREAM),
     box(0.08, 0.14, 0.4, left - 0.03, 6.7, -0.5, CHROME),
     box(0.06, 1.6, 2.4, left, 6.2, 3.6, DARK),
-    box(0.1, 0.1, 2.4, left - 0.02, 6.5, 3.6, GREY),
-    box(0.1, 0.1, 2.4, left - 0.02, 6.9, 3.6, GREY),
-    box(0.1, 0.1, 2.4, left - 0.02, 7.3, 3.6, GREY),
+    box(0.1, 0.1, 2.3, left - 0.02, 6.5, 3.6, GREY),
+    box(0.1, 0.1, 2.3, left - 0.02, 6.9, 3.6, GREY),
+    box(0.1, 0.1, 2.3, left - 0.02, 7.3, 3.6, GREY),
     box(0.08, 0.7, 0.7, left, 5.3, 7.6, GREY),
-    // 車角的直條
-    box(0.12, 7.3, 0.12, left + 0.03, 2.7, 9.27, CHROME),
-    box(0.12, 7.3, 0.12, BODY_RIGHT - 0.03, 2.7, 9.27, CHROME),
+    // 車角的直條（比色帶凸出一點）
+    box(0.12, 7.3, 0.12, left + 0.01, 2.7, 9.29, CHROME),
+    box(0.12, 7.3, 0.12, BODY_RIGHT - 0.01, 2.7, 9.29, CHROME),
   ];
 }
 
@@ -210,17 +210,18 @@ function servingParts(): BufferGeometry[] {
       box(0.06, 0.45, stripeWidth, BODY_RIGHT + run, 7.78, z, color),
     );
   }
-  parts.push(box(0.14, 0.14, to - from, BODY_RIGHT + 0.05, 9.08, middle, CHROME));
+  // 兩根橫桿的兩端都收在布的邊緣裡面。
+  parts.push(box(0.14, 0.14, to - from - 0.04, BODY_RIGHT + 0.05, 9.08, middle, CHROME));
   for (const z of [from + 0.1, to - 0.1]) {
     parts.push(
       // 落地的撐桿、斜撐、遮陽棚的邊框
       box(0.12, 8.2, 0.12, 4.94, 0, z, CHROME),
-      box(0.5, 0.08, 0.5, 4.75, 0, z, DARK),
+      box(0.48, 0.08, 0.5, 4.75, 0, z, DARK),
       bar([BODY_RIGHT, 6.6, z], [4.85, 8.15, z], 0.08, GREY),
       bar([BODY_RIGHT, 9.05, z], [4.9, 8.15, z], 0.1, CHROME),
     );
   }
-  parts.push(bar([4.9, 8.15, from], [4.9, 8.15, to], 0.1, CHROME));
+  parts.push(bar([4.9, 8.15, from + 0.02], [4.9, 8.15, to - 0.02], 0.1, CHROME));
 
   // 菜單板（空白，只有色條；文字由別處加）
   const boardZ = -6.2;
@@ -251,7 +252,7 @@ function marqueeParts(): BufferGeometry[] {
   const middle = (from + to) / 2;
   const parts = [
     // 板面（厚 0.3，兩面在 x = 2.05 與 2.35）與上下邊框
-    box(0.3, 1.8, to - from, x, 10.25, middle, CREAM),
+    box(0.3, 1.7, to - from - 0.3, x, 10.3, middle, CREAM),
     box(0.4, 0.15, to - from - 0.6, x, 10.25, middle, TEAL),
     box(0.4, 0.15, to - from - 0.6, x, 11.9, middle, TEAL),
   ];

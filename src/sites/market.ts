@@ -142,10 +142,15 @@ export const MARKET: SitePlan = {
   walks: [
     // 店前 10 ft，中間一道縱縫；鋪進店面底下 3 ft（門與櫥窗退在正面後面）。
     { rect: [-111, STORE_FACE_Z - 3.2, 113, WALK_FRONT_Z], jointX: 5, jointZ: 5 },
-    // 停車場之間往前補到花圃的邊。
-    ...([[-111, WEST - LOT_HALF], [WEST + LOT_HALF, -LOT_HALF], [LOT_HALF, EAST - LOT_HALF], [EAST + LOT_HALF, 113]] as const).map(
-      ([x0, x1]) => ({ rect: [x0 - 0.3, WALK_FRONT_Z, x1 + 0.3, STORE_CURB_Z + 0.15] as const, jointX: 5 }),
-    ),
+    // 停車場之間往前補到花圃的邊：從轉角補滿的水泥（路緣線外 0.45）接起；中間停車場的東側從往街上的步道接起。
+    ...(
+      [
+        [-111, WEST - LOT_HALF - 0.45],
+        [WEST + LOT_HALF + 0.45, -LOT_HALF - 0.45],
+        [PATH_EAST + 0.1, EAST - LOT_HALF - 0.45],
+        [EAST + LOT_HALF + 0.45, 113],
+      ] as const
+    ).map(([x0, x1]) => ({ rect: [x0, WALK_FRONT_Z, x1, STORE_CURB_Z + 0.15] as const, jointX: 5 })),
     // 往街上的步道；車格以南沒有路緣，往西補到花圃的邊。
     { rect: [LOT_HALF + 0.45, WALK_FRONT_Z, PATH_EAST + 0.1, WALK_BACK_Z - 0.1], jointZ: 5 },
     { rect: [LOT_HALF - 0.1, BED_Z + 0.45, LOT_HALF + 0.45, WALK_BACK_Z - 0.1], jointZ: 5 },

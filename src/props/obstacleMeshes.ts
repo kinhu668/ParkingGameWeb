@@ -188,8 +188,8 @@ function cartCorralParts(): BufferGeometry[] {
     for (const y of [1.4, 3.4]) {
       parts.push(box(0.14, 0.14, 16, side * 2.93, y, 0, rail));
     }
-    // 招牌架的兩根立柱。
-    parts.push(box(0.24, 7.2, 0.24, side * 2.88, 0, -7.88, 0x5c6670));
+    // 招牌架的兩根立柱：包住欄杆最前面那一根。
+    parts.push(box(0.27, 7.2, 0.27, side * 2.88, 0, -7.88, 0x5c6670));
   }
   for (const y of [1.4, 3.4]) {
     parts.push(box(6, 0.14, 0.14, 0, y, -7.93, rail));
@@ -322,7 +322,7 @@ function railingParts(): BufferGeometry[] {
   const parts: BufferGeometry[] = [box(8, 0.2, 0.24, 0, 3.4, 0, metal), box(7.5, 0.12, 0.12, 0, 0.45, 0, metal)];
   for (const x of [-3.875, 3.875]) {
     parts.push(box(0.25, 3.4, 0.25, x, 0, 0, metal));
-    parts.push(box(0.25, 0.06, 0.5, x, 0, 0, 0x5c6670));
+    parts.push(box(0.24, 0.06, 0.5, x, 0, 0, 0x5c6670));
   }
   const balusters = 15;
   for (let index = 0; index < balusters; index += 1) {
