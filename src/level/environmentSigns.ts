@@ -11,7 +11,7 @@ export interface EnvironmentSigns {
 }
 
 export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSigns>> = {
-  // 街邊的停車場：1-1 的一排店面（props/storefront.ts）與入口的店名矮牌、1-2 的三間店、1-3 的餐館。
+  // 街邊的停車場：1-1 的一排店面（props/storefront.ts）與入口的店名矮牌、1-2 的三間店、1-3 的餐館、1-6 的電影院與片名（片子都是虛構的）。
   open_lot: {
     main: 'MAPLE HOLLOW MARKET',
     secondary: [
@@ -23,6 +23,19 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'TIDEPOOL BOOKS',
       'BUTTERCUP BAKERY',
       'PINWHEEL DINER',
+      'MOONDIAL',
+      'NOW PLAYING',
+      'TICKETS',
+      'EXIT',
+      'THE LAST PARKING SPOT',
+      'NIGHT OF THE SHOPPING CARTS',
+      'REVERSE GEAR',
+      'THREE POINT TURN',
+      'ATTACK OF THE POTHOLES',
+      'THE METER IS RUNNING',
+      'HONK IF YOU DARE',
+      'LOW CLEARANCE',
+      'NO STOPPING ANY TIME',
     ],
   },
   warehouse_club: {

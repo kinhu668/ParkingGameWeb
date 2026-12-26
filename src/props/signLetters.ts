@@ -52,7 +52,9 @@ function glyphTable(steps: number): Readonly<Record<string, Glyph>> {
     },
     T: { width: 0.58, strokes: [flat(high, 0.56), [[0.29, 0], [0.29, 1]]] },
     U: { width: 0.62, strokes: [[[0.1, 1], ...under, [0.52, 1]]] },
+    V: { width: 0.72, strokes: [[[0.11, 1], [0.36, 0]], [[0.61, 1], [0.36, 0]]] },
     W: { width: 0.94, strokes: [[[0.1, 1], [0.28, 0]], [[0.47, 0.9], [0.28, 0]], [[0.47, 0.9], [0.66, 0]], [[0.84, 1], [0.66, 0]]] },
+    X: { width: 0.68, strokes: [[[0.11, 0], [0.57, 1]], [[0.57, 0], [0.11, 1]]] },
     Y: { width: 0.68, strokes: [[[0.34, 0.46], [0.11, 1]], [[0.34, 0.46], [0.57, 1]], [[0.34, 0], [0.34, 0.5]]] },
     "'": { width: 0.2, strokes: [[[0.1, 0.66], [0.1, 1]]] },
     ' ': { width: 0.3, strokes: [] },
@@ -71,7 +73,7 @@ export interface Lettering {
   readonly tracking?: number;
 }
 
-/** 一行立體字；low 只有正面。 */
+/** 一行立體字；low 與印在平面上的（depth 0）只有正面。 */
 export function lettering(text: string, { x, y, z, height, depth, color, tracking = 0.13 }: Lettering, detail: VehicleDetail): BufferGeometry {
   const table = glyphTable(detail === 'low' ? 4 : 10);
   const glyphs = [...text].map((letter): Glyph => {
@@ -84,6 +86,7 @@ export function lettering(text: string, { x, y, z, height, depth, color, trackin
   const faces: Vector3[][] = [];
   const colors: number[] = [];
   const edge = shade(color, 0.45);
+  const thick = detail === 'high' && depth > 0;
   const total = glyphs.reduce((sum, { width }) => sum + width + tracking, -tracking);
   let pen = -total / 2;
   for (const { width, strokes } of glyphs) {
@@ -104,13 +107,13 @@ export function lettering(text: string, { x, y, z, height, depth, color, trackin
         const to = sides[index + 1] ?? from;
         faces.push([from.right, to.right, to.left, from.left]);
         colors.push(color);
-        if (detail === 'high') {
+        if (thick) {
           faces.push([to.leftBack, from.leftBack, from.left, to.left], [from.rightBack, to.rightBack, to.right, from.right]);
           colors.push(edge, edge);
         }
       }
       const [first, last] = [sides[0], sides[sides.length - 1]];
-      if (detail === 'high' && first !== undefined && last !== undefined) {
+      if (thick && first !== undefined && last !== undefined) {
         faces.push([first.leftBack, first.rightBack, first.right, first.left], [last.rightBack, last.leftBack, last.left, last.right]);
         colors.push(edge, edge);
       }
