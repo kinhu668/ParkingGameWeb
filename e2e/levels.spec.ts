@@ -9,6 +9,8 @@ import {
   MAX_DOMINANT_FRACTION,
   MIN_DISTINCT_COLORS,
   OUTPUT_DIR,
+  PROBE_HEIGHT,
+  PROBE_WIDTH,
   test,
 } from './fixtures';
 
@@ -43,6 +45,26 @@ for (const id of [...WORLD_1_IDS, 'w1_l05', 'w1_l09']) {
     expect(parked === atStart, '停妥的定格不應該與起點相同').toBe(false);
   });
 }
+
+/** 縮小後的畫面正中央 5 × 5 格的紅減藍（每個色版 0–15）。 */
+async function redOverBlueAtCenter(page: Page, pngBase64: string): Promise<number> {
+  const { signature } = await imageStats(page, pngBase64);
+  let sum = 0;
+  for (let y = -2; y <= 2; y += 1) {
+    for (let x = -2; x <= 2; x += 1) {
+      const at = 3 * (PROBE_WIDTH * (PROBE_HEIGHT / 2 + y) + PROBE_WIDTH / 2 + x);
+      sum += parseInt(signature.charAt(at), 16) - parseInt(signature.charAt(at + 2), 16);
+    }
+  }
+  return sum / 25;
+}
+
+test('停在屋頂下面（1-5 的車庫、1-6 的樓下）：俯視把屋頂與樓上看穿，畫面正中央是車漆', async ({ page }) => {
+  const parkedAt = (id: string): Promise<string> => shot(page, `/?level=${id}&cam=top&t=${PARKED_T}`);
+  // 藍色的車、黃色的車；屋頂與柏油都是灰的。
+  expect(await redOverBlueAtCenter(page, await parkedAt('w1_l08'))).toBeLessThan(-2);
+  expect(await redOverBlueAtCenter(page, await parkedAt('w1_l10'))).toBeGreaterThan(2);
+});
 
 test('?cam&level&t 可重現：同一個網址重開，截圖逐位元組相同；跟車鏡頭跟著車走', async ({ page }) => {
   const url = '/?level=w1_l03&cam=top&t=9';

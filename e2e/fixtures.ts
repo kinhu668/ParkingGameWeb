@@ -41,8 +41,8 @@ export async function challengeIdsInState(
 }
 
 /** 畫布縮小成這個大小來統計顏色；夠看出「有沒有畫東西」，又不必搬整張圖。 */
-const PROBE_WIDTH = 160;
-const PROBE_HEIGHT = 90;
+export const PROBE_WIDTH = 160;
+export const PROBE_HEIGHT = 90;
 /** 佔最多像素的那個顏色不能超過這個比例；全黑、全白、只有天空都會接近 1。 */
 export const MAX_DOMINANT_FRACTION = 0.8;
 /** 至少要有這麼多種不同的顏色（每個色版量化成 16 階之後）。 */
