@@ -6,12 +6,19 @@ import {
   DataUtils,
   Mesh,
   MeshBasicMaterial,
+  ShaderLib,
   SpotLight,
   Vector3,
+  type IUniform,
   type Object3D,
+  type ShaderMaterial,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
+import { carBlock, wallBlock } from '../src/render/lightBake';
+import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS, usesHdrChain } from '../src/render/quality';
 import {
   GARAGE_CONFIG,
@@ -20,9 +27,11 @@ import {
   QUALITY_PRESETS,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
-import { radToDeg } from '../src/core/units';
+import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { beamBrightness, createCarHeadlights, type CarHeadlights } from '../src/vehicle/carHeadlights';
+import { clearAheadM } from '../src/vehicle/headlightReach';
 import { createLowBeamTexture, cutoffDeg, lowBeamBrightness } from '../src/vehicle/lowBeam';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const HALF_LENGTH_M = VEHICLE_CONFIG_SI.lengthM / 2;
@@ -322,5 +331,61 @@ describe('光斑的形狀 beamBrightness', () => {
     expect(beamBrightness(reverse, 0, reverse.riseM)).toBeGreaterThan(
       beamBrightness(reverse, 1, reverse.riseM),
     );
+  });
+});
+
+describe('頭燈照到牆或前車為止', () => {
+  const { sedan } = PLAYER_CARS;
+  const full = mToFt(HEADLIGHT_CONFIG.lightDistanceM);
+  /** 車在原點，車頭朝 headingDeg；回傳車頭前面幾英尺是空的。 */
+  const clearFt = (blocks: Parameters<typeof clearAheadM>[0], headingDeg: number): number =>
+    mToFt(clearAheadM(blocks, { x: 0, z: 0, headingRad: degToRad(headingDeg) }, sedan));
+  const nose = mToFt(sedan.lengthM) / 2;
+  const wall = wallBlock({ x0: -40, x1: 40, back: -31, front: -30, top: 10 });
+
+  test('正對著牆：從車頭量到牆面；背對著、牆太高（門楣）或太低（矮樹叢）都不算', () => {
+    expect(clearFt([wall], 0)).toBeCloseTo(30 - nose, 6);
+    expect(clearFt([wall], 180)).toBe(full);
+    expect(clearFt([{ ...wall, base: 8 }], 0)).toBe(full);
+    expect(clearFt([{ ...wall, top: 1.5 }], 0)).toBe(full);
+  });
+
+  test('斜斜地對著牆，光照得到旁邊：越斜越遠，沒有突然跳開', () => {
+    const reaches = Array.from({ length: 91 }, (_, deg) => clearFt([wall], deg));
+    reaches.slice(1).forEach((reach, index) => {
+      expect(reach).toBeGreaterThanOrEqual((reaches[index] ?? 0) - 1e-6);
+      expect(reach - (reaches[index] ?? 0)).toBeLessThan(12);
+    });
+    expect(reaches[60]).toBe(full);
+  });
+
+  test('前車也擋光；從它旁邊開出去時，光是一段一段變長的', () => {
+    const reaches = Array.from({ length: 25 }, (_, step) => clearFt([carBlock(step / 4, -24, 0, 6, 15, 0.8, 5)], 0));
+    expect(reaches[0]).toBeCloseTo(24 - 7.5 - nose, 6);
+    expect(reaches.at(-1)).toBe(full);
+    expect(new Set(reaches.map(Math.round)).size).toBe(6);
+  });
+
+  test('地上的光斑與光柱停在同一個距離；真光源照得到牆，牆的後面很快就暗了，近的牆也不會照成一團白', () => {
+    const quality = QUALITY_PRESETS.ultra;
+    const headlights = createCarHeadlights(quality.headlights, true, { ...DEFAULT_SHAFT_SETUP, quality: quality.lightShafts });
+    const pool = poolOf(headlights.root, 'headlightPool');
+    const beam = poolOf(headlights.root, 'headlightShaft');
+    const shader = { uniforms: {}, vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader };
+    (pool?.material as MeshBasicMaterial).onBeforeCompile(shader as WebGLProgramParametersWithUniforms, {} as WebGLRenderer);
+    const { poolReach } = shader.uniforms as Record<string, IUniform<number>>;
+    expect((beam?.material as ShaderMaterial).uniforms['shaftReach']).toBe(poolReach);
+
+    headlights.setReach(ftToM(10));
+    expect(poolReach?.value).toBe(ftToM(10));
+    for (const light of spotLightsOf(headlights.root)) {
+      expect(mToFt(light.distance)).toBeCloseTo(16, 6);
+      expect(light.intensity).toBeLessThan(0.5 * (HEADLIGHT_CONFIG.lightIntensity / 2));
+    }
+    headlights.setReach(HEADLIGHT_CONFIG.lightDistanceM);
+    for (const light of spotLightsOf(headlights.root)) {
+      expect(light.distance).toBe(HEADLIGHT_CONFIG.lightDistanceM);
+      expect(light.intensity).toBe(HEADLIGHT_CONFIG.lightIntensity / 2);
+    }
   });
 });

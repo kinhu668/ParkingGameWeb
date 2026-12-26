@@ -1475,6 +1475,10 @@ export const HEADLIGHT_CONFIG = {
    */
   lightIntensity: 26,
   lightDistanceM: ftToM(80),
+  /** 前面有牆或前車：光過了它多遠才全暗（three 的光越接近這個距離越暗，牆本身要照得亮）；比 lightFullM 近就照比例調暗，不會照成一團白；光慢多少秒跟上。 */
+  lightPastWallM: ftToM(6),
+  lightFullM: ftToM(24),
+  reachSeconds: 0.15,
   lightAngleRad: degToRad(38),
   lightPenumbra: 0.3,
   lightDecay: 0.5,

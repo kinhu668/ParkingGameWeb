@@ -18,6 +18,7 @@ import {
   Vector2,
   Vector3,
   type BufferGeometry,
+  type IUniform,
   type PerspectiveCamera,
   type Scene,
   type Texture,
@@ -231,6 +232,7 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
   uniform float nearRadius;
   uniform float farRadius;
   uniform float shaftLength;
+  uniform float shaftReach;
   uniform float riseFraction;
   uniform float falloffExponent;
   uniform float spreadExponent;
@@ -324,6 +326,8 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
     float thickness = min( pow( chord / ( 2.0 * radius ), edgeExponent ), maxThickness );
 
     float brightness = axial * thickness;
+    // 照到牆就停，不會從牆的另一邊穿出來。
+    brightness *= 1.0 - smoothstep( 0.85 * shaftReach, shaftReach, - middle.y );
     // 鏡頭快要穿進光柱時，貼近鏡頭的那一片先淡掉：穿進去的瞬間不會整片跳掉。
     brightness *= smoothstep( cameraFadeNear, cameraFadeFar, entry );
     // 遠處的光柱被霧吃掉。
@@ -350,6 +354,7 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
  * @param color 光的顏色（sRGB 十六進位）
  * @param brightness 最亮處加到畫面上的量（已經依「走不走後製鏈」選好的那一個）
  * @param depth 場景的深度（ShaftSetup.depth）；quality.depthFade 為 true 而且有給，光柱才讀深度
+ * @param reach 光源前面多遠（公尺）有牆：光柱到那裡為止。呼叫的人改它的值，光柱就跟著變
  */
 export function createShaftMaterial(
   shape: ShaftShape,
@@ -358,6 +363,7 @@ export function createShaftMaterial(
   air: ShaftAir,
   quality: Pick<LightShaftQualitySettings, 'noiseOctaves' | 'depthFade'>,
   depth?: ShaftDepth,
+  reach: IUniform<number> = { value: 1e6 },
 ): ShaderMaterial {
   const defines: Record<string, string | number> = {
     SHAFT_NOISE_OCTAVES: quality.noiseOctaves,
@@ -382,6 +388,7 @@ export function createShaftMaterial(
       nearRadius: { value: shape.nearRadiusM },
       farRadius: { value: shape.farRadiusM },
       shaftLength: { value: shape.lengthM },
+      shaftReach: reach,
       riseFraction: { value: shape.riseFraction },
       falloffExponent: { value: shape.falloffExponent },
       spreadExponent: { value: shape.spreadExponent },

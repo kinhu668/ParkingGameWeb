@@ -12,7 +12,9 @@ import {
   PlaneGeometry,
   SpotLight,
   type BufferGeometry,
+  type IUniform,
 } from 'three';
+import { replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import {
@@ -31,6 +33,8 @@ export interface CarHeadlights {
   readonly root: Group;
   /** 倒車燈亮不亮：亮的時候車尾後方的地上才有光。 */
   setReversing(on: boolean): void;
+  /** 前面多遠（公尺）有牆或前車：光到那裡為止。 */
+  setReach(reachM: number): void;
 }
 
 /** 一片光斑的形狀（公尺）：從燈往外 lengthM 長、左右各 halfWidthM 寬，裡面一瓣或兩瓣。 */
@@ -97,7 +101,7 @@ function createBeamGeometry(shape: BeamShape): BufferGeometry {
 }
 
 /** 一片貼地的光：加色混合、不寫深度、不投影不收影、不參與環境光遮蔽。 */
-function createPool(name: string, shape: BeamShape, color: number, brightness: number): Mesh {
+function createPool(name: string, shape: BeamShape, color: number, brightness: number): Mesh<BufferGeometry, MeshBasicMaterial> {
   const pool = new Mesh(
     createBeamGeometry(shape),
     // 不做色調映射：直接畫到畫面上時，色調映射會把「沒有光」的邊緣也抬成一圈看得見的顏色。
@@ -119,6 +123,19 @@ function createPool(name: string, shape: BeamShape, color: number, brightness: n
   return pool;
 }
 
+/** 光斑只到 reach 那麼遠（與光柱同一個 uniform）。 */
+function stopPoolAt(material: MeshBasicMaterial, reach: IUniform<number>): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms['poolReach'] = reach;
+    shader.vertexShader = replaceOnce(`varying float vAhead;\n${shader.vertexShader}`, '#include <begin_vertex>', '#include <begin_vertex>\n  vAhead = - position.z;');
+    shader.fragmentShader = replaceOnce(
+      `uniform float poolReach;\nvarying float vAhead;\n${shader.fragmentShader}`,
+      '#include <color_fragment>',
+      '#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - smoothstep( 0.9 * poolReach, poolReach, vAhead );',
+    );
+  };
+}
+
 /** 一道光柱的形狀；只有一道時（low）整道放寬，蓋住兩盞燈。 */
 export function headlightShaftShape(beams: number): ShaftShape {
   const widthScale = beams === 1 ? CONFIG.shaft.singleBeamWidthScale : 1;
@@ -133,7 +150,7 @@ export function headlightShaftShape(beams: number): ShaftShape {
  * 頭燈在空氣裡打出來的光柱（有水氣的天氣才有）：從燈殼的高度往車頭前方、略往下的圓錐，一個網格一道。
  * 每個畫質級別都有（low 也是；它沒有地上的光斑，光柱是唯一看得出頭燈在照的東西）。
  */
-function createHeadlightShafts(car: PlayerCar, hdr: boolean, shafts: ShaftSetup): Mesh[] {
+function createHeadlightShafts(car: PlayerCar, hdr: boolean, shafts: ShaftSetup, reach: IUniform<number>): Mesh[] {
   const beams = Math.min(Math.max(Math.round(shafts.quality.headlightBeams), 0), 2);
   if (beams === 0 || shafts.air.strength <= 0) {
     return [];
@@ -147,6 +164,7 @@ function createHeadlightShafts(car: PlayerCar, hdr: boolean, shafts: ShaftSetup)
     shafts.air,
     shafts.quality,
     shafts.depth,
+    reach,
   );
   const lateralOffsets = beams === 2 ? [-car.lampOffsetM, car.lampOffsetM] : [0];
   return lateralOffsets.map((lateralM) => {
@@ -179,10 +197,9 @@ export function createCarHeadlights(
   root.name = 'headlights';
   const lit = poolScale > 0;
   const spotLights = lit ? Math.min(Math.max(Math.round(settings.spotLights), 0), 2) : 0;
+  const reach = { value: CONFIG.lightDistanceM };
   if (shafts !== undefined) {
-    for (const shaft of createHeadlightShafts(car, hdr, shafts)) {
-      root.add(shaft);
-    }
+    root.add(...createHeadlightShafts(car, hdr, shafts, reach));
   }
 
   let reversePool: Mesh | undefined;
@@ -195,6 +212,7 @@ export function createCarHeadlights(
         CONFIG.color,
         spotLights > 0 ? front * CONFIG.poolWithLightScale : front,
       );
+      stopPoolAt(headlightPool.material, reach);
       headlightPool.position.set(0, CONFIG.poolLiftM, -car.lengthM / 2);
       root.add(headlightPool);
     }
@@ -216,7 +234,7 @@ export function createCarHeadlights(
   const lateralOffsets =
     spotLights === 2 ? [-car.lampOffsetM, car.lampOffsetM] : spotLights === 1 ? [0] : [];
   const pattern = spotLights > 0 ? createLowBeamTexture(CONFIG.lightAngleRad) : null;
-  for (const lateralM of lateralOffsets) {
+  const lights = lateralOffsets.map((lateralM) => {
     const light = new SpotLight(
       CONFIG.color,
       CONFIG.lightIntensity / lateralOffsets.length,
@@ -234,10 +252,18 @@ export function createCarHeadlights(
     light.position.set(lateralM, CONFIG.lightHeightM, noseZM);
     light.target.position.set(lateralM, CONFIG.lightHeightM, noseZM - 1);
     root.add(light, light.target);
-  }
+    return light;
+  });
 
   return {
     root,
+    setReach(reachM) {
+      reach.value = reachM;
+      for (const light of lights) {
+        light.distance = Math.min(reachM + CONFIG.lightPastWallM, CONFIG.lightDistanceM);
+        light.intensity = (CONFIG.lightIntensity / lights.length) * Math.min(reachM / CONFIG.lightFullM, 1);
+      }
+    },
     setReversing(on) {
       if (reversePool !== undefined) {
         reversePool.visible = on;

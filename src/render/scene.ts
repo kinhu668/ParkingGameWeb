@@ -100,6 +100,7 @@ import {
   updateCarMesh,
   type CarLights,
 } from '../vehicle/carMesh';
+import { clearAheadM } from '../vehicle/headlightReach';
 import { carOf } from '../vehicle/playerCars';
 import { usesHdrChain, type QualitySettings } from './quality';
 import {
@@ -697,19 +698,17 @@ export function createGameScene(
   const environmentLayout =
     level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
   // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。
-  const siteLight = installSiteLight(
+  const night =
     site?.night === undefined || level === undefined || environmentLayout === undefined || !preset.lampsOn
       ? undefined
-      : bakeLight(
-          nightLightInput(
-            site,
-            site.night,
-            nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt),
-            environmentLayout.lot.lamps,
-            quality.siteLight,
-          ),
-        ),
-  );
+      : nightLightInput(
+          site,
+          site.night,
+          nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt),
+          environmentLayout.lot.lamps,
+          quality.siteLight,
+        );
+  const siteLight = installSiteLight(night === undefined ? undefined : bakeLight(night));
   // 建築的影子長度有上限：太陽很低時樓的影子不會拉過整個場地（props/shadowReach.ts）。
   const buildingShadowHeightM = buildingShadowMaxHeightM(sunDirection);
 
@@ -948,6 +947,7 @@ export function createGameScene(
     carOf(start),
   );
   car.root.add(headlights.root);
+  let headlightReachM: number = HEADLIGHT_CONFIG.lightDistanceM;
   // 天黑時尾燈周圍有一圈紅暈。
   const tailGlow = isNight(weather) ? createTailGlow(car, usesHdrChain(quality)) : undefined;
   if (tailGlow !== undefined) {
@@ -1137,6 +1137,12 @@ export function createGameScene(
       }
       raisedPool?.update(pose, reversingLit);
       siteLight?.moveCar(pose, carOf(start).widthM, carOf(start).lengthM);
+      if (night !== undefined) {
+        // 光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
+        const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
+        headlightReachM += (clearAheadM(night.blocks, pose, carOf(start)) - headlightReachM) * follow;
+        headlights.setReach(headlightReachM);
+      }
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。
       if (ambientFx) {
