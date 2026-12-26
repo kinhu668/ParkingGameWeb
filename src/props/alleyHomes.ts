@@ -1,5 +1,6 @@
 // 1-5 後巷的東側：木圍籬、鄰居的車庫、自己家開著門的車庫、房子。用關卡的座標（英尺），y = 0 是柏油。
 import { Group } from 'three';
+import type { LightPanel } from '../render/lightBake';
 import { glowing } from './interiorKit';
 import { block } from './partShapes';
 import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions } from './storefrontKit';
@@ -56,6 +57,27 @@ const ROOF: readonly BuildingBlock[] = [
   { x0: 16, x1: 41, back: -23, front: -11, base: 9.6, top: 12.4 },
 ];
 
+/** 擋光的盒子：與畫出來的圍籬、牆、屋頂一樣大。 */
+export const ALLEY_HOMES_SOLIDS: readonly BuildingBlock[] = [
+  ...FENCES.map(([x0, back, x1, front]) => ({ x0, x1, back, front, top: FENCE_TOP })),
+  ...HOUSES,
+  ...JAMBS,
+  ...GARAGE,
+  ...ROOF,
+];
+/** 自己家的車庫裡面：牆只有半英尺厚，光要分開算。 */
+export const HOME_GARAGE_ROOM: BuildingBlock = { x0: 17.5, x1: 39.5, back: -27.5, front: -6.5, top: 9 };
+/** 燈具在這些位置。 */
+export const ALLEY_HOMES_LIGHTS: readonly LightPanel[] = [
+  // 自己家的車庫：兩組 4 ft 的日光燈，在兩台車中間的正上方；門的兩邊各一盞壁燈。
+  { at: [24, 8.7, -17], facing: 'down', size: [4, 1], color: 0xffedd2, strength: 1.6, focus: 0.5 },
+  { at: [33, 8.7, -17], facing: 'down', size: [4, 1], color: 0xffedd2, strength: 1.6, focus: 0.5 },
+  { at: [16.4, 6.6, -7.5], facing: 'all', size: [0.5, 0.5], color: 0xffc27a, strength: 0.16 },
+  { at: [16.4, 6.6, -26.5], facing: 'all', size: [0.5, 0.5], color: 0xffc27a, strength: 0.16 },
+  // 南邊鄰居車庫旁的壁燈。
+  { at: [16.4, 6.6, 68.5], facing: 'all', size: [0.5, 0.5], color: 0xffc27a, strength: 0.16 },
+];
+
 const solid = ({ x0, x1, front, back, base = 0, top }: BuildingBlock, color: number) => block(x0, x1, base, top, back, front, color);
 
 export function createAlleyHomes(options: BuildingOptions): Group {
@@ -63,10 +85,11 @@ export function createAlleyHomes(options: BuildingOptions): Group {
   parts.matte.push(...FENCES.map(([x0, back, x1, front]) => solid({ x0, back, x1, front, top: FENCE_TOP }, 0x7a5a3c)));
   parts.stucco.push(...HOUSES.map((house) => solid(house, 0xb9ad98)), ...[...JAMBS, ...GARAGE].map((wall) => solid(wall, 0xc9c0ae)));
   parts.stone.push(block(17.5, 39.5, -0.1, 0.04, -27.5, -6.5, 0xb0aca4));
+  parts.inside.push(...[-7.5, -26.5, 68.5].map((z) => glowing(block(16.2, 16.6, 6.2, 7, z - 0.2, z + 0.2, 0xffffff), [2, 1.6, 1.1])));
   parts.metal.push(block(38.3, 39.5, 0, 6.5, -17.5, -9, 0x8a8f92));
   const roof = createParts();
   roof.matte.push(...ROOF.map((piece) => solid(piece, 0x54504a)));
-  roof.inside.push(glowing(block(22, 34, 8.8, 8.95, -17.4, -16.8, 0xffffff), [6, 5.4, 4.4]));
+  roof.inside.push(...[24, 33].map((x) => glowing(block(x - 2, x + 2, 8.8, 8.95, -17.5, -16.5, 0xffffff), [6, 5.4, 4.4])));
   const group = new Group();
   group.add(
     assembleBuilding('alleyHomes', parts, {

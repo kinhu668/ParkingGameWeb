@@ -6,7 +6,7 @@ import { mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
 import type { LevelEnvironment } from '../src/level/levelSchema';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
-import { SITE_BUILDING_IDS, createSiteBuilding, type SiteBuildingId } from '../src/props/siteBuildings';
+import { SITE_BUILDING_IDS, createSiteBuilding, nightOf, type SiteBuildingId } from '../src/props/siteBuildings';
 import type { VehicleDetail } from '../src/render/quality';
 
 vi.mock('../src/level/environmentSigns', async (importOriginal) => {
@@ -247,6 +247,22 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     expect(meshesOf(build(id, detail, true)).map(({ geometry }) => geometry.getAttribute('position').array)).toEqual(
       meshesOf(building).map(({ geometry }) => geometry.getAttribute('position').array),
     );
+  });
+});
+
+describe('晚上的燈', () => {
+  const withLights = SITE_BUILDING_IDS.filter((id) => nightOf(id) !== undefined);
+
+  test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {
+    const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' ? [position] : []));
+    for (const { at, facing, size } of nightOf(id)?.lights ?? []) {
+      const [x, y, z] = at;
+      const [wide, high] = size;
+      const half = typeof facing !== 'number' ? [wide / 2, 0, high / 2] : facing % 180 === 0 ? [wide / 2, high / 2, 0] : [0, high / 2, wide / 2];
+      const away = (corner: Vector3): number =>
+        Math.max(Math.abs(corner.x - x) - (half[0] ?? 0), Math.abs(corner.y - y) - (half[1] ?? 0), Math.abs(corner.z - z) - (half[2] ?? 0));
+      expect(glowing.reduce((nearest, corner) => Math.min(nearest, away(corner)), Infinity), `(${at.join(', ')})`).toBeLessThan(1.5);
+    }
   });
 });
 
