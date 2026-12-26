@@ -28,6 +28,9 @@ async function play(page: Page, seconds: number): Promise<SessionSnapshot> {
   return stepFrame(page, STEPPED_FRAME_MS);
 }
 
+const hudOpacity = (page: Page): Promise<string> =>
+  page.locator('#hud').evaluate((hud) => getComputedStyle(hud).opacity);
+
 test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播完 HUD 出現，車沒動、計時還沒開始', async ({ page }) => {
   const start = await openFrozen(page, 'level=w1_l01&lang=zh-TW');
   await expect(page.locator('#intro')).toContainText('1-1');
@@ -35,11 +38,11 @@ test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播�
   await expect(page.locator('#intro')).toContainText('點一下或按任意鍵跳過');
   await expect(page.locator('#intro-pin')).toHaveText('停在這裡');
   await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('#hud-speed')).toBeHidden();
+  expect(Number(await hudOpacity(page))).toBeLessThan(0.02);
 
   const end = await play(page, 4.5);
   await expect(page.locator('#intro')).toHaveCount(0);
-  await expect(page.locator('#hud-speed')).toBeVisible();
+  expect(await hudOpacity(page)).toBe('1');
   expect(end).toMatchObject({ status: 'ready', elapsedS: 0, xFt: start.xFt, zFt: start.zFt });
 });
 
@@ -103,8 +106,7 @@ test.describe('直拿的手機', () => {
     });
     await page.touchscreen.tap(button.x, button.y);
     await expect(page.locator('#intro')).toHaveCount(0);
-    await stepFrame(page, STEPPED_FRAME_MS);
-    await expect(page.locator('#hud-language')).toBeVisible();
+    expect(await hudOpacity(page)).toBe('1');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });

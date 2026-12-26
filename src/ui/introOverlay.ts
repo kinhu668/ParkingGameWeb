@@ -7,8 +7,14 @@ import type { LevelDefinition } from '../level/levelSchema';
 import type { IntroShot } from '../render/introCamera';
 import { createUiBuilder } from './dom';
 
+/**
+ * 開場時 HUD 的不透明度：看不出來，但不是 0。0 的話瀏覽器根本不畫，等到車交給玩家的那一刻才第一次畫，會頓 0.1 秒以上；
+ * 這樣在開頭鏡頭還停著的時候就畫好了。
+ */
+const HUD_HIDDEN = 0.01;
+
 export interface IntroOverlay {
-  /** 每一幀：標示跟著車位走；快到車的時候整層淡掉。 */
+  /** 每一幀：標示跟著車位走；快到車的時候整層淡掉，HUD 同時淡入。 */
   update(shot: IntroShot): void;
   /** 播完或跳過：收掉，HUD 回來。 */
   remove(): void;
@@ -54,11 +60,12 @@ export function createIntroOverlay(
   window.addEventListener('keydown', onKeyDown);
   // 等整個點擊結束才收掉：太早收，手指放開的那一下會按到底下的 HUD 按鈕。
   root.addEventListener('click', skip);
-  hud.style.visibility = 'hidden';
+  hud.style.opacity = String(HUD_HIDDEN);
 
   return {
     update({ spotScreen, landed }) {
       root.style.opacity = String(1 - landed);
+      hud.style.opacity = String(Math.max(landed, HUD_HIDDEN));
       pin.hidden = spotScreen === null;
       if (spotScreen !== null) {
         pin.style.left = `${(spotScreen.x + 1) * 50}%`;
@@ -68,7 +75,7 @@ export function createIntroOverlay(
     remove() {
       window.removeEventListener('keydown', onKeyDown);
       root.remove();
-      hud.style.visibility = '';
+      hud.style.opacity = '';
     },
   };
 }

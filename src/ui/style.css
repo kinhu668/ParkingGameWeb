@@ -1003,6 +1003,8 @@ body {
   justify-content: flex-end;
   gap: 4px;
   background: linear-gradient(transparent 62%, rgb(8 10 14 / 0.65));
+  /* 自己一層：落地時改不透明度不必重畫。 */
+  will-change: opacity;
   color: var(--ui-text);
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.75);
   cursor: pointer;

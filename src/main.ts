@@ -669,8 +669,7 @@ function runGame(
               view,
               Math.hypot(eye.x - subject.x, eye.y - groundYM, eye.z - subject.z),
             ),
-            // 空拍時整個畫面都在動，不拖影：車位與車才看得清楚。
-            ...(introShot === null ? { motion: motionSubjectAt(pose.x, pose.z, groundYM) } : {}),
+            motion: motionSubjectAt(subject.x, subject.z, groundYM),
           },
     );
     hud.update(session, gear, targetView(gameCamera, session.layout.spot));
