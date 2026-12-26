@@ -163,6 +163,22 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
     for (const [name, heightM] of feet.filter((each) => each[0] !== 'streetFurniture')) {
       expect(heightM, name).toBeCloseTo(ftToM(0.5), 6);
     }
+    // 街上的設備合成幾個網格，看每一件附近的頂點：最低的碰到人行道，最高的露出來。
+    const points: Vector3[] = [];
+    for (const { geometry } of (world.getObjectByName('upright')?.getObjectByName('streetFurniture')?.children ?? []) as Mesh[]) {
+      const position = geometry.getAttribute('position');
+      for (let index = 0; index < position.count; index += 1) {
+        points.push(new Vector3().fromBufferAttribute(position, index));
+      }
+    }
+    const standing = plan.furniture.filter(({ kind }) => kind !== 'fallenBranch' && kind !== 'roadWork');
+    expect(standing.length).toBeGreaterThan(5);
+    for (const { kind, x, z } of standing) {
+      const walk = terrain.heightAt(ftToM(x), ftToM(z)) + ftToM(0.5);
+      const heights = points.filter((point) => Math.hypot(point.x - ftToM(x), point.z - ftToM(z)) < ftToM(2.6)).map((point) => point.y - walk);
+      expect(Math.min(...heights), `${kind} (${x}, ${z}) 懸空`).toBeLessThan(ftToM(0.12));
+      expect(Math.max(...heights), `${kind} (${x}, ${z}) 埋在土裡`).toBeGreaterThan(ftToM(-0.05));
+    }
   });
 
   test('擋鏡頭的方塊照平地算：每一棟離自己門口的地面 8 ft 高的地方都在方塊裡，街上沒有', () => {
@@ -191,7 +207,7 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
       expect(hit, JSON.stringify(wall)).toBeDefined();
       expect(Math.abs((hit?.distance ?? Infinity) - along.length()), JSON.stringify(wall)).toBeLessThan(ftToM(1));
     }
-    const wires = world.getObjectByName('upright')?.getObjectByName('streetFurniture:stains') as Mesh;
+    const wires = world.getObjectByName('upright')?.getObjectByName('streetFurniture:wires') as Mesh;
     const position = wires.geometry.getAttribute('position');
     for (let index = 0; index < position.count; index += 1) {
       const point = new Vector3().fromBufferAttribute(position, index);

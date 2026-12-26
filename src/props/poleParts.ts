@@ -1,9 +1,9 @@
 // 木頭電線桿上的零件：礙子、變壓器、往上爬的鐵釘。後巷的桿子（alleyPoles.ts）與街上的（utilityPole.ts）共用。
 // 單位是英尺。
-import { BufferAttribute, type BufferGeometry, type Vector3 } from 'three';
+import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { turned } from './alleyKit';
-import { bar, block, cable, only, shade } from './partShapes';
+import { bar, block, only, shade } from './partShapes';
 
 const PORCELAIN = 0x6d4a35;
 
@@ -18,13 +18,6 @@ export function pinInsulator(x: number, y: number, z: number, detail: VehicleDet
 export function spoolInsulator(x: number, y: number, z: number, detail: VehicleDetail): BufferGeometry {
   const low = detail === 'low';
   return turned(low ? [[0.13, 0], [0.12, 0.34]] : [[0.03, 0], [0.13, 0.05], [0.13, 0.3], [0.01, 0.36]], x, y, z, 0xb8bcb4, low ? 5 : 8);
-}
-
-/** 一條電線，併進半透明的那一組（stains，不透明度是 1）：線太細，不算擋住車的東西，也不必投影。 */
-export function wire(from: Vector3, to: Vector3, radius: number, sag: number, detail: VehicleDetail): BufferGeometry {
-  const pieces = Math.round(Math.hypot(to.x - from.x, to.z - from.z) / (detail === 'low' ? 21 : 6));
-  const piece = cable(from, to, radius, sag, Math.max(3, pieces));
-  return piece.setAttribute('color', new BufferAttribute(new Float32Array(piece.getAttribute('position').count * 4).fill(1), 4));
 }
 
 /** 往上爬的鐵釘，釘在桿子的左邊（−1）或右邊。 */

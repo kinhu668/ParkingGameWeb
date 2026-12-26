@@ -8,10 +8,11 @@ import { grain, tinge } from './backyardHouses';
 import { GALVANISED, solid, type FurnitureParts } from './furnitureShapes';
 import { tinted } from './lotProps';
 import { bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
-import { climbingPeg, pinInsulator, spoolInsulator, transformerCan, wire } from './poleParts';
+import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
 import { lettering } from './signLetters';
 import { panel, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
+import { wire } from './wires';
 
 const WOOD = 0x6f6254;
 const POLE = { top: 38, foot: 0.55, tip: 0.37 } as const;

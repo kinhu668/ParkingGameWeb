@@ -27,12 +27,13 @@ import { createBinGeometry, tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
 import { bar, block, cylinder, drips, only, polygons, shade, type Point } from './partShapes';
 import { flatNumber, lettering } from './signLetters';
+import { createWireMaterial } from './wires';
 
 /**
  * 一種材質一個網格。trim 是烤漆的金屬（窗框、雨遮、招牌的外框、壓頂），metal 是舊的、掉漆的鐵件，steel 是拋光的不鏽鋼（照得出四周）；
- * enamel 是亮面的（琺瑯板、釉面磚），matte 是布、木頭、塑膠與招牌的底板；letters 是招牌的立體字；inside 是不受場景光影響的店內、燈泡與霓虹。
+ * enamel 是亮面的（琺瑯板、釉面磚），matte 是布、木頭、塑膠與招牌的底板；letters 是招牌的立體字；inside 是不受場景光影響的店內、燈泡與霓虹；wires 是電線（wires.ts）。
  */
-const KINDS = ['stucco', 'brick', 'stone', 'gravel', 'trim', 'metal', 'steel', 'enamel', 'matte', 'letters', 'inside', 'glass', 'leaves', 'stains'] as const;
+const KINDS = ['stucco', 'brick', 'stone', 'gravel', 'trim', 'metal', 'steel', 'enamel', 'matte', 'letters', 'inside', 'glass', 'leaves', 'stains', 'wires'] as const;
 type Kind = (typeof KINDS)[number];
 export type Parts = Record<Kind, BufferGeometry[]>;
 
@@ -661,6 +662,7 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
     glass: createStorefrontGlass(detail),
     leaves: createLeafMaterial(),
     stains: new MeshStandardMaterial({ color: 0x2e281f, roughness: 1, transparent: true, depthWrite: false, ...parameters }),
+    wires: createWireMaterial(),
   };
 }
 
@@ -762,7 +764,8 @@ export function assembleBuilding(
       continue;
     }
     const geometry = mergeGeometries(parts[kind]);
-    const solid = kind !== 'inside' && kind !== 'glass' && kind !== 'stains';
+    const seeThrough = kind === 'glass' || kind === 'stains' || kind === 'wires';
+    const solid = kind !== 'inside' && !seeThrough;
     if (solid) {
       shadeUnderCovers(geometry, covers);
     }
@@ -772,8 +775,8 @@ export function assembleBuilding(
     // 屋頂與後牆只有朝外的一面：兩面都投影，陽光才不會從背後穿過店面。
     materials[kind].shadowSide = DoubleSide;
     mesh.receiveShadow = solid || kind === 'stains';
-    // 玻璃後面才是要算遮蔽的東西，水痕沒有實體表面。
-    mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'glass' || kind === 'stains';
+    // 玻璃後面才是要算遮蔽的東西；水痕沒有實體表面，電線太細。
+    mesh.userData[SKIP_AMBIENT_OCCLUSION] = seeThrough;
     if (kind === 'leaves') {
       mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(materials.leaves);
     } else if (kind === 'inside') {

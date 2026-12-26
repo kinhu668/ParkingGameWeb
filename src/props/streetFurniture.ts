@@ -85,7 +85,7 @@ export function createStreetFurniture(items: readonly FurnitureItem[], options: 
       poles.push({ foot, turn, drops: drops.map(([wallX, up, wallZ]) => new Vector3(wallX, footFt({ ...item, x: wallX, z: wallZ }) + up, wallZ)) });
     }
   }
-  parts.stains.push(...poleWires(poles, options.detail));
+  parts.wires.push(...poleWires(poles, options.detail));
   const { openings, ...pieces } = parts;
   const group = assembleAlley('streetFurniture', pieces, { ...options, blocks: [] });
   if (openings.length > 0) {

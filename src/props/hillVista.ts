@@ -51,13 +51,14 @@ const GRASS_COLOR = 0x5d7f42;
 const CROSS_STREET = { widthFt: 44, walkFt: 10, reachFt: 1150 } as const;
 const PARK_FROM_FT = CROSS_STREET.widthFt + CROSS_STREET.walkFt;
 
-/** 坡底：橫街過去是草地，水邊一條步道；樹讓開街道的正前方。 */
+/** 坡底：橫街過去是草地，一條小路穿到水邊的步道；樹讓開街道的正前方，海灣才看得到。 */
 const FOOT = {
   reachFt: 1066,
   waterFromFt: 206,
   promenadeFt: 14,
+  pathFt: 10,
   waterColor: 0x2c566e,
-  treesAt: [[78, -58], [92, 60], [118, -84], [128, 92], [150, -52], [168, 66], [176, -128], [104, 138], [70, -150]],
+  treesAt: [[78, -58], [92, 60], [118, -84], [128, 92], [150, -52], [168, 66], [176, -128], [104, 138], [70, -150], [180, -30], [172, 34], [184, -47]],
   /** 對岸的山，由近到遠。 */
   ridges: [
     { distanceFt: 726, heightFt: 46, color: 0x6f7a4c, seed: 11 },
@@ -100,7 +101,7 @@ function sheetsAt({ startXFt, direction, heightFt }: HillEnd): Sheet {
 /** 近處的平地：兩頭的橫街、坡底的草地與水邊的步道、坡頂的公園，以及兩邊的樹幹。 */
 function flatGround(foot: HillEnd, top: HillEnd): BufferGeometry {
   const { widthFt, reachFt } = CROSS_STREET;
-  const { waterFromFt, promenadeFt } = FOOT;
+  const { waterFromFt, promenadeFt, pathFt } = FOOT;
   const [below, above] = [sheetsAt(foot), sheetsAt(top)];
   const crossStreet = (sheet: Sheet): BufferGeometry[] => [
     sheet(0, widthFt, 0, reachFt, 0, GROUND_COLOR),
@@ -114,6 +115,7 @@ function flatGround(foot: HillEnd, top: HillEnd): BufferGeometry {
   return mergeGeometries([
     ...crossStreet(below),
     below(PARK_FROM_FT, waterFromFt - promenadeFt, 0, reachFt, 0.4, GRASS_COLOR),
+    below(PARK_FROM_FT, waterFromFt - promenadeFt, 9, pathFt / 2, 0.55, WALK_COLOR),
     below(waterFromFt - promenadeFt, waterFromFt, 0, reachFt, 0.6, WALK_COLOR),
     ...trunks(foot, FOOT.treesAt),
     ...crossStreet(above),
@@ -216,14 +218,22 @@ function bridge(foot: HillEnd, detail: VehicleDetail): BufferGeometry[] {
   }
   const segments = detail === 'low' ? 10 : 24;
   const sag = towerFt - deckFt - 4;
+  // 這麼遠的鋼索只有兩三個像素粗：整條同一個法線，三角管的暗面才不會變成一顆一顆的黑點。
+  const span = (start: Vector3, end: Vector3, dip: number): BufferGeometry => {
+    const strand = cable(start, end, 0.7, dip, segments);
+    const normals = strand.getAttribute('normal');
+    for (let index = 0; index < normals.count; index += 1) {
+      normals.setXYZ(index, -0.8 * foot.direction, 0.6, 0);
+    }
+    return tinted(strand, color);
+  };
   for (const side of [-1, 1]) {
     const at = (z: number, height: number): Vector3 => new Vector3(x + side * 5, y + height, z);
-    const spans = [
-      cable(at(left, towerFt), at(right, towerFt), 0.7, sag, segments),
-      cable(at(from, deckFt), at(left, towerFt), 0.7, 6, segments),
-      cable(at(right, towerFt), at(to, deckFt), 0.7, 6, segments),
-    ];
-    parts.push(...spans.map((span) => tinted(span, color)));
+    parts.push(
+      span(at(left, towerFt), at(right, towerFt), sag),
+      span(at(from, deckFt), at(left, towerFt), 6),
+      span(at(right, towerFt), at(to, deckFt), 6),
+    );
     if (detail === 'high') {
       const count = 24;
       for (let index = 1; index < count; index += 1) {

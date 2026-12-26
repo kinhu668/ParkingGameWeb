@@ -311,7 +311,7 @@ const RAIN_SKY: SkyPreset = {
   sunDiscIntensity: 0,
   intensity: 0.2,
   environmentIntensity: 0.3,
-  overcast: 0.86,
+  overcast: 0.94,
 };
 
 /** 夜晚偏冷：暗部往藍抬多一點，亮部不染暖色（路燈本身已經是暖的），對比略高讓燈下與暗處分得開。 */

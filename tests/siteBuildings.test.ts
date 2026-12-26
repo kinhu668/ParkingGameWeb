@@ -14,7 +14,7 @@ vi.mock('../src/level/environmentSigns', async (importOriginal) => {
   return { ...original, signText: vi.fn(original.signText) };
 });
 
-const MAX_DRAW_CALLS = 16;
+const MAX_DRAW_CALLS = 17;
 /** 浮點數的誤差（英尺）。 */
 const SLACK_FT = 0.001;
 
@@ -371,7 +371,7 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
     expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
     for (const { name, castShadow, receiveShadow, material } of meshes) {
-      const solid = !['inside', 'glass', 'stains'].includes(kindOf(name));
+      const solid = !['inside', 'glass', 'stains', 'wires'].includes(kindOf(name));
       expect(castShadow, name).toBe(solid);
       expect(receiveShadow, name).toBe(solid || kindOf(name) === 'stains');
       // 屋頂與後牆只有一面：背面也要投影，不然陽光會從背後穿過去。

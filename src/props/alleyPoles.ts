@@ -12,8 +12,9 @@ import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerOccluders } from './occluders';
 import { bar, block, only, shade, type Point } from './partShapes';
-import { climbingPeg, pinInsulator, spoolInsulator, transformerCan, wire } from './poleParts';
+import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
 import { pipe } from './tubes';
+import { wire } from './wires';
 
 const POLES = [
   { x: 11.4, z: 46 },
@@ -114,7 +115,7 @@ export function polesAndWires(parts: AlleyParts, lampsLit: boolean, detail: Vehi
     parts.inside.push(glowing(lens, glass));
   }
   const hang = (from: Point, to: Point, radius: number, sag: number): void => {
-    parts.stains.push(wire(new Vector3(...from), new Vector3(...to), radius, sag, detail));
+    parts.wires.push(wire(new Vector3(...from), new Vector3(...to), radius, sag, detail));
   };
   const [south, north] = POLES;
   const x = south.x;
