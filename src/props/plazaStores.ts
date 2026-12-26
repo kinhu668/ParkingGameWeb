@@ -43,27 +43,27 @@ import { polygons, shade } from './victorianHouse';
 
 const DEPTH_FT = 42;
 /** 平面圖或立面圖上的一點。 */
-type Spot = readonly [number, number];
+export type Spot = readonly [number, number];
 type Box = readonly [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: number];
 
 // ── 三間店都用的小工具 ───────────────────────────────────────────────────
 
 /** 貼在牆上的一塊：背面看不到。 */
-const slab = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right', 'up', 'down');
+export const slab = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right', 'up', 'down');
 /** 上下兩端接著別的東西的直料，與左右兩端接著別的東西的橫料。 */
-const post = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right');
-const rail = (...box: Box): BufferGeometry => only(block(...box), 'front', 'up', 'down');
+export const post = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right');
+export const rail = (...box: Box): BufferGeometry => only(block(...box), 'front', 'up', 'down');
 /** 放在走道上的一塊：底下與背面看不到。 */
-const crate = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right', 'up');
+export const crate = (...box: Box): BufferGeometry => only(block(...box), 'front', 'left', 'right', 'up');
 
 /** 細的、薄的料：low 只畫正面，側面近看才需要。 */
-const thin = (detail: VehicleDetail, shape: (...box: Box) => BufferGeometry, ...box: Box): BufferGeometry => (detail === 'low' ? only(block(...box), 'front') : shape(...box));
+export const thin = (detail: VehicleDetail, shape: (...box: Box) => BufferGeometry, ...box: Box): BufferGeometry => (detail === 'low' ? only(block(...box), 'front') : shape(...box));
 
 /** from 到 to 平均分成 count 段的每一個分點，含兩端。 */
-const spread = (from: number, to: number, count: number): number[] =>
+export const spread = (from: number, to: number, count: number): number[] =>
   Array.from({ length: count + 1 }, (_, index) => from + ((to - from) * index) / count);
 
-const quad = (x0: number, x1: number, y0: number, y1: number, z: number): Vector3[] => [
+export const quad = (x0: number, x1: number, y0: number, y1: number, z: number): Vector3[] => [
   new Vector3(x0, y0, z),
   new Vector3(x1, y0, z),
   new Vector3(x1, y1, z),
@@ -78,7 +78,7 @@ function boards(x0: number, x1: number, y0: number, y1: number, z: number, width
 }
 
 /** 分格的玻璃窗；low 的窗格只有正面。 */
-function sash(parts: Parts, z: number, xs: readonly number[], ys: readonly number[], color: number, width: number, depth: number, detail: VehicleDetail): void {
+export function sash(parts: Parts, z: number, xs: readonly number[], ys: readonly number[], color: number, width: number, depth: number, detail: VehicleDetail): void {
   if (detail === 'high') {
     glazing(parts, z, xs, ys, color, width, depth);
     return;
@@ -93,7 +93,7 @@ function sash(parts: Parts, z: number, xs: readonly number[], ys: readonly numbe
  * 牆面上的一層漆：沿著原來的面往外浮一點的半透明薄膜，蓋掉磚與磚之間的色差，磚縫還隱約看得到。
  * 與水痕用同一種材質；它的底色是深褐色（0x2e281f），先除回去。
  */
-function paintFilm(under: BufferGeometry, hex: number, cover: number): BufferGeometry {
+export function paintFilm(under: BufferGeometry, hex: number, cover: number): BufferGeometry {
   const film = under.clone().deleteAttribute('uv');
   const [positions, normals, paint, base] = [film.getAttribute('position'), film.getAttribute('normal'), new Color(hex), new Color(0x2e281f)];
   for (let index = 0; index < positions.count; index += 1) {
@@ -113,7 +113,7 @@ function repaint(geometry: BufferGeometry, paint: Color): BufferGeometry {
 }
 
 /** 把一組在原點做好的零件（正面朝 +Z、從 x = 0 往右）轉到平面上 from → to 那一段。 */
-function place(parts: Parts, local: Parts, [ax, az]: Spot, [bx, bz]: Spot): void {
+export function place(parts: Parts, local: Parts, [ax, az]: Spot, [bx, bz]: Spot): void {
   const turn = Math.atan2(az - bz, bx - ax);
   addParts(parts, local, (piece) => piece.rotateY(turn).translate(ax, 0, az));
 }
@@ -163,7 +163,7 @@ function shapedParapet(parts: Parts, walls: BufferGeometry[], outline: readonly 
 }
 
 /** 木框玻璃門：兩旁的直梃、上下冒頭、下半的嵌板、玻璃、把手與踢腳的銅板。handleX 是把手的位置。 */
-function timberDoor(parts: Parts, x0: number, x1: number, height: number, z: number, color: number, handleX: number, detail: VehicleDetail): void {
+export function timberDoor(parts: Parts, x0: number, x1: number, height: number, z: number, color: number, handleX: number, detail: VehicleDetail): void {
   const [stile, panelTop, brass] = [0.4, 2.5, 0xd3c193];
   parts.glass.push(panel(x0, x1, panelTop, height, z, 0xffffff));
   parts.matte.push(
@@ -739,8 +739,7 @@ const BAKERY_DOOR = [44, 51] as const satisfies Bay;
 const DUTCH_DOOR = [72, 75.7] as const satisfies Bay;
 
 /** 條紋布棚：一條一條的布、扇形的垂邊、兩側三角形的素布；底面看得到布的背面。 */
-function stripedAwning(parts: Parts, x0: number, x1: number, wallZ: number, detail: VehicleDetail): void {
-  const [cream, yellow] = [0xf0e9d8, 0xe0b54e];
+export function stripedAwning(parts: Parts, x0: number, x1: number, wallZ: number, detail: VehicleDetail, [cream, dyed]: readonly [number, number] = [0xf0e9d8, 0xe0b54e]): void {
   const [backY, frontY, frontZ, valance] = [11.4, 9.3, 2.75, 0.62];
   const count = Math.round((x1 - x0) / (detail === 'low' ? 1.5 : 0.8) / 2) * 2 + 1;
   const width = (x1 - x0) / count;
@@ -748,7 +747,7 @@ function stripedAwning(parts: Parts, x0: number, x1: number, wallZ: number, deta
   const at = (x: number, t: number): Vector3 => new Vector3(x, backY + (frontY - backY) * t - 0.1 * Math.sin(Math.PI * t), wallZ + (frontZ - wallZ) * t);
   for (let stripe = 0; stripe < count; stripe += 1) {
     const [left, right] = [x0 + stripe * width, x0 + (stripe + 1) * width];
-    const cloth = stripe % 2 === 0 ? cream : yellow;
+    const cloth = stripe % 2 === 0 ? cream : dyed;
     faces.push([at(left, 0.5), at(right, 0.5), at(right, 0), at(left, 0)], [at(left, 1), at(right, 1), at(right, 0.5), at(left, 0.5)]);
     colors.push(cloth, shade(cloth, 1.03));
     // 垂邊：每一條布的下緣是半圓。
@@ -1078,7 +1077,7 @@ function chalkboard(parts: Parts, x: number, z: number, detail: VehicleDetail): 
 }
 
 /** 小圓桌與兩張彎管椅：白石桌面、黑鐵腳，桌上一杯咖啡與一個可頌。 */
-function bistroTable(parts: Parts, x: number, detail: VehicleDetail): void {
+export function bistroTable(parts: Parts, x: number, detail: VehicleDetail): void {
   const z = 1.7;
   const [iron, cane, low] = [0x23282b, 0xc9a46a, detail === 'low'];
   const segments = low ? 7 : 18;

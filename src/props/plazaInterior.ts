@@ -17,7 +17,7 @@ export type Bay = readonly [number, number];
 // ── 三間店都有的東西 ─────────────────────────────────────────────────────
 
 /** 朝外的半個圓管（可以上下不同半徑），底在 y。 */
-const round = (top: number, bottom: number, height: number, x: number, y: number, z: number, color: number, segments: number): BufferGeometry =>
+export const round = (top: number, bottom: number, height: number, x: number, y: number, z: number, color: number, segments: number): BufferGeometry =>
   plain(tinted(new CylinderGeometry(top, bottom, height, segments, 1, true, -Math.PI / 2, Math.PI).translate(x, y + height / 2, z), color));
 
 /** 正面朝外的一片圓。 */
@@ -40,7 +40,7 @@ interface Figure {
 }
 
 /** 店裡的人：頭、肩膀、手臂與腿分得出來，越往兩側越暗，看起來才是圓的。 */
-function person(x: number, z: number, { coat, hair = 0x2a1d16, seat, away = false, apron }: Figure, detail: VehicleDetail): BufferGeometry[] {
+export function person(x: number, z: number, { coat, hair = 0x2a1d16, seat, away = false, apron }: Figure, detail: VehicleDetail): BufferGeometry[] {
   const [trousers, skin] = [0x262a33, 0xb98562];
   const lift = seat === undefined ? 0 : seat - 2.9;
   const sides = detail === 'low' ? 3 : 6;
@@ -88,7 +88,7 @@ function person(x: number, z: number, { coat, hair = 0x2a1d16, seat, away = fals
 }
 
 /** 吊燈：一條線、一個往下張開的燈罩、罩口裡的光。 */
-function pendant(x: number, y: number, z: number, radius: number, ceiling: number, color: number, light: Rgb, detail: VehicleDetail): { solid: BufferGeometry[]; light: BufferGeometry } {
+export function pendant(x: number, y: number, z: number, radius: number, ceiling: number, color: number, light: Rgb, detail: VehicleDetail): { solid: BufferGeometry[]; light: BufferGeometry } {
   const segments = detail === 'low' ? 3 : 7;
   return {
     solid: [face(x - 0.025, x + 0.025, y + radius * 0.7, ceiling, z, 0x1b1816), round(radius * 0.16, radius, radius * 0.75, x, y, z, color, segments)],
