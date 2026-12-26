@@ -14,9 +14,9 @@ const HEADER_FT = 20;
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const load = (file) => vite.ssrLoadModule(`/src/${file}`);
 const { sitePlanOf } = await load('sites/index.ts');
-const { STREET_FT, RAMP_RUN_FT } = await load('sites/sitePlan.ts');
+const { DIP_RUN_FT, RAMP_RUN_FT, STREET_GUTTER_FT, sectionOf } = await load('sites/sitePlan.ts');
 const { traceCurb } = await load('props/curbs.ts');
-const { createSiteBuilding } = await load('props/siteBuildings.ts');
+const { createSiteBuilding, nightOf } = await load('props/siteBuildings.ts');
 const { LEVELS } = await load('level/levelCatalog.ts');
 const { LEVEL_ORDER } = await load('level/levelOrder.ts');
 const { routeForLevel } = await load('level/levelRoutes.ts');
@@ -31,9 +31,10 @@ const { Box3 } = await import('three');
 const names = JSON.parse(fs.readFileSync('src/locale/zh-TW.json', 'utf8'));
 
 const COLOR = {
-  asphalt: '#6b6966', cover: '#dedbd0', bed: '#92ab76', concrete: '#d0cbc0', joint: '#b3aca0', curb: '#8e887c', red: '#c42822',
+  asphalt: '#6b6966', cover: '#dedbd0', bed: '#92ab76', concrete: '#d0cbc0', joint: '#b3aca0', gutter: '#bab5aa', curb: '#8e887c', red: '#c42822',
   white: '#f3f3ee', blue: '#4a78d8', yellow: '#e8bc3c', wall: '#a59b8c', car: '#9aa0a8', scenery: '#83878d', obstacle: '#f0a23c',
 };
+const CURB_COLOR = { plain: '#b9b3a6', red: COLOR.red, white: '#ffffff' };
 const MARK_TEXT = { stop: 'STOP', access: '♿', noParking: 'NO PARKING' };
 const f = (value) => value.toFixed(2);
 const path = (points) => `M${points.map(({ x, z }) => `${f(x)} ${f(z)}`).join('L')}`;
@@ -48,23 +49,25 @@ const car = ({ x, z, headingDeg, model }, fill) =>
   box(x, z, CAR_MODEL_DIMS_FT[model].widthFt, CAR_MODEL_DIMS_FT[model].lengthFt, headingDeg, fill, true);
 
 /** 街道：跟 props/siteStreet.ts 一樣先當成街在南邊，西邊的街整組轉過去。 */
-function street({ side, curb, driveways }) {
-  const S = STREET_FT;
+function street(plan) {
+  const { side, curb, driveways, redCurbs = [] } = plan;
+  const { walk, farWalk, median, yellowLines, whiteLines, farCurb } = sectionOf(plan);
   const far = 400;
   const band = (from, to, color) => rect([-far, curb + from, far, curb + to], `fill="${color}"`);
+  const along = (out, color, width) => line([-far, curb + out, far, curb + out], color, width);
   const parts = [
-    band(-S.walk, 0, COLOR.concrete),
-    ...Array.from({ length: 160 }, (_, index) => line([index * 5 - far, curb - S.walk, index * 5 - far, curb], COLOR.joint, 0.12)),
-    band(0, S.farCurb, COLOR.asphalt),
-    band(0, S.gutter, '#bab5aa'),
-    band(S.median, S.median + S.medianWidth, COLOR.bed),
-    line([-far, curb + S.median, far, curb + S.median], COLOR.red, 0.5),
-    line([-far, curb + S.median + S.medianWidth, far, curb + S.median + S.medianWidth], COLOR.red, 0.5),
-    line([-far, curb + S.parkingLine, far, curb + S.parkingLine], COLOR.white, 0.33),
-    line([-far, curb + S.farParkingLine, far, curb + S.farParkingLine], COLOR.white, 0.33),
-    band(S.farCurb, S.farCurb + S.farWalk, COLOR.concrete),
-    line([-far, curb, far, curb], COLOR.curb, 0.5),
-    ...driveways.map(([from, to]) => rect([from - S.dipRun, curb - S.walk, to + S.dipRun, curb], 'fill="#e2d2a8" opacity="0.6"')),
+    band(-walk, 0, COLOR.concrete),
+    ...Array.from({ length: 160 }, (_, index) => line([index * 5 - far, curb - walk, index * 5 - far, curb], COLOR.joint, 0.12)),
+    band(0, farCurb, COLOR.asphalt),
+    band(0, STREET_GUTTER_FT, COLOR.gutter),
+    ...(median === undefined ? [] : [band(...median, COLOR.bed), ...median.map((out) => along(out, COLOR.red, 0.5))]),
+    ...yellowLines.map((out) => along(out, COLOR.yellow, 0.33)),
+    ...whiteLines.map((out) => along(out, COLOR.white, 0.33)),
+    band(farCurb, farCurb + farWalk, COLOR.concrete),
+    along(farCurb, COLOR.curb, 0.5),
+    along(0, COLOR.curb, 0.5),
+    ...redCurbs.map(([from, to]) => line([from, curb, to, curb], COLOR.red, 0.9)),
+    ...driveways.map(([from, to]) => rect([from - DIP_RUN_FT, curb - walk, to + DIP_RUN_FT, curb], 'fill="#e2d2a8" opacity="0.6"')),
   ];
   return `<g${side === 'west' ? ' transform="rotate(90)"' : ''}>${parts.join('')}</g>`;
 }
@@ -112,8 +115,15 @@ function routeShapes(trace) {
     .join('')}`;
 }
 
-/** 建築的外框：照遊戲裡的模型量；名字寫在圖裡看得到的那一塊中間。把基地圍起來的（籬笆）只畫框。 */
+/** 建築的外框：照遊戲裡的模型量；名字寫在圖裡看得到的那一塊中間。把基地圍起來的（籬笆）只畫框，車開得進去的只畫樓上（虛線）。 */
 function footprint(building, view, spot) {
+  const night = nightOf(building.id);
+  if (night !== undefined) {
+    return night.solids
+      .filter(({ base = 0 }) => base > 0)
+      .map(({ x0, x1, back, front }) => rect([x0, back, x1, front], `fill="${COLOR.wall}" fill-opacity="0.2" stroke="#4a443a" stroke-width="0.5" stroke-dasharray="3 1.6"`))
+      .join('');
+  }
   const { min, max } = new Box3().setFromObject(createSiteBuilding(building, { detail: 'low', lampsLit: false }));
   const [x0, z0, x1, z1] = [min.x, min.z, max.x, max.z].map(mToFt);
   const around = spot.centerXFt > x0 && spot.centerXFt < x1 && spot.centerZFt > z0 && spot.centerZFt < z1;
@@ -145,14 +155,15 @@ function draw(level, plan) {
         ...every(jointZ, z0, z1).map((z) => line([x0, z, x1, z], COLOR.joint, 0.12)),
       ];
     }),
-    ...plan.gutters.map(([x0, z0, x1, z1]) => line([x0, z0, x1, z1], '#bab5aa', 3)),
+    ...plan.gutters.map(({ line: ends, width: across = 3 }) => line(ends, COLOR.gutter, across)),
     ...plan.inlets.map(({ x, z }) => rect([x - 1.5, z - 1.5, x + 1.5, z + 1.5], 'fill="#2c2c2c"')),
     ...plan.beds.map((bed) => `<path d="${path(traceCurb(bed, { closed: true }))}Z" fill="${COLOR.bed}" stroke="${COLOR.curb}" stroke-width="0.4"/>`),
+    // 往兩側斜的坡道只畫坡底那一塊：斜的那兩段就是人行道本身。
     ...plan.ramps.map(({ x, z, half }) => rect([x - half, z - RAMP_RUN_FT, x + half, z], `fill="${COLOR.concrete}" stroke="${COLOR.joint}" stroke-width="0.3"`)),
     ...plan.warningTiles.map((area) => rect(area, `fill="${COLOR.yellow}"`)),
     ...plan.stripes.map((stripe) => line(stripe.line, COLOR[stripe.color], stripe.width)),
     ...plan.marks.map(({ kind, x, z, headingDeg }) => `<g transform="translate(${x} ${z}) rotate(${headingDeg})">${label(0, 0, MARK_TEXT[kind], kind === 'noParking' ? 1.6 : 3.4, '#fff')}</g>`),
-    ...plan.curbs.map(({ paint, points }) => `<path d="${path(traceCurb(points))}" fill="none" stroke="${paint === 'red' ? COLOR.red : '#efece4'}" stroke-width="0.9"/>`),
+    ...plan.curbs.map(({ paint, points }) => `<path d="${path(traceCurb(points))}" fill="none" stroke="${CURB_COLOR[paint]}" stroke-width="0.9"/>`),
     ...plan.buildings.map((building) => footprint(building, plan.shadow, spotFt)),
     ...plan.cars.map((at) => car(at, COLOR.scenery)),
     box(spotFt.centerXFt, spotFt.centerZFt, spotFt.widthFt, spotFt.lengthFt, spotFt.headingDeg, '#ffba34'),
@@ -170,7 +181,7 @@ function draw(level, plan) {
     rect([minXFt, minZFt - HEADER_FT, maxXFt, minZFt], 'fill="#f8f7f3"'),
     `<text x="${minXFt + 4}" y="${minZFt - 11}" font-size="7" font-weight="bold">${title}</text>`,
     `<text x="${maxXFt - 4}" y="${minZFt - 11.5}" font-size="${f(Math.min(3.6, width / 48))}" text-anchor="end">${facts}</text>`,
-    `<text x="${minXFt + 4}" y="${minZFt - 4}" font-size="${f(Math.min(3.4, width / 58))}" fill="#444">藍線 = 前進　紫虛線 = 倒車　淡藍 = 車身掃過　紅線 = 紅漆路緣　黑虛線 = 車開得到的範圍　橘 = 目標車位與障礙物</text>`,
+    `<text x="${minXFt + 4}" y="${minZFt - 4}" font-size="${f(Math.min(3.4, width / 76))}" fill="#444">藍線 = 前進　紫虛線 = 倒車　淡藍 = 車身掃過　紅線、白線 = 漆了顏色的路緣　細虛線 = 車開得到的範圍　粗虛線 = 樓上、屋頂　橘 = 目標車位與障礙物</text>`,
     line([barX, barZ, barX + 50, barZ], '#fff', 0.8),
     ...[0, 25, 50].map((at) => line([barX + at, barZ - 1.4, barX + at, barZ + 1.4], '#fff', 0.8)),
     label(barX + 25, barZ - 4, '50 ft', 4, '#fff'),
