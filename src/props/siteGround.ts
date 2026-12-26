@@ -1,6 +1,6 @@
 // 一關的基地：路緣是一整條掃出來的（curbs.ts），人行道、溝緣、花圃、坡道、標線都跟著路緣的線走。位置全部來自
 // 基地資料（src/sites/）；會擋車的只有關卡 JSON，路緣畫在它的邊上（tests/sites.test.ts 比對）。單位是英尺，北是 −Z。
-import { Group, InstancedMesh, Matrix4, Mesh, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from 'three';
+import { Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector2, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
@@ -9,7 +9,8 @@ import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { VehicleDetail } from '../render/quality';
-import { sectionOf, type BackdropPlan, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
+import { sectionOf, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
+import { backdropBuilding, backdropLights } from './backdropBuildings';
 import { CURB_HEIGHT_FT, CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
@@ -187,39 +188,6 @@ function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly Poi
   return parts;
 }
 
-/** 遠處的樓：素牆、女兒牆的壓頂、一排深色的窗或櫥窗、雨棚。 */
-function backdropBuilding({ x, z, facingX, facingZ, width, depth, height, wall, accent }: BackdropPlan): BufferGeometry[] {
-  // 正面沿 (facingZ, −facingX) 方向展開；全部與座標軸平行。
-  const acrossX = facingZ !== 0;
-  const block = (along: number, wide: number, out0: number, out1: number, y0: number, y1: number, color: number): BufferGeometry => {
-    const middle = (out0 + out1) / 2;
-    const thick = Math.abs(out1 - out0);
-    return box(
-      acrossX ? wide : thick,
-      y1 - y0,
-      acrossX ? thick : wide,
-      x + (acrossX ? along : facingX * middle),
-      y0,
-      z + (acrossX ? facingZ * middle : along),
-      color,
-    );
-  };
-  const parts = [
-    block(0, width, -depth, 0, 0, height, wall),
-    block(0, width + 1, -depth - 0.5, 0.5, height, height + 0.9, 0x8d8376),
-    block(0, width - 4, 0, 4, 10, 10.8, accent),
-    block(0, width, 0, 0.3, 0, 2.2, 0x776c60),
-  ];
-  const bays = Math.max(2, Math.round(width / 15));
-  for (let bay = 0; bay < bays; bay += 1) {
-    const along = ((bay + 0.5) / bays - 0.5) * width;
-    parts.push(block(along, (width / bays) * 0.72, 0, 0.15, 2.2, 9.4, 0x1c2529));
-    parts.push(block(along, 0.3, 0, 0.35, 2.2, 9.4, 0xb9b3a6));
-    parts.push(block(along + width / bays / 2, 1.4, 0, 0.6, 0, height, wall));
-  }
-  return parts;
-}
-
 /** 依材質分開的全部零件；停車場旁邊的街（或這條街的街廓）併在一起。 */
 function siteParts(plan: SitePlan, lamps: readonly PointFt[]): GroundParts {
   const street =
@@ -243,7 +211,7 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   const site = new Group();
   site.name = 'siteGround';
   /** 這一關沒有的東西（例如巷子沒有花圃）就沒有那個網格。 */
-  const add = (name: string, parts: BufferGeometry[], material: MeshStandardMaterial, castShadow: boolean): Mesh | undefined => {
+  const add = (name: string, parts: BufferGeometry[], material: Material, castShadow: boolean): Mesh | undefined => {
     if (parts.length === 0) {
       return undefined;
     }
@@ -280,9 +248,13 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   }
   add('siteFittings', fittingParts(plan, detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', parts.groundCover, surface('mulch', 0.97), false);
-  const backdrop = add('siteBackdrop', plan.backdrops.flatMap(backdropBuilding), surface('plaster', 0.92), true);
-  if (backdrop !== undefined) {
-    backdrop.renderOrder = DRAW_ORDER.backdrop;
+  for (const mesh of [
+    add('siteBackdrop', plan.backdrops.flatMap(backdropBuilding), surface('plaster', 0.92), true),
+    add('siteBackdropLights', plan.backdrops.filter(({ lit }) => lit).flatMap(backdropLights), new MeshBasicMaterial({ vertexColors: true }), false),
+  ]) {
+    if (mesh !== undefined) {
+      mesh.renderOrder = DRAW_ORDER.backdrop;
+    }
   }
   return site;
 }

@@ -494,6 +494,11 @@ const YOUNG_CROWN: readonly CrownClump[] = [
   { turn: 0, out: 0, y: 0.62, tall: 0.36, wide: 1 },
   { turn: 0, out: 0.45, y: 0.74, tall: 0.24, wide: 0.62 },
 ];
+/** 人行道上的樹：下面修掉，15 ft 高的樹底下還有 7 ft。 */
+const LIMBED_CROWN: readonly CrownClump[] = [
+  { turn: 0, out: 0, y: 0.73, tall: 0.25, wide: 1 },
+  { turn: 0, out: 0.4, y: 0.8, tall: 0.19, wide: 0.62 },
+];
 const GROWN_CROWN: readonly CrownClump[] = [
   { turn: 0, out: 0.08, y: 0.7, tall: 0.25, wide: 0.7 },
   { turn: 0.5, out: 0.52, y: 0.55, tall: 0.19, wide: 0.56 },
@@ -525,7 +530,7 @@ function addPlants(
   );
 
   const crownsOf = trees.map((tree) =>
-    (grown(tree) ? GROWN_CROWN : YOUNG_CROWN).map(({ turn, out, y, tall, wide }, index): InstanceTransform => {
+    (grown(tree) ? GROWN_CROWN : tree.limbed === true ? LIMBED_CROWN : YOUNG_CROWN).map(({ turn, out, y, tall, wide }, index): InstanceTransform => {
       const radiusM = tree.sizeX / 2;
       const ahead = forward(tree.headingRad + turn);
       return {

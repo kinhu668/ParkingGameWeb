@@ -28,14 +28,14 @@ const CARS: readonly (readonly [level: number, x: number, shape: CarShape, paint
   [1, 0.6, 'hatch', 0x5f1c1a],
   [1, 9.2, 'van', 0x9a9484],
   [2, -17.6, 'van', 0xcfd0cd],
+  [2, -7.8, 'sedan', 0x6b2a22],
   [2, 1, 'crossover', 0x6f767c],
+  [2, 9.3, 'hatch', 0x31506e],
 ];
 const ROOF_CARS: readonly (readonly [x: number, z: number, shape: CarShape, paint: number])[] = [
   [-18.4, -2.6, 'crossover', 0x3b4c63],
   [-1, -2.6, 'sedan', 0x7f1d1a],
   [8, -2.6, 'van', 0xcfd0cd],
-  [-18.4, -31, 'sedan', 0x8f959a],
-  [0, -31, 'crossover', 0x24272b],
 ];
 
 /** 停在第一層最裡面的車，車尾朝著街：從前一排的空隙看得到。 */
@@ -150,7 +150,7 @@ function railing(parts: Parts, x0: number, x1: number, y: number, options: Build
   }
 }
 
-/** 屋頂：露天的一層，兩根燈桿、幾台車、停車格的線。 */
+/** 屋頂：露天的一層，兩根燈桿、前排的車、停車格的線。 */
 function roofDeck(parts: Parts, deck: Deck, options: BuildingOptions): void {
   const low = options.detail === 'low';
   const { floor } = deck;

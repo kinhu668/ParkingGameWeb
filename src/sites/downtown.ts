@@ -1,8 +1,7 @@
 // 2-2「夾縫」的基地（docs/web-rollout-plan.md §9.1）：晚上的市區。路緣到路緣 38 ft：兩側投幣的路邊停車 8 ft、兩個 11 ft 的車道。
 // 停車場大樓客滿，起點在它的入口；倒車退回街上，往前找到兩台車中間的那一格。東邊是有紅綠燈的路口，西邊一直是店面。
-import { stripe } from './pieces';
 import type { BackdropPlan, FurnitureItem, SitePlan } from './sitePlan';
-import { CORNER_PAINT_FT, CORNER_RADIUS_FT, at, centerLines, cornerRamp, crosswalk, farBlock, parkingTees, straightCurb } from './streetPieces';
+import { CORNER_PAINT_FT, CORNER_RADIUS_FT, at, junction, parkingTees, straightCurb } from './streetPieces';
 
 /** 路緣、店面的正面、東邊橫街的路緣；街往西畫到哪裡。 */
 const CURB_Z = 19;
@@ -17,20 +16,22 @@ const PAINT_END_Z = CURB_Z + CORNER_RADIUS_FT + CORNER_PAINT_FT;
 /** 停車場的車道開口，整條人行道往兩側斜。 */
 const DRIVEWAY = { x: -54, half: 12 } as const;
 
-/** 投幣車格 22 ft 一格；咪錶在每一格的前端（車頭那一邊）。 */
+/** 投幣車格 22 ft 一格；咪錶在每一格的前端（車頭那一邊）：北側的在西端，南側的在東端（fronts）。 */
 const SOUTH_TEES = [-134, -112, -90, -9, 13, 35, 57];
 const NORTH_TEES = [-130, -108, -86, -64, -42, -20, 2, 24, 46, 68, 90];
-const meters = (xs: readonly number[], z: number, headingDeg: number): FurnitureItem[] => xs.map((x) => ({ kind: 'meter', x: x + 1.6, z, headingDeg }));
+const meters = (fronts: readonly number[], side: 1 | -1): FurnitureItem[] =>
+  fronts.map((x) => ({ kind: 'meter', x: x - side * 1.6, z: side * (CURB_Z + 1.3), headingDeg: side === 1 ? 180 : 0 }));
 
-const NORTH_RAMP = cornerRamp(CORNER_X, -CURB_Z);
-const SOUTH_RAMP = cornerRamp(CORNER_X, CURB_Z);
+const JUNCTION = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], lane: 11, from: WEST_X, reach: -WEST_X });
 
-/** 路口對面與西邊的下一個街廓：北側；南側是對面。 */
+/** 路口對面與西邊的下一個街廓，與橫街裡面的樓：北側；南側是對面。 */
 const FAR_NORTH: readonly BackdropPlan[] = [
-  { x: 161, z: -69, facingX: -1, facingZ: 0, width: 76, depth: 70, height: 30, wall: 0x9d6b52, accent: 0x3b4650 },
-  { x: 284, z: -FACE_Z, facingX: 0, facingZ: 1, width: 106, depth: 60, height: 24, wall: 0xb9ad98, accent: 0x7d3a2f },
-  { x: -180, z: -FACE_Z, facingX: 0, facingZ: 1, width: 108, depth: 60, height: 28, wall: 0xa87b5e, accent: 0x2f4a63 },
-  { x: -292, z: -FACE_Z, facingX: 0, facingZ: 1, width: 112, depth: 60, height: 22, wall: 0xc4b595, accent: 0x35584f },
+  { x: 161, z: -69, facingX: -1, facingZ: 0, width: 76, depth: 70, height: 30, wall: 0x9d6b52, accent: 0x3b4650, lit: true },
+  { x: 284, z: -FACE_Z, facingX: 0, facingZ: 1, width: 106, depth: 60, height: 24, wall: 0xb9ad98, accent: 0x7d3a2f, lit: true },
+  { x: 161, z: -156, facingX: -1, facingZ: 0, width: 94, depth: 60, height: 24, wall: 0xb3a48c, accent: 0x7d3a2f, lit: true },
+  { x: WALK_BACK_X, z: -144, facingX: 1, facingZ: 0, width: 96, depth: 50, height: 28, wall: 0x8f6a55, accent: 0x35584f, lit: true },
+  { x: -180, z: -FACE_Z, facingX: 0, facingZ: 1, width: 108, depth: 60, height: 28, wall: 0xa87b5e, accent: 0x2f4a63, lit: true },
+  { x: -292, z: -FACE_Z, facingX: 0, facingZ: 1, width: 112, depth: 60, height: 22, wall: 0xc4b595, accent: 0x35584f, lit: true },
 ];
 
 export const DOWNTOWN: SitePlan = {
@@ -65,28 +66,17 @@ export const DOWNTOWN: SitePlan = {
         { x: WALK_BACK_X, z: -WEST_X },
       ],
     },
-    farBlock(CORNER_X, -CURB_Z),
-    farBlock(CORNER_X, CURB_Z),
+    ...JUNCTION.blocks,
   ],
   beds: [],
   planters: [],
   walks: [],
-  ramps: [NORTH_RAMP.ramp, SOUTH_RAMP.ramp, { x: DRIVEWAY.x, z: CURB_Z, half: DRIVEWAY.half, up: 'south', parallel: true }],
-  warningTiles: [NORTH_RAMP.tiles, SOUTH_RAMP.tiles],
+  ramps: [...JUNCTION.ramps, { x: DRIVEWAY.x, z: CURB_Z, half: DRIVEWAY.half, up: 'south', parallel: true }],
+  warningTiles: JUNCTION.warningTiles,
   cornerFills: [],
   gutters: [],
   inlets: [-1, 1].map((side) => ({ x: 91.4, z: side * (CURB_Z - 0.85), depth: 1.6 })),
-  stripes: [
-    ...centerLines(WEST_X, 95),
-    ...parkingTees(CURB_Z, SOUTH_TEES),
-    ...parkingTees(-CURB_Z, NORTH_TEES),
-    ...crosswalk(97, 107, [-16, -12, -8, -4, 0, 4, 8, 12, 16]),
-    ...crosswalk(151, 161, [-16, -12, -8, -4, 0, 4, 8, 12, 16]),
-    // 停止線：等紅燈的車停在這裡；對面的一條。
-    stripe([93, 0.8, 93, 11], 'white', 1.5),
-    stripe([165, -11, 165, -0.8], 'white', 1.5),
-    ...centerLines(163, -WEST_X),
-  ],
+  stripes: [...JUNCTION.stripes, ...parkingTees(CURB_Z, SOUTH_TEES), ...parkingTees(-CURB_Z, NORTH_TEES)],
   marks: [],
   posts: [],
   monument: null,
@@ -97,11 +87,11 @@ export const DOWNTOWN: SitePlan = {
     { kind: 'fullSign', x: -60, z: 30.4, headingDeg: 0 },
     // 紅綠燈：近的這一側一根矮的，過了路口一座橫臂的；對向的一座。
     { kind: 'signalPost', x: 95.6, z: 21.4, headingDeg: 270 },
-    { kind: 'signal', x: 152, z: 24.6, headingDeg: 270 },
-    { kind: 'signal', x: 106, z: -24.6, headingDeg: 90 },
+    { kind: 'signal', x: 152.5, z: 31, headingDeg: 270 },
+    { kind: 'signal', x: 105.5, z: -31, headingDeg: 90 },
     { kind: 'hydrant', x: -24, z: 21, headingDeg: 0 },
-    ...meters([-134, -112, ...SOUTH_TEES.slice(3)], CURB_Z + 1.3, 180),
-    ...meters(NORTH_TEES.slice(0, -1), -CURB_Z - 1.3, 0),
+    ...meters([-134, -112, -90, 13, 35, 57, 77], 1),
+    ...meters(NORTH_TEES.slice(0, -1), -1),
     { kind: 'litterBin', x: 84, z: 21.6, headingDeg: 0 },
     { kind: 'litterBin', x: -20, z: -21.6, headingDeg: 180 },
     { kind: 'newsBoxes', x: 72, z: -21.4, headingDeg: 180 },
@@ -128,9 +118,9 @@ export const DOWNTOWN: SitePlan = {
   ],
   cars: [
     // 對面等紅燈的、排在我後面的、西邊開走的；兩側一路停滿。
-    { x: 174, z: -5.5, headingDeg: 270, model: 'midsize', variant: 0.3 },
+    { x: 176, z: -5.5, headingDeg: 270, model: 'midsize', variant: 0.3 },
     { x: -118, z: 5.5, headingDeg: 90, model: 'suv', variant: 0.62 },
-    { x: 193, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.85 },
+    { x: 195, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.85 },
     { x: -152, z: -5.5, headingDeg: 270, model: 'hatchback', variant: 0.1 },
     { x: -119, z: -15, headingDeg: 270, model: 'midsize', variant: 0.45 },
     { x: -123, z: 15, headingDeg: 90, model: 'crossover', variant: 0.2 },
@@ -187,13 +177,13 @@ export const DOWNTOWN: SitePlan = {
       { x: -47.3, z: 38.3, lights: 'braking' },
       { x: -118, z: 5.5, lights: 'braking' },
       // 等紅燈的、剛轉進來的、開過去的。
-      { x: 67, z: 5.7, lights: 'braking' },
-      { x: 85.5, z: 5.5, lights: 'braking' },
+      { x: 65, z: 5.7, lights: 'braking' },
+      { x: 83.5, z: 5.5, lights: 'braking' },
       { x: 88, z: -5.5, lights: 'driving' },
       { x: -101, z: -5.5, lights: 'driving' },
       { x: -152, z: -5.5, lights: 'driving' },
-      { x: 174, z: -5.5, lights: 'braking' },
-      { x: 193, z: -5.5, lights: 'braking' },
+      { x: 176, z: -5.5, lights: 'braking' },
+      { x: 195, z: -5.5, lights: 'braking' },
       { x: 236, z: 5.5, lights: 'driving' },
     ],
   },

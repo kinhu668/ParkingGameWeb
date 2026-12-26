@@ -1,8 +1,21 @@
 // 2-1「斜著停」的基地（docs/web-rollout-plan.md §9.1）：郵局前的大街。路緣到路緣 64 ft：兩側 45° 的斜角車格、兩個 13 ft 的車道。
 // 路口的人行道往外凸，把車格包在後面，過馬路只要走 26 ft，中間還有一塊安全島。南側是北側轉 180°。
 import { stripe } from './pieces';
-import type { BlockPlan, CurbRun, FurnitureItem, HedgePlan, LineFt, PointFt, RampPlan, RectFt, SitePlan, SiteTree, StripePlan } from './sitePlan';
-import { at, centerLines, crosswalk, farBlock, straightCurb } from './streetPieces';
+import {
+  CURB_BACK_FT,
+  type BlockPlan,
+  type CurbRun,
+  type FurnitureItem,
+  type HedgePlan,
+  type LineFt,
+  type PointFt,
+  type RampPlan,
+  type RectFt,
+  type SitePlan,
+  type SiteTree,
+  type StripePlan,
+} from './sitePlan';
+import { at, centerLines, crossStreetLines, crosswalk, farBlock } from './streetPieces';
 
 /** 路緣、車道的外緣、店面的正面、橫街的路緣（北側是負的）。 */
 const CURB_Z = 32;
@@ -27,6 +40,10 @@ const acrossRect = ([x0, z0, x1, z1]: RectFt): RectFt => [-x1, -z1, -x0, -z0];
 const acrossLine = <T extends { readonly line: LineFt }>(item: T): T => ({ ...item, line: [-item.line[0], -item.line[1], -item.line[2], -item.line[3]] });
 const acrossItem = (item: FurnitureItem): FurnitureItem => ({ ...across(item), headingDeg: (item.headingDeg + 180) % 360 });
 
+/** 車格的頭，兩端連圓角一起：再過去才是路口外凸的紅線。 */
+const HEAD_WEST = [at(WEST_X + 4, 4 - CURB_Z), at(WEST_X, -CURB_Z, 2.1)] as const;
+const HEAD_EAST = [at(EAST_X, -CURB_Z, 6), at(EAST_X + 2, 2 - CURB_Z)] as const;
+
 /** 北側的路緣，由西往東：西邊的路口、斜著收進來、車格的頭（stalls）、再斜出去到東邊的路口。 */
 const curbsAround = (stalls: readonly CurbRun[]): CurbRun[] => [
   { paint: 'plain', points: [at(-CORNER_X, -420), at(-CORNER_X, -30)] },
@@ -36,16 +53,14 @@ const curbsAround = (stalls: readonly CurbRun[]): CurbRun[] => [
       at(-CORNER_X, -30),
       at(-CORNER_X, -LANE_Z, 12),
       at(WEST_X + CURB_Z - LANE_Z, -LANE_Z, 3),
-      at(WEST_X, -CURB_Z, 2.1),
-      at(WEST_X + 5.6, -CURB_Z),
+      HEAD_WEST[0],
     ],
   },
   ...stalls,
   {
     paint: 'red',
     points: [
-      at(EAST_X - 2.6, -CURB_Z),
-      at(EAST_X, -CURB_Z, 6),
+      HEAD_EAST[1],
       at(EAST_X + CURB_Z - LANE_Z, -LANE_Z, 3),
       at(CORNER_X, -LANE_Z, 12),
       at(CORNER_X, -30),
@@ -71,18 +86,19 @@ const refuge = (side: 1 | -1, inner: number): BlockPlan[] => {
 };
 
 /** 路口轉角的坡道，與島中間的缺口（兩邊直接是路緣，沒有斜翼）。 */
-const CORNER_RAMPS: readonly RampPlan[] = [-111, 111].map((x) => ({ x, z: -LANE_Z - 1.85, half: 2.5 }));
+const CORNER_RAMPS: readonly RampPlan[] = [-111, 111].map((x) => ({ x, z: -LANE_Z - 1.85 - CURB_BACK_FT, half: 2.5 }));
 const CUTS: readonly RampPlan[] = [-111, 111].map((x) => ({ x, z: -3.2, half: 4.9, flare: 0 }));
 
+/** 花圃裡的排前面：低畫質只種前幾棵與人行道上的。 */
 const NORTH_TREES: readonly SiteTree[] = [
+  { x: -88, z: -23, crown: 14, height: 18.6 },
+  { x: 92, z: -23, crown: 13.6, height: 18 },
   { x: -52, z: -36, crown: 12.8, height: 17, pit: true },
   { x: 2, z: -36, crown: 12.4, height: 16.4, pit: true },
   { x: 38, z: -36, crown: 13, height: 17.4, pit: true },
-  { x: -88, z: -23, crown: 14, height: 18.6 },
-  { x: 92, z: -23, crown: 13.6, height: 18 },
 ];
 const NORTH_LAMPS = [
-  { x: -76, z: -34.6, headingDeg: 180 },
+  { x: -71, z: -34.6, headingDeg: 180 },
   { x: 20, z: -34.6, headingDeg: 180 },
 ];
 
@@ -109,6 +125,9 @@ const NORTH_RAISED: readonly RectFt[] = [
 ];
 
 const FAR_NORTH = [
+  // 橫街裡面，接在街角的店後面。
+  { x: 15 - CORNER_X, z: -146, facingX: -1, facingZ: 0, width: 92, depth: 44, height: 24, wall: 0xb3a48c, accent: 0x3b4650 },
+  { x: CORNER_X - 15, z: -146, facingX: 1, facingZ: 0, width: 92, depth: 44, height: 26, wall: 0xa3745a, accent: 0x35584f },
   // 路口對面的樓：面向橫街的一面最大。
   { x: -172, z: -92, facingX: 1, facingZ: 0, width: 92, depth: 70, height: 26, wall: 0xa87b5e, accent: 0x35584f },
   { x: -300, z: -46, facingX: 0, facingZ: 1, width: 108, depth: 60, height: 22, wall: 0xc4b595, accent: 0x7d3a2f },
@@ -122,16 +141,14 @@ export const MAIN_STREET: SitePlan = {
   blocks: [
     {
       curbs: curbsAround([
-        { paint: 'green', points: [at(WEST_X + 5.6, -CURB_Z), at(ACCESS_X, -CURB_Z)] },
-        ...straightCurb(-CURB_Z, ACCESS_X, EAST_X - 2.6, [[ACCESS_X, RAMP_X - 2.5, 'blue']]),
+        { paint: 'green', points: [...HEAD_WEST, at(ACCESS_X, -CURB_Z)] },
+        { paint: 'blue', points: [at(ACCESS_X, -CURB_Z), at(RAMP_X - 2.5, -CURB_Z)] },
+        { paint: 'plain', points: [at(RAMP_X - 2.5, -CURB_Z), ...HEAD_EAST] },
       ]),
       back: BACK,
     },
     {
-      curbs: curbsAround([{ paint: 'plain', points: [at(WEST_X + 5.6, -CURB_Z), at(EAST_X - 2.6, -CURB_Z)] }]).map(({ paint, points }) => ({
-        paint,
-        points: points.map(across),
-      })),
+      curbs: curbsAround([{ paint: 'plain', points: [...HEAD_WEST, ...HEAD_EAST] }]).map(({ paint, points }) => ({ paint, points: points.map(across) })),
       back: BACK.map(across),
     },
     ...refuge(-1, 72),
@@ -150,31 +167,33 @@ export const MAIN_STREET: SitePlan = {
   ramps: [
     ...CORNER_RAMPS,
     ...CORNER_RAMPS.map((ramp): RampPlan => ({ ...across(ramp), up: 'south' })),
-    { x: RAMP_X, z: -CURB_Z, half: 2.5 },
+    { x: RAMP_X, z: -CURB_Z - CURB_BACK_FT, half: 2.5 },
     ...CUTS,
   ],
   warningTiles: [
     ...CORNER_RAMPS.flatMap(({ x, z }) => [[x - 2.5, z - 3, x + 2.5, z] as const, acrossRect([x - 2.5, z - 3, x + 2.5, z])]),
-    [RAMP_X - 2.5, -CURB_Z - 3.45, RAMP_X + 2.5, -CURB_Z - 0.45],
+    [RAMP_X - 2.5, -CURB_Z - CURB_BACK_FT - 3, RAMP_X + 2.5, -CURB_Z - CURB_BACK_FT],
     ...CUTS.flatMap(({ x }) => [[x - 5, -3.2, x + 5, -1.2] as const, [x - 5, 1.2, x + 5, 3.2] as const]),
   ],
   cornerFills: [],
   gutters: [],
   inlets: [WEST_X + 7.4, EAST_X - 4.6].flatMap((x) => [{ x, z: -CURB_Z + 0.85, depth: 1.6 }, { x: -x, z: CURB_Z - 0.85, depth: 1.6 }]),
   stripes: [
-    ...steps(3).map((stall) => stallLine(WEST_X + PITCH * stall)),
+    // 兩頭的車格，外側就是外凸的路緣，不畫線。
+    ...steps(2).map((stall) => stallLine(WEST_X + PITCH * (stall + 1))),
     stallLine(ACCESS_X, 'blue'),
     stallLine(AISLE_X, 'blue'),
     stallLine(METERED_X, 'blue'),
-    // 通道的斜線：順著街，跟車格差 45°。
-    ...steps(6).map((line) => stripe([AISLE_X + 3 * line + 1.6, 1.6 + 3 * line - CURB_Z, METERED_X + 3 * line + 1.6, 1.6 + 3 * line - CURB_Z], 'blue')),
-    ...steps(6).map((stall) => stallLine(METERED_X + PITCH * (stall + 1))),
-    ...steps(11).map((stall) => acrossLine(stallLine(EAST_X - PITCH * stall))),
+    // 通道的斜線：順著街，跟車格差 45°；停在地面字前面。
+    ...steps(5).map((line) => stripe([AISLE_X + 3 * line + 1.6, 1.6 + 3 * line - CURB_Z, METERED_X + 3 * line + 1.6, 1.6 + 3 * line - CURB_Z], 'blue')),
+    ...steps(5).map((stall) => stallLine(METERED_X + PITCH * (stall + 1))),
+    ...steps(10).map((stall) => acrossLine(stallLine(EAST_X - PITCH * (stall + 1)))),
     ...centerLines(-70, 68),
+    ...[-CORNER_X, CORNER_X].flatMap((corner) => crossStreetLines(corner, [-CURB_Z, CURB_Z])),
     ...[-116, 106].flatMap((x) => crosswalk(x, x + 10, [-9, -5, 5, 9])),
-    // 停止線。
-    stripe([-102, -LANE_Z + 0.6, -102, -3.6], 'white', 1.5),
-    stripe([102, 3.6, 102, LANE_Z - 0.6], 'white', 1.5),
+    // 停止線：離穿越道 4 ft 多。
+    stripe([-101, -LANE_Z + 0.6, -101, -3.6], 'white', 1.5),
+    stripe([101, 3.6, 101, LANE_Z - 0.6], 'white', 1.5),
   ],
   marks: [
     { kind: 'access', ...inStall(ACCESS_X + PITCH / 2, 13), headingDeg: 315 },
@@ -222,7 +241,7 @@ export const MAIN_STREET: SitePlan = {
     ...[-1, 1].flatMap((side) =>
       [-CURB_Z - 6, CURB_Z + 6].map((z) => ({ line: [side * 184, z, side * 400, z] as const, count: 8, width: 14, height: 19 })),
     ),
-    ...[-1, 1].map((side) => ({ line: [-96, side * 124, 96, side * 124] as const, count: 9, width: 22, height: 30 })),
+    ...[-1, 1].map((side) => ({ line: [-44, side * 124, 44, side * 124] as const, count: 5, width: 22, height: 30 })),
   ],
   backdrops: [...FAR_NORTH, ...FAR_NORTH.map((building) => ({ ...across(building), facingX: -building.facingX, facingZ: -building.facingZ }))],
   groundCover: [
@@ -230,8 +249,8 @@ export const MAIN_STREET: SitePlan = {
     [-420, -420, -172, -CURB_Z - 12] as const,
     [172, -420, 420, -CURB_Z - 12] as const,
   ].flatMap((rect) => [rect, acrossRect(rect)]),
-  raised: NORTH_RAISED.flatMap((rect) => [rect, acrossRect(rect)]),
-  shadow: { minXFt: -122, maxXFt: 122, minZFt: -48, maxZFt: 48 },
+  raised: [...NORTH_RAISED.flatMap((rect) => [rect, acrossRect(rect)]), [-106, -3, -75, 3], [73, -3, 106, 3]],
+  shadow: { minXFt: -165, maxXFt: 165, minZFt: -60, maxZFt: 60 },
   // 站在對面的車格上方往西北看：車停在綠色路緣前面，後面是郵局（整塊店名）、旗桿與咖啡店；直的畫面看得到咖啡店。
   resultShot: {
     eyeFt: [-8, 17, 32],

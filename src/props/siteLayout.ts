@@ -21,9 +21,10 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): E
         const { widthM, heightM, lengthM } = carModelDimsM(car.model);
         return { ...placed(car, { x: widthM, y: heightM, z: lengthM }, car.headingDeg, car.variant), model: car.model };
       }),
-      trees: plan.trees.filter(({ pit }, index) => pit === true || index < props.trees).map((tree, index) =>
-        placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
-      ),
+      trees: plan.trees.filter(({ pit }, index) => pit === true || index < props.trees).map((tree, index) => ({
+        ...placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
+        limbed: tree.pit === true,
+      })),
       lamps,
       pillars: [],
       beams: [],

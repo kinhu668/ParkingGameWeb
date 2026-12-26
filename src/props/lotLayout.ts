@@ -61,6 +61,8 @@ export interface PropPlacement {
   readonly sizeZ: number;
   /** 0–1 的亂數，各類別自己解釋（車色、樹形、窗戶亮不亮…）。 */
   readonly variant: number;
+  /** 樹：種在人行道上，下面的枝修掉了，人從底下走得過去。 */
+  readonly limbed?: boolean;
 }
 
 /** 停放的一台車：擺放位置加上車款；sizeX、sizeY、sizeZ 是這款車的外框。 */
