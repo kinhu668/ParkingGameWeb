@@ -167,7 +167,14 @@ const USE_LIGHT = /* glsl */ `
 #endif
 `;
 
-const halfFloats = ({ data }: LightTexels): Uint16Array<ArrayBuffer> => Uint16Array.from(data, DataUtils.toHalfFloat);
+function halfFloats({ data }: LightTexels): Uint16Array<ArrayBuffer> {
+  const halves = new Uint16Array(data.length);
+  // 幾百萬個數字：用迴圈，Uint16Array.from 加上函式慢十倍。
+  for (let index = 0; index < data.length; index += 1) {
+    halves[index] = DataUtils.toHalfFloat(data[index] ?? 0);
+  }
+  return halves;
+}
 
 function toTexture<T extends DataTexture | Data3DTexture>(texture: T): T {
   texture.format = RGBAFormat;
