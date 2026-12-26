@@ -325,16 +325,19 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 6 顆、�
     const total = stars.reduce((sum, count) => sum + count, 0);
     await openWithStars(page, stars, '/?lang=en');
 
-    // 第 1 世界照舊：存檔的星數都在，下一關解鎖，再下一關鎖著並寫著原因。
+    // 第 1 世界照舊：存檔的星數都在，下一關解鎖，再下一關（有的話）鎖著並寫著原因。
     await expectWorldShown(page, 1);
     await expect(tab(page, 1)).toHaveAttribute('data-locked', 'false');
     for (const [index, count] of stars.entries()) {
       await expect(page.locator('.level-card[data-level]').nth(index)).toHaveAttribute('data-stars', String(count));
     }
     await expect(page.locator('.level-card[data-level]').nth(stars.length)).toHaveAttribute('data-state', 'unlocked');
-    const stillLocked = page.locator('.level-card[data-level]').nth(stars.length + 1);
-    await expect(stillLocked).toHaveAttribute('data-state', 'locked');
-    await expect(stillLocked.locator('.level-card-note')).toHaveText('Earn a star on the previous level to unlock');
+    const lockedId = levelIds(1)[stars.length + 1];
+    if (lockedId !== undefined) {
+      const stillLocked = page.locator(`.level-card[data-level="${lockedId}"]`);
+      await expect(stillLocked).toHaveAttribute('data-state', 'locked');
+      await expect(stillLocked.locator('.level-card-note')).toHaveText('Earn a star on the previous level to unlock');
+    }
 
     for (const world of [2, 3, 4]) {
       const needed = missing[world] ?? 0;
