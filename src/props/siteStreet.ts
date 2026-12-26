@@ -1,7 +1,7 @@
-// 基地旁邊的街道：路緣與溝緣連續通過車道開口（人行道在兩側往下斜到平）、中央分隔島、對面的路緣與人行道。
-// 每一關的斷面都一樣（STREET_FT），照「街在南邊」蓋好，再整組轉到街在的那一邊。單位是英尺。
+// 基地旁邊的街道：路緣與溝緣連續通過車道開口（人行道在兩側往下斜到平）、中央分隔島或雙黃線、對面的路緣與人行道。
+// 斷面在 sitePlan.ts（STREET_SECTIONS）；照「街在南邊」蓋好，再整組轉到街在的那一邊。單位是英尺。
 import type { BufferGeometry } from 'three';
-import { STREET_FT as S, type HedgePlan, type StreetPlan } from '../sites/sitePlan';
+import { DIP_RUN_FT, STREET_GUTTER_FT, sectionOf, type HedgePlan, type RectFt, type StreetPlan } from '../sites/sitePlan';
 import {
   CURB_FLUSH_FT,
   CURB_HEIGHT_FT,
@@ -21,63 +21,91 @@ const JOINTS_TO_FT = 130;
 /** 街邊的路緣與人行道在沿街的座標 along 這裡多高：開口處降到平，兩側各一段斜坡。 */
 function frontageHeight({ driveways }: StreetPlan, along: number): number {
   const out = Math.min(...driveways.map(([from, to]) => Math.max(from - along, along - to)));
-  return Math.min(CURB_HEIGHT_FT, Math.max(CURB_FLUSH_FT, (out / S.dipRun) * CURB_HEIGHT_FT));
+  return Math.min(CURB_HEIGHT_FT, Math.max(CURB_FLUSH_FT, (out / DIP_RUN_FT) * CURB_HEIGHT_FT));
 }
 
-/** 街道的一條路緣，沿 x 走（direction：往東或往西，高的那一側在左手邊）。turns 是高度轉折的 x。 */
+/** 街道的一條路緣，沿 x 走（direction：往東或往西，高的那一側在左手邊）。turns 是高度轉折的 x；range 是從哪裡畫到哪裡。 */
 function curbLine(
   z: number,
   direction: 1 | -1,
   strips: readonly (readonly ProfilePoint[])[],
   heightAt: (x: number) => number = () => CURB_HEIGHT_FT,
   turns: readonly number[] = [],
+  [from, to]: readonly [number, number] = [-HALF_FT, HALF_FT],
 ): BufferGeometry[] {
   const line = (xs: readonly number[], options?: TraceOptions): BufferGeometry =>
     sweepProfile(traceCurb(xs.map((x) => ({ x: direction * x, z, height: heightAt(direction * x) })), options), strips);
-  return [line([-HALF_FT, -JOINTS_TO_FT]), line([-JOINTS_TO_FT, ...turns, JOINTS_TO_FT], { jointFt: 10 }), line([JOINTS_TO_FT, HALF_FT])];
+  const ends = [from, ...[-JOINTS_TO_FT, JOINTS_TO_FT].filter((x) => x > from && x < to), to];
+  return ends.slice(1).map((end, index) => {
+    const start = ends[index] ?? end;
+    const far = start < -JOINTS_TO_FT || end > JOINTS_TO_FT;
+    return line([start, ...turns.filter((x) => x > start && x < end), end], far ? undefined : { jointFt: 10 });
+  });
 }
 
 /** 街道的零件，依材質分開。 */
 export interface StreetParts {
   readonly concrete: BufferGeometry[];
-  readonly redCurbs: BufferGeometry[];
+  /** 漆了顏色的路緣（紅、白）。 */
+  readonly paintedCurbs: BufferGeometry[];
   readonly mulch: BufferGeometry[];
   readonly paint: BufferGeometry[];
   readonly groundCover: BufferGeometry[];
 }
 
-/** @param coverHeightFt 地被比柏油高多少 */
-export function createStreetParts(street: StreetPlan, mulchColor: number, coverColor: number, coverHeightFt: number): StreetParts {
+/**
+ * @param treeWells 這一側的人行道上留給樹的洞
+ * @param coverHeightFt 地被比柏油高多少
+ */
+export function createStreetParts(
+  street: StreetPlan,
+  treeWells: readonly RectFt[],
+  mulchColor: number,
+  coverColor: number,
+  coverHeightFt: number,
+): StreetParts {
   const near = street.curb;
-  const [medianNear, medianFar, farCurb] = [near + S.median, near + S.median + S.medianWidth, near + S.farCurb];
+  const section = sectionOf(street);
+  const farCurb = near + section.farCurb;
+  const median = section.median?.map((out) => near + out);
+  const [medianNear = 0, medianFar = 0] = median ?? [];
   const across = (z0: number, z1: number) => [-HALF_FT, z0, HALF_FT, z1] as const;
-  const dips = street.driveways.flatMap(([from, to]) => [from - S.dipRun, from, to, to + S.dipRun]);
+  const dips = street.driveways.flatMap(([from, to]) => [from - DIP_RUN_FT, from, to, to + DIP_RUN_FT]);
   const height = (along: number): number => frontageHeight(street, along);
   const curb = curbProfile(CONCRETE);
   const red = curbProfile(CURB_RED);
   // 街邊的 curb 與 24 吋的 gutter 一起澆。
   const gutter = [
-    { inFt: -S.gutter, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
+    { inFt: -STREET_GUTTER_FT, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
     { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
     { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
   ];
+  const stripes = (outs: readonly number[], color: keyof typeof PAINT_COLORS): BufferGeometry[] =>
+    outs.map((out) => paintStripe(across(near + out, near + out), 0.33, PAINT_COLORS[color]));
+  // 這一側的路緣：漆紅的幾段，與中間沒漆的。
+  const painted = [...(street.redCurbs ?? [])].sort((a, b) => a[0] - b[0]);
+  const plain = [...painted, [HALF_FT, HALF_FT] as const].map(([to], index) => [painted[index - 1]?.[1] ?? -HALF_FT, to] as const);
+  const nearCurb = (strips: readonly (readonly ProfilePoint[])[], ranges: readonly (readonly [number, number])[]): BufferGeometry[] =>
+    ranges.flatMap((range) => curbLine(near, 1, strips, height, dips, range));
   const parts: StreetParts = {
     concrete: [
-      ...curbLine(near, 1, [gutter, ...curb], height, dips),
-      pave(across(near - S.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true }),
+      ...nearCurb([gutter, ...curb], plain),
+      ...nearCurb([gutter], painted),
+      pave(across(near - section.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true, holes: treeWells }),
       ...curbLine(farCurb, -1, [gutter, ...curb]),
-      pave(across(farCurb + 0.5, farCurb + 0.5 + S.farWalk), { jointX: 5 }),
+      pave(across(farCurb + 0.5, farCurb + 0.5 + section.farWalk), { jointX: 5 }),
     ],
-    redCurbs: [...curbLine(medianNear, -1, red), ...curbLine(medianFar, 1, red)],
-    mulch: [pave(across(medianNear + 0.4, medianFar - 0.4), { heightAt: () => 0.44, color: mulchColor })],
-    // 路邊停車的邊線、分隔島兩旁的黃線。
-    paint: ([
-      [medianNear - 1, 'yellow'],
-      [medianFar + 1, 'yellow'],
-      [near + S.parkingLine, 'white'],
-      [near + S.farParkingLine, 'white'],
-    ] as const).map(([z, color]) => paintStripe(across(z, z), 0.33, PAINT_COLORS[color])),
-    groundCover: [pave(across(farCurb + 0.4 + S.farWalk, HALF_FT), { heightAt: () => coverHeightFt, color: coverColor })],
+    paintedCurbs: [
+      ...nearCurb(red, painted),
+      ...(median === undefined ? [] : [...curbLine(medianNear, -1, red), ...curbLine(medianFar, 1, red)]),
+    ],
+    mulch: [
+      ...(median === undefined ? [] : [across(medianNear + 0.4, medianFar - 0.4)]),
+      // 伸進水泥底下一點，不露縫。
+      ...treeWells.map(([x0, z0, x1, z1]) => [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1] as const),
+    ].map((rect) => pave(rect, { heightAt: () => 0.44, color: mulchColor })),
+    paint: [...stripes(section.yellowLines, 'yellow'), ...stripes(section.whiteLines, 'white')],
+    groundCover: [pave(across(farCurb + 0.4 + section.farWalk, HALF_FT), { heightAt: () => coverHeightFt, color: coverColor })],
   };
   if (street.side === 'west') {
     // 南 → 西、東 → 南。
@@ -88,8 +116,12 @@ export function createStreetParts(street: StreetPlan, mulchColor: number, coverC
   return parts;
 }
 
-/** 分隔島上的一排矮灌木：擋不到後面的鏡頭。 */
-export function medianHedge({ side, curb }: StreetPlan): HedgePlan {
-  const middle = curb + S.median + S.medianWidth / 2;
-  return { line: side === 'south' ? [-230, middle, 230, middle] : [-middle, -230, -middle, 230], step: 4.4, size: 2 };
+/** 分隔島上的一排矮灌木：擋不到後面的鏡頭。沒有分隔島就沒有。 */
+export function medianHedges(street: StreetPlan): HedgePlan[] {
+  const { median } = sectionOf(street);
+  if (median === undefined) {
+    return [];
+  }
+  const middle = street.curb + (median[0] + median[1]) / 2;
+  return [{ line: street.side === 'south' ? [-230, middle, 230, middle] : [-middle, -230, -middle, 230], step: 4.4, size: 2 }];
 }

@@ -18,7 +18,7 @@ import type { VehicleDetail } from '../render/quality';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import type { HedgePlan, PointFt, SitePlan, TreeLinePlan } from '../sites/sitePlan';
 import { FINE_LEAVES, SHRUB_COLORS, TREE_COLORS, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrub, finishLeaves } from './foliage';
-import { medianHedge } from './siteStreet';
+import { medianHedges } from './siteStreet';
 
 const PLANTING_SEED = 0x5eed;
 const CROWN_SEED = 0x7ee6;
@@ -125,7 +125,7 @@ export function createSitePlanting(plan: SitePlan, detail: VehicleDetail, keepCl
   // 店名矮牌占一整條，底下也不種。
   const { monument } = plan;
   const clear = [...(monument === null ? [] : [-4, -2, 0, 2, 4].map((dx) => ({ x: monument.x + dx, z: monument.z }))), ...keepClear];
-  const bushes = [...plan.hedges, medianHedge(plan.street)]
+  const bushes = [...plan.hedges, ...medianHedges(plan.street)]
     .flatMap((row) => hedge(rng, row, clear))
     .filter((_, index) => detail === 'high' || index % 2 === 0);
   const trees = plan.treeLines.flatMap((line) => treeLine(rng, line));

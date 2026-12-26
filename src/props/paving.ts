@@ -20,9 +20,11 @@ export interface PaveOptions {
   /** 高度轉折的地方。 */
   readonly breaksX?: readonly number[];
   readonly breaksZ?: readonly number[];
-  readonly color?: number;
+  readonly color?: number | undefined;
   /** 四周垂直的側面，往下到地面：旁邊的花圃比鋪面低，看得到水泥的厚度。 */
   readonly skirt?: boolean;
+  /** 空著不鋪的地方（樹穴）。 */
+  readonly holes?: readonly RectFt[];
 }
 
 const JOINT_HALF_FT = 0.035;
@@ -43,9 +45,9 @@ function cuts(from: number, to: number, joint: number | undefined, breaks: reado
 
 /** 一片鋪面：縫是暗的細條，每一塊水泥的深淺差一點。 */
 export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): BufferGeometry {
-  const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE, skirt = false } = options;
-  const xs = cuts(x0, x1, jointX, breaksX);
-  const zs = cuts(z0, z1, jointZ, breaksZ);
+  const { heightAt = () => CURB_HEIGHT_FT, jointX, jointZ, breaksX = [], breaksZ = [], color = CONCRETE, skirt = false, holes = [] } = options;
+  const xs = cuts(x0, x1, jointX, [...breaksX, ...holes.flatMap(([west, , east]) => [west, east])]);
+  const zs = cuts(z0, z1, jointZ, [...breaksZ, ...holes.flatMap(([, north, , south]) => [north, south])]);
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
@@ -66,6 +68,10 @@ export function pave([x0, z0, x1, z1]: RectFt, options: PaveOptions = {}): Buffe
     zs.slice(0, -1).forEach((top, row) => {
       const right = xs[column + 1]?.at ?? left.at;
       const bottom = zs[row + 1]?.at ?? top.at;
+      const [x, z] = [(left.at + right) / 2, (top.at + bottom) / 2];
+      if (holes.some(([west, north, east, south]) => x > west && x < east && z > north && z < south)) {
+        return;
+      }
       const y = [heightAt(left.at, top.at), heightAt(right, top.at), heightAt(left.at, bottom), heightAt(right, bottom)] as const;
       const slopeX = (y[1] - y[0] + y[3] - y[2]) / 2 / (right - left.at);
       const slopeZ = (y[2] - y[0] + y[3] - y[1]) / 2 / (bottom - top.at);

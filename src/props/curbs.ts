@@ -10,6 +10,8 @@ export const CURB_FLUSH_FT = 0.02;
 const CURB_WIDTH_FT = 0.5;
 /** 紅色路緣 = 禁止停車：面向車道的那一側漆紅，貼著車格的維持素的水泥。 */
 export const CURB_RED = 0x9c3531;
+/** 白色路緣 = 上下客。 */
+export const CURB_WHITE = 0xd8d4c8;
 
 /** 路線上的一個點。 */
 export interface CurbPoint {

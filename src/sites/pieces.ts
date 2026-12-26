@@ -2,7 +2,7 @@
 import { mToFt } from '../core/units';
 import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
-import { STREET_FT, type LineFt, type PointFt, type RectFt, type SiteCar, type StreetPlan, type StripePlan } from './sitePlan';
+import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type SiteCar, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
 
 const LINE_WIDTH_FT = 0.33;
 
@@ -41,27 +41,23 @@ const onStreet = ({ side }: StreetPlan, along: number, out: number): PointFt =>
 
 /** 花圃在車道開口旁邊的轉角：跟著人行道斜到平。side：花圃在開口的哪一側（沿街的座標大的那一側 = 1）；照花圃逆時針的走法排。 */
 export function throatCorner(street: StreetPlan, edge: number, side: 1 | -1): CurbPoint[] {
-  const back = street.curb - STREET_FT.walk;
+  const back = street.curb - sectionOf(street).walk;
   const corner = [
     onStreet(street, edge, back - 3),
     { ...onStreet(street, edge, back), radius: 0, height: CURB_FLUSH_FT },
-    onStreet(street, edge + side * STREET_FT.dipRun, back),
+    onStreet(street, edge + side * DIP_RUN_FT, back),
   ];
   return side === 1 ? corner : corner.reverse();
 }
 
-/** 街上的四個位置：離停車場這一側的路緣多遠、車頭的方向（街在南邊時；靠右行駛）。 */
-const LANES = {
-  curbside: { out: 5.5, headingDeg: 270 },
-  near: { out: 15, headingDeg: 270 },
-  far: { out: 33.5, headingDeg: 90 },
-  farCurbside: { out: 42.7, headingDeg: 90 },
-} as const;
+type Lane = keyof StreetSection['lanes'];
+/** 車頭的方向（街在南邊時；靠右行駛）。 */
+const LANE_HEADING_DEG: Readonly<Record<Lane, number>> = { curbside: 270, near: 270, far: 90, farCurbside: 90 };
 
 /** 街上的一台車；along 是車身中心沿街的座標。 */
-export function streetCar(street: StreetPlan, along: number, lane: keyof typeof LANES, model: CarModelId, variant: number): SiteCar {
-  const { out, headingDeg } = LANES[lane];
-  return { ...onStreet(street, along, street.curb + out), headingDeg: (headingDeg + (street.side === 'west' ? 90 : 0)) % 360, model, variant };
+export function streetCar(street: StreetPlan, along: number, lane: Lane, model: CarModelId, variant: number): SiteCar {
+  const headingDeg = (LANE_HEADING_DEG[lane] + (street.side === 'west' ? 90 : 0)) % 360;
+  return { ...onStreet(street, along, street.curb + sectionOf(street).lanes[lane]), headingDeg, model, variant };
 }
 
 /** 可以開的範圍在街上的兩頭（沿街的座標 from、to）：各一台等紅燈的車與一台路邊停的車，保險桿離界線 0.3 ft。每一級畫質都有。 */

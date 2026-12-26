@@ -1,6 +1,6 @@
 // 一關的基地：路緣是一整條掃出來的（curbs.ts），人行道、溝緣、花圃、坡道、標線都跟著路緣的線走。位置全部來自
 // 基地資料（src/sites/）；會擋車的只有關卡 JSON，路緣畫在它的邊上（tests/sites.test.ts 比對）。單位是英尺，北是 −Z。
-import { Group, InstancedMesh, Matrix4, Mesh, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from 'three';
+import { Group, InstancedMesh, Matrix4, Mesh, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM, mToFt } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
@@ -8,8 +8,8 @@ import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { VehicleDetail } from '../render/quality';
-import { RAMP_FLARE_FT, RAMP_RUN_FT, type BackdropPlan, type CornerFill, type PointFt, type SitePlan } from '../sites/sitePlan';
-import { CURB_FLUSH_FT, CURB_HEIGHT_FT, CURB_RED, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
+import { RAMP_FLARE_FT, RAMP_RUN_FT, sectionOf, type BackdropPlan, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
+import { CURB_FLUSH_FT, CURB_HEIGHT_FT, CURB_RED, CURB_WHITE, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
 import { createStreetParts, type StreetParts } from './siteStreet';
@@ -35,39 +35,38 @@ function dressLamps(environment: Object3D): PointFt[] {
   });
 }
 
-/** 人行道的高度：無障礙坡道 1:12 往下到路緣，兩側的斜翼 1:10。 */
+/** 人行道的高度：無障礙坡道 1:12 往下到路緣，兩側的斜翼 1:10；parallel 的只往兩側斜，1:12。 */
 function walkHeight({ ramps }: SitePlan, x: number, z: number): number {
   return Math.min(
     CURB_HEIGHT_FT,
     ...ramps.map((ramp) => {
       const across = Math.max(Math.abs(x - ramp.x) - ramp.half, 0);
-      const back = Math.max(ramp.z - z, 0);
-      return CURB_FLUSH_FT + across / 10 + (back / RAMP_RUN_FT) * CURB_HEIGHT_FT;
+      const slope = CURB_HEIGHT_FT / RAMP_RUN_FT;
+      return CURB_FLUSH_FT + (ramp.parallel === undefined ? across / 10 + Math.max(ramp.z - z, 0) * slope : across * slope);
     }),
   );
 }
 
-/** 路緣內凹的圓角後面，水泥補滿到直角。 */
-function cornerFill({ x, z, radius, sideX, sideZ }: CornerFill): BufferGeometry {
-  // 路線的車道在右手邊：西北角與東南角的走法不同，照方向排。
-  const alongX = { x: x - sideX * 6, z };
-  const alongZ = { x, z: z - sideZ * 6 };
+/** 路緣的圓角後面，水泥補滿到直角（內凹）或圓心（外凸）。 */
+function cornerFill({ x, z, radius, sideX, sideZ, convex }: CornerFill): BufferGeometry {
+  // 兩邊的路緣從直角往哪裡去：內凹的離開水泥那一側，外凸的往水泥那一側。
+  const away = convex === undefined ? -6 : 6;
+  const alongX = { x: x + sideX * away, z };
+  const alongZ = { x, z: z + sideZ * away };
   const turn = { x, z, radius };
-  const line = sideX * sideZ < 0 ? [alongX, turn, alongZ] : [alongZ, turn, alongX];
+  // 路線的車道在右手邊：照方向排。
+  const line = sideX * sideZ * away > 0 ? [alongX, turn, alongZ] : [alongZ, turn, alongX];
   const back = insetLine(traceCurb(line), 0.45).slice(1, -1);
-  const [first] = back;
-  if (first === undefined) {
-    throw new Error(`(${x}, ${z}) 的圓角沒有弧`);
-  }
-  return fillOutline([...back, first.clone().set(x + sideX * 0.45, z + sideZ * 0.45)], CURB_HEIGHT_FT, CONCRETE);
+  const inside = convex === undefined ? 0.45 : radius;
+  return fillOutline([...back, new Vector2(x + sideX * inside, z + sideZ * inside)], CURB_HEIGHT_FT, CONCRETE);
 }
 
 /** 燈桿的水泥墩、沒漆的路緣、V 溝、人行道。 */
 function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometry[] {
   const curb = curbProfile(CONCRETE);
   // 坡道附近的切點：斜翼與坡道面都要落在格線上。
-  const breaksX = plan.ramps.flatMap(({ x, half }) => {
-    const reach = half + RAMP_FLARE_FT;
+  const breaksX = plan.ramps.flatMap(({ x, half, parallel }) => {
+    const reach = half + (parallel === undefined ? RAMP_FLARE_FT : RAMP_RUN_FT);
     return Array.from({ length: 2 * reach + 1 }, (_, step) => x - reach + step);
   });
   const breaksZ = plan.ramps.flatMap(({ z }) => Array.from({ length: RAMP_RUN_FT + 1 }, (_, step) => z - step));
@@ -75,9 +74,9 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
     // 水泥墩露出地面 2 ft 多，免得燈桿被車撞到。
     ...lamps.flatMap(({ x, z }) => [cylinder(1, 1, 2.4, x, 0, z, CONCRETE, 24), cylinder(0.92, 1, 0.08, x, 2.4, z, CONCRETE, 24)]),
     ...plan.curbs.filter(({ paint }) => paint === 'plain').map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), curb)),
-    ...plan.gutters.map(([x0, z0, x1, z1]) =>
+    ...plan.gutters.map(({ line: [x0, z0, x1, z1], width = 3 }) =>
       sweepProfile(traceCurb([{ x: x0, z: z0 }, { x: x1, z: z1 }], { jointFt: 10 }), [
-        [-1.5, -0.12, 0, 0.12, 1.5].map((inFt) => ({
+        [-width / 2, -0.12, 0, 0.12, width / 2].map((inFt) => ({
           inFt,
           rise: 0,
           y: SLAB_LIFT_FT,
@@ -85,16 +84,18 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
         })),
       ]),
     ),
-    ...plan.walks.map(({ rect, jointX, jointZ }) =>
-      pave(rect, { heightAt: (x, z) => walkHeight(plan, x, z), jointX, jointZ, breaksX, breaksZ, skirt: true }),
+    ...plan.walks.map(({ rect, jointX, jointZ, color, flush }) =>
+      flush === undefined
+        ? pave(rect, { heightAt: (x, z) => walkHeight(plan, x, z), jointX, jointZ, breaksX, breaksZ, color, skirt: true })
+        : pave(rect, { heightAt: () => SLAB_LIFT_FT, jointX, jointZ, color }),
     ),
     ...plan.cornerFills.map(cornerFill),
   ];
 }
 
-function redCurbParts(plan: SitePlan): BufferGeometry[] {
-  const red = curbProfile(CURB_RED);
-  return plan.curbs.filter(({ paint }) => paint === 'red').map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), red));
+function paintedCurbParts(plan: SitePlan): BufferGeometry[] {
+  const profiles = { red: curbProfile(CURB_RED), white: curbProfile(CURB_WHITE) };
+  return plan.curbs.flatMap(({ paint, points }) => (paint === 'plain' ? [] : [sweepProfile(traceCurb(points, { jointFt: 10 }), profiles[paint])]));
 }
 
 /** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。貼著鋪面、牆腳的邊沒有路緣擋著，直立的側面封到地面。 */
@@ -121,6 +122,12 @@ function mulchParts({ beds }: SitePlan): BufferGeometry[] {
       fillOutline(insetLine(loop, MULCH_SLOPE_FT), MULCH_TOP_FT, MULCH),
     ];
   });
+}
+
+/** 種在街邊人行道上的樹（街在南邊的基地才有）：腳下留一塊土，5 ft 長、2 ft 寬，貼著路緣。 */
+function treeWells({ street, trees }: SitePlan): RectFt[] {
+  const back = street.curb - sectionOf(street).walk;
+  return trees.filter(({ z }) => street.side === 'south' && z > back && z < street.curb).map(({ x, z }) => [x - 2.5, z - 1, x + 2.5, z + 1]);
 }
 
 /** 標線，與無障礙圖案底下的藍色方塊（白色的圖案在 siteSigns.ts）。 */
@@ -207,11 +214,11 @@ function backdropBuilding({ x, z, facingX, facingZ, width, depth, height, wall, 
 
 /** 依材質分開的全部零件；街道的併在一起。 */
 function siteParts(plan: SitePlan, lamps: readonly PointFt[]): StreetParts {
-  const street = createStreetParts(plan.street, MULCH, GROUND_COVER, GROUND_COVER_FT);
+  const street = createStreetParts(plan.street, treeWells(plan), MULCH, GROUND_COVER, GROUND_COVER_FT);
   const cover = { heightAt: () => GROUND_COVER_FT, color: GROUND_COVER };
   return {
     concrete: [...street.concrete, ...concreteParts(plan, lamps)],
-    redCurbs: [...street.redCurbs, ...redCurbParts(plan)],
+    paintedCurbs: [...street.paintedCurbs, ...paintedCurbParts(plan)],
     mulch: [...street.mulch, ...mulchParts(plan)],
     paint: [...street.paint, ...paintParts(plan)],
     groundCover: [...street.groundCover, ...plan.groundCover.map((rect) => pave(rect, cover))],
@@ -225,7 +232,11 @@ function siteParts(plan: SitePlan, lamps: readonly PointFt[]): StreetParts {
 export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environment: Object3D): Group {
   const site = new Group();
   site.name = 'siteGround';
-  const add = (name: string, parts: BufferGeometry[], material: MeshStandardMaterial, castShadow: boolean): Mesh => {
+  /** 這一關沒有的東西（例如巷子沒有花圃）就沒有那個網格。 */
+  const add = (name: string, parts: BufferGeometry[], material: MeshStandardMaterial, castShadow: boolean): Mesh | undefined => {
+    if (parts.length === 0) {
+      return undefined;
+    }
     const merged = mergeGeometries(parts.map((part) => (part.getAttribute('uv') === undefined ? part : part.deleteAttribute('uv'))));
     const scale = ftToM(1);
     const mesh = new Mesh(merged.scale(scale, scale, scale), material);
@@ -243,11 +254,17 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   const lamps = dressLamps(environment);
   const parts = siteParts(plan, lamps);
   add('sitePavement', parts.concrete, surface('pavement', 0.9), detail === 'high');
-  add('siteRedCurbs', parts.redCurbs, surface('wornPaint', 0.82, 0, 2), detail === 'high');
+  add('sitePaintedCurbs', parts.paintedCurbs, surface('wornPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', parts.mulch, createScenerySurface('mulch'), false);
-  add('sitePaint', parts.paint, surface('wornPaint', 0.8), false).userData[SKIP_GROUND_REFLECTION] = true;
+  const paint = add('sitePaint', parts.paint, surface('wornPaint', 0.8), false);
+  if (paint !== undefined) {
+    paint.userData[SKIP_GROUND_REFLECTION] = true;
+  }
   add('siteFittings', fittingParts(plan, detail, lamps), surface('paintedMetal', 0.6, 0.1), true);
   add('siteGroundCover', parts.groundCover, surface('mulch', 0.97), false);
-  add('siteBackdrop', plan.backdrops.flatMap(backdropBuilding), surface('plaster', 0.92), true).renderOrder = DRAW_ORDER.backdrop;
+  const backdrop = add('siteBackdrop', plan.backdrops.flatMap(backdropBuilding), surface('plaster', 0.92), true);
+  if (backdrop !== undefined) {
+    backdrop.renderOrder = DRAW_ORDER.backdrop;
+  }
   return site;
 }

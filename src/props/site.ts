@@ -2,7 +2,7 @@
 import type { Object3D } from 'three';
 import { ftToM, mToFt } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
-import type { SitePlan } from '../sites/sitePlan';
+import { sectionOf, type SitePlan } from '../sites/sitePlan';
 import { CURB_HEIGHT_FT } from './curbs';
 import type { PropPlacement } from './lotLayout';
 import { createSiteBuilding } from './siteBuildings';
@@ -41,10 +41,14 @@ export interface RaisedRect {
 }
 
 /** 路緣後面高起來的地方（公尺）：地面的影子與車燈的光斑要用。 */
-export function raisedRectsM({ raised, walks }: SitePlan): RaisedRect[] {
+export function raisedRectsM({ raised, walks, street }: SitePlan): RaisedRect[] {
   return raised.map(([x0, z0, x1, z1]) => {
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    const paved = walks.some(({ rect: [west, north, east, south] }) => x > west && x < east && z > north && z < south);
+    // 離街邊的路緣多遠：在街邊人行道裡的也是鋪面。
+    const back = street.curb - (street.side === 'south' ? z : -x);
+    const paved =
+      (back > 0 && back < sectionOf(street).walk) ||
+      walks.some(({ rect: [west, north, east, south] }) => x > west && x < east && z > north && z < south);
     return {
       minX: ftToM(x0),
       maxX: ftToM(x1),

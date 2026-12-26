@@ -8,7 +8,7 @@ import type { SitePlan, StreetPlan } from './sitePlan';
 /** 西邊停車場的走道、大路；兩個車道開口都是 26 ft。 */
 const WEST_LANE = [-88, -62] as const;
 const DRIVE = [48, 74] as const;
-const STREET: StreetPlan = { side: 'south', curb: 90.5, driveways: [WEST_LANE, DRIVE] };
+const STREET: StreetPlan = { section: 'divided', side: 'south', curb: 90.5, driveways: [WEST_LANE, DRIVE] };
 const WALK_BACK_Z = 84;
 /** 店前走道：路緣、店面的正面；走道從路緣的背面開始。 */
 const STORE_CURB_Z = -93;
@@ -185,9 +185,9 @@ export const CLUB_LOT: SitePlan = {
     { x: FUEL.westX, z: FUEL.northZ, radius: 3, sideX: -1, sideZ: -1 },
   ],
   gutters: [
-    [0, -82, 0, 11],
-    [61, -88, 61, 40],
-    [-75, -82, -75, 58],
+    { line: [0, -82, 0, 11] },
+    { line: [61, -88, 61, 40] },
+    { line: [-75, -82, -75, 58] },
   ],
   inlets: [
     { x: 0, z: 12.5 },

@@ -3,7 +3,7 @@
 import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { signText } from '../level/environmentSigns';
 import { accessAisle, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
-import { STREET_FT, type CurbRun, type SiteCar, type SitePlan, type StreetPlan } from './sitePlan';
+import { DIP_RUN_FT, type CurbRun, type SiteCar, type SitePlan, type StreetPlan } from './sitePlan';
 
 /** 三塊停車場走道中線的 x。 */
 const LOTS = [-69, 0, 71] as const;
@@ -21,6 +21,7 @@ const WALK_FRONT_Z = STORE_CURB_Z - 0.45;
 const BED_Z = 32.5;
 const WALK_BACK_Z = 55;
 const STREET: StreetPlan = {
+  section: 'divided',
   side: 'south',
   curb: 61.5,
   driveways: LOTS.map((lot) => [lot - THROAT_HALF, lot + THROAT_HALF] as const),
@@ -164,7 +165,7 @@ export const MARKET: SitePlan = {
     ]),
     { x: LOT_HALF, z: BED_Z, radius: CORNER, sideX: 1, sideZ: 1 },
   ],
-  gutters: LOTS.map((lot) => [lot, -46, lot, 47.6] as const),
+  gutters: LOTS.map((lot) => ({ line: [lot, -46, lot, 47.6] })),
   inlets: LOTS.map((lot) => ({ x: lot, z: 49.2 })),
   stripes: LOTS.flatMap((lot) => [
     ...stallLines('eastWest', lot - 12, lot - LOT_HALF + 0.1, STALL_EDGES_Z.slice(0, 6)),
@@ -275,8 +276,8 @@ export const MARKET: SitePlan = {
     [-LOT_HALF - 9, STORE_CURB_Z + CORNER, -LOT_HALF, BED_Z - CORNER],
     [LOT_HALF, STORE_CURB_Z + CORNER, LOT_HALF + 11, BED_Z - CORNER],
     [-12, STORE_FACE_Z, LOT_HALF - CORNER, STORE_CURB_Z],
-    [-50, WALK_BACK_Z, -THROAT_HALF - STREET_FT.dipRun, STREET.curb],
-    [THROAT_HALF + STREET_FT.dipRun, WALK_BACK_Z, 52, STREET.curb],
+    [-50, WALK_BACK_Z, -THROAT_HALF - DIP_RUN_FT, STREET.curb],
+    [THROAT_HALF + DIP_RUN_FT, WALK_BACK_Z, 52, STREET.curb],
   ],
   shadow: { minXFt: -88, maxXFt: 88, minZFt: STORE_CURB_Z, maxZFt: 83 },
   // 停在車位西南的綠帶上，店面的招牌在車的後面。

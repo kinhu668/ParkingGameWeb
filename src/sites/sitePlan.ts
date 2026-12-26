@@ -16,57 +16,105 @@ export type RectFt = readonly [x0: number, z0: number, x1: number, z1: number];
 /** 一條線的兩端。 */
 export type LineFt = readonly [x0: number, z0: number, x1: number, z1: number];
 
-/** 停車場裡的一段路緣：沿著它走，車道在右手邊。紅 = 面向車道、不能停車；貼著車格的不漆。 */
+/** 停車場裡的一段路緣：沿著它走，車道在右手邊。紅 = 面向車道、不能停車；白 = 上下客；貼著車格的不漆。 */
 export interface CurbRun {
-  readonly paint: 'plain' | 'red';
+  readonly paint: 'plain' | 'red' | 'white';
   readonly points: readonly CurbPoint[];
 }
 
-/** 街道：斷面每一關都一樣（STREET_FT），這裡只有位置。 */
+/** 街道的斷面（從停車場這一側的路緣正面往外量）。 */
+export interface StreetSection {
+  /** 兩側的人行道多寬。 */
+  readonly walk: number;
+  readonly farWalk: number;
+  /** 中央分隔島的兩側；沒有的話路中間是雙黃線。 */
+  readonly median?: readonly [near: number, far: number];
+  readonly yellowLines: readonly number[];
+  /** 路邊停車的邊線。 */
+  readonly whiteLines: readonly number[];
+  readonly farCurb: number;
+  /** 車開在哪裡：路邊停的、近的車道、對向的車道、對面路邊停的。 */
+  readonly lanes: { readonly curbside: number; readonly near: number; readonly far: number; readonly farCurbside: number };
+}
+
+export const STREET_SECTIONS = {
+  /** 大馬路：中間一座種了灌木的分隔島，兩邊畫了路邊停車。 */
+  divided: {
+    walk: 6.5,
+    farWalk: 6,
+    median: [21.5, 26.5],
+    yellowLines: [20.5, 27.5],
+    whiteLines: [9.5, 39.5],
+    farCurb: 47,
+    lanes: { curbside: 5.5, near: 15, far: 33.5, farCurbside: 42.7 },
+  },
+  /** 住宅區的街：38 ft，一來一往，兩邊路邊停車不畫線。 */
+  twoLane: {
+    walk: 6.5,
+    farWalk: 6.5,
+    yellowLines: [18.6, 19.4],
+    whiteLines: [],
+    farCurb: 38,
+    lanes: { curbside: 4.1, near: 13.5, far: 24.1, farCurbside: 33.8 },
+  },
+} as const satisfies Record<string, StreetSection>;
+
+/** 車道開口兩側，人行道往下斜的長度（6 ft 降 6 吋 = 1:12）；路緣與柏油之間的水泥溝緣多寬。 */
+export const DIP_RUN_FT = 6;
+export const STREET_GUTTER_FT = 2;
+
+/** 街道。沿著街的座標：南邊的街是 x、西邊的街是 z。 */
 export interface StreetPlan {
+  readonly section: keyof typeof STREET_SECTIONS;
   /** 在停車場的哪一邊。 */
   readonly side: 'south' | 'west';
   /** 停車場這一側的路緣正面離原點多遠。 */
   readonly curb: number;
-  /** 車道開口的兩側（沿著街的座標：南邊的街是 x、西邊的街是 z）。 */
+  /** 車道開口的兩側（沿著街）。 */
   readonly driveways: readonly (readonly [number, number])[];
+  /** 停車場這一側的路緣漆紅的幾段（沿著街）。 */
+  readonly redCurbs?: readonly (readonly [number, number])[];
 }
 
-/** 街道的斷面（從停車場這一側的路緣正面往外量）。 */
-export const STREET_FT = {
-  /** 停車場這一側的人行道多寬；車道開口兩側往下斜的長度（6 ft 降 6 吋 = 1:12）。 */
-  walk: 6.5,
-  dipRun: 6,
-  gutter: 2,
-  /** 路邊停車的邊線。 */
-  parkingLine: 9.5,
-  /** 中央分隔島的正面與寬度。 */
-  median: 21.5,
-  medianWidth: 5,
-  farParkingLine: 39.5,
-  farCurb: 47,
-  farWalk: 6,
-} as const;
+export const sectionOf = ({ section }: StreetPlan): StreetSection => STREET_SECTIONS[section];
 
 /** 人行道、步道。縫釘在世界座標的整數倍上，相鄰兩塊的縫才對得起來；不給間距 = 那個方向沒有縫。 */
 export interface WalkPlan {
   readonly rect: RectFt;
   readonly jointX?: number;
   readonly jointZ?: number;
+  /** 不給 = 水泥的顏色。 */
+  readonly color?: number;
+  /** 與柏油齊平、車開得上去的水泥（車庫前面、樓下的車格）。 */
+  readonly flush?: true;
 }
 
-/** 無障礙坡道：坡底的前緣在 z、中心在 x，往北 6 ft 升到人行道的高度（1:12），兩側的斜翼 1:10。 */
+/** 走道中間的水泥 V 溝；不給寬度 = 3 ft。 */
+export interface GutterPlan {
+  readonly line: LineFt;
+  readonly width?: number;
+}
+
+/**
+ * 無障礙坡道：坡底的前緣在 z、中心在 x，往北 6 ft 升到人行道的高度（1:12），兩側的斜翼 1:10。
+ * parallel：走道不夠深、往北沒有地方斜上去的，整個走道往兩側斜（1:12）。
+ */
 export interface RampPlan extends PointFt {
   readonly half: number;
+  readonly parallel?: true;
 }
 export const RAMP_RUN_FT = 6;
 export const RAMP_FLARE_FT = 5;
 
-/** 路緣內凹的圓角後面，水泥補滿到直角：直角的位置，與水泥在它的哪一側（1 = 東、南）。 */
+/**
+ * 路緣的圓角後面補的水泥：直角的位置，與水泥在它的哪一側（1 = 東、南）。
+ * 內凹的補滿到直角；外凸的（convex）補滿到圓心，兩邊的鋪面各停在圓心那條線上。
+ */
 export interface CornerFill extends PointFt {
   readonly radius: number;
   readonly sideX: 1 | -1;
   readonly sideZ: 1 | -1;
+  readonly convex?: true;
 }
 
 /** 貼在地上的一條漆。 */
@@ -158,8 +206,8 @@ export interface SitePlan {
   /** 坡道底的黃色警示磚。 */
   readonly warningTiles: readonly RectFt[];
   readonly cornerFills: readonly CornerFill[];
-  /** 走道中間 3 ft 寬的水泥 V 溝，與它流進去的集水井。 */
-  readonly gutters: readonly LineFt[];
+  /** 走道中間的水泥 V 溝，與它流進去的集水井。 */
+  readonly gutters: readonly GutterPlan[];
   readonly inlets: readonly PointFt[];
   readonly stripes: readonly StripePlan[];
   readonly marks: readonly GroundMark[];

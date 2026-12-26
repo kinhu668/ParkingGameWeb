@@ -5,7 +5,7 @@ import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { accessAisle, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
-const STREET: StreetPlan = { side: 'south', curb: 84.5, driveways: [[-12, 14]] };
+const STREET: StreetPlan = { section: 'divided', side: 'south', curb: 84.5, driveways: [[-12, 14]] };
 /** 街邊人行道的裡側、店前走道的路緣與店面的正面。 */
 const WALK_BACK_Z = 78;
 const STORE_CURB_Z = -60;
@@ -101,8 +101,8 @@ export const PLAZA: SitePlan = {
     { x: 72, z: STORE_CURB_Z, radius: 3, sideX: 1, sideZ: -1 },
   ],
   gutters: [
-    [0, -34, 0, 30],
-    [60, -46, 60, 46],
+    { line: [0, -34, 0, 30] },
+    { line: [60, -46, 60, 46] },
   ],
   inlets: [
     { x: 0, z: 31.5 },

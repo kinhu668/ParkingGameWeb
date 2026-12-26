@@ -131,6 +131,9 @@ const spread = (geometry: BufferGeometry, spots: readonly (GroundMark | SignPost
 
 /** 立牌：方管的桿子，桿頂一片牌子，背面是鋁的原色。同一種牌面一個網格，桿子與背面全部合在一起。 */
 function postSigns(posts: readonly SignPost[]): Mesh[] {
+  if (posts.length === 0) {
+    return [];
+  }
   const accessFace = new PlaneGeometry(ftToM(1.2), ftToM(2.4));
   const plates = {
     stop: { face: new CircleGeometry(ftToM(1.35), 8, Math.PI / 8), draw: stopTexture, color: STOP_RED, topFt: 8.4, halfFt: 1.35 },
@@ -223,11 +226,16 @@ export function createSiteSigns(plan: SitePlan): Group {
     },
   };
   for (const [kind, { name, width, length, texture }] of Object.entries(paint)) {
-    const plane = createPaintPlane(name, 0, 0, 0, ftToM(width), ftToM(length), texture);
-    plane.geometry = spread(plane.geometry, plan.marks.filter((mark) => mark.kind === kind));
-    signs.add(plane);
+    const spots = plan.marks.filter((mark) => mark.kind === kind);
+    if (spots.length > 0) {
+      const plane = createPaintPlane(name, 0, 0, 0, ftToM(width), ftToM(length), texture);
+      plane.geometry = spread(plane.geometry, spots);
+      signs.add(plane);
+    }
   }
-  signs.add(...postSigns(plan.posts));
+  for (const sign of postSigns(plan.posts)) {
+    signs.add(sign);
+  }
   if (plan.monument !== null) {
     signs.add(monumentSign(plan.monument));
   }
