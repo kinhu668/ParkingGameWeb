@@ -195,7 +195,6 @@ export interface SiteBuilding extends PointFt {
   readonly id: SiteBuildingId;
 }
 
-/** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
 /** 晚上亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */
 export interface LitCar extends PointFt {
   readonly lights: 'driving' | 'braking' | 'hazard';
@@ -205,9 +204,14 @@ export interface LitCar extends PointFt {
 export interface NightPlan {
   readonly area: RectFt;
   readonly height: number;
+  /** 全部的燈乘上多少：濕的地面與牆吃光，下雨的場地要亮一點才看得到一圈一圈的燈光。 */
+  readonly brightness: number;
   readonly litCars: readonly LitCar[];
+  /** 站在哪裡拍四周：車漆與玻璃上映出來的燈。 */
+  readonly reflectionAt: PointFt;
 }
 
+/** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
 export interface SitePlan {
   readonly street: StreetPlan;
   readonly curbs: readonly CurbRun[];

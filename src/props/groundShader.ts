@@ -487,6 +487,24 @@ vec2 groundRippleLayer( vec2 p, float cellM, float rateHz ) {
 }
 #endif
 
+#ifdef GROUND_GLINTS
+vec4 groundGlintHash( vec2 cell ) {
+	vec4 q = fract( vec4( cell.xyxy ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) );
+	q += dot( q, q.wzxy + 33.33 );
+	return fract( ( q.xxyz + q.yzzw ) * q.zywx );
+}
+// 濕柏油的粒料各朝各的方向：每一格裡有一顆，映出上方或下方某一處；燈的倒影就散成一長條碎光。
+vec3 groundGlints( vec2 uv, float cellM ) {
+	vec2 at = vGroundXZ / cellM;
+	vec4 random = groundGlintHash( floor( at ) );
+	float shape = 1.0 - smoothstep( 0.1, 0.4, length( fract( at ) - 0.3 - 0.4 * random.zw ) );
+	vec3 light = textureLod( uGroundReflection, uv + vec2( random.x - 0.5, 14.0 * ( random.y + random.z - 1.0 ) ) * 0.025, 1.0 ).rgb;
+	// 只有燈、招牌這種亮的東西閃得出來，暗的牆與天空不會變成滿地的碎片。
+	float bright = max( light.r, max( light.g, light.b ) );
+	return light * shape * bright / ( bright + 0.6 );
+}
+#endif
+
 #ifdef GROUND_NORMALS
 // 表面高度（公尺）：細顆粒 + 粗顆粒 − 裂縫。
 float groundHeight( vec2 p, vec2 crackWarp, float crackMask ) {
@@ -671,6 +689,15 @@ const FRAGMENT_MIRROR = /* glsl */ `
 			groundPlanar /= float( GROUND_PLANAR_TAPS );
 		#else
 			vec3 groundPlanar = textureLod( uGroundReflection, groundPlanarUv, groundPlanarLod ).rgb;
+		#endif
+		#ifdef GROUND_GLINTS
+		{
+			// 一格大約三個像素：跟著遠近放大，兩種大小之間慢慢換。
+			float groundGlintSize = log2( max( length( fwidth( vGroundXZ ) ) * 2.0, 0.003 ) );
+			float groundGlintStep = exp2( floor( groundGlintSize ) );
+			groundPlanar += GROUND_GLINTS * groundPlanarRough
+				* mix( groundGlints( groundPlanarUv, groundGlintStep ), groundGlints( groundPlanarUv, groundGlintStep * 2.0 ), fract( groundGlintSize ) );
+		}
 		#endif
 		groundMirror = mix( groundMirror, groundPlanar, uGroundReflectionStrength );
 	}

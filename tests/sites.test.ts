@@ -587,17 +587,19 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
   });
 
-  /** 樹可以種在院子裡，或街邊人行道的樹穴裡。 */
+  /** 樹可以種在院子裡，或街邊人行道的樹穴裡；路燈也可以立在街兩邊的人行道上。 */
   const inYard = (x: number, z: number): boolean =>
-    plan.groundCover.some(([minX, minZ, maxX, maxZ]) => depthIn({ minX, maxX, minZ, maxZ }, x, z) > 0) ||
-    depthIn({ minX: -420, maxX: 420, minZ: plan.street.curb - sectionOf(plan.street).walk, maxZ: plan.street.curb }, x, z) > 0;
+    plan.groundCover.some(([minX, minZ, maxX, maxZ]) => depthIn({ minX, maxX, minZ, maxZ }, x, z) > 0);
+  const { walk, farCurb, farWalk } = sectionOf(plan.street);
+  const onWalk = (_: number, z: number): boolean =>
+    (z < plan.street.curb && z > plan.street.curb - walk) || (z > plan.street.curb + farCurb && z < plan.street.curb + farCurb + farWalk);
 
   test.each(QUALITY_LEVELS)('%s：車、樹、燈的數量照畫質；樹與燈在花圃裡', (quality) => {
     const { props } = QUALITY_PRESETS[quality];
     const lot = createEnvironmentLayout(level, props)?.lot;
     expect(lot?.parkedCars.length).toBeLessThanOrEqual(props.parkedCars);
-    const trees = (lot?.trees ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: inYard(mToFt(at.x), mToFt(at.z)) }));
-    const lamps = (lot?.lamps ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: false }));
+    const trees = (lot?.trees ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: inYard(mToFt(at.x), mToFt(at.z)) || onWalk(mToFt(at.x), mToFt(at.z)) }));
+    const lamps = (lot?.lamps ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: onWalk(mToFt(at.x), mToFt(at.z)) }));
     for (const { x, z, planted } of [...trees, ...lamps]) {
       // 離路緣的正面至少 2 ft；人行道上的樹種得近一點，留走路的地方。
       expect(openFt(x, z), `(${x}, ${z})`).toBeLessThanOrEqual(planted ? -1.5 : -2);

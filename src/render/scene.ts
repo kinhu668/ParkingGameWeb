@@ -17,10 +17,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import type { GroundVector } from '../core/heading';
 import { degToRad } from '../core/units';
-import type { WeatherId } from '../core/weather';
+import { isNight, type WeatherId } from '../core/weather';
 import { createLightning } from '../effects/lightning';
 import { createLightningArcs } from '../effects/lightningArc';
 import type { StrikeArea } from '../effects/lightningBolt';
+import { createLitCars, createTailGlow } from '../effects/litCars';
 import { createSceneEffects } from '../effects/sceneEffects';
 import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
@@ -75,7 +76,8 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createHillStreet } from '../props/hillStreet';
 import { createSite, raisedRectsM } from '../props/site';
-import { nightLightInput, nightObjects } from '../props/siteNight';
+import { createGutterWater } from '../props/gutterWater';
+import { createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
 import type { PointFt } from '../props/streetDetails';
 import { hillTop } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
@@ -780,6 +782,9 @@ export function createGameScene(
   if (ground !== undefined) {
     onGround.add(ground);
   }
+  if (site !== undefined && site.gutters.length > 0 && reflection !== undefined && preset.rain > 0) {
+    onGround.add(createGutterWater(site.gutters, reflection.uniforms, rippleTime));
+  }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
   const top = terrain === undefined || split !== undefined || bounds === undefined ? undefined : hillTop(bounds, terrain);
   const groundX = (carX: number): number =>
@@ -903,6 +908,15 @@ export function createGameScene(
     }
   }
 
+  // 晚上的場地：亮著燈的車、牆上與桿子上的燈在空氣裡打出的光錐。
+  const litCars =
+    site?.night === undefined || siteLight === undefined
+      ? undefined
+      : createLitCars(site.night.litCars, scene, usesHdrChain(quality), shaftAir(preset.air.headlightShaft));
+  if (site !== undefined && litCars !== undefined) {
+    scene.add(litCars.root, ...createWallLampCones(site, usesHdrChain(quality), shaftAir(preset.air.lampShaft)));
+  }
+
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
@@ -933,6 +947,11 @@ export function createGameScene(
     carOf(start),
   );
   car.root.add(headlights.root);
+  // 天黑時尾燈周圍有一圈紅暈。
+  const tailGlow = isNight(weather) ? createTailGlow(car, usesHdrChain(quality)) : undefined;
+  if (tailGlow !== undefined) {
+    car.root.add(tailGlow.root);
+  }
 
   // 光斑打在路緣上：路緣石、車擋、人行道比貼地的光斑高，在它們的頂面與立面補上同樣的光（世界座標，不掛在車上）。
   // 斜坡關不做：貼片的位置是照平地的光斑算的。
@@ -954,7 +973,9 @@ export function createGameScene(
   // 室內車庫的環氧地坪上也沒有灰塵與落葉。
   const dusty = preset.rain === 0 && garage === undefined;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
-    rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain : 0,
+    // 只在光裡看得到的雨，大半是看不見的：多下幾倍，燈下才夠密。
+    rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain * (siteLight === undefined ? 1 : 4) : 0,
+    rainLight: siteLight,
     sparseRain: quality.level === 'low',
     leaves: ambientFx && dusty,
     dust: dusty,
@@ -1017,6 +1038,7 @@ export function createGameScene(
       ? undefined
       : createSwayMeshes(obstacles, level, occlusion, (index, matrix) => {
           beacons?.move(index, matrix);
+          litCars?.move(index, matrix);
           staticShadow.redraw();
         }, terrain);
 
@@ -1042,7 +1064,8 @@ export function createGameScene(
 
   // 全部就位之後，站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
   if (preset.surroundings !== null && usesHdrChain(quality)) {
-    const [x, z] = [(start.x + spot.x) / 2, (start.z + spot.z) / 2];
+    const at = site?.night?.reflectionAt;
+    const [x, z] = at === undefined ? [(start.x + spot.x) / 2, (start.z + spot.z) / 2] : [ftToM(at.x), ftToM(at.z)];
     tintSkyDome(skyDome, preset.surroundings.skyTint);
     captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, [car.root, targetDeck, effects.root]);
     // 拍的時候目標那一層（出口標誌）藏著，存下來的靜物影子裡沒有它：重存一次。
@@ -1116,6 +1139,7 @@ export function createGameScene(
       if (ambientFx) {
         shaftTime.value += frameSeconds;
         rippleTime.value += frameSeconds;
+        litCars?.update(shaftTime.value);
       }
       glow.advance(frameSeconds);
       weatherSeconds += frameSeconds;
@@ -1144,6 +1168,12 @@ export function createGameScene(
     },
     setLights(lights) {
       setCarLights(car, lights);
+      tailGlow?.show(lights.braking);
+      if (siteLight !== undefined) {
+        // 晚上的場地：車尾的光與別的燈一樣，照在地上、路緣與牆上。
+        siteLight.setRearLamps(lights);
+        return;
+      }
       headlights.setReversing(lights.reversing);
       // 路緣上的倒車燈光：下一次 update 重填貼片時才看得到（每幀都會 update）。
       reversingLit = lights.reversing;

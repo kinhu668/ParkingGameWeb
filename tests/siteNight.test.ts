@@ -1,14 +1,29 @@
 // 晚上有燈的場地（props/siteNight.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
-import { ShaderChunk } from 'three';
-import { afterAll, describe, expect, it } from 'vitest';
+import {
+  Box3,
+  LineBasicMaterial,
+  Matrix4,
+  ShaderChunk,
+  ShaderLib,
+  Texture,
+  type ShaderMaterial,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
+} from 'three';
+import { afterEach, describe, expect, it } from 'vitest';
+import { mToFt } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { litObject, nightLightInput, nightObjects } from '../src/props/siteNight';
+import { createGutterWater } from '../src/props/gutterWater';
+import { SLAB_LIFT_FT } from '../src/props/paving';
+import { createWallLampCones, litObject, nightLightInput, nightObjects } from '../src/props/siteNight';
 import { bakeLight, type BakedLight } from '../src/render/lightBake';
+import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { installSiteLight } from '../src/render/siteLight';
 import { sitePlanOf } from '../src/sites';
+import type { CarLights } from '../src/vehicle/carMesh';
 
 const NIGHT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);
@@ -26,7 +41,7 @@ function floorAt({ floor, floorLow: [x0, z0], floorTexelFt }: BakedLight, x: num
   return floor.data[4 * (Math.floor((x - x0) / floorTexelFt) + floor.size[0] * Math.floor((z - z0) / floorTexelFt))] ?? NaN;
 }
 
-afterAll(() => {
+afterEach(() => {
   installSiteLight(undefined);
 });
 
@@ -57,7 +72,48 @@ describe.each(NIGHT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s
   });
 });
 
+it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；電影院樓下一排一排的燈管沒有', () => {
+  const conesOf = (id: string) =>
+    NIGHT_LEVELS.filter(({ level }) => level.id === id).flatMap(({ site }) => createWallLampCones(site, true, DEFAULT_SHAFT_SETUP));
+  const cones = conesOf('w1_l08');
+  expect(cones.length).toBeGreaterThanOrEqual(5);
+  for (const cone of cones) {
+    cone.geometry.computeBoundingBox();
+    expect(cone.position.y + (cone.geometry.boundingBox?.min.y ?? 0)).toBeCloseTo(0, 5);
+    expect(cone.position.y).toBeGreaterThan(2);
+  }
+  expect(conesOf('w1_l10')).toHaveLength(0);
+});
+
+it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點點；倒影是地面的那一張', () => {
+  const reflection = { texture: { value: new Texture() }, matrix: { value: new Matrix4() }, strength: { value: 1 } };
+  const water = createGutterWater([{ line: [0, -100, 0, 92], width: 2 }, { line: [10, 5, 30, 5] }], reflection, { value: 0 });
+  water.geometry.computeBoundingBox();
+  const { min, max } = water.geometry.boundingBox ?? new Box3();
+  expect([min.x, max.x, min.z, max.z].map((value) => Math.round(mToFt(value) * 10) / 10)).toEqual([-1, 30, -100, 92]);
+  expect(mToFt(max.y)).toBeCloseTo(mToFt(min.y), 6);
+  expect(mToFt(max.y)).toBeGreaterThan(SLAB_LIFT_FT);
+  expect(mToFt(max.y)).toBeLessThan(0.03);
+  expect((water.material as ShaderMaterial).uniforms.reflection).toBe(reflection.texture);
+});
+
 describe('著色器', () => {
+  it('雨的線段照它那裡的光決定多亮：查同一份光，加在畫面上', () => {
+    const [entry] = NIGHT_LEVELS;
+    if (entry === undefined) {
+      throw new Error('沒有晚上的場地');
+    }
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input));
+    const rain = new LineBasicMaterial();
+    light.lightRain(rain);
+    const shader = { ...ShaderLib.basic, uniforms: {} as Record<string, unknown> };
+    rain.onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, undefined as unknown as WebGLRenderer);
+    expect(shader.uniforms.siteCells).toBe(light.uniforms.siteCells);
+    expect(shader.vertexShader).toContain('vRainLight = siteRainLight(');
+    expect(shader.fragmentShader).toContain('vRainLight');
+    expect(rain.toneMapped).toBe(false);
+  });
+
   it('裝上之後查表，拆掉就是 three 原本的片段', () => {
     const [entry] = NIGHT_LEVELS;
     const stock = { pars: ShaderChunk.lights_pars_begin, maps: ShaderChunk.lights_fragment_maps };
@@ -68,7 +124,19 @@ describe('著色器', () => {
     expect(ShaderChunk.lights_pars_begin).toContain('vec3 siteLight(');
     expect(ShaderChunk.lights_fragment_maps).toContain('iblIrradiance = siteLight(');
     light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.8, 4);
-    expect([...(light.uniforms.siteCar?.value as Float32Array)].map((value) => Math.round(value * 10) / 10)).toEqual([9.8, 19.7, 0, 1, 3, 6.6]);
+    const car = light.uniforms.siteCar?.value as Float32Array;
+    expect([...car.slice(0, 6)].map((value) => Math.round(value * 10) / 10)).toEqual([9.8, 19.7, 0, 1, 3, 6.6]);
+    // 車尾的燈：平常一點紅，踩煞車紅得多；倒車再加上白光。
+    const rear = (lights: CarLights): number[] => {
+      light.setRearLamps(lights);
+      return [...car.slice(6)];
+    };
+    const [idleRed = 0, idleGreen = 0] = rear({ braking: false, reversing: false });
+    const [brakeRed = 0, brakeGreen = 0] = rear({ braking: true, reversing: false });
+    const [, reverseGreen = 0] = rear({ braking: false, reversing: true });
+    expect(idleRed).toBeGreaterThan(idleGreen * 5);
+    expect(brakeRed).toBeGreaterThan(idleRed * 3);
+    expect(reverseGreen).toBeGreaterThan(brakeGreen * 5);
     installSiteLight(undefined);
     expect(ShaderChunk.lights_pars_begin).toBe(stock.pars);
     expect(ShaderChunk.lights_fragment_maps).toBe(stock.maps);

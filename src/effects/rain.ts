@@ -55,7 +55,7 @@ export function rainStreakTop(
 
 export interface Rain {
   /** 雨絲的網格（世界座標），加進場景。 */
-  readonly lines: LineSegments;
+  readonly lines: LineSegments<BufferGeometry, LineBasicMaterial>;
   /** 把雨絲擺到累積時間 timeS、以 (centerX, centerZ) 為中心的位置。 */
   update(timeS: number, centerX: number, centerZ: number): void;
 }

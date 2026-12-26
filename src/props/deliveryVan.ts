@@ -159,6 +159,7 @@ export function createDeliveryVanGeometry(): BufferGeometry {
 }
 
 /** 警報時會亮的燈（頭燈、前方向燈、尾燈…）：與車身幾何同一個本地座標（公尺），頂點顏色是亮起來的顏色。 */
-export function createDeliveryVanLampGeometry(): BufferGeometry {
-  return assemble([-1, 1].flatMap((side) => lampBoxes(LAMPS, side, true)));
+export function createDeliveryVanLampGeometry(only?: LampPair['lens']): BufferGeometry {
+  const lamps = LAMPS.filter(({ lens }) => only === undefined || lens === only);
+  return assemble([-1, 1].flatMap((side) => lampBoxes(lamps, side, true)));
 }

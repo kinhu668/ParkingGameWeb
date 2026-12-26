@@ -1,9 +1,22 @@
 // 晚上的場地光：把 lightBake.ts 算好的光存成貼圖，掛進 three 的著色器（與高度霧同一種做法，見 heightFog.ts）。
 // 每個吃光的材質（地面、牆、車）自動都有，每個畫質級別都一樣：漫射直接查表；粗糙的表面連反射也查表，
 // 光滑的照舊映環境貼圖。沒有這種光的關卡用回 three 原本的片段，一個字都不改。
-import { Data3DTexture, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, ShaderChunk, ShaderLib, type IUniform } from 'three';
+import {
+  AdditiveBlending,
+  Data3DTexture,
+  DataTexture,
+  DataUtils,
+  HalfFloatType,
+  LinearFilter,
+  RGBAFormat,
+  ShaderChunk,
+  ShaderLib,
+  type IUniform,
+  type LineBasicMaterial,
+} from 'three';
 import { mToFt } from '../core/units';
-import { glslFloat } from '../materials/shaderPatch';
+import { glslFloat, replaceOnce } from '../materials/shaderPatch';
+import type { CarLights } from '../vehicle/carMesh';
 import type { BakedLight, LightGrid, LightTexels } from './lightBake';
 
 /** 從表面往外移這麼遠再查（英尺）：查到的是表面前面那一格，不是牆裡面的。 */
@@ -15,6 +28,10 @@ const EDGE_FT = 15;
 /** 玩家的車不在烘好的光裡：腳下另外壓暗，從車身邊緣的裡面淡到外面（英尺），最暗留多少。 */
 const CAR_SHADE_FT = [-1.6, 0.7] as const;
 const CAR_SHADE_FLOOR = 0.12;
+/** 玩家的車燈打在雨上的亮度（車頭前 10 ft 內）。 */
+const HEADLIGHT_IN_RAIN = [1.6, 1.45, 1.2] as const;
+/** 玩家車尾的燈照在後面的地上與牆上（正後方 1 ft 的照度）：平常的尾燈、踩著煞車、倒車燈。 */
+const REAR_LAMPS = { tail: [2.4, 0.14, 0.08], brake: [12, 0.7, 0.4], reverse: [9, 9.4, 10] } as const;
 
 /** three 原本的片段（模組載入時記下來）。 */
 const STOCK_CHUNKS = {
@@ -39,7 +56,7 @@ function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt }: Ba
   return /* glsl */ `
 uniform highp sampler3D siteCells;
 uniform sampler2D siteFloor;
-uniform float siteCar[ 6 ];
+uniform float siteCar[ 9 ];
 
 vec3 siteTexel( vec3 cell, float row ) {
 	return textureLod( siteCells, vec3( cell.x, row + cell.y, cell.z ) / ${vec(texels.size)}, 0.0 ).rgb;
@@ -60,15 +77,42 @@ float siteCarShade( vec2 at ) {
 	float gap = length( max( beyond, 0.0 ) ) + min( max( beyond.x, beyond.y ), 0.0 );
 	return mix( ${glslFloat(CAR_SHADE_FLOOR)}, 1.0, smoothstep( ${glslFloat(CAR_SHADE_FT[0])}, ${glslFloat(CAR_SHADE_FT[1])}, gap ) );
 }
+// 玩家車尾的燈：保險桿後面一片光，往後、往兩邊淡掉。
+vec3 siteRearLight( vec3 at, vec3 normal ) {
+	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
+	vec3 ray = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.6, off.y * siteCar[ 2 ] - off.x * siteCar[ 3 ] - siteCar[ 5 ] );
+	// 左右兩盞當成一條橫的燈。
+	ray.x -= clamp( ray.x, 0.7 - siteCar[ 4 ], siteCar[ 4 ] - 0.7 );
+	vec3 facing = vec3( normal.x * siteCar[ 2 ] + normal.z * siteCar[ 3 ], normal.y, normal.z * siteCar[ 2 ] - normal.x * siteCar[ 3 ] );
+	float squared = dot( ray, ray ) + 0.01;
+	return vec3( siteCar[ 6 ], siteCar[ 7 ], siteCar[ 8 ] ) * max( ray.z, 0.0 ) * max( - dot( ray, facing ), 0.0 ) / ( squared * ( squared + 1.0 ) );
+}
 vec3 siteLight( vec3 at, vec3 normal ) {
 	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, at.y ) : 0.0;
-	vec3 floorLight = textureLod( siteFloor, ( at.xz - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])}, 0.0 ).rgb * siteCarShade( at.xz );
+	vec2 floorAt = ( at.xz - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
+	vec3 floorLight = textureLod( siteFloor, floorAt, 0.0 ).rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
+	vec3 rear = siteRearLight( at, normal );
 ${rooms
-  .map((room) => `	if ( all( greaterThan( from, ${vec(room.low)} ) ) && all( lessThan( from, ${vec(highOf(room))} ) ) ) {\n		return ${facesOf(room)};\n	}`)
+  .map((room) => `	if ( all( greaterThan( from, ${vec(room.low)} ) ) && all( lessThan( from, ${vec(highOf(room))} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
   .join('\n')}
 	vec2 inside = min( at.xz - ${vec([lowX, lowZ])}, ${vec([highX, highZ])} - at.xz );
-	return smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};
+	return rear + smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};
+}
+// 一滴雨吃到的光：六個方向平均，再加上自己的車燈（在烘好的光之外）。車庫裡沒有雨。
+vec3 siteRainLight( vec3 at ) {
+${rooms
+  .map((room) => `	if ( all( greaterThan( at, ${vec(room.low)} ) ) && all( lessThan( at, ${vec(highOf(room))} ) ) ) {\n		return vec3( 0.0 );\n	}`)
+  .join('\n')}
+	vec3 cell = clamp( ( at - ${vec(site.low)} ) / ${glslFloat(site.cellFt)}, vec3( 0.5 ), ${vec(site.cells)} - 0.5 );
+	vec3 sum = vec3( 0.0 );
+	for ( int face = 0; face < 6; face ++ ) {
+		sum += siteTexel( cell, float( face ) * ${glslFloat(site.cells[1])} );
+	}
+	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
+	vec3 beam = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.2, off.x * siteCar[ 3 ] - off.y * siteCar[ 2 ] - siteCar[ 5 ] );
+	float away = length( beam );
+	return sum / 6.0 + ${vec(HEADLIGHT_IN_RAIN)} * pow( max( beam.z / away, 0.0 ), 60.0 ) / ( 1.0 + away * away * 0.01 );
 }
 `;
 }
@@ -99,7 +143,11 @@ function toTexture<T extends DataTexture | Data3DTexture>(texture: T): T {
 
 export interface SiteLight {
   readonly uniforms: Readonly<Record<string, IUniform>>;
-  /** 玩家的車在哪裡（世界座標，公尺；大小也是公尺）：腳下的地面跟著暗。每幀呼叫。 */
+  /** 雨只在光裡看得到：這個材質的線段照它那裡的光決定多亮，沒有光的地方看不見。 */
+  lightRain(material: LineBasicMaterial): void;
+  /** 玩家車尾亮著哪些燈。 */
+  setRearLamps(lights: CarLights): void;
+  /** 玩家的車在哪裡（世界座標，公尺；大小也是公尺）：腳下的地面跟著暗，車尾的光跟著走。每幀呼叫。 */
   moveCar(pose: { readonly x: number; readonly z: number; readonly headingRad: number }, widthM: number, lengthM: number): void;
 }
 
@@ -114,7 +162,8 @@ export function installSiteLight(baked: BakedLight | undefined): SiteLight | und
   ShaderChunk.lights_pars_begin = STOCK_CHUNKS.lights_pars_begin + lookupGlsl(baked);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
-  const car = new Float32Array(6);
+  const car = new Float32Array(9);
+  car.set(REAR_LAMPS.tail, 6);
   const uniforms = {
     siteCells: { value: toTexture(new Data3DTexture(halfFloats(baked.texels), ...baked.texels.size)) },
     siteFloor: { value: toTexture(new DataTexture(halfFloats(baked.floor), baked.floor.size[0], baked.floor.size[1])) },
@@ -125,6 +174,32 @@ export function installSiteLight(baked: BakedLight | undefined): SiteLight | und
   }
   return {
     uniforms,
+    lightRain(material) {
+      material.blending = AdditiveBlending;
+      material.toneMapped = false;
+      material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = replaceOnce(
+          replaceOnce(shader.vertexShader, '#include <common>', `#include <common>\n${lookupGlsl(baked)}\nvarying vec3 vRainLight;`),
+          '#include <project_vertex>',
+          // 每一條的亮度不同，尾巴（第二個頂點）淡掉。
+          `#include <project_vertex>
+	float rainStreak = fract( float( gl_VertexID / 2 ) * 0.618034 );
+	vRainLight = siteRainLight( position * ${glslFloat(mToFt(1))} ) * ( 0.3 + 0.7 * rainStreak ) * ( 1.0 - float( gl_VertexID % 2 ) )
+		// 貼著鏡頭的那幾條會變成又長又白的線：先淡掉。
+		* smoothstep( 1.5, 6.0, - mvPosition.z );`,
+        );
+        shader.fragmentShader = replaceOnce(
+          replaceOnce(shader.fragmentShader, '#include <common>', '#include <common>\nvarying vec3 vRainLight;'),
+          'vec4( diffuse, opacity )',
+          'vec4( diffuse * min( vRainLight, vec3( 3.0 ) ), opacity )',
+        );
+      };
+    },
+    setRearLamps({ braking, reversing }) {
+      const red = braking ? REAR_LAMPS.brake : REAR_LAMPS.tail;
+      car.set(reversing ? red.map((value, channel) => value + (REAR_LAMPS.reverse[channel] ?? 0)) : red, 6);
+    },
     moveCar({ x, z, headingRad }, widthM, lengthM) {
       car.set([mToFt(x), mToFt(z), Math.cos(headingRad), Math.sin(headingRad), mToFt(widthM) / 2, mToFt(lengthM) / 2]);
     },

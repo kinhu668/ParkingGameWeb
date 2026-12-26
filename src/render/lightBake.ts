@@ -26,6 +26,8 @@ export interface LightPanel {
   readonly strength: number;
   /** 光有多集中：偏離正前方的餘弦的次方。不給 = 1，越小越散，車頭燈大約 12。 */
   readonly focus?: number;
+  /** 近光燈：光往下打，比燈高的地方只剩一點散光。 */
+  readonly lowBeam?: boolean;
 }
 
 /** 擋光的盒子：建築的牆不轉，車跟著車頭轉（heading 0 = 長的那一邊沿著 Z）。 */
@@ -94,6 +96,8 @@ const PATCH_FT = 12;
 /** 照亮的地面反射回來的光：每 8 ft 見方當成一片朝上的燈；柏油與水泥大約反射兩成。 */
 const BOUNCE_PATCH_FT = 8;
 const BOUNCE_ALBEDO = 0.2;
+/** 近光燈照在比燈高的地方，剩下多少。 */
+const LOW_BEAM_STRAY = 0.08;
 /** 房間的牆是白的，光來回反射：到處都多這麼多倍的平均照度。 */
 const ROOM_FILL = 0.45;
 const FACES = 6;
@@ -110,6 +114,7 @@ interface Emitter {
   readonly across: Vec3;
   readonly along: Vec3;
   readonly focus: number;
+  readonly lowBeam: boolean;
   /** 1 ft 遠的照度。 */
   readonly rgb: Vec3;
   /** 有大小的燈，靠得很近也不會無限亮。 */
@@ -127,7 +132,7 @@ const pointOn = ({ at, across, along }: Pick<Emitter, 'at' | 'across' | 'along'>
 const rangeOf = (rgb: Vec3): number => Math.min(FARTHEST_FT, Math.sqrt(Math.max(...rgb) / FAINTEST));
 
 /** 一片燈切成小塊，光平分。 */
-function emittersOf({ at, facing, size: [wide, high], color, strength, focus = 1 }: LightPanel): Emitter[] {
+function emittersOf({ at, facing, size: [wide, high], color, strength, focus = 1, lowBeam = false }: LightPanel): Emitter[] {
   const flat = typeof facing !== 'number';
   const turn = flat ? 0 : degToRad(facing);
   const axis: Vec3 | undefined = !flat ? [Math.sin(turn), 0, -Math.cos(turn)] : facing === 'all' ? undefined : [0, facing === 'down' ? -1 : 1, 0];
@@ -143,14 +148,20 @@ function emittersOf({ at, facing, size: [wide, high], color, strength, focus = 1
     across,
     along,
     focus,
+    lowBeam,
     rgb,
     softSq: 1 + (wide / 2 / columns) ** 2 + (high / 2 / rows) ** 2,
     rangeFt: rangeOf(rgb),
   }));
 }
 
+const smoothstep = (low: number, high: number, value: number): number => {
+  const t = Math.min(Math.max((value - low) / (high - low), 0), 1);
+  return t * t * (3 - 2 * t);
+};
+
 /** 往 (dx, dy, dz) 的方向照出去，那裡是 1 ft 遠的幾倍亮（還沒算表面的角度與遮擋）。 */
-function reach({ axis, focus, softSq, rangeFt }: Emitter, dx: number, dy: number, dz: number): number {
+function reach({ axis, focus, lowBeam, softSq, rangeFt }: Emitter, dx: number, dy: number, dz: number): number {
   const distanceSq = dx * dx + dy * dy + dz * dz;
   // 遠處平滑地收到 0，照得到的範圍才有盡頭。
   const far = distanceSq / (rangeFt * rangeFt);
@@ -159,7 +170,8 @@ function reach({ axis, focus, softSq, rangeFt }: Emitter, dx: number, dy: number
     return 0;
   }
   const edge = 1 - far * far;
-  return ((focus === 1 ? facing : facing ** focus) * edge * edge) / (distanceSq + softSq);
+  const above = lowBeam ? LOW_BEAM_STRAY + (1 - LOW_BEAM_STRAY) * (1 - smoothstep(-0.02, 0.04, dy / Math.sqrt(distanceSq))) : 1;
+  return ((focus === 1 ? facing : facing ** focus) * above * edge * edge) / (distanceSq + softSq);
 }
 
 /** 從 a 到 b 的線段有沒有穿過這個盒子。 */
@@ -218,7 +230,13 @@ function eachCell(from: Vec3, to: Vec3, visit: (x: number, y: number, z: number)
  * 一塊格子裡，每一格的六個方向收到的光，加進 texels。
  * @param filled 對這一塊來說是實心的盒子：牆，加上另外算的房間
  */
-function lightCells({ data, size }: LightTexels, { low, cells, cellFt, firstRow }: LightGrid, emitters: readonly Emitter[], blocks: readonly LightBlock[], filled: readonly LightBlock[]): void {
+function lightCells(
+  { data, size }: LightTexels,
+  { low, cells, cellFt, firstRow }: LightGrid,
+  emitters: readonly Emitter[],
+  blocks: readonly LightBlock[],
+  filled: readonly LightBlock[],
+): void {
   const [columns, levels, depth] = cells;
   const slot = (face: number, x: number, y: number, z: number): number => CHANNELS * (x + size[0] * (firstRow + face * levels + y + size[1] * z));
   const cell = (x: number, y: number, z: number): number => x + columns * (y + levels * z);
@@ -296,7 +314,12 @@ const BOX_EDGES = [0, 1, 2, 3].flatMap((corner) => {
 });
 
 /** 一點光把盒子的影子投在地面上：每一列（z）從哪個 x 到哪個 x，交給 fill。 */
-function castShadow({ x, z, halfX, halfZ, base, top, cos, sin }: LightBlock, [sx, sy, sz]: Vec3, [firstZ, lastZ, stepZ]: Vec3, fill: (row: number, west: number, east: number) => void): void {
+function castShadow(
+  { x, z, halfX, halfZ, base, top, cos, sin }: LightBlock,
+  [sx, sy, sz]: Vec3,
+  [firstZ, lastZ, stepZ]: Vec3,
+  fill: (row: number, west: number, east: number) => void,
+): void {
   if (base >= sy) {
     return;
   }
@@ -329,7 +352,13 @@ function castShadow({ x, z, halfX, halfZ, base, top, cos, sin }: LightBlock, [sx
 }
 
 /** 朝上的地面收到的光。 */
-function lightFloor({ data, size: [columns, rows] }: LightTexels, [lowX, lowZ]: BakedLight['floorLow'], texelFt: number, emitters: readonly Emitter[], blocks: readonly LightBlock[]): void {
+function lightFloor(
+  { data, size: [columns, rows] }: LightTexels,
+  [lowX, lowZ]: BakedLight['floorLow'],
+  texelFt: number,
+  emitters: readonly Emitter[],
+  blocks: readonly LightBlock[],
+): void {
   const column = (x: number): number => Math.min(Math.max(Math.round((x - lowX) / texelFt), 0), columns);
   const row = (z: number): number => Math.min(Math.max(Math.round((z - lowZ) / texelFt), 0), rows);
   const blocked = new Uint8Array(columns * rows);
@@ -386,7 +415,7 @@ function bounceEmitters({ data, size: [columns, rows] }: LightTexels, [lowX, low
       const rgb = scaled([sum[0] ?? 0, sum[1] ?? 0, sum[2] ?? 0], (BOUNCE_ALBEDO * texelFt * texelFt) / Math.PI);
       if (rangeOf(rgb) > half) {
         const at: Vec3 = [lowX + (x + step / 2) * texelFt, 0.2, lowZ + (z + step / 2) * texelFt];
-        emitters.push({ at, axis: [0, 1, 0], across: [half, 0, 0], along: [0, 0, half], focus: 1, rgb, softSq: half * half, rangeFt: rangeOf(rgb) });
+        emitters.push({ at, axis: [0, 1, 0], across: [half, 0, 0], along: [0, 0, half], focus: 1, lowBeam: false, rgb, softSq: half * half, rangeFt: rangeOf(rgb) });
       }
     }
   }
@@ -394,7 +423,13 @@ function bounceEmitters({ data, size: [columns, rows] }: LightTexels, [lowX, low
 }
 
 /** 房間裡的牆來回反射：平均的照度乘上一個比例，加到每一格的每個方向與地面。 */
-function fillRoom({ data, size }: LightTexels, { low, cells, cellFt, firstRow }: LightGrid, floor: LightTexels, floorLow: BakedLight['floorLow'], texelFt: number): void {
+function fillRoom(
+  { data, size }: LightTexels,
+  { low, cells, cellFt, firstRow }: LightGrid,
+  floor: LightTexels,
+  floorLow: BakedLight['floorLow'],
+  texelFt: number,
+): void {
   const rows: [Vec3, Vec3] = [[0, firstRow, 0], [cells[0], firstRow + FACES * cells[1], cells[2]]];
   const slot = (x: number, row: number, z: number): number => CHANNELS * (x + size[0] * (row + size[1] * z));
   const sum = new Float32Array(3);

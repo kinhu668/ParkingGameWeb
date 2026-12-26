@@ -59,7 +59,12 @@ export const HOME_ALLEY: SitePlan = {
     { x: 47, z: 72, crown: 11, height: 16 },
     { x: 47, z: -60, crown: 12, height: 18 },
   ],
-  lamps: [],
+  // 街上的路燈：先是起點旁邊、照得到巷口的那一盞，再來是對街的。
+  lamps: [
+    { x: 44, z: 97, headingDeg: 180 },
+    { x: -34, z: 138, headingDeg: 0 },
+    { x: 104, z: 138, headingDeg: 0 },
+  ],
   cars: [
     ...boundaryCars(STREET, -64, 110),
     streetCar(STREET, -55, 'curbside', 'crossover', 0.3),
@@ -131,6 +136,8 @@ export const HOME_ALLEY: SitePlan = {
   night: {
     area: [-70, -100, 122, 158],
     height: 26,
+    brightness: 2,
+    reflectionAt: { x: -1, z: 14 },
     litCars: [
       // 街上：前面等紅燈的、後面跟上來的、對向的。
       { x: -46, z: 112.4, lights: 'braking' },

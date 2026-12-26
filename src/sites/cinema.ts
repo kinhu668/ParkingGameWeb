@@ -294,6 +294,8 @@ export const CINEMA: SitePlan = {
   night: {
     area: [-138, -82, 216, 92],
     height: 32,
+    brightness: 1,
+    reflectionAt: { x: 12, z: -7 },
     litCars: [
       // 門口：剛轉進來的一台、要走的一台。
       { x: 121, z: -5.3, lights: 'driving' },

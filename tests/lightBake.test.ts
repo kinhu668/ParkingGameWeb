@@ -54,6 +54,16 @@ describe('一盞燈', () => {
   });
 });
 
+it('近光燈照在低處：比燈高的地方只剩一點散光', () => {
+  const beam: LightPanel = { at: [0, 2, 0], facing: 90, size: [1, 1], color: 0xffffff, strength: 3, focus: 14, lowBeam: true };
+  const low = bake({ lights: [beam] });
+  const high = bake({ lights: [{ ...beam, lowBeam: false }] });
+  // 20 ft 外朝著燈的牆。
+  expect(cellAt(low, 21, 1, 1, 1)).toBeCloseTo(cellAt(high, 21, 1, 1, 1), 5);
+  expect(cellAt(low, 21, 7, 1, 1)).toBeLessThan(cellAt(high, 21, 7, 1, 1) * 0.15);
+  expect(cellAt(low, 21, 7, 1, 1)).toBeGreaterThan(0);
+});
+
 describe('影子', () => {
   it('柱子後面是暗的，旁邊不受影響', () => {
     const open = bake({});

@@ -139,15 +139,15 @@ const barLampLevel =
     return lamps[group] ? lamps.level : 0;
   };
 
-/** 車款幾何裡的一個燈組：只留位置，整塊塗成亮起來的顏色。 */
-function litPiece(source: BufferGeometry, color: number): BufferGeometry {
+/** 車款幾何裡的一個燈組：只留位置，整塊塗成亮起來的顏色（× 亮度）。 */
+export function litPiece(source: BufferGeometry, color: number, brightness = 1): BufferGeometry {
   const piece = new BufferGeometry();
   const positions = source.getAttribute('position').clone();
   piece.setAttribute('position', positions);
   piece.setIndex(
     source.getIndex()?.clone() ?? Array.from({ length: positions.count }, (_, index) => index),
   );
-  const lit = new Color(color);
+  const lit = new Color(color).multiplyScalar(brightness);
   const colors = new Float32Array(positions.count * 3);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
     lit.toArray(colors, vertex * 3);
@@ -222,8 +222,8 @@ const GLOW_VERTEX_SHADER = /* glsl */ `
   varying vec3 vTint;
 
   void main() {
-    // 永遠正對鏡頭的方片：中心（glow.xyz，世界座標）先換到鏡頭座標，再往四個角攤開（glow.w 是直徑）。
-    vec3 corner = ( viewMatrix * vec4( glow.xyz, 1.0 ) ).xyz + vec3( position.xy * glow.w, 0.0 );
+    // 永遠正對鏡頭的方片：中心（glow.xyz）先換到鏡頭座標，再往四個角攤開（glow.w 是直徑）。
+    vec3 corner = ( modelViewMatrix * vec4( glow.xyz, 1.0 ) ).xyz + vec3( position.xy * glow.w, 0.0 );
     // 沿視線往鏡頭拉近：畫面上的位置不變，但不會被燈所在的車身切掉一半；更靠近鏡頭的東西照樣擋得住它。
     corner *= max( 0.0, 1.0 - pull / length( corner ) );
     gl_Position = projectionMatrix * vec4( corner, 1.0 );
@@ -247,8 +247,8 @@ const GLOW_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-/** 全部光暈共用的網格：每個實例一圈（glow = 世界座標的中心 + 直徑、tint = 顏色 × 亮度），一開始一個都不畫。 */
-function createGlowMesh(capacity: number): Mesh<InstancedBufferGeometry, ShaderMaterial> {
+/** 全部光暈共用的網格：每個實例一圈（glow = 中心（網格的座標） + 直徑、tint = 顏色 × 亮度），一開始一個都不畫。 */
+export function createGlowMesh(capacity: number): Mesh<InstancedBufferGeometry, ShaderMaterial> {
   const quad = new PlaneGeometry(1, 1);
   const geometry = new InstancedBufferGeometry();
   geometry.setIndex(quad.getIndex());

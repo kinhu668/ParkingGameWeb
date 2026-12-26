@@ -1,6 +1,6 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
 // 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。室內車庫的日光燈（garage）也是其中一筆。
-// 晴天、黃昏、雨後照 1-1 的做法調過（surroundings、weatherQuality）；雨、雷雨、夜晚、雨夜、車庫等到它們那一批
+// 晴天、黃昏、雨後、夜晚、雨夜照 1-1 的做法調過（surroundings、weatherQuality）；雨、雷雨、車庫等到它們那一批
 // （docs/web-rollout-plan.md §4）。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
 // 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨、夜晚、雨夜才換，其餘用 three 原本的）。
 import type { Scene } from 'three';
@@ -83,6 +83,17 @@ export interface GroundWetnessPreset {
    * 大於 0 = 濕與積水的地方依 GROUND_REFLECTION_CONFIG 的反射率映出天空，畫質夠的級別再映出車、燈與建築。
    */
   readonly reflection: number;
+  /**
+   * 濕柏油上那層水膜的反光：正視、貼地看、倒影沿畫面拉多長，粒料一顆一顆的反光有多亮（畫得起的級別才有），
+   * 積水的漣漪是平常的幾倍。不給 = GROUND_REFLECTION_CONFIG 的 wet*，沒有粒料的反光。
+   */
+  readonly film?: {
+    readonly reflectance: number;
+    readonly grazing: number;
+    readonly streak: number;
+    readonly glints: number;
+    readonly ripples: number;
+  };
 }
 
 /**
@@ -312,6 +323,15 @@ const NIGHT_LOOK: ToneLookPreset = {
   contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
 };
 
+/** 雨夜：暗部是中性的黑（沒有月光的藍），亮的地方才跳得出來。 */
+const RAIN_NIGHT_LOOK: ToneLookPreset = {
+  shadowLift: { r: 0.0012, g: 0.0016, b: 0.0026 },
+  highlightTint: { r: 1, g: 0.985, b: 0.96 },
+  saturation: 1.14,
+  contrast: 1.1,
+  contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
+};
+
 export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
   // 晴天：強而暖的下午太陽、弱而中性的天光、藍天、細絲般的雲、遠而淡的霧、乾地、路燈不亮。
   clear: {
@@ -447,16 +467,17 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     assistView: { darkGain: 5, kneeLuma: 0.24 },
     post: LAMP_LIT_POST,
     look: NIGHT_LOOK,
-    spotGlow: 1,
-    surroundings: null,
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1, 1, 1], fill: 0.7 },
   },
   // 下雨的夜晚：雲蓋滿、幾乎沒有月光，全面潮濕＋積水；路燈、招牌與車燈在雨裡打出光，也映在路面上。
   rain_night: {
     sky: { ...RAIN_SKY, intensity: 0.012, environmentIntensity: 0.03, overcast: 0.95 },
-    sun: { color: 0x8ea6e8, intensity: 0.3, azimuthDeg: -32, elevationDeg: 48 },
-    fog: { color: 0x0d1118, nearM: ftToM(50), farM: ftToM(330), groundColor: 0x0a0b0f },
+    sun: { color: 0x9aa6bc, intensity: 0.12, azimuthDeg: -32, elevationDeg: 48 },
+    // 低雲映著城市的光：天邊是灰的，不是黑的。
+    fog: { color: 0x23282e, nearM: ftToM(50), farM: ftToM(360), groundColor: 0x0a0b0f },
     hemisphere: { skyColor: 0x3c4660, groundColor: 0x16161a, intensity: 0.3 },
-    ground: RAINY_GROUND,
+    ground: { ...RAINY_GROUND, film: { reflectance: 0.06, grazing: 0.85, streak: 0.2, glints: 18, ripples: 4 } },
     rain: 0.6,
     lightning: false,
     lampsOn: true,
@@ -464,9 +485,9 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     air: { mistDensityPerM: 0.018, mistHeightM: ftToM(12), lampShaft: 3.6, headlightShaft: 1.3 },
     assistView: { darkGain: 5, kneeLuma: 0.24 },
     post: LAMP_LIT_POST,
-    look: NIGHT_LOOK,
-    spotGlow: 1,
-    surroundings: null,
+    look: RAIN_NIGHT_LOOK,
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1, 1, 1], fill: 0.7 },
   },
   // 室內車庫：沒有天空。穹頂與環境貼圖整片是深灰（overcast 1 = 整片都是霧色），車漆不會映出藍天；
   // 主光代替天花板上的一排排日光燈：幾乎從正上方往下、偏冷的白、比白天的太陽弱很多（天花板不投影）；

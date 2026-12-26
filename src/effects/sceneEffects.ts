@@ -4,6 +4,7 @@ import { Group } from 'three';
 import type { GroundVector } from '../core/heading';
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { QualitySettings } from '../render/quality';
+import type { SiteLight } from '../render/siteLight';
 import type { VehiclePose } from '../vehicle/bicycleModel';
 import { createDust } from './dust';
 import { createLeaves } from './leaves';
@@ -43,6 +44,8 @@ export interface SceneEffectOptions {
   readonly rainStreaks?: number;
   /** 雨絲數量少的級別（low）：每一條畫得長一點、亮一點。 */
   readonly sparseRain?: boolean;
+  /** 晚上的場地：雨只在光裡看得到。 */
+  readonly rainLight?: Pick<SiteLight, 'lightRain'> | undefined;
   /** 落葉（下雨時、`?fx=off` 時不飄）。 */
   readonly leaves?: boolean;
   /** 車輪揚起的灰塵（下雨時不揚）。 */
@@ -95,6 +98,7 @@ export function createSceneEffects(
         )
       : undefined;
   if (rain !== undefined) {
+    options.rainLight?.lightRain(rain.lines.material);
     root.add(rain.lines);
   }
 

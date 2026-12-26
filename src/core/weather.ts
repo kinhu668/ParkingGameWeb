@@ -15,6 +15,11 @@ export const WEATHER_IDS: readonly WeatherId[] = OUTDOOR_WEATHERS;
 
 const WEATHER_PARAM = 'weather';
 
+/** 天黑的天氣。 */
+export function isNight(weather: WeatherId): boolean {
+  return weather === 'night' || weather === 'rain_night';
+}
+
 function isWeatherId(value: string): value is WeatherId {
   return (WEATHER_IDS as readonly string[]).includes(value);
 }

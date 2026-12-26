@@ -108,6 +108,13 @@ export function createGroundMaterial(
 ): MeshStandardMaterial {
   const { reflection, ripples } = water;
   const config = GROUND_CONFIG;
+  const film = wetness.film ?? {
+    reflectance: GROUND_REFLECTION_CONFIG.wetReflectance,
+    grazing: GROUND_REFLECTION_CONFIG.wetGrazingReflectance,
+    streak: GROUND_REFLECTION_CONFIG.wetStreakLength,
+    glints: 0,
+    ripples: 1,
+  };
   // 沒有潮濕著色器的級別：雨天用整片壓暗＋降粗糙度代替。
   const fallback = quality.wetness ? null : wetness.fallback;
   const anisotropy = Math.max(1, Math.min(maxAnisotropy, quality.maxAnisotropy));
@@ -127,6 +134,7 @@ export function createGroundMaterial(
   const defines = [
     ...groundShaderDefines(quality, edgeShadows?.boxes.length, mirror, rippling),
     ...(grade === undefined ? [] : [`GROUND_GRADE vec2( ${grade.x.toFixed(6)}, ${grade.z.toFixed(6)} )`]),
+    ...(film.glints > 0 && mirror === 'planar' && quality.normals ? [`GROUND_GLINTS ${film.glints.toFixed(2)}`] : []),
   ];
   // 有限差分的步長：細顆粒層的一個貼圖像素。
   const normalEpsM = config.layers.fineGrain.periodM / quality.textureSizePx;
@@ -214,8 +222,8 @@ export function createGroundMaterial(
           value: new Vector4(
             look.puddleReflectance,
             look.puddleGrazingReflectance,
-            look.wetReflectance,
-            look.wetGrazingReflectance,
+            film.reflectance,
+            film.grazing,
           ),
         },
         uGroundMirrorLook: {
@@ -236,7 +244,7 @@ export function createGroundMaterial(
         uGroundReflectionMatrix: reflection.matrix,
         uGroundReflectionStrength: reflection.strength,
         uGroundReflectionShape: {
-          value: new Vector3(look.wetStreakLength, look.grainDistortion, look.streakSkew),
+          value: new Vector3(film.streak, look.grainDistortion, look.streakSkew),
         },
         uGroundReflectionBlur: { value: new Vector2(look.wetBlurLod, look.puddleBlurLod) },
       });
@@ -246,7 +254,7 @@ export function createGroundMaterial(
       Object.assign(shader.uniforms, {
         uGroundRippleTime: ripples.time,
         uGroundRipple: {
-          value: new Vector3(ripple.slope * ripples.rain, ripple.reflectionShift, ripple.contrast),
+          value: new Vector3(ripple.slope * ripples.rain * film.ripples, ripple.reflectionShift, ripple.contrast),
         },
         uGroundRippleCells: {
           value: new Vector4(

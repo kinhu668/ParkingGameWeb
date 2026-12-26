@@ -1,7 +1,10 @@
 // 晚上的場地要算的光（render/lightBake.ts 的輸入）：建築自己列的燈與牆、路燈、亮著的車燈；擋光的還有停著的車。
-import { mToFt, radToDeg } from '../core/units';
+import { Mesh } from 'three';
+import { ftToM, mToFt, radToDeg } from '../core/units';
+import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { carBlock, wallBlock, type LightBakeInput, type LightBlock, type LightPanel } from '../render/lightBake';
-import { LOT_PROPS_CONFIG } from '../render/renderConfig';
+import { createShaftGeometry, createShaftMaterial, type ShaftSetup } from '../render/lightShaft';
+import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import type { LitCar, NightPlan, SitePlan } from '../sites/sitePlan';
 import { CAR_MODEL_DIMS_FT, type CarModelId } from '../vehicle/carModels';
 import type { ParkedCar, PropPlacement } from './lotLayout';
@@ -10,9 +13,9 @@ import type { ObstacleSource } from './obstacleMeshes';
 import { nightOf } from './siteBuildings';
 
 /** 路燈：正下方地面的照度大約是 strength 的五分之一（22 ft 高）。 */
-const LAMP: Pick<LightPanel, 'facing' | 'size' | 'color' | 'strength'> = { facing: 'down', size: [1.2, 1.2], color: LOT_PROPS_CONFIG.lampGlowColor, strength: 7 };
+const LAMP: Pick<LightPanel, 'facing' | 'size' | 'color' | 'strength'> = { facing: 'down', size: [1.2, 1.2], color: LOT.lampGlowColor, strength: 7 };
 /** 近光燈、尾燈（踩煞車時亮得多）。 */
-const HEADLIGHT = { color: 0xfff0dc, strength: 5, focus: 14 };
+const HEADLIGHT = { color: 0xfff0dc, strength: 5, focus: 14, lowBeam: true };
 const TAILLIGHT = { color: 0xff1c10, driving: 0.12, braking: 0.7 };
 /** 不是車款表裡的車、又高得會擋光的東西。 */
 const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, dumpster: 4.6, trash_bin: 3.6 };
@@ -79,23 +82,45 @@ function carLights({ x, z, headingDeg, width, length }: NightObject, lights: Lit
 export const litObject = (objects: readonly NightObject[], { x, z }: LitCar): NightObject | undefined =>
   objects.find((object) => Math.hypot(object.x - x, object.z - z) < 0.5);
 
+/** 建築的牆上、桿子上一小盞往下照的燈，在空氣裡打出的光錐（一整排的燈管、招牌底下那種一大片的沒有）。 */
+export function createWallLampCones({ buildings }: SitePlan, hdr: boolean, { air, quality, depth }: ShaftSetup): Mesh[] {
+  const lamps = buildings
+    .flatMap(({ id }) => nightOf(id)?.lights ?? [])
+    .filter(({ facing, size }) => facing === 'down' && Math.max(...size) <= 2);
+  return lamps.map(({ at: [x, y, z], color }) => {
+    const lengthM = ftToM(y);
+    // 張開的角度與停車場的路燈一樣。
+    const farRadiusM = (LOT.lampConeBottomRadiusM * lengthM) / LOT.lampHeightM;
+    const shape = { nearRadiusM: ftToM(0.4), farRadiusM, lengthM, ...LOT.lampCone };
+    const cone = new Mesh(
+      createShaftGeometry(shape, quality.radialSegments),
+      createShaftMaterial(shape, color, hdr ? LOT.lampConeBrightness.hdr : LOT.lampConeBrightness.direct, air, quality, depth),
+    );
+    cone.name = 'wallLampCone';
+    cone.position.set(ftToM(x), lengthM, ftToM(z));
+    cone.userData[SKIP_AMBIENT_OCCLUSION] = true;
+    return cone;
+  });
+}
+
 export function nightLightInput(
   { buildings }: SitePlan,
-  { area, height, litCars }: NightPlan,
+  { area, height, brightness, litCars }: NightPlan,
   objects: readonly NightObject[],
   lamps: readonly PropPlacement[],
   cells: Pick<LightBakeInput, 'cellFt' | 'floorTexelFt'>,
 ): LightBakeInput {
   const nights = buildings.flatMap(({ id }) => nightOf(id) ?? []);
+  const lights: readonly LightPanel[] = [
+    ...nights.flatMap((night) => night.lights),
+    ...lamps.map(lampHeadPosition).map(({ x, y, z }) => ({ ...LAMP, at: [mToFt(x), mToFt(y), mToFt(z)] as const })),
+    ...litCars.flatMap((car) => {
+      const object = litObject(objects, car);
+      return object === undefined ? [] : carLights(object, car.lights);
+    }),
+  ];
   return {
-    lights: [
-      ...nights.flatMap(({ lights }) => lights),
-      ...lamps.map(lampHeadPosition).map(({ x, y, z }) => ({ ...LAMP, at: [mToFt(x), mToFt(y), mToFt(z)] as const })),
-      ...litCars.flatMap((car) => {
-        const object = litObject(objects, car);
-        return object === undefined ? [] : carLights(object, car.lights);
-      }),
-    ],
+    lights: lights.map((light) => ({ ...light, strength: light.strength * brightness })),
     blocks: [...nights.flatMap(({ solids }) => solids.map(wallBlock)), ...objects.flatMap(blocksOf)],
     rooms: nights.flatMap(({ rooms }) => rooms ?? []),
     area,

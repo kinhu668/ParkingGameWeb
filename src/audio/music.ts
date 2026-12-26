@@ -1,6 +1,6 @@
 // 背景音樂的設定與純函式：哪種天氣播哪一首、循環的起點與終點。不碰 Web Audio、不碰 DOM。
 // 兩首都是已經做好首尾交叉淡化的循環（MP3 96 kbps、48 kHz 立體聲），放在 public/audio/，解鎖之後才下載。
-import type { WeatherId } from '../core/weather';
+import { isNight, type WeatherId } from '../core/weather';
 
 /** 兩首背景音樂：白天的、夜晚的。 */
 export type MusicTrack = 'day' | 'night';
@@ -41,7 +41,7 @@ export const MENU_TRACK: MusicTrack = 'day';
 
 /** 這種天氣播哪一首：夜晚（乾的、下雨的）與雷雨是夜晚的，其餘（晴、黃昏、雨、雨後，以及室內車庫）是白天的。 */
 export function musicTrackFor(weather: WeatherId): MusicTrack {
-  return weather === 'night' || weather === 'rain_night' || weather === 'storm' ? 'night' : 'day';
+  return isNight(weather) || weather === 'storm' ? 'night' : 'day';
 }
 
 /** 這一首的原始長度（秒）。 */
