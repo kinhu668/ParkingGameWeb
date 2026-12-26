@@ -75,6 +75,7 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'PUBLIC PARKING',
       'FULL',
       'LOT FULL',
+      'SLIDING SAUCER CAFE',
       'ENTER',
       'EXIT',
       'CLEARANCE 8 FT 2 IN',
