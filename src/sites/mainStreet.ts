@@ -232,10 +232,10 @@ export const MAIN_STREET: SitePlan = {
   ].flatMap((rect) => [rect, acrossRect(rect)]),
   raised: NORTH_RAISED.flatMap((rect) => [rect, acrossRect(rect)]),
   shadow: { minXFt: -122, maxXFt: 122, minZFt: -48, maxZFt: 48 },
-  // 站在對面的車道上往西北看：車停在綠色路緣前面，郵局在後面。
+  // 站在對面的車格上方往西北看：車停在綠色路緣前面，後面是郵局（整塊店名）、旗桿與咖啡店；直的畫面看得到咖啡店。
   resultShot: {
-    eyeFt: [-22, 10, 4],
-    landscape: { carX: 0.3, carY: -0.3, fovDeg: 46 },
-    portrait: { carX: 0, carY: 0.34, fovDeg: 62 },
+    eyeFt: [-8, 17, 32],
+    landscape: { carX: 0.12, carY: -0.48, fovDeg: 42 },
+    portrait: { carX: 0.3, carY: 0.3, fovDeg: 46 },
   },
 };
