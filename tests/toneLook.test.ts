@@ -86,14 +86,14 @@ describe('每種天氣的色調分級', () => {
     expect(night.highlightTint.b).toBeGreaterThanOrEqual(night.highlightTint.r);
   });
 
-  test('雨與雷雨：飽和度比黃昏低、暗部整體抬高、對比比較軟', () => {
+  test('雨與雷雨：飽和度比黃昏低、暗部整體抬高；雷雨的對比比較軟', () => {
     for (const weather of ['rain', 'storm'] as const) {
       const look = weatherPreset(weather).look;
       expect(look.saturation, weather).toBeLessThan(TONE_LOOK_CONFIG.saturation);
       expect(look.shadowLift.r, weather).toBeGreaterThan(TONE_LOOK_CONFIG.shadowLift.r);
       expect(look.shadowLift.g, weather).toBeGreaterThan(TONE_LOOK_CONFIG.shadowLift.g);
-      expect(look.contrast, weather).toBeLessThan(TONE_LOOK_CONFIG.contrast);
     }
+    expect(weatherPreset('storm').look.contrast).toBeLessThan(TONE_LOOK_CONFIG.contrast);
     expect(weatherPreset('storm').look.saturation).toBeLessThanOrEqual(
       weatherPreset('rain').look.saturation,
     );

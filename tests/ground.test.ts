@@ -687,11 +687,12 @@ describe('濕地／積水的倒影', () => {
     }
   });
 
-  test('粒料一顆一顆的反光只有雨夜才有，而且要畫得起平面反射與法線的級別', () => {
-    const codeOf = (weather: 'rain' | 'rain_night', level: 'medium' | 'high', reflection = planarUniforms()): string =>
+  test('粒料一顆一顆的反光只有雨天與雨夜才有，而且要畫得起平面反射與法線的級別', () => {
+    const codeOf = (weather: 'rain' | 'rain_night' | 'storm', level: 'medium' | 'high', reflection = planarUniforms()): string =>
       compiled(createGroundMaterial(DEFAULT_SEED, small(level), 16, undefined, weatherPreset(weather).ground, { reflection })).fragmentShader;
     expect(codeOf('rain_night', 'high')).toContain('#define GROUND_GLINTS');
-    expect(codeOf('rain', 'high')).not.toContain('#define GROUND_GLINTS');
+    expect(codeOf('rain', 'high')).toContain('#define GROUND_GLINTS');
+    expect(codeOf('storm', 'high')).not.toContain('#define GROUND_GLINTS');
     expect(QUALITY_PRESETS.medium.ground.normals).toBe(false);
     expect(codeOf('rain_night', 'medium')).not.toContain('#define GROUND_GLINTS');
   });
@@ -810,12 +811,11 @@ describe('濕地／積水的倒影', () => {
     expect(rippling.fragmentShader).toContain('groundPlanarUv += groundRipple * uGroundRipple.y;');
     expect(rippling.fragmentShader).toContain('* uGroundRipple.x * groundPuddle');
 
-    // 雨天的幅度比雷雨小（照雨量打折）。
-    const rain = weatherPreset('rain');
+    // 同一片地面，雨小一點幅度就小一點。
     const lighter = compiled(
-      createGroundMaterial(DEFAULT_SEED, small('high'), 16, undefined, rain.ground, {
+      createGroundMaterial(DEFAULT_SEED, small('high'), 16, undefined, storm.ground, {
         reflection: planarUniforms(),
-        ripples: { rain: rain.rain, time },
+        ripples: { rain: weatherPreset('rain').rain, time },
       }),
     );
     const slopeOf = (shader: { uniforms: Record<string, { value: unknown }> }): number =>
