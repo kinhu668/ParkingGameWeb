@@ -138,7 +138,7 @@ describe('建築的影子長度上限', () => {
 
 describe('建築會投影', () => {
   // 以前主建築與背景樓都不投影（怕黃昏的低太陽把場地罩黑）；現在一律投影，低太陽時靠影子長度上限。
-  test.each(['w4_l02', 'w1_l09', 'w4_l07'])('%s：主建築（environmentSlabs）投影', (id) => {
+  test.each(['w4_l02', 'w4_l03', 'w4_l07'])('%s：主建築（environmentSlabs）投影', (id) => {
     const slabs = named(environmentOf(id), 'environmentSlabs');
     expect(slabs.castShadow).toBe(true);
     expect(slabs.receiveShadow).toBe(true);
@@ -153,7 +153,7 @@ describe('建築會投影', () => {
     // 量販店有主建築也有背景樓；街道只有主建築（environmentSlabs）。
     for (const [id, names] of [
       ['w4_l02', ['environmentSlabs', 'buildings']],
-      ['w1_l09', ['environmentSlabs']],
+      ['w4_l03', ['environmentSlabs']],
     ] as const) {
       const free = environmentOf(id);
       const capped = environmentOf(id, capM);
@@ -263,7 +263,7 @@ describe('陰影相機的近平面容得下高的投影物', () => {
     expect(ftToM(BOUNDS_STYLES.narrow_alley.heightFt * 1.5)).toBeLessThan(
       SUN_CONFIG.lotShadowCasterHeightM,
     );
-    for (const id of ['w4_l02', 'w1_l09', 'w4_l07']) {
+    for (const id of ['w4_l02', 'w4_l03', 'w4_l07']) {
       expect(tallestTopM(named(environmentOf(id), 'environmentSlabs')), id).toBeLessThanOrEqual(
         SUN_CONFIG.lotShadowCasterHeightM,
       );

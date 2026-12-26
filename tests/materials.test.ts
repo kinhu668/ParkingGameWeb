@@ -383,7 +383,7 @@ describe('場景裡的物件換成了庫材質', () => {
 
   test.each([
     ['w4_l02', ['concrete', 'paintedMetal', 'corrugated']],
-    ['w1_l09', ['brick', 'concrete', 'plaster', 'wornPaint']],
+    ['w4_l03', ['brick', 'concrete', 'plaster', 'wornPaint']],
     ['w4_l07', ['paintedMetal', 'wornPaint']],
   ] as const)('%s 的環境用到這些表面', (id, expected) => {
     const surfaces = surfacesIn(environmentOf(id));
@@ -393,7 +393,7 @@ describe('場景裡的物件換成了庫材質', () => {
   });
 
   test('環境方塊：每種表面一個 InstancedMesh（最多六個），實例總數等於方塊數；亮著的窗仍是不吃光的玻璃', () => {
-    for (const id of ['w4_l02', 'w1_l09', 'w4_l07']) {
+    for (const id of ['w4_l02', 'w4_l03', 'w4_l07']) {
       const level = requireLevel(id);
       const layout = createEnvironmentLayout(level, QUALITY_PRESETS.high.props);
       if (layout === undefined) {

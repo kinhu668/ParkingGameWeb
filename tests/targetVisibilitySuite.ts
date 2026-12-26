@@ -261,7 +261,7 @@ function driveRoute(
 /** 轉完第一個彎之後多久之內要看過發光標記（秒）。 */
 const SEEN_WITHIN_S = 1;
 /** 沒有 80° 以上的彎的關：開場之後多久之內要看過發光標記（秒）。w1_l05 的前面一開始有一台貨車擋著。 */
-const NO_TURN: ReadonlyMap<string, number> = new Map([['w1_l05', 2], ['w1_l09', 0]]);
+const NO_TURN: ReadonlyMap<string, number> = new Map([['w1_l05', 2]]);
 /** 車位在自己家的車庫裡：從巷子看不進去，要轉到門口才看得到標記；離停妥至少還有這麼多秒。 */
 const INDOOR_SPOT = { id: 'w1_l08', seenBeforeParkedS: 3 };
 

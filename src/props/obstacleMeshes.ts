@@ -723,8 +723,14 @@ export function createObstacleMeshes(
   // 巷子的牆與邊界是整棟的磚造建築：上面是平屋頂。
   const roofed = environment === 'narrow_alley';
 
+  const site = sitePlanOf(source);
+  // 基地的設備就擺在障礙物的位置上（擋路的樹枝、「客滿」的牌子）：畫的是那一件，這裡不畫。
+  const dressed = (x: number, z: number): boolean => site?.furniture.some((item) => item.x === x && item.z === z) ?? false;
   const indicesByType = new Map<ObstacleType, number[]>();
   source.obstaclesFt.forEach((obstacle, index) => {
+    if (dressed(obstacle.centerXFt, obstacle.centerZFt)) {
+      return;
+    }
     const list = indicesByType.get(obstacle.type) ?? [];
     list.push(index);
     indicesByType.set(obstacle.type, list);
@@ -737,11 +743,10 @@ export function createObstacleMeshes(
     return obstacle;
   };
 
-  // 有基地資料的關：牆與柱子在建築的模型裡（siteBuildings.ts）。
-  const hasSite = sitePlanOf(source) !== undefined;
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
-    if (indices === undefined || type === 'lamp_island' || (hasSite && (type === 'wall' || type === 'garage_column'))) {
+    // 有基地資料的關：牆與柱子在建築的模型裡（siteBuildings.ts）。
+    if (indices === undefined || type === 'lamp_island' || (site !== undefined && (type === 'wall' || type === 'garage_column'))) {
       continue;
     }
     if (type === 'parked_car') {
@@ -858,7 +863,7 @@ export function createObstacleMeshes(
     }
   }
 
-  if (source.boundsFt !== undefined && !hasSite) {
+  if (source.boundsFt !== undefined && site === undefined) {
     const style = BOUNDS_STYLES[environment];
     const geometry = createObstacleGeometry('wall');
     if (roofed) {

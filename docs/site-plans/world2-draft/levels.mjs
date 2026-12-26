@@ -73,14 +73,14 @@ export const SITES = {
   // ================= 2-2 夾縫：晚上的市區，38 ft，咪錶車格 22 ft；停車場客滿，先倒出來 =================
   night: {
     level: { ...base, id: 'night', name_key: 'level.w1_l09.name', weather: 'night', vehicle: 'turbosedan', paint: 'white', time_limit: 120, target_time: 45, max_collisions: 2, parking: 'parallel',
-      bounds: { min: [-113, -21], max: [113, 33] }, start: { pos: [-60, 0, 19.9], heading: 180 }, target: { pos: [24, 0, 15], heading: 90, size: [8, 22] },
+      bounds: { min: [-113, -31], max: [113, 48] }, start: { pos: [-60, 0, 19.9], heading: 180 }, target: { pos: [24, 0, 15], heading: 90, size: [8, 22] },
       obstacles: [
-        isl(-115, -40, 115, -19), isl(-115, 19, -66, 40), isl(-42, 19, 115, 40),
+        isl(-115, -40, 115, -19), isl(-115, 19, -66, 50), isl(-42, 19, 115, 50),
         // 入口擋著「客滿」的牌子（柵欄在更裡面），中間是票亭島，出口有一台車等著出來
         at('barrier', -60, 30.4, 0, [9, 0.8]), car('crossover', -47.3, 38.3, 0), isl(-55.5, 27, -52.5, 33),
         // 兩邊停下來讓我倒車的車、等紅燈的車、剛轉進來的車
         car('midsize', -98, 5.5, 90), car('crossover', -101, -5.5, 270), car('hatchback', -29, -5.5, 270), car('suv', 67, 5.7, 90), car('midsize', 85.5, 5.5, 90), car('crossover', 88, -5.5, 270),
-        ...parallelSouth([['crossover', -102], ['midsize', -78.5], ['hatchback', 6.5], ['pickup', 44.2], ['crossover', 67]]),
+        ...parallelSouth([['crossover', -102], ['midsize', -78.5], ['hatchback', 6], ['pickup', 44.2], ['crossover', 67]]),
         ...parallelNorth([['midsize', -97], ['crossover', -75], ['suv', -53], ['midsize', -31], ['hatchback', -9], ['minivan', 13], ['midsize', 35], ['crossover', 57], ['hatchback', 78]]),
       ] },
     route: (p) => ({ level: 'night', segments: [

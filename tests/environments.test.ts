@@ -162,8 +162,9 @@ describe('照環境排的四周各自認得出來', () => {
   });
 
   test('街道：五間店的招牌、OAK ST、2 HR PARKING；兩旁有人行道、一側是店面，沒有假車位裡的背景車', () => {
-    for (const id of ['w1_l09']) {
-      expect([...texts(id)].sort()).toEqual([...signTextsFor('city_street')].sort());
+    for (const id of ['w4_l03', 'w4_l05']) {
+      expect([...texts(id)].sort()).toEqual(['2 HR PARKING', 'BLUE KETTLE CAFE', 'CORNER BOOKS', "DELLA'S DINER", "HANK'S HARDWARE", 'OAK ST', 'SUDS LAUNDROMAT']);
+      expect(signTextsFor('city_street')).toEqual(expect.arrayContaining(texts(id)));
       expect(layoutOf(id).lot.parkedCars).toHaveLength(0);
       expect(layoutOf(id).slabs.filter((slab) => slab.kind === 'flat').length).toBeGreaterThan(3);
     }

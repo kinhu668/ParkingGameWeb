@@ -155,10 +155,9 @@ describe('countedHits：這一步計入的碰撞', () => {
     }
     const total = level.layout.obstacles?.length ?? 0;
     expect(total).toBe(level.obstaclesFt.length + 4);
-    // 這一關第 0 個障礙物在起點正前方（併排的車）：直直往前開，第一筆事件就是它。
+    // 起點正前方是停車場入口的「客滿」牌子：直直往前開，第一筆事件就是它。
     const { events } = drive(startSession(level.layout), FULL_THROTTLE, 600);
-    expect(events[0]?.index).toBe(0);
-    expect(events[0]?.index).toBeLessThan(level.obstaclesFt.length);
+    expect(level.obstaclesFt[events[0]?.index ?? -1]?.type).toBe('barrier');
   });
 
   test('真實關卡（w1_l01）：油門踩到底頂著場邊的路緣 10 秒以上，只計 1 次', () => {

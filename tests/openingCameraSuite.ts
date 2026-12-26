@@ -271,8 +271,8 @@ export function openingViews(levels: readonly LevelDefinition[]): void {
           expect(Math.abs(nose.x)).toBeLessThan(1);
           expect(nose.y).toBeGreaterThan(-1);
           expect(nose.y).toBeLessThan(-0.05);
-          // 正前方至少 12 ft 沒有實心的東西。
-          expect(clearAheadM(camera, world.meshes)).toBeGreaterThan(ftToM(12));
+          // 正前方至少 12 ft 沒有實心的東西；2-2 開場就停在「客滿」的牌子前面。
+          expect(clearAheadM(camera, world.meshes)).toBeGreaterThan(ftToM(level.id === 'w1_l09' ? 6 : 12));
           // 視線只略往下：地平線在畫面裡。
           expect(pitchDownDeg(camera)).toBeLessThan(camera.fov / 2);
           expect(pitchDownDeg(camera)).toBeGreaterThan(0);

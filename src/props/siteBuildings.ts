@@ -10,12 +10,15 @@ import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWe
 import { createBackyards } from './backyards';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
 import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cinemaHall';
+import { CITY_GARAGE_LIGHTS, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
 import { createClubFront } from './clubFront';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
 import { createGasStation } from './gasStation';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
+import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
+import { NIGHT_SOUTH_LIGHTS, NIGHT_SOUTH_SOLIDS, createNightSouth } from './nightSouth';
 import { createPlazaRow } from './plazaStores';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
@@ -50,6 +53,9 @@ const BUILDERS = {
   cinemaHall: { create: createCinemaHall, baseFt: 0, night: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
   mainNorth: { create: createMainNorth, baseFt: CURB_HEIGHT_FT },
   mainSouth: { create: createMainSouth, baseFt: CURB_HEIGHT_FT },
+  cityGarage: { create: createCityGarage, baseFt: 0, night: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS } },
+  nightNorth: { create: createNightNorth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_NORTH_LIGHTS, solids: NIGHT_NORTH_SOLIDS } },
+  nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 

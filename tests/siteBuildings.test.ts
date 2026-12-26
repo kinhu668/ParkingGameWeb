@@ -117,6 +117,37 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 16_000, high: 55_000 },
     reach: { ground: 3, letters: 1, above: 6 },
   },
+  cityGarage: {
+    environment: 'city_street',
+    left: -24,
+    right: 30,
+    back: -56,
+    top: 48,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    // 票亭島伸到人行道上：停在入口的車左邊就是它。
+    reach: { ground: 4.1, letters: 2, above: 6 },
+  },
+  nightNorth: {
+    environment: 'city_street',
+    left: -125,
+    right: 97,
+    back: -50,
+    top: 36,
+    signs: [],
+    triangles: { low: 16_000, high: 55_000 },
+    reach: { ground: 3, letters: 6, above: 6 },
+  },
+  nightSouth: {
+    environment: 'city_street',
+    left: -97,
+    right: 125,
+    back: -50,
+    top: 32,
+    signs: [],
+    triangles: { low: 16_000, high: 55_000 },
+    reach: { ground: 3, letters: 6, above: 6 },
+  },
   // 下面四個用關卡的座標（一整片基地的牆，不是一棟店面）。
   alleyWest: {
     environment: 'narrow_alley',

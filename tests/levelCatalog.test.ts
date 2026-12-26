@@ -534,7 +534,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'lamp_island', 'shopping_cart', 'cart_corral', 'railing']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'lamp_island']],
     ['w1_l08', 'narrow_alley', 'rain_night', false, ['parked_car', 'wall', 'dumpster', 'trash_bin', 'delivery_van']],
-    ['w1_l09', 'city_street', 'night', false, ['parked_car', 'ambulance', 'cone', 'planter', 'fire_hydrant']],
+    ['w1_l09', 'city_street', 'night', false, ['parked_car', 'barrier', 'lamp_island']],
     ['w1_l10', 'open_lot', 'night', false, ['parked_car', 'garage_column', 'wall', 'lamp_island']],
   ];
 
@@ -550,19 +550,9 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     expect(level.boundsFt, `${id} 必須有邊界`).toBeDefined();
   });
 
-  test('w1_l09 並排停車的是救護車（第一個障礙物，碰撞盒與原本的貨車相同）；這幾關裡只有它有', () => {
-    expect(mustFind('w1_l09').obstaclesFt[0]).toMatchObject({
-      type: 'ambulance',
-      centerXFt: -50,
-      centerZFt: 2.6,
-      headingDeg: 90,
-      widthFt: 7,
-      lengthFt: 20,
-    });
-    for (const [id] of PLAN) {
-      const ambulances = mustFind(id).obstaclesFt.filter((obstacle) => obstacle.type === 'ambulance');
-      expect(ambulances.length, id).toBe(id === 'w1_l09' ? 1 : 0);
-    }
+  test('只有 2-4 的路上停著一台救護車', () => {
+    const ambulances = LEVELS.flatMap(({ id, obstaclesFt }) => obstaclesFt.filter(({ type }) => type === 'ambulance').map(() => id));
+    expect(ambulances).toEqual(['w2_l03']);
   });
 
   test('六種環境、八種天氣都用到', () => {

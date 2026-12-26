@@ -234,7 +234,7 @@ const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, 
 const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10 };
 
 test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null);
@@ -275,6 +275,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const reach = reachOf(level);
   /** 同上，但車怎麼樣都碰不到的地方（圍起來的院子）一律當成在裡面。 */
   const openFt = (x: number, z: number): number => (reach.touches(x, z) ? freeFt(x, z) : -Infinity);
+  /** 車道的開口（停車場大樓的入口）：與路面齊平，車開得過去。 */
+  const openings = plan.ramps.filter(({ parallel }) => parallel === true);
+  const inOpening = (x: number, z: number): boolean => openings.some((ramp) => Math.abs(x - ramp.x) <= ramp.half && (ramp.up === 'south' ? z >= ramp.z : z <= ramp.z));
+  /** 擺成街上設備的障礙物（「客滿」的牌子、斷掉的樹枝）：設備要待在自己的碰撞盒裡。 */
+  const dressed = level.obstaclesFt.filter(({ centerXFt, centerZFt }) => plan.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt)).map(solidBox);
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
 
@@ -282,7 +287,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     test('直線段與邊界、花圃的碰撞盒重合；圓角處最多差 1.3 ft', () => {
       // 街道的關只看車碰得到的地方：路口的大圓角被等停車標誌的車擋著。
       const near = (x: number, z: number): boolean => ours(x, z) && (plan.street !== null || reach.touches(x, z));
-      const gapAt = (x: number, z: number): number => (near(x, z) ? Math.abs(freeFt(x, z)) : 0);
+      const gapAt = (x: number, z: number): number => (near(x, z) && !inOpening(x, z) ? Math.abs(freeFt(x, z)) : 0);
       for (const { points } of CURBS) {
         const samples = traceCurb(points);
         samples.forEach(({ x, z, inX, inZ, along }, index) => {
@@ -379,7 +384,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const solid = level.obstaclesFt.filter(({ type }) => type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column');
     const edges = [...CURBS.flatMap(({ points }) => segmentsOf(traceCurb(points))), ...streetEdges(plan)];
     const covered = (x: number, z: number): boolean =>
-      edges.some((line) => distanceTo(line, x, z) < 1.35) || walls(x, z, 1.35) || cars.some((sides) => sides.some((line) => distanceTo(line, x, z) < 0.6));
+      edges.some((line) => distanceTo(line, x, z) < 1.35 && !inOpening(x, z)) ||
+      plan.bollards.some((bollard) => Math.hypot(bollard.x - x, bollard.z - z) < 1.35) ||
+      walls(x, z, 1.35) ||
+      cars.some((sides) => sides.some((line) => distanceTo(line, x, z) < 0.6));
     const reachable = (x: number, z: number): boolean =>
       freeFt(x, z) > 0.3 &&
       reach.touches(x, z) &&
@@ -502,7 +510,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
         for (const { name, x, y, z } of verticesOf(root)) {
           // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。
-          if (y > 0.05 && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05)) {
+          if (y > 0.05 && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3)) {
             expect.fail(`${name} (${x}, ${y}, ${z})`);
           }
         }
@@ -552,7 +560,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       }
     });
 
-    test('灌木都種在路緣後面，離樹幹留一點空', () => {
+    test.runIf(plan.hedges.length > 0)('灌木都種在路緣後面，離樹幹留一點空', () => {
       const shrubs = meshesOf(planting).find((mesh) => mesh.name === 'shrubs');
       expect(shrubs).toBeInstanceOf(InstancedMesh);
       if (!(shrubs instanceof InstancedMesh)) {
@@ -649,15 +657,15 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const planting = createSitePlanting(plan, 'high', []);
     const trunks = planting.getObjectByName('backdropTrunks');
     expect(trunks).toBeInstanceOf(InstancedMesh);
-    const farWalks = plan.blocks.filter(({ far }) => far === true).map(blockOutline);
+    const walks = plan.blocks.map(blockOutline);
     for (const { x, y, z } of verticesOf(trunks ?? planting)) {
       if (y > 4) {
         // 樹枝可以伸出來。
         continue;
       }
       if (plan.street === null) {
-        // 隔著路口的行道樹種在人行道上。
-        expect(inYard(x, z) || farWalks.some((outline) => insideOutline(outline, x, z)), `(${x}, ${z})`).toBe(true);
+        // 可以開的範圍外面，行道樹種在人行道上。
+        expect(inYard(x, z) || (!ours(x, z) && walks.some((outline) => insideOutline(outline, x, z))), `(${x}, ${z})`).toBe(true);
         continue;
       }
       const { walk, farCurb, farWalk } = sectionOf(plan.street);
@@ -738,7 +746,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       // 保險桿可以伸到路緣上面，輪子不行。
       for (const { x, z } of obbCorners({ ...car, halfLengthM: car.halfLengthM - ftToM(1.5) })) {
         const raised = [...plan.beds, ...plan.blocks.map(blockOutline)];
-        expect(raised.some((outline) => insideOutline(outline, mToFt(x), mToFt(z))), `(${mToFt(x)}, ${mToFt(z)}) 在花圃或人行道上`).toBe(false);
+        expect(!inOpening(mToFt(x), mToFt(z)) && raised.some((outline) => insideOutline(outline, mToFt(x), mToFt(z))), `(${mToFt(x)}, ${mToFt(z)}) 在花圃或人行道上`).toBe(false);
       }
     });
   });

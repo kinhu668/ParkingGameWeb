@@ -20,6 +20,8 @@ export const FURNITURE_KINDS = [
   'bikeRack',
   'cafeTable',
   'signal',
+  'signalPost',
+  'fullSign',
   'utilityPole',
   'roadWork',
   'roadWorkSign',
@@ -76,6 +78,13 @@ const MODELS: Readonly<Record<FurnitureKind, (parts: Parts, options: BuildingOpt
       parts.metal.push(box(1.3, 3.8, 1, x, 14.6, 0, 0x1b1d1e));
       parts.inside.push(glowing(box(0.9, 0.9, 0.02, x, 17.2, 0.52, 0xffffff), lampsLit ? [9, 0.6, 0.3] : [2.4, 0.2, 0.1]));
     }
+  },
+  signalPost(parts, { lampsLit }) {
+    parts.metal.push(cylinder(0.2, 0.25, 10, 0, 0, 0, STEEL, 12), box(1.3, 3.6, 1, 0, 10, 0, 0x1b1d1e));
+    parts.inside.push(glowing(box(0.9, 0.9, 0.02, 0, 12.4, 0.52, 0xffffff), lampsLit ? [9, 0.6, 0.3] : [2.4, 0.2, 0.1]));
+  },
+  fullSign(parts) {
+    parts.metal.push(block(-4.5, 4.5, 1.2, 3, -0.1, 0.1, 0xb8382c), block(-4.4, -4.2, 0, 3.4, -0.4, 0.4, STEEL), block(4.2, 4.4, 0, 3.4, -0.4, 0.4, STEEL));
   },
   utilityPole(parts) {
     parts.matte.push(cylinder(0.4, 0.55, 38, 0, 0, 0, 0x5d4a38, 10), box(0.4, 0.4, 8, 0, 34, 0, 0x5d4a38));

@@ -144,10 +144,12 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
     const seen = modelIndices(group);
-    // 有基地資料的關，花圃、人行道、牆、柱子是基地的一部分（sites.test.ts）；沒有基地資料的關不能用安全島，畫不出來。
-    const modelled = level.obstaclesFt.flatMap(({ type }, index) =>
-      sitePlanOf(level) !== undefined && ['lamp_island', 'wall', 'garage_column'].includes(type) ? [] : [index],
-    );
+    // 有基地資料的關，花圃、人行道、牆、柱子，與擺成街上設備的障礙物是基地的一部分（sites.test.ts）；沒有基地資料的關不能用安全島，畫不出來。
+    const site = sitePlanOf(level);
+    const modelled = level.obstaclesFt.flatMap(({ type, centerXFt, centerZFt }, index) => {
+      const drawnBySite = ['lamp_island', 'wall', 'garage_column'].includes(type) || site?.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) === true;
+      return site !== undefined && drawnBySite ? [] : [index];
+    });
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
 
