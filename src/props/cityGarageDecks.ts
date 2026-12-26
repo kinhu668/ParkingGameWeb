@@ -32,13 +32,19 @@ const CARS: readonly (readonly [level: number, x: number, shape: CarShape, paint
   [2, 1, 'crossover', 0x6f767c],
   [2, 9.3, 'hatch', 0x31506e],
 ];
+/** 屋頂的車；後面那一排街上看不到，只有 high 畫。 */
 const ROOF_CARS: readonly (readonly [x: number, z: number, shape: CarShape, paint: number])[] = [
-  [-18.4, -2.6, 'crossover', 0x3b4c63],
-  [-1, -2.6, 'sedan', 0x7f1d1a],
-  [8, -2.6, 'van', 0xcfd0cd],
+  [-17.95, -2.6, 'crossover', 0x3b4c63],
+  [-9.05, -2.6, 'hatch', 0x9a9484],
+  [-0.15, -2.6, 'sedan', 0x7f1d1a],
+  [8.75, -2.6, 'van', 0xcfd0cd],
+  [-17.95, -31, 'sedan', 0x8f959a],
+  [-9.05, -31, 'van', 0x2f4f77],
+  [-0.15, -31, 'crossover', 0x24272b],
+  [8.75, -31, 'sedan', 0xc9cccb],
 ];
 
-/** 停在第一層最裡面的車，車尾朝著街：從前一排的空隙看得到。 */
+/** 停在第一層最裡面的車，車尾朝著街：從前一排的空隙看得到；最後一台只有 high 畫。 */
 const REAR_CARS: readonly (readonly [x: number, shape: CarShape, paint: number])[] = [
   [-10.4, 'van', 0x6f1a18],
   [-3.4, 'sedan', 0x33373b],
@@ -126,7 +132,7 @@ function deckInterior(parts: Parts, deck: Deck, level: number, exit: string, opt
 /** 第一層最裡面的車：只露出一小塊，用簡單的。 */
 function rearCars(parts: Parts, deck: Deck, options: BuildingOptions): void {
   const lamps = lampsOf(deck, DEPTHS[0], options);
-  for (const [x, shape, paint] of REAR_CARS) {
+  for (const [x, shape, paint] of options.detail === 'low' ? REAR_CARS.slice(0, 2) : REAR_CARS) {
     const car = parkedCar(shape, paint, { ...options, detail: 'low' }, false);
     parts.inside.push(...car.gloss.map((piece) => underLamps(piece.rotateY(Math.PI).translate(x, deck.floor, -39.4), lamps, 0.3)));
   }
@@ -150,12 +156,12 @@ function railing(parts: Parts, x0: number, x1: number, y: number, options: Build
   }
 }
 
-/** 屋頂：露天的一層，兩根燈桿、前排的車、停車格的線。 */
+/** 屋頂：露天的一層，兩根燈桿、停滿的車、停車格的線。 */
 function roofDeck(parts: Parts, deck: Deck, options: BuildingOptions): void {
   const low = options.detail === 'low';
   const { floor } = deck;
   const [x0, x1, back] = [LEFT + 0.8, RIGHT - 0.8, -48.2];
-  const poles = [[-9.6, -3.2], [12.6, -3.2]] as const;
+  const poles = [[-13.5, -3.2], [4.3, -3.2]] as const;
   const height = 12.4;
   const lamps: Lamps = {
     at: poles.flatMap(([x, z]) => [-1.2, 1.2].map((dx): Point => [x + dx, floor + height, z - 2])),
@@ -180,7 +186,7 @@ function roofDeck(parts: Parts, deck: Deck, options: BuildingOptions): void {
   }
   // 燈桿底下漆成黃色的水泥墩。
   baked.push(...poles.map(([x, z]) => only(block(x - 0.7, x + 0.7, floor, floor + 2.2, z - 0.7, z + 0.7, YELLOW), 'front', 'left', 'right', 'up', 'back')));
-  for (const [x, z, shape, paint] of ROOF_CARS) {
+  for (const [x, z, shape, paint] of low ? ROOF_CARS.slice(0, 4) : ROOF_CARS) {
     baked.push(...parkedCar(shape, paint, { ...options, detail: 'low' }, false).gloss.map((piece) => piece.translate(x, floor, z)));
   }
   parts.inside.push(...baked.map((piece) => underLamps(piece, lamps, 0)));

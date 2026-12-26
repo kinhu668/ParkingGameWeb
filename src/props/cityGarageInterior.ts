@@ -133,7 +133,8 @@ function structure(parts: Parts, options: BuildingOptions): void {
       grid([WEST, CLEAR + up, end], [wide, 0, 0], [0, 0, deep], 4, cells, slab),
       grid([WEST, CLEAR, -25], [0, 0, -deep], [0, up, 0], cells, 1, WHITE_PAINT),
       grid([RAMP.x + 0.5, CLEAR, end], [0, 0, deep], [0, up, 0], cells, 1, slab),
-      grid([WEST, CLEAR, end], [wide, 0, 0], [0, up, 0], 4, 1, WHITE_PAINT),
+      grid([WEST, CLEAR, end], [wide, 0, 0], [0, up, 0], low ? 2 : 4, 1, WHITE_PAINT),
+      grid([WEST + wide, CLEAR, -25], [-wide, 0, 0], [0, up, 0], low ? 2 : 4, 1, slab),
     ].map((piece) => underLamps(piece, lamps)),
   );
   for (const z of BEAM_ZS) {

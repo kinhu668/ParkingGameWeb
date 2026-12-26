@@ -339,6 +339,10 @@ export const sheet = (x0: number, x1: number, y0: number, y1: number, z: number,
 export const dot = (x: number, y: number, z: number, radius: number, color: number, segments: number, from = 0, to = Math.PI * 2): BufferGeometry =>
   plain(tinted(new CircleGeometry(radius, segments, from, to).translate(x, y, z), color));
 
+/** 掛鐘的兩根針：早上九點五分。reach 是分針多長。 */
+export const clockHands = (x: number, y: number, z: number, reach: number, color: number): BufferGeometry[] =>
+  [[5 / 60, 1], [9.08 / 12, 0.68]].map(([turn = 0, share = 1]) => face(-0.04 * reach, 0.04 * reach, 0, share * reach, 0, color).rotateZ(-turn * Math.PI * 2).translate(x, y, z));
+
 /** 車出來的圓東西：[半徑, 高度] 由下往上。 */
 export const turned = (profile: readonly (readonly [number, number])[], x: number, z: number, color: number, segments: number): BufferGeometry =>
   plain(tinted(new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), segments).translate(x, 0, z), color));

@@ -107,7 +107,7 @@ function shopFront(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void
 /** 紅白藍的燈柱：白玻璃筒上兩道往上轉的色帶，上下是鍍鉻的蓋子。 */
 function barberPole(parts: Parts, x: number, detail: VehicleDetail): void {
   const [z, low, high, radius] = [FACE_Z + 0.62, 4.9, 7.6, 0.27];
-  const [bands, steps] = detail === 'low' ? [1, 8] : [2, 22];
+  const [bands, steps] = detail === 'low' ? [2, 5] : [4, 18];
   const colors = [0xefece2, 0xa8262c, 0xefece2, 0x24406e];
   const at = (turn: number, t: number): Vector3 => {
     const angle = turn * Math.PI * 2 - t * Math.PI * 3.4;
@@ -125,7 +125,14 @@ function barberPole(parts: Parts, x: number, detail: VehicleDetail): void {
     }
   }
   const segments = detail === 'low' ? 7 : 14;
-  parts.enamel.push(polygons(faces, paint));
+  const stripes = polygons(faces, paint);
+  // 圓柱：法線一律由軸心朝外，不然看得出一片一片的。
+  const positions = stripes.getAttribute('position');
+  const normals = stripes.getAttribute('normal');
+  for (let index = 0; index < positions.count; index += 1) {
+    normals.setXYZ(index, (positions.getX(index) - x) / radius, 0, (positions.getZ(index) - z) / radius);
+  }
+  parts.enamel.push(stripes);
   parts.steel.push(
     tube(0.34, 0.34, 0.3, x, high, z, 0xc9cbca, segments),
     tube(0.03, 0.34, 0.3, x, high + 0.3, z, 0xc9cbca, segments),

@@ -42,21 +42,26 @@ export function backdropBuilding({ x, z, facingX, facingZ, width, depth, height,
 export function backdropLights({ x, z, facingX, facingZ, width, depth, height }: BackdropPlan): BufferGeometry[] {
   const rng = createRng(Math.round(Math.abs(x) * 7 + Math.abs(z) * 13));
   const pane = (wide: number, tall: number, along: number, y: number, light: Rgb): BufferGeometry => glowing(new PlaneGeometry(wide, tall).translate(along, y, 0.08), light);
-  const upstairs = (length: number): BufferGeometry[] => {
-    const count = Math.floor(length / 8);
-    const floors = Array.from({ length: Math.floor((height - 9) / 9.5) }, (_, floor) => 15.5 + 9.5 * floor);
-    return floors.flatMap((y) =>
-      Array.from({ length: count }, (_, index) => ((index + 0.5) / count - 0.5) * length)
+  // 推拉窗：上下兩扇，下面那扇的窗簾放下來一點，暗一些。
+  const sash = (along: number, y: number, light: Rgb): BufferGeometry[] => [pane(3, 2.15, along, y + 1.2, light), pane(3, 2.15, along, y - 1.2, [light[0] * 0.72, light[1] * 0.7, light[2] * 0.66])];
+  const floors = Array.from({ length: Math.floor((height - 9) / 9.5) }, (_, floor) => 15.5 + 9.5 * floor);
+  const upstairs = (columns: readonly number[]): BufferGeometry[] =>
+    floors.flatMap((y) =>
+      columns
         .filter(() => rng() < 0.36)
-        .map((along) => pane(3, 4.6, along, y, pick(rng, [[1.5, 0.98, 0.46], [1.15, 0.86, 0.5], [0.8, 0.52, 0.26], [0.42, 0.55, 0.75]], [1, 0.7, 0.4]))),
+        .flatMap((along) => sash(along, y, pick(rng, [[0.44, 0.26, 0.11], [0.3, 0.2, 0.1], [0.16, 0.1, 0.045], [0.09, 0.12, 0.17]], [0.3, 0.2, 0.1]))),
     );
-  };
-  const bays = Math.max(2, Math.round(width / 15));
-  const shops = Array.from({ length: bays }, (_, bay) => ((bay + 0.5) / bays - 0.5) * width).filter(() => rng() < 0.4);
+  // 正面一格櫥窗上面兩扇窗，避開格與格之間的壁柱。
+  const count = Math.max(2, Math.round(width / 15));
+  const bays = Array.from({ length: count }, (_, bay) => ((bay + 0.5) / count - 0.5) * width);
+  const sides = Array.from({ length: Math.floor(depth / 9) }, (_, index) => 4.5 + 9 * index - depth / 2);
   const parts = [
-    ...upstairs(width),
-    ...[-1, 1].flatMap((side) => upstairs(depth).map((piece) => piece.rotateY((side * Math.PI) / 2).translate((side * width) / 2, 0, -depth / 2))),
-    ...shops.map((along) => pane((width / bays) * 0.72, 7.2, along, 5.8, [0.5, 0.36, 0.2]).translate(0, 0, 0.09)),
+    ...upstairs(bays.flatMap((along) => [along - (width / count) * 0.21, along + (width / count) * 0.21])),
+    ...[-1, 1].flatMap((side) => upstairs(sides).map((piece) => piece.rotateY((side * Math.PI) / 2).translate((side * width) / 2, 0, -depth / 2))),
+    // 店裡深處的一盞燈：上半面牆亮、下半是櫃檯的影子。
+    ...bays.filter(() => rng() < 0.4).flatMap((along) =>
+      ([[7.6, 3.6, [0.034, 0.021, 0.01]], [4, 3.6, [0.011, 0.008, 0.006]]] as const).map(([y, tall, light]) => pane((width / count) * 0.72, tall, along, y, light).translate(0, 0, 0.09)),
+    ),
   ];
   return parts.map((piece) => piece.rotateY(Math.atan2(facingX, facingZ)).translate(x, 0, z));
 }

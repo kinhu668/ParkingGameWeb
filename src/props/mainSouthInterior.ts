@@ -4,7 +4,7 @@ import { Color, LatheGeometry, PlaneGeometry, Vector2, Vector3, type BufferGeome
 import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
-import { dot, face, glowing, GROCERY, item, pick, plain, stocked, type Rgb } from './interiorKit';
+import { clockHands, dot, face, glowing, GROCERY, item, pick, plain, stocked, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { blossoms, type Blossom, type Span } from './mainSouthKit';
 import { BAKERY_BAYS, PHARMACY_BAYS, PHARMACY_SIDE_BAY, RECORD_SMALL_WINDOW, RECORD_WINDOW } from './mainSouthEast';
@@ -801,7 +801,7 @@ export function griddleInterior(detail: VehicleDetail): BufferGeometry[] {
     const at = (turn: number, reach: number): Point => [50.7 + Math.cos(angle + turn) * reach, 8.2 + Math.sin(angle + turn) * reach, backZ + 0.12];
     page.add(ray % 2 === 0 ? yolk : 0xc06c28, at(-0.1, 0.6), at(0.1, 0.6), at(0, ray % 2 === 0 ? 1.35 : 1.05));
   }
-  parts.push(page.done(), dot(50.7, 8.2, backZ + 0.15, 0.66, 0xe9dfc8, low ? 8 : 16), face(50.67, 50.73, 8.2, 8.66, backZ + 0.17, 0x2a2420), face(50.7, 51.05, 8.17, 8.23, backZ + 0.17, 0x2a2420));
+  parts.push(page.done(), dot(50.7, 8.2, backZ + 0.15, 0.66, 0xe9dfc8, low ? 8 : 16), ...clockHands(50.7, 8.2, backZ + 0.17, 0.52, 0x2a2420));
   parts.push(...figure(56.8, barZ - 3, { coat: 0xdb9c28, hair: 0x5a3420, apron: 0xefe8d8 }, 'low'), ...figure(48.3, barZ + 1.3, { coat: 0x46566a, seat: 2.5, away: true }, detail));
 
   room.hang([...tables, 65.4], 6.9, -4.2, 0.72, ceiling, yolk);

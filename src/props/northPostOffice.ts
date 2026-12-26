@@ -251,8 +251,8 @@ function wing(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   upperWindow(parts, [win0, win1, sill, head], z + 0.25, { paint: BRONZE, curtain: 0xcdbf9d, blind: 0.4 }, detail);
   parts.inside.push(...stairHall([door0 - 0.3, door1 + 0.3], z - 0.25, detail));
   lantern(parts, -73.2, 6.2, WING_Z, 0.6, lampsLit, detail);
-  addressPlate(parts, 114, -79.1, 6.3, WING_Z);
-  downspout(parts, -79.3, WING_Z, 20.7, 0x6b5a43, detail);
+  addressPlate(parts, 114, -78.75, 6.3, WING_Z);
+  downspout(parts, -79.75, WING_Z, 20.7, 0x6b5a43, detail);
   parts.stains.push(stain((win0 + win1) / 2, 2.4, sill - 0.25, 4, 2.2, WING_Z, 5521));
 }
 

@@ -2,7 +2,7 @@
 // 座標與 mainNorth.ts 相同（英尺，玻璃在 z ≈ −1.2）；只從外面看，背面與底面不畫。
 import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { dot, face, glowing, GROCERY, item, lightRoom, PAINT, PEGBOARD, plain, roomShell, stocked, type Rgb } from './interiorKit';
+import { clockHands, dot, face, glowing, GROCERY, item, lightRoom, PAINT, PEGBOARD, plain, roomShell, stocked, type Rgb } from './interiorKit';
 import { circle } from './northKit';
 import { block, only, polygons, shade } from './partShapes';
 import { pendant, person, round } from './plazaInterior';
@@ -322,8 +322,7 @@ export function barberRoom([x0, x1]: Spot, detail: VehicleDetail): BufferGeometr
     ]),
     dot(x0 + 7.2, 8.2, back + 0.08, 0.72, 0x2c2622, low ? 7 : 16),
     dot(x0 + 7.2, 8.2, back + 0.1, 0.6, 0xece5d2, low ? 7 : 16),
-    face(x0 + 7.17, x0 + 7.23, 8.2, 8.66, back + 0.12, 0x2c2622),
-    face(x0 + 7.2, x0 + 7.52, 8.17, 8.23, back + 0.12, 0x2c2622),
+    ...clockHands(x0 + 7.2, 8.2, back + 0.12, 0.48, 0x2c2622),
     // 右邊等候的椅子、矮桌與雜誌。
     ...[-7.4, -9.8, -12.2].flatMap((z) => [
       item(x1 - 2.3, x1 - 0.7, 1.35, 1.6, z - 0.75, z + 0.75, 0x2f4d57),
@@ -401,8 +400,7 @@ export function iceCreamRoom([x0, x1]: Spot, detail: VehicleDetail): BufferGeome
       coneCutout(0, 7, 0, 1.45, [cycle(flavors, index * 4 + 1), cycle(flavors, index * 3 + 3)], detail).rotateY(Math.PI / 2).translate(x0 + 0.2, 0, z),
     ]),
     dial(56.7, 6.9, back + 0.12, 1, 0xf0e8d2),
-    face(56.65, 56.75, 6.9, 7.65, back + 0.14, 0x2b2620),
-    face(56.7, 57.25, 6.85, 6.95, back + 0.14, 0x2b2620),
+    ...clockHands(56.7, 6.9, back + 0.14, 0.78, 0x2b2620),
     // 窗邊的卡座：兩張面對面的椅子、一張桌子、兩個人與兩杯聖代。
     ...[53, 59.2].flatMap((x, index) => [item(x, x + 1.8, 0, 1.5, -5.6, -1.6, rose), item(index === 0 ? x : x + 1.5, index === 0 ? x + 0.3 : x + 1.8, 1.5, 3.7, -5.6, -1.6, shade(rose, 1.1))]),
     item(55.6, 58.6, 2.4, 2.56, -5.2, -1.9, 0xe9e3d2),
