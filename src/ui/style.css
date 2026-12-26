@@ -989,18 +989,20 @@ body {
   line-height: 1.5;
 }
 
-/* 開場的空拍鏡頭（introOverlay.ts）：蓋滿整個畫面，點哪裡都是跳過。字直接壓在畫面上，上下緣壓暗一點襯底。 */
+/* 開場的空拍鏡頭（introOverlay.ts）：蓋滿整個畫面，點哪裡都是跳過。字在左下角、下緣壓暗一點襯底：
+   車位與它的標示一路都在畫面中上方，每一關、直拿橫拿都不會被字蓋到。 */
 .intro {
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  padding: max(28px, env(safe-area-inset-top)) max(var(--ui-gap), env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(var(--ui-gap), env(safe-area-inset-left));
+  padding: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(rgb(8 10 14 / 0.55), transparent 24%, transparent 84%, rgb(8 10 14 / 0.5));
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  background: linear-gradient(transparent 62%, rgb(8 10 14 / 0.65));
   color: var(--ui-text);
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.75);
   cursor: pointer;
