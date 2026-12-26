@@ -4,8 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, SphereGeometry, Vector3 } from 'three';
 import { createRng } from '../core/rng';
 import { tinted } from './lotProps';
-import { assemble, bar, block, lerp, only, rod, type Point } from './partShapes';
-import { polygons, shade } from './victorianHouse';
+import { assemble, bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
 
 const [PAINT, FADED, GRIME] = [new Color(0x426350), new Color(0x6c7b67), new Color(0x2c332b)];
 /** 鏽：薄的一層、厚的一層。 */

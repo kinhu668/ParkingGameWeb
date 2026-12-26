@@ -6,11 +6,10 @@ import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { ashlar, bracket, circle, emblem, molding, relief, reveals, roofing, rooftopUnit } from './northKit';
 import { bankRoom } from './northShopRooms';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { place, post, rail, sash, slab, spread, thin, type Spot } from './plazaStores';
 import { lettering } from './signLetters';
 import { addressPlate, createParts, downspout, louver, panel, roofVent, shell, skylight, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 東牆比基地的邊往裡 1.1 ft，簷口才有地方挑出去。 */
 const [X0, X1, BACK, DECK] = [82, 106.9, -46, 20.6];

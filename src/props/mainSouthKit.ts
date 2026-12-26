@@ -5,11 +5,10 @@ import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { createShrubCluster } from './foliage';
 import { face, pick } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { place, post, quad, rail, repaint, sash, slab, spread, thin, type Spot } from './plazaStores';
 import { addParts, createParts, panel, stain, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 export type Span = readonly [number, number];
 

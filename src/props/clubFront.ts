@@ -10,7 +10,7 @@ import { tire, tireInterior, warehouseInterior } from './clubInterior';
 import { glowing, poster } from './interiorKit';
 import { tinted } from './lotProps';
 import { shoppingCartParts } from './obstacleMeshes';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { lettering } from './signLetters';
 import {
   addParts,
@@ -44,7 +44,7 @@ import {
   type Opening,
   type Parts,
 } from './storefrontKit';
-import { polygons, shade, shrub } from './victorianHouse';
+import { SHRUB_FLOWERS, shrub } from './foliage';
 
 const CREAM = 0xf6efdc;
 const TEAL = 0x12706c;
@@ -727,8 +727,7 @@ function plantTrolley(parts: Parts, x0: number, z0: number, detail: VehicleDetai
   for (const x of [x0, x1]) {
     parts.trim.push(...[z0, z1].map((z) => only(block(x - 0.06, x + 0.06, 0.25, 5.6, z - 0.06, z + 0.06, GALVANIZED), 'front', 'left', 'right')), knob(x, 0.17, z1 - 0.07, z1 + 0.07, 0.17, 0x232527, 8));
   }
-  // 0xc8607e 是 shrub 認得的花色：一半是花、一半是葉子。
-  for (const [y, colors] of [[0.45, [0x5f8a45, 0x476e3a]], [2.15, [0xc8607e, 0x5f8a45]], [3.85, [0x6f9450, 0xc8607e]]] as const) {
+  for (const [y, colors] of [[0.45, [0x5f8a45, 0x476e3a]], [2.15, [SHRUB_FLOWERS, 0x5f8a45]], [3.85, [0x6f9450, SHRUB_FLOWERS]]] as const) {
     parts.trim.push(only(block(x0, x1, y - 0.1, y, z0, z1, GALVANIZED), 'front', 'up', 'left', 'right'));
     parts.matte.push(only(block(x0 + 0.12, x1 - 0.12, y, y + 0.42, z0 + 0.15, z1 - 0.15, 0x3a2c24), 'front', 'left', 'right', 'up'));
     for (const [index, color] of (detail === 'low' ? colors.slice(0, 1) : colors).entries()) {

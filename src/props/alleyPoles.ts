@@ -11,11 +11,9 @@ import { grain, tinge } from './backyardHouses';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { occluderBox, registerOccluders } from './occluders';
-import { bar, block, only } from './partShapes';
+import { bar, block, cable, only, shade } from './partShapes';
 import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
-import { cable } from './streetDetails';
 import { pipe } from './tubes';
-import { shade } from './victorianHouse';
 
 const POLES = [
   { x: 11.4, z: 46 },

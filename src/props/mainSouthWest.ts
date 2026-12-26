@@ -5,7 +5,7 @@ import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { glowing } from './interiorKit';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, prism, shade } from './partShapes';
 import {
   agave,
   archPoints,
@@ -43,7 +43,6 @@ import {
   type Opening,
   type Parts,
 } from './storefrontKit';
-import { polygons, prism, shade } from './victorianHouse';
 
 // ── 花店 ─────────────────────────────────────────────────────────────────
 

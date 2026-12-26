@@ -8,11 +8,10 @@ import { arc, turned, type AlleyParts } from './alleyKit';
 import { dim } from './cinemaKit';
 import type { Lamp } from './cinemaLobby';
 import { fluorescent, glowing, GROCERY, pick, stocked } from './interiorKit';
-import { bar, block, only, type BoxFace, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type BoxFace, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, airConditioner, glassDoor, panel, roofVent, shell, stain, wall, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 import { chamber, crate, emptyRoom, furnish, neonTube, neonWord, post, quad, rail, round, sash, sheet, side, slab, spread, type Room } from './nightSouthKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [4, 30, 20];
 const WALL_Z = -0.3;

@@ -3,6 +3,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   DataTexture,
   DoubleSide,
@@ -409,6 +410,33 @@ export function createTreeCrown(detail: VehicleDetail): BufferGeometry {
 /** 灌木的單位幾何。 */
 export function createShrub(detail: VehicleDetail): BufferGeometry {
   return detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66);
+}
+
+/** 開花的灌木用的花色：`shrub` 拿到它，只有一部分是花，其餘還是綠葉。 */
+export const SHRUB_FLOWERS = 0xc8607e;
+
+/** 擺在建築旁邊的一叢灌木：葉團乘上顏色。 */
+export function shrub(
+  radius: number,
+  x: number,
+  y: number,
+  z: number,
+  color: number,
+  detail: VehicleDetail,
+  seed: number,
+): BufferGeometry {
+  const rng = createRng(seed);
+  const geometry = createLeafCluster(rng, detail === 'low' ? { cards: 22, cardSize: 1, clumps: 1 } : { cards: 46, cardSize: 0.72, clumps: 1 });
+  const colors = geometry.getAttribute('color');
+  const paint = new Color(color);
+  const leaf = new Color(0x4f7a3c);
+  for (let index = 0; index < colors.count; index += 4) {
+    const { r, g, b } = color === SHRUB_FLOWERS && rng() < 0.55 ? leaf : paint;
+    for (let corner = index; corner < index + 4; corner += 1) {
+      colors.setXYZ(corner, colors.getX(corner) * r, colors.getY(corner) * g, colors.getZ(corner) * b);
+    }
+  }
+  return geometry.scale(radius, radius * (0.85 + 0.35 * rng()), radius).translate(x, y, z);
 }
 
 /**

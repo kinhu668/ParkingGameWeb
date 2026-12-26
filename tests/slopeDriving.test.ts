@@ -1,11 +1,11 @@
-// 坡上的車速（bicycleModel 的 slopeAccelMps2）與斜坡試作關上的溜車量測。
+// 坡上的車速（bicycleModel 的 slopeAccelMps2）與坡道上的溜車量測。
 import { describe, expect, test } from 'vitest';
 import { FIXED_STEP_SECONDS, PHYSICS_HZ } from '../src/core/gameConfig';
 import { degToRad, mToFt, mphPerSToMps2, mphToMps, mpsToMph } from '../src/core/units';
 import { obbFromFt } from '../src/level/collision';
-import { resolveLevelRequest, LEVEL_IDS, levelById } from '../src/level/levelCatalog';
+import { levelById } from '../src/level/levelCatalog';
+import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
 import { startSession, stepSession } from '../src/level/session';
-import { SLOPE_TEST_LEVEL_ID, slopeTestLevel } from '../src/level/slopeTestLevel';
 import { slopedPlane } from '../src/level/terrain';
 import { stepVehicle, type DriveInput, type VehicleState } from '../src/vehicle/bicycleModel';
 
@@ -26,7 +26,7 @@ function run(percent: number, headingDeg: number, input: DriveInput, seconds: nu
     steerRad: 0,
   };
   let session = startSession({
-    spot: slopeTestLevel().layout.spot,
+    spot: PROTOTYPE_LAYOUT.spot,
     startState,
     ...(percent === 0 ? {} : { terrain: slopedPlane(degToRad(DOWNHILL_DEG), percent) }),
   });
@@ -137,7 +137,7 @@ describe('從靜止溜車', () => {
 describe('溜車頂著障礙物', () => {
   test('放開踏板溜到停著的車上：只計一次碰撞，之後一直頂著也不再計', () => {
     let session = startSession({
-      spot: slopeTestLevel().layout.spot,
+      spot: PROTOTYPE_LAYOUT.spot,
       startState: { x: 0, z: 0, headingRad: degToRad(DOWNHILL_DEG), speedMps: 0, steerRad: 0 },
       terrain: slopedPlane(degToRad(DOWNHILL_DEG), 20),
       obstacles: [
@@ -155,38 +155,27 @@ describe('溜車頂著障礙物', () => {
   });
 });
 
-describe('斜坡試作關', () => {
-  test('只能用網址進去：不在關卡目錄裡，坡度可以指定', () => {
-    expect(LEVEL_IDS).not.toContain(SLOPE_TEST_LEVEL_ID);
-    expect(levelById(SLOPE_TEST_LEVEL_ID)).toBeUndefined();
-    const request = resolveLevelRequest(SLOPE_TEST_LEVEL_ID, 20);
-    expect(request.kind).toBe('level');
-    if (request.kind === 'level') {
-      expect(request.level.id).toBe(SLOPE_TEST_LEVEL_ID);
-      expect(request.level.layout.terrain?.heightAt(100, 0)).toBeCloseTo(-20, 9);
-    }
-    expect(slopeTestLevel().layout.terrain?.heightAt(100, 0)).toBeCloseTo(-12, 9);
-    expect(slopeTestLevel(0).layout.terrain).toBeUndefined();
-  });
-
-  test('20%：放開踏板往下坡溜，踩剎車停住', () => {
-    let session = startSession(slopeTestLevel(20).layout);
-    const startX = session.vehicle.x;
-    for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
-      session = stepSession(session, NO_PEDALS);
-    }
-    // 還沒有駕駛輸入：車停著、計時沒開始。
-    expect(session.vehicle.x).toBe(startX);
-    expect(session).toMatchObject({ status: 'ready', elapsedSteps: 0 });
+test('2-4（20% 的下坡，車頭朝西）：沒有駕駛輸入時停著；點過剎車再放開踏板就往下溜，踩剎車停住', () => {
+  const level = levelById('w2_l03');
+  if (level === undefined) {
+    throw new Error('找不到 w2_l03');
+  }
+  let session = startSession(level.layout);
+  const startX = session.vehicle.x;
+  for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
+    session = stepSession(session, NO_PEDALS);
+  }
+  // 還沒有駕駛輸入：車停著、計時沒開始。
+  expect(session.vehicle.x).toBe(startX);
+  expect(session).toMatchObject({ status: 'ready', elapsedSteps: 0 });
+  session = stepSession(session, BRAKE);
+  for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
+    session = stepSession(session, NO_PEDALS);
+  }
+  expect(mToFt(startX - session.vehicle.x)).toBeGreaterThan(3);
+  for (let step = 0; step < PHYSICS_HZ; step += 1) {
     session = stepSession(session, BRAKE);
-    for (let step = 0; step < 2 * PHYSICS_HZ; step += 1) {
-      session = stepSession(session, NO_PEDALS);
-    }
-    expect(mToFt(session.vehicle.x - startX)).toBeGreaterThan(3);
-    for (let step = 0; step < PHYSICS_HZ; step += 1) {
-      session = stepSession(session, BRAKE);
-    }
-    expect(session.vehicle.speedMps).toBe(0);
-    expect(session.collisions).toBe(0);
-  });
+  }
+  expect(session.vehicle.speedMps).toBe(0);
+  expect(session.collisions).toBe(0);
 });

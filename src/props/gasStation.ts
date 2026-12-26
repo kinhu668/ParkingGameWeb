@@ -19,10 +19,9 @@ import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, item, lightRoom, plain, stocked, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, rod, type Point } from './partShapes';
+import { bar, block, only, polygons, rod, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, assembleBuilding, createParts, disc, panel, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const TEAL = 0x12706c;
 const TEAL_LIGHT = 0x1f8f8a;

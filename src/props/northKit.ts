@@ -4,10 +4,9 @@ import { Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, plain } from './interiorKit';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { paintFilm, place, post, quad, rail, sash, slab, spread, thin, type Spot } from './plazaStores';
 import { airConditioner, createParts, disc, type Opening, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 平面圖上每一點往外推的方向與倍率：轉角是斜接的，兩段的線腳才對得齊。 */
 function miters(path: readonly Spot[]): Spot[] {

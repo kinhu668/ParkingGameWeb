@@ -10,9 +10,8 @@ import { domeLamp, jarLamp, sashWindow, sillAndHead, type Sash } from './alleyWi
 import { BRICK, STONE, STORE, STORE_ALLEY_X, cornerAlley } from './cornerAlley';
 import { face, fluorescent, glowing, GOODS_SEED, GROCERY, item, lightRoom, poster, PRODUCE, roomShell, SHELF_FT, stocked } from './interiorKit';
 import { glassTubes, wordTubes } from './neonTubes';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { airConditioner, glazing, glassDoor, joint, MEMBRANE, newspaperBox, panel, roofVent, signBoard, wall, type BuildingOptions, type Opening } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const CENTER_X = -40;
 const [WEST_END, EAST_END] = [-30, STORE_ALLEY_X - CENTER_X];

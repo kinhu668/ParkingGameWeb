@@ -5,10 +5,9 @@ import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { bent, streaks, turned, type AlleyParts } from './alleyKit';
 import { glowing, plain, type Rgb } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, shade, type Point } from './partShapes';
 import { DARK_STEEL, panel } from './storefrontKit';
 import { pipe } from './tubes';
-import { shade } from './victorianHouse';
 
 /** 窗裡的樣子：關燈、放下的捲簾、半開的窗簾、沒有遮的房間、開著電視、蓋著霜的毛玻璃。 */
 export type WindowLife = 'dark' | 'blind' | 'curtain' | 'room' | 'tv' | 'frosted';

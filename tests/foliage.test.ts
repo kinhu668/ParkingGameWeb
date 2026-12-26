@@ -18,7 +18,7 @@ import { occluderBox, registerOccluders } from '../src/props/occluders';
 import { AMBIENT_OCCLUSION_MATERIAL } from '../src/render/ambientOcclusionFlag';
 import { createOcclusionFade } from '../src/render/occlusionFade';
 import { qualitySettings } from '../src/render/quality';
-import { slopeTestLevel } from '../src/level/slopeTestLevel';
+import { SITE_LEVELS } from './siteLevels';
 
 test('葉子貼圖每次都一樣；縮小之後過門檻的面積不變（遠處的樹不會變稀）', () => {
   const levels = leafMipmaps(128);
@@ -76,10 +76,10 @@ test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () 
 });
 
 test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍用自己會挖洞的材質', () => {
-  const level = slopeTestLevel(20);
+  const level = SITE_LEVELS.find(({ id }) => id === 'w2_l03')?.level;
   const { props } = qualitySettings('high');
-  const layout = createEnvironmentLayout(level, props);
-  if (layout === undefined) {
+  const layout = level === undefined ? undefined : createEnvironmentLayout(level, props);
+  if (level === undefined || layout === undefined) {
     throw new Error('沒有環境');
   }
   const environment = new Group().add(createLotProps({ ...level.layout.spot, x: 0, z: 0, headingRad: 0 }, layout.lot, props, false));

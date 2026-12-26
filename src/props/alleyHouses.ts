@@ -7,9 +7,8 @@ import { WEST, place, streaks, type AlleyParts } from './alleyKit';
 import { hipRoof } from './alleyNeighbours';
 import { glowPanel, sashWindow, type Sash, type WindowLife } from './alleyWindows';
 import { lantern } from './homeGarage';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, shade } from './partShapes';
 import { panel, tube, type BuildingBlock } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 /** 窗：中心、左右的寬、下緣、高、裡面的樣子。 */
 type Window = readonly [center: number, wide: number, y0: number, tall: number, life: WindowLife];

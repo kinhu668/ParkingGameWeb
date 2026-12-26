@@ -6,7 +6,7 @@ import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { circle, molding, painted, relief, roofing, rooftopUnit, shopWindow, upperWindow, type ShopWindow } from './northKit';
 import { coffeeRoom } from './northShopRooms';
-import { bar, block, cylinder, only } from './partShapes';
+import { bar, block, cylinder, only, polygons, shade } from './partShapes';
 import { bistroTable, place, post, rail, sash, slab, spread, stripedAwning, thin, timberDoor, type Spot } from './plazaStores';
 import {
   addressPlate,
@@ -27,7 +27,6 @@ import {
   type Opening,
   type Parts,
 } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 西牆比基地的邊往裡 0.55 ft，簷口、窗台與落水管才有地方。 */
 const [X0, X1, BACK, TOP, DECK] = [-107.45, -80, -46, 17, 14.2];

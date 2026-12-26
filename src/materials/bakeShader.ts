@@ -350,33 +350,6 @@ Surf paintedWood(vec2 uv) {
   return s;
 }
 
-// 魚鱗瓦片：八排，每一排錯開半片；下緣是圓弧，壓在下一排上面。
-Surf shingle(vec2 uv) {
-  Surf s = blank();
-  float v = uv.y * 8.0;
-  int row = int(floor(v));
-  float y = fract(v);
-  float u = uv.x * 8.0 + 0.5 * float(row & 1);
-  float x = fract(u) - 0.5;
-  float arc = 0.42 * (1.0 - sqrt(max(1.0 - 3.8 * x * x, 0.0)));
-  float under = arc - y;
-  if (under > 0.0) {
-    // 圓弧外面露出來的是下一排的瓦片。
-    row -= 1;
-    y += 1.0;
-    u = uv.x * 8.0 + 0.5 * float((row + 8) & 1);
-    x = fract(u) - 0.5;
-  }
-  float id = hash(wrap2(ivec2(int(floor(u)), row), ivec2(8)), 170u);
-  float gap = smoothstep(0.455, 0.49, abs(x));
-  float grain = vnoise2(uv, ivec2(170, 10), 171u);
-  float shadow = under > 0.0 ? 1.0 - smoothstep(0.0, 0.2, under) : 0.0;
-  s.tint = 0.86 + 0.3 * id + 0.12 * (grain - 0.5) - 0.3 * gap - 0.28 * shadow;
-  s.ao = 1.0 - 0.45 * gap - 0.5 * shadow;
-  s.h = 0.012 * (1.0 - y / 1.45) - 0.005 * gap + 0.0006 * grain;
-  return s;
-}
-
 // 鋪面水泥（路緣、溝緣、人行道）：掃帚紋的砂面、零星露出來的砂粒、踩扁的口香糖、水漬。沒有伸縮縫：縫由模型自己畫。
 Surf pavement(vec2 uv) {
   Surf s = blank();
@@ -469,7 +442,6 @@ const SURFACE_CALLS: Readonly<Record<SurfaceId, string>> = {
   paintedMetal: 'paintedMetal(uv)',
   plaster: 'plaster(uv)',
   paintedWood: 'paintedWood(uv)',
-  shingle: 'shingle(uv)',
   pavement: 'pavement(uv)',
   mulch: 'mulch(uv)',
 };

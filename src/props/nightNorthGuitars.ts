@@ -34,11 +34,10 @@ import {
   type Spot,
   type Tube,
 } from './nightNorthKit';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, polygons, prism, rod, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, DARK_STEEL, glazing, joint, panel, shell, skylight, stain, tube, wall } from './storefrontKit';
 import { strokesOf } from './tubes';
-import { polygons, prism, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [2, 36, 28] as const;
 const CREAM = 0xd8c9a6;

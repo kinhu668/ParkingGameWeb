@@ -6,11 +6,10 @@ import { bulbs } from './cinemaKit';
 import { BLACK, BLUE, CLEAR, CONCRETE, crack, DECKS, grid, grime, HALF_OPENING, hazard, lamp, LEFT, RIGHT, ROOF, ROOM, runs, SIDES, TOWER_X, underLamps, YELLOW, ZINC, type Lamps, type Words } from './cityGarageKit';
 import { CURB_HEIGHT_FT } from './curbs';
 import { face, glowing, item } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { downspout, electricalBox, glazing, joint, louver, panel, tube, wall, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 樓梯間：從大廳上面開始凸出來，比屋頂高一截。 */
 export const TOWER = { x0: TOWER_X, x1: RIGHT, base: CLEAR, top: 53.8, front: 1.4, back: -14 } as const;

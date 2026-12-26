@@ -9,10 +9,9 @@ import { WEST, damp, place, streaks, type AlleyParts } from './alleyKit';
 import { grain, shingles, siding, tinge, timber, type Slope } from './backyardHouses';
 import { lantern } from './homeGarage';
 import { tinted } from './lotProps';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { MEMBRANE, panel, roofVent, wall, type BuildingBlock } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [FACE_X, REAR_X] = [17, 40];
 const SOUTH = { back: 48, front: 70, top: 11 } as const;

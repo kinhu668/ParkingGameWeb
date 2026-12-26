@@ -20,8 +20,7 @@ import type { VehicleDetail } from '../render/quality';
 import type { HillPlan } from '../sites/sitePlan';
 import { createLeafCluster, createLeafMaterial } from './foliage';
 import { tinted } from './lotProps';
-import { box, cylinder } from './partShapes';
-import { cable } from './streetDetails';
+import { box, cable, cylinder } from './partShapes';
 
 /** 坡的一頭接著的平地：高度，以及從哪個 x 開始、往哪一邊（1 = +X）。 */
 export interface HillEnd {

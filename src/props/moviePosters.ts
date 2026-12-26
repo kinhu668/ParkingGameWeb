@@ -7,7 +7,7 @@ import { plain, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { lettering } from './signLetters';
 import type { BuildingOptions } from './storefrontKit';
-import { polygons } from './victorianHouse';
+import { polygons } from './partShapes';
 
 type Spot = readonly [x: number, y: number];
 /** 同一層的圖案互不重疊；後面的層蓋在前面的上面。 */

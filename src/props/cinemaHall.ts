@@ -11,9 +11,8 @@ import { ceiling, columnGeometry, posterWall, stairTower } from './cinemaParking
 import { tinted } from './lotProps';
 import { MOVIES, type MovieTitle } from './moviePosters';
 import { occluderBox, registerOccluders } from './occluders';
-import { block, only } from './partShapes';
+import { block, only, shade } from './partShapes';
 import { airConditioner, assembleBuilding, createParts, joint, panel, roofVent, shell, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 const SOFFIT = 10.5;
 const COLUMNS = [37, 9, -20, -49, -60.17].flatMap((x) => [-16.5, -32].map((z) => ({ x, z })));

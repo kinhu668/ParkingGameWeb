@@ -30,7 +30,6 @@ import {
   navigationSearch,
   parseAssistOffParam,
   parseFxOffParam,
-  parseGradeParam,
   parseIntroOffParam,
   parseLevelParam,
   parseShowAngles,
@@ -858,7 +857,7 @@ function pageRenderContext(target: HTMLCanvasElement, level?: LevelDefinition): 
  */
 function startWithLevel(run: (level: LevelDefinition) => void): void {
   const { search } = window.location;
-  const request = resolveLevelRequest(parseLevelParam(search), parseGradeParam(search));
+  const request = resolveLevelRequest(parseLevelParam(search));
   if (request.kind === 'unknown') {
     showChoicesNotice('level-notice', t('level.unknown'), LEVEL_IDS);
     return;

@@ -9,10 +9,9 @@ import { printed } from './cinemaSigns';
 import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { posterArt, type MovieTitle } from './moviePosters';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, prism, shade, type Point } from './partShapes';
 import { addParts, bench, bulb, createParts, DARK_STEEL, electricalBox, litterBin, louver, panel, stain, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, prism, shade } from './victorianHouse';
 
 const CONCRETE = 0xa9a294;
 const YELLOW = 0xd9a516;

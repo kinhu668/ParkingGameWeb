@@ -2,9 +2,8 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { BLACK, BLUE, grid, hazard, lamp, SIDES, underLamps, YELLOW, type Lamps } from './cityGarageKit';
 import { glowing } from './interiorKit';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons } from './partShapes';
 import { panel, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons } from './victorianHouse';
 
 export const ISLAND = { half: 1.5, back: -14, front: 4, top: 0.5 } as const;
 export const BOOTH: BuildingBlock = { x0: -1.25, x1: 1.25, front: -1.5, back: -6.5, base: 0.5, top: 7.8 };

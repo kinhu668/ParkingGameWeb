@@ -32,11 +32,10 @@ import {
   type Shop,
   type Spot,
 } from './nightNorthKit';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, polygons, rod, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, DARK_STEEL, electricalBox, joint, panel, pottedShrub, shell, skylight, stain, tube, wall, type BuildingBlock, type Opening } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [-125, -72, 30] as const;
 const PLASTER = 0xb09c78;

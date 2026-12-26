@@ -9,11 +9,10 @@ import { dim } from './cinemaKit';
 import { lit, type Lamp } from './cinemaLobby';
 import { glowing, plain, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, only, type Point } from './partShapes';
+import { block, only, polygons, prism, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { panel, type BuildingOptions, type Opening } from './storefrontKit';
 import { directionAt, pipe, strokesOf } from './tubes';
-import { polygons, prism, shade } from './victorianHouse';
 
 // ── 一塊一塊的料 ─────────────────────────────────────────────────────────
 

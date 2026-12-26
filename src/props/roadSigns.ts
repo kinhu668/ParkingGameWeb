@@ -8,10 +8,9 @@ import { tinge } from './backyardHouses';
 import { cloth, type FurnitureParts, GALVANISED, lampLight, type LampLight, oval, skin, solid } from './furnitureShapes';
 import { dot, glowing } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, cylinder, lerp, only, rod } from './partShapes';
+import { bar, block, cylinder, lerp, only, polygons, rod, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { disc, panel, type BuildingOptions } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const RED = 0xa8201b;
 const WHITE = 0xd6d3c8;

@@ -9,7 +9,7 @@ import type { VehicleDetail } from '../render/quality';
 import { createShrubCluster } from './foliage';
 import { glowing, pick, plain } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { bakeryInterior, bookInterior, bookRow, foldedCrane, loaf, noodleInterior, type Bay } from './plazaInterior';
 import { lettering } from './signLetters';
 import {
@@ -39,7 +39,6 @@ import {
   type Opening,
   type Parts,
 } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const DEPTH_FT = 42;
 /** 平面圖或立面圖上的一點。 */

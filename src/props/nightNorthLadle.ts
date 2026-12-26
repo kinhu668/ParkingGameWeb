@@ -36,10 +36,9 @@ import {
   type Spot,
   type Tube,
 } from './nightNorthKit';
-import { bar, block, only, rod, type Point } from './partShapes';
+import { bar, block, only, polygons, rod, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, DARK_STEEL, glassDoor, glazing, panel, shell, stain, tube, wall } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [36, 66, 18] as const;
 const YELLOW = 0xc79128;

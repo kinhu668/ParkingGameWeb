@@ -4,7 +4,7 @@
 // - 就座（seat）：整個物件繞著腳下的地面點轉到與坡面垂直，形狀不變。玩家車、障礙物與固定在車上的鏡頭用它。
 // - 直立（upright）：只抬到腳下地面的高度，不剪切也不傾斜。房子、樹、路燈、消防栓、垃圾桶用它。
 // 剪切與直立只適用整關一個坡面（slopedPlane）；錯層的車庫（splitLevel）的靜態場景用 drape.ts。平地關卡不會呼叫這裡的任何一個函式。
-import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Camera, type Object3D } from 'three';
+import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Camera, type Object3D } from 'three';
 import { forward, right } from '../core/heading';
 import type { Terrain } from '../level/terrain';
 import type { VehiclePlacement } from '../vehicle/bicycleModel';
@@ -70,7 +70,7 @@ export function viewHeightAt(terrain: Terrain, x: number, z: number): number {
 /**
  * 剪切的反矩陣：掛在剪切那一組底下、但本身要維持水平垂直的東西乘上它，兩者抵消。
  */
-export function unshearMatrix(terrain: Terrain): Matrix4 {
+function unshearMatrix(terrain: Terrain): Matrix4 {
   return shearMatrix(terrain).invert();
 }
 
@@ -94,33 +94,26 @@ export function standOn(terrain: Terrain, x: number, z: number, halfWidthM: numb
 }
 
 /**
- * root（掛在剪切那一組底下、照平地擺好的）裡叫這些名字的網格：每一個都改成直立的，原點仍然在同一個地面點上。
+ * root（掛在剪切那一組底下、照平地擺好的）裡叫這些名字的實例網格：每一個都改成直立的，原點仍然在同一個地面點上。
  * 剪切的反矩陣掛在網格上，不放進實例矩陣（three 的實例法線不支援剪切，光影會歪）。
  * 要在 root 底下的東西都沒有自己的位移時用（環境的佈局就是世界座標）。
  */
 export function standUpright(root: Object3D, names: ReadonlySet<string>, terrain: Terrain): void {
   const unshear = unshearMatrix(terrain);
-  const lifted = (matrix: Matrix4): Matrix4 => {
-    const foot = new Vector3().setFromMatrixPosition(matrix);
-    return matrix.premultiply(standOn(terrain, foot.x, foot.z, 0));
-  };
   const matrix = new Matrix4();
+  const foot = new Vector3();
   root.traverse((object) => {
-    if (!names.has(object.name) || !(object instanceof Mesh)) {
+    if (!names.has(object.name) || !(object instanceof InstancedMesh)) {
       return;
     }
-    object.matrixAutoUpdate = false;
-    if (object instanceof InstancedMesh) {
-      for (let index = 0; index < object.count; index += 1) {
-        object.getMatrixAt(index, matrix);
-        object.setMatrixAt(index, lifted(matrix));
-      }
-      object.instanceMatrix.needsUpdate = true;
-      object.matrix.copy(unshear);
-    } else {
-      object.updateMatrix();
-      lifted(object.matrix).premultiply(unshear);
+    for (let index = 0; index < object.count; index += 1) {
+      object.getMatrixAt(index, matrix);
+      foot.setFromMatrixPosition(matrix);
+      object.setMatrixAt(index, matrix.premultiply(standOn(terrain, foot.x, foot.z, 0)));
     }
+    object.instanceMatrix.needsUpdate = true;
+    object.matrixAutoUpdate = false;
+    object.matrix.copy(unshear);
   });
 }
 

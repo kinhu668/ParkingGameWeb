@@ -546,16 +546,10 @@ export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w2_l04: 205,
 };
 
-/**
- * 斜坡街道（車頭朝東下坡）的太陽方位：232° = 西南，在跟車鏡頭的背後，照亮左邊那一排維多利亞式房子的正面。
- * 同一關的平地版（`?grade=0`）沒有那排房子，用天氣預設的。
- */
-const SLOPE_SUN_AZIMUTH_DEG = 232;
-
-/** 這一關、這種天氣的太陽方位（度）：關卡有覆寫就用覆寫的，否則是天氣預設的（斜坡關另一個）。 */
-export function sunAzimuthDeg(weather: WeatherId, levelId?: string, sloped = false): number {
+/** 這一關、這種天氣的太陽方位（度）：關卡有覆寫就用覆寫的，否則是天氣預設的。 */
+export function sunAzimuthDeg(weather: WeatherId, levelId?: string): number {
   const override = levelId === undefined ? undefined : LEVEL_SUN_AZIMUTH_DEG[levelId];
-  return override ?? (sloped ? SLOPE_SUN_AZIMUTH_DEG : WEATHER_PRESETS[weather].sun.azimuthDeg);
+  return override ?? WEATHER_PRESETS[weather].sun.azimuthDeg;
 }
 
 /** 這種天氣的數值。 */

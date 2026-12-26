@@ -3,9 +3,8 @@ import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { arc, type AlleyParts } from './alleyKit';
 import { glowing, plain, type Rgb } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 一根管子的中心線：平面上的點（x 往右、y 往上）；closed 頭尾相接。 */
 export interface Tube {

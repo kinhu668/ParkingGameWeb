@@ -6,9 +6,8 @@ import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { dot, face, glow, glowing, GOODS_SEED, item, plain, sheet, turned, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, only, type Point } from './partShapes';
+import { block, only, polygons, shade, type Point } from './partShapes';
 import { panel } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const CHROME = 0xc9cdce;
 const VINYL = 0xb01e1c;

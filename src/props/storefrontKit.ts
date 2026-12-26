@@ -18,13 +18,12 @@ import { ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
-import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
+import { createLeafMaterial, createLeafOcclusionMaterial, shrub } from './foliage';
 import { createInteriorMaterial, createStorefrontGlass, glowing } from './interiorKit';
 import { createBinGeometry, tinted } from './lotProps';
 import { occluderBox, registerCameraBlockers, registerOccluders } from './occluders';
-import { bar, block, cylinder, only, type Point } from './partShapes';
+import { bar, block, cylinder, drips, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
-import { drips, polygons, shade, shrub } from './victorianHouse';
 
 /**
  * 一種材質一個網格。trim 是烤漆的金屬（窗框、雨遮、招牌的外框、壓頂），metal 是舊的、掉漆的鐵件，steel 是拋光的不鏽鋼（照得出四周）；

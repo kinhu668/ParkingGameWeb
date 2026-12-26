@@ -3,10 +3,9 @@
 import { Matrix4, Vector3, type BufferGeometry } from 'three';
 import { arc, bent, turned } from './alleyKit';
 import { createFurnitureParts, GALVANISED, oval, skin, strap, tapered, type FurnitureParts } from './furnitureShapes';
-import { bar, only, rod, type Point } from './partShapes';
+import { bar, only, polygons, rod, shade, type Point } from './partShapes';
 import { addParts, disc, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const [RUBBER, CHROME, FRAME, BLACK] = [0x1c1d1d, 0xb4b8b6, 0x35585a, 0x222425];
 const WHEEL = 1.13;

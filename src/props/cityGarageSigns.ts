@@ -7,10 +7,9 @@ import { TOWER } from './cityGarageFront';
 import { glowSheet } from './cinemaKit';
 import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { panel, type BuildingOptions, type Parts } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 /** 燈箱：左右、上下、正面的 z。 */
 interface Box {

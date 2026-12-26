@@ -3,8 +3,7 @@
 import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { turned } from './alleyKit';
-import { bar, block, only } from './partShapes';
-import { shade } from './victorianHouse';
+import { bar, block, only, shade } from './partShapes';
 
 const PORCELAIN = 0x6d4a35;
 

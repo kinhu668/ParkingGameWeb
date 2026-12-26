@@ -9,12 +9,11 @@ import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { molding, roofing, rooftopUnit, roundedPath } from './northKit';
 import { iceCreamRoom } from './northShopRooms';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { crate, rail, slab, spread, sash, type Spot } from './plazaStores';
 import { lettering } from './signLetters';
 import { addressPlate, bulb, createParts, disc, glassDoor, panel, roofVent, shell, stain, tube, wall, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, BACK, TOP, DECK] = [52, 82, -46, 16, 13.2];
 const FACE_Z = -0.3;

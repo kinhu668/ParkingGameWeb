@@ -35,10 +35,9 @@ import {
   type Shop,
   type Tube,
 } from './nightNorthKit';
-import { bar, block, lerp, only, rod, type Point } from './partShapes';
+import { bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, DARK_STEEL, glazing, panel, shell, stain, tube, wall } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [-34, 2, 20] as const;
 const BRICK = 0x84402f;

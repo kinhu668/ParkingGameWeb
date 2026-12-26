@@ -3,10 +3,9 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { createAlleyParts, type AlleyParts } from './alleyKit';
 import type { Rgb } from './interiorKit';
-import { block, lerp, only, type Point } from './partShapes';
+import { block, lerp, only, polygons, prism, type Point } from './partShapes';
 import type { BuildingOptions } from './storefrontKit';
 import { directionAt, meshOf } from './tubes';
-import { polygons, prism } from './victorianHouse';
 
 /**
  * 後巷那一套材質（wood 是木頭、rust 是鍍鋅鋼），加上 openings：路面上的洞口。

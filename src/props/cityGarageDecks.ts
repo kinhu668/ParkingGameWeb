@@ -4,10 +4,9 @@ import type { BufferGeometry } from 'three';
 import { parkedCar, type CarShape } from './cityGarageCars';
 import { BLUE, CONCRETE, DECKS, exitSign, grid, lamp, LEFT, RIGHT, ROOF, TOWER_X, underLamps, WHITE_PAINT, YELLOW, ZINC, type Deck, type Lamps, type Words } from './cityGarageKit';
 import { glowing } from './interiorKit';
-import { block, only, type Point } from './partShapes';
+import { block, only, shade, type Point } from './partShapes';
 import { panel, tube, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { shade } from './victorianHouse';
 
 const [X0, X1] = [LEFT + 0.7, TOWER_X];
 /** 往裡畫到多深：越高的樓層，街上看得到的天花板越淺。 */

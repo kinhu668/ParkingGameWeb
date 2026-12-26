@@ -42,9 +42,8 @@ import {
   type Spot,
   type Tube,
 } from './nightNorthKit';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, polygons, rod, shade } from './partShapes';
 import { addressPlate, DARK_STEEL, electricalBox, glazing, louver, panel, shell, stain, wall, type Opening } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [66, 97, 26] as const;
 const BRICK = 0x6a3d30;

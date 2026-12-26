@@ -7,9 +7,8 @@ import { grain, tinge } from './backyardHouses';
 import { createLeafCluster } from './foliage';
 import { ringsAlong, skin, type FurnitureParts } from './furnitureShapes';
 import { tinted } from './lotProps';
-import { lerp, rod, type Point } from './partShapes';
+import { lerp, polygons, rod, shade, type Point } from './partShapes';
 import type { BuildingOptions } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [BARK, PALE] = [0x62584a, 0xd0a970] as const;
 /** 葉子的正面；翻過來的背面比較灰白。 */

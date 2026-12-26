@@ -7,10 +7,9 @@ import type { VehicleDetail } from '../render/quality';
 import { face, glowing } from './interiorKit';
 import { bracket, circle, molding, painted, relief, roofing, rooftopUnit, shopWindow, upperWindow, type ShopWindow } from './northKit';
 import { barberRoom } from './northShopRooms';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { place, post, quad, rail, slab, spread, thin, timberDoor, type Spot } from './plazaStores';
 import { addressPlate, createParts, downspout, louver, panel, roofVent, shell, signBoard, stain, tube, wall, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, BACK, TOP, DECK] = [28, 52, -46, 26, 22.8];
 const FACE_Z = -0.3;

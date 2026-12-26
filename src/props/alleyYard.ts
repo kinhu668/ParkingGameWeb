@@ -6,11 +6,9 @@ import type { LightPanel } from '../render/lightBake';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, RIDGED, bent, damp, place, spans, streaks, type AlleyParts } from './alleyKit';
 import { domeLamp, glowPanel } from './alleyWindows';
-import { bar, block, only, roller, type Point } from './partShapes';
+import { bar, block, cable, mixed, only, polygons, roller, shade, type Point } from './partShapes';
 import { airConditioner, louver, MEMBRANE, panel, roofVent, tube, type BuildingBlock } from './storefrontKit';
-import { cable } from './streetDetails';
 import { pipe } from './tubes';
-import { mixed, polygons, shade } from './victorianHouse';
 
 const LENGTH = 88;
 const FRONT_Z = 44;

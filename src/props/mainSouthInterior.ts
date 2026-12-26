@@ -9,11 +9,10 @@ import { tinted } from './lotProps';
 import { blossoms, type Blossom, type Span } from './mainSouthKit';
 import { BAKERY_BAYS, PHARMACY_BAYS, PHARMACY_SIDE_BAY, RECORD_SMALL_WINDOW, RECORD_WINDOW } from './mainSouthEast';
 import { BOOK_BAY_FRONT_FT, BOOK_BAY_SPLAY_FT, BOOK_BAYS, BOOK_SIDE_BAY, DINER_WINDOW, FLORIST_BAYS } from './mainSouthWest';
-import { bar, block, only, rod, type Point } from './partShapes';
+import { bar, block, only, polygons, rod, shade, type Point } from './partShapes';
 import { bookcase, bookRow, bookStack, bookTable, cake, facedBook, loaf, pendant, person, round } from './plazaInterior';
 import { spread } from './plazaStores';
 import { lettering } from './signLetters';
-import { polygons, shade } from './victorianHouse';
 
 /** 店裡暖黃的燈光；吊燈的燈泡。 */
 const WARM: Rgb = [1.3, 1, 0.68];

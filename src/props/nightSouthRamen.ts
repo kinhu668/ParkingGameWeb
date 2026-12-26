@@ -9,11 +9,10 @@ import { grain } from './backyardHouses';
 import { dim, glowSheet } from './cinemaKit';
 import type { Lamp } from './cinemaLobby';
 import { glowing, GROCERY, pick, plain, stocked, type Rgb } from './interiorKit';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { addressPlate, airConditioner, louver, panel, pottedShrub, roofVent, shell, stain, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 import { boards, bothSides, chamber, crate, emptyRoom, furnish, level, pendant, post, rail, round, sash, sheet, side, signLamp, slab, slats, spread, type Room } from './nightSouthKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [-26, 4, 18];
 /** 上半截的木板牆、下半截的格柵。 */

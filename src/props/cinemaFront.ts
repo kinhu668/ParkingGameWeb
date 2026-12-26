@@ -11,9 +11,8 @@ import { bladeSign, marquee } from './cinemaSigns';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { posterArt, type MovieTitle } from './moviePosters';
-import { block, only } from './partShapes';
+import { block, only, shade } from './partShapes';
 import { addParts, airConditioner, assembleBuilding, createParts, disc, glassDoor, glazing, joint, roofVent, shell, stain, wall, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 const LOBBY: BuildingBlock = { x0: 38, x1: 140, back: -120, front: -39, top: 30 };
 const MARQUEE: BuildingBlock = { x0: 44, x1: 116, back: -39, front: -33, base: 15, top: 19 };

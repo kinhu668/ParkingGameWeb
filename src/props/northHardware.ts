@@ -7,10 +7,9 @@ import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { ashlar, bracket, circle, molding, relief, roofing, rooftopUnit, shopWindow, type ShopWindow } from './northKit';
 import { hardwareRoom } from './northShopRooms';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, polygons, rod, shade } from './partShapes';
 import { crate, post, quad, rail, slab, spread, thin, timberDoor, type Spot } from './plazaStores';
 import { addressPlate, bulb, disc, panel, roofVent, shell, signBoard, skylight, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, BACK, TOP, DECK] = [0, 28, -46, 18, 15];
 const FACE_Z = -0.35;

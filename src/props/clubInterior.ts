@@ -6,8 +6,7 @@ import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { face, fluorescent, glowing, GOODS_SEED, GROCERY, item, lightRoom, PAINT, pick, plain, poster, roomShell, SHELF_FT, stocked } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, rod } from './partShapes';
-import { polygons, shade } from './victorianHouse';
+import { bar, block, only, polygons, rod, shade } from './partShapes';
 
 /** 店裡不受場景的光，同一個青綠要畫得比外面的招牌深才像同一種漆。 */
 const TEAL = 0x0e5a56;

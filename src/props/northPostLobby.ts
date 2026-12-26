@@ -5,9 +5,8 @@ import { createRng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { dot, face, glowing, item, lightRoom, plain, roomShell, type Rgb } from './interiorKit';
 import { customer } from './northShopRooms';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { quad, spread, type Spot } from './plazaStores';
-import { polygons, shade } from './victorianHouse';
 
 const LIGHT: Rgb = [1.46, 1.16, 0.78];
 const [FRONT_Z, BACK_Z, CEILING] = [-2.3, -18, 17.3];

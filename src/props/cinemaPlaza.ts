@@ -6,11 +6,10 @@ import { BRASS, bulbs, dim, glowSheet, GRANITE, halfRound, IVORY, neonTube, outO
 import { lit, person, type Lamp } from './cinemaLobby';
 import { glowing, item, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, only, type Point } from './partShapes';
+import { block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, bench, createParts, panel, pottedShrub, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const VELVET = 0x8e1420;
 /** 磨亮的黃銅的底色：明暗由 polished 算。 */

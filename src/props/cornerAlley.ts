@@ -10,10 +10,9 @@ import { domeLamp, glowPanel, sashWindow, sillAndHead, windowBars, windowUnit, t
 import { fireEscape } from './fireEscape';
 import { tinted } from './lotProps';
 import { doubled, frameTube, glassTubes, letterAt, litFace, transformerBox, wordTubes, type Tube } from './neonTubes';
-import { bar, block, only, roller, type Point } from './partShapes';
+import { bar, block, only, polygons, roller, shade, type Point } from './partShapes';
 import { louver, panel, tube, wall, type BuildingBlock, type Opening } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 牆面的位置：在碰撞的邊（x −10）裡面 0.3 ft，管子與箱子才有地方。 */
 export const STORE_ALLEY_X = -10.3;

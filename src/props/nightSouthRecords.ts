@@ -8,11 +8,10 @@ import { arc, turned, type AlleyParts } from './alleyKit';
 import { dim } from './cinemaKit';
 import type { Lamp } from './cinemaLobby';
 import { glowing, pick, plain, type Rgb } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { airConditioner, downspout, electricalBox, panel, roofVent, shell, skylight, stain, wall, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 import { bothSides, chamber, crate, emptyRoom, furnish, level, neonLight, neonTube, panelDoor, pendant, post, quad, rail, round, sheet, shopWindow, side, signLamp, slab, spread, upperWindows, type Room } from './nightSouthKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [-58, -26, 26];
 /** 磚牆與兩端的磚柱；木造店面的正面。 */

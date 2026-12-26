@@ -5,9 +5,8 @@ import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, WEST, damp, place, spans, type AlleyParts } from './alleyKit';
 import { grain, tinge, timber } from './backyardHouses';
-import { bar, block, only } from './partShapes';
+import { bar, block, mixed, only, polygons, shade } from './partShapes';
 import { panel, type BuildingBlock } from './storefrontKit';
-import { mixed, polygons, shade } from './victorianHouse';
 
 /** 削了角的直板、橫的長板、漆過有壓頂的直板、把柱子與橫木露在外面的直板。 */
 type Style = 'pickets' | 'slats' | 'capped' | 'framed';

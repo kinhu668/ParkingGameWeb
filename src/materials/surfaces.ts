@@ -3,7 +3,7 @@
 // 也是烘好之後貼圖去調變的基準（粗糙度、金屬度、清漆）。
 
 /**
- * 庫裡的表面。前 14 個是規格第 9 節列的；paintedMetal（塗裝鋼）、plaster（粉刷牆）、paintedWood（上漆木板）、shingle（魚鱗瓦片）、
+ * 庫裡的表面。前 14 個是規格第 9 節列的；paintedMetal（塗裝鋼）、plaster（粉刷牆）、paintedWood（上漆木板）、
  * pavement（路緣、溝緣、人行道的水泥：縫由模型自己畫）、mulch（花圃的樹皮覆土）是場景需要而加的。
  */
 export const SURFACE_IDS = [
@@ -24,7 +24,6 @@ export const SURFACE_IDS = [
   'paintedMetal',
   'plaster',
   'paintedWood',
-  'shingle',
   'pavement',
   'mulch',
 ] as const;
@@ -68,7 +67,6 @@ export const SURFACE_SPECS: Readonly<Record<SurfaceId, SurfaceSpec>> = {
   paintedMetal: { color: 0x4a5056, roughness: 0.5, metalness: 0.25, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.6, normalScale: 0.4, macro: 0.07 },
   plaster: { color: 0xcdbf9f, roughness: 0.92, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 2, normalScale: 0.7, macro: 0.12 },
   paintedWood: { color: 0xd8d2c4, roughness: 0.74, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.6, normalScale: 0.7, macro: 0.12 },
-  shingle: { color: 0x57504c, roughness: 0.9, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.7, normalScale: 1, macro: 0.16 },
   pavement: { color: 0xb8b2a4, roughness: 0.9, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 2.6, normalScale: 0.6, macro: 0.14 },
   mulch: { color: 0x54402f, roughness: 0.97, metalness: 0, clearcoat: 0, clearcoatRoughness: 0, tileM: 1.3, normalScale: 1.2, macro: 0.18 },
 };
@@ -117,7 +115,6 @@ export const SCENERY_OVERLAYS: Readonly<Record<SurfaceId, SurfaceOverlays>> = {
   paintedMetal: { dirt: 0.3, streaks: 0.5, oil: 0, tireMarks: 0 },
   plaster: { dirt: 0.5, streaks: 0.55, oil: 0, tireMarks: 0 },
   paintedWood: { dirt: 0.3, streaks: 0.4, oil: 0, tireMarks: 0 },
-  shingle: { dirt: 0.3, streaks: 0.4, oil: 0, tireMarks: 0 },
   pavement: { dirt: 0.4, streaks: 0, oil: 0.2, tireMarks: 0.12 },
   mulch: NO_OVERLAYS,
 };

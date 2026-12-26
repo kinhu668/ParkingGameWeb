@@ -1,7 +1,7 @@
 // 招牌的立體字：一筆一筆的幾何（粗的、略窄的無襯線體），不靠字型檔與 canvas。單位是英尺，字朝 +Z。
 import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { polygons, shade } from './victorianHouse';
+import { box, polygons, shade } from './partShapes';
 
 /** 一道筆畫：中心線上的點（字高 = 1）。兩個點的是直筆或斜筆，更多點的是彎的。 */
 type Stroke = readonly (readonly [number, number])[];
@@ -133,4 +133,31 @@ export function lettering(text: string, { x, y, z, height, depth, color, trackin
     pen += width + tracking;
   }
   return polygons(faces, colors);
+}
+
+/** 門牌的數字：七段，從左上起順時針是 a b c d e f，中間是 g。 */
+const DIGIT_SEGMENTS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'] as const;
+
+/** 門牌：淺色的底板上三、四個深色數字，朝 −Z；(x, y, z) 是底板正面的中心。 */
+export function houseNumber(value: number, x: number, y: number, z: number): BufferGeometry[] {
+  const digits = [...String(value)];
+  const [width, height, line] = [0.36, 0.72, 0.1];
+  const pitch = 0.56;
+  const parts = [box(digits.length * pitch + 0.3, height + 0.36, 0.08, x, y - height / 2 - 0.18, z + 0.05, 0xe9e2cf)];
+  digits.forEach((digit, index) => {
+    // 從外面看左邊是 +X。
+    const center = x + ((digits.length - 1) / 2 - index) * pitch;
+    const segments = {
+      a: [0, height / 2, true], b: [-1, height / 4, false], c: [-1, -height / 4, false], d: [0, -height / 2, true],
+      e: [1, -height / 4, false], f: [1, height / 4, false], g: [0, 0, true],
+    } as const;
+    for (const segment of DIGIT_SEGMENTS[Number(digit)] ?? '') {
+      const [across, up, flat] = segments[segment as keyof typeof segments];
+      const tall = flat ? line : height / 2 + line;
+      parts.push(
+        box(flat ? width + line : line, tall, 0.05, center + (across * width) / 2, y + up - tall / 2, z - 0.01, 0x26221e),
+      );
+    }
+  });
+  return parts;
 }

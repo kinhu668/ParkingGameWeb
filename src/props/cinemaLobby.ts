@@ -6,9 +6,8 @@ import { createRng, type Rng } from '../core/rng';
 import { dim, neonTube } from './cinemaKit';
 import { dot, glow, GOODS_SEED, item, plain, sheet, stocked, turned, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, only, rod, type Point } from './partShapes';
+import { block, only, polygons, rod, shade, type Point } from './partShapes';
 import { panel, type BuildingOptions } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 大廳的範圍：玻璃後面到後牆、地板到天花板。 */
 const ROOM = { x0: 42.2, x1: 117.8, front: -39.7, back: -66, floor: 0.5, top: 13.3 } as const;

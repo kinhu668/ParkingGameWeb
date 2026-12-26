@@ -8,10 +8,9 @@ import { tinge } from './backyardHouses';
 import { cloth, createFurnitureParts, GALVANISED, plate, profile, skin, solid, type FurnitureParts } from './furnitureShapes';
 import { dot } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, polygons, rod, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, disc, panel, stain, tube, type BuildingOptions } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 type Detail = BuildingOptions['detail'];
 

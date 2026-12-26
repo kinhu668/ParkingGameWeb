@@ -6,9 +6,8 @@ import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, item, lightRoom, plain, roomShell, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, blob, block, only, type BoxFace, type Point } from './partShapes';
+import { bar, blob, block, mixed, only, polygons, shade, type BoxFace, type Point } from './partShapes';
 import { addParts, createParts, disc, electricalBox, glazing, louver, panel, stain, tube, wall, type BuildingOptions, type Opening, type Parts } from './storefrontKit';
-import { mixed, polygons, shade } from './victorianHouse';
 
 // ── 共用 ─────────────────────────────────────────────────────────────────
 

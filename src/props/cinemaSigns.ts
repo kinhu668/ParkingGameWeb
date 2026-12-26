@@ -4,11 +4,10 @@ import { Shape, ShapeGeometry, Vector2, Vector3, type BufferGeometry } from 'thr
 import { bulbs, glowSheet, halfRound, IVORY, neonHalo, neonTube, outOf, OXBLOOD, pointAt, roundedFront, sweep, walkAlong, type NeonColor, type Station } from './cinemaKit';
 import { plain, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { addParts, createParts, DARK_STEEL, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe, strokesOf } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 type Outline = readonly (readonly [number, number])[];
 

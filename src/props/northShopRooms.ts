@@ -4,10 +4,9 @@ import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { dot, face, glowing, GROCERY, item, lightRoom, PAINT, PEGBOARD, plain, roomShell, stocked, type Rgb } from './interiorKit';
 import { circle } from './northKit';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { pendant, person, round } from './plazaInterior';
 import { crate, spread, thin, type Spot } from './plazaStores';
-import { polygons, shade } from './victorianHouse';
 
 /** 照平面圖（逆時針，從上面看）做地板與天花板。 */
 function floorAndCeiling(plan: readonly Spot[], ceiling: number, floorColor: number, ceilingColor: number): BufferGeometry[] {

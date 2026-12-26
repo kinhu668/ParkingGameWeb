@@ -5,7 +5,7 @@ import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { tinted } from './lotProps';
-import { bar, block, only, rod, type Point } from './partShapes';
+import { bar, block, only, polygons, rod, shade, type Point } from './partShapes';
 import {
   agave,
   archHead,
@@ -47,7 +47,6 @@ import {
   type Parts,
 } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 白漆：這一排整天背光，照到的是藍的天光，漆要調暖看起來才是白的。 */
 const IVORY = 0xf6e9d0;

@@ -74,13 +74,10 @@ import {
   type ObstacleSource,
 } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
-import { createHillStreet } from '../props/hillStreet';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
 import { createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
-import type { PointFt } from '../props/streetDetails';
 import { createHillVista, hillEnds } from '../props/hillVista';
-import { streetSpan } from '../props/victorianRow';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { sitePlanOf } from '../sites';
@@ -156,14 +153,7 @@ import {
 const LIGHTNING_SEED_OFFSET = 0x1f3;
 
 /** 斜坡關的街景裡維持直立的網格（其餘的貼著坡面剪切）。 */
-export const UPRIGHT_PROPS: ReadonlySet<string> = new Set([
-  'lampPosts',
-  'lampLenses',
-  'cameras',
-  'treeTrunks',
-  'foliage',
-  'sign',
-]);
+export const UPRIGHT_PROPS: ReadonlySet<string> = new Set(['lampPosts', 'lampLenses', 'treeTrunks', 'foliage']);
 
 export interface GameScene {
   readonly scene: Scene;
@@ -647,7 +637,7 @@ export function createGameScene(
   const split = terrain?.split;
   const sunDirection = directionToSun(
     // 少數關卡的太陽方位另外指定（樓的影子才落得到場地上）；其餘是這種天氣的預設。
-    degToRad(sunAzimuthDeg(weather, level?.id, terrain !== undefined && split === undefined)),
+    degToRad(sunAzimuthDeg(weather, level?.id)),
     degToRad(preset.sun.elevationDeg),
   );
 
@@ -787,10 +777,7 @@ export function createGameScene(
     onGround.add(createGutterWater(streams, reflection.uniforms, rippleTime, terrain !== undefined));
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
-  const top =
-    terrain === undefined || split !== undefined || bounds === undefined
-      ? undefined
-      : hillEnds(site?.hill ?? streetSpan(bounds), terrain).top;
+  const top = terrain === undefined || site?.hill === undefined ? undefined : hillEnds(site.hill, terrain).top;
   const groundX = (carX: number): number =>
     top === undefined ? carX : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
 
@@ -853,7 +840,7 @@ export function createGameScene(
       quality.props,
       usesHdrChain(quality),
       preset.lampsOn,
-      // 斜坡關這裡沒有樓，而且上限是照平地的高度算的：只給 createHillStreet 的房子。
+      // 上限是照平地的高度算的，坡上不適用。
       terrain === undefined ? buildingShadowHeightM : Infinity,
       shaftAir(preset.air.lampShaft),
       siteLight === undefined ? preset.post.lampLightScale : 0,
@@ -877,19 +864,6 @@ export function createGameScene(
       const parkedCars = environment.getObjectByName('parkedCars');
       if (parkedCars !== undefined) {
         scene.add(parkedCars);
-      }
-      if (site === undefined && level?.environment === 'city_street' && bounds !== undefined) {
-        const spotsFt = (props: readonly PropPlacement[]): PointFt[] =>
-          props.map(({ x, z }) => ({ xFt: mToFt(x), zFt: mToFt(z) }));
-        onGround.add(
-          createHillStreet(bounds, level.startFt.xFt, terrain, quality.props.meshDetail, {
-            lampsOn: preset.lampsOn,
-            trees: spotsFt(environmentLayout.lot.trees),
-            lamps: spotsFt(environmentLayout.lot.lamps),
-            air: preset.fog,
-            shadowHeightM: buildingShadowHeightM,
-          }),
-        );
       }
     }
     registerFlareLamps(environment, environmentLayout.lot.lamps);

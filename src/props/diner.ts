@@ -9,7 +9,7 @@ import type { VehicleDetail } from '../render/quality';
 import { dinerInterior } from './dinerInterior';
 import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, cylinder, only, type Point } from './partShapes';
+import { bar, block, cylinder, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import {
   addParts,
@@ -35,7 +35,7 @@ import {
   type Parts,
 } from './storefrontKit';
 import { meshOf, pipe, strokesOf } from './tubes';
-import { polygons, shade, shrub } from './victorianHouse';
+import { shrub } from './foliage';
 
 const STEEL = 0xd2d5d6;
 const RED = 0x8e1115;

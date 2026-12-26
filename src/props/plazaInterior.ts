@@ -5,9 +5,8 @@ import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, GROCERY, item, lightRoom, pick, plain, roomShell, stocked, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { disc } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 平面上的一點：x、z。 */
 type Spot = readonly [number, number];

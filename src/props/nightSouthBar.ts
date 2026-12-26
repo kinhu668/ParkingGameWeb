@@ -9,11 +9,10 @@ import { siding } from './backyardHouses';
 import { bulbs, dim, glowSheet } from './cinemaKit';
 import type { Lamp } from './cinemaLobby';
 import { glowing, pick, plain, type Rgb } from './interiorKit';
-import { bar, block, only, type Point } from './partShapes';
+import { bar, block, only, polygons, prism, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { airConditioner, downspout, electricalBox, louver, panel, roofVent, shell, stain, wall, type BuildingBlock, type BuildingOptions, type Opening } from './storefrontKit';
 import { along, bothSides, crate, emptyRoom, furnish, level, neonLight, neonTube, panelDoor, pendant, post, quad, rail, round, sash, sheet, side, signLamp, slab, spread, upperWindows, wallLantern, type Room, type UpperWindow } from './nightSouthKit';
-import { polygons, prism, shade } from './victorianHouse';
 
 const [X1, TOP] = [-58, 22];
 /** 側牆的牆面（線腳與窗台再往外凸一點，才不會超出基地）、正面樓上的牆面。 */

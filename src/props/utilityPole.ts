@@ -7,12 +7,11 @@ import { turned } from './alleyKit';
 import { grain, tinge } from './backyardHouses';
 import { GALVANISED, solid, type FurnitureParts } from './furnitureShapes';
 import { tinted } from './lotProps';
-import { bar, block, lerp, only, rod, type Point } from './partShapes';
+import { bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
 import { climbingPeg, pinInsulator, spoolInsulator, transformerCan } from './poleParts';
 import { lettering } from './signLetters';
 import { panel, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const WOOD = 0x6f6254;
 const POLE = { top: 38, foot: 0.55, tip: 0.37 } as const;

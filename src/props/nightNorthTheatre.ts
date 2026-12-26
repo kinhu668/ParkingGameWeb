@@ -36,10 +36,9 @@ import {
   type Spot,
   type Tube,
 } from './nightNorthKit';
-import { bar, block, lerp, only, type Point } from './partShapes';
+import { bar, block, lerp, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { DARK_STEEL, glazing, joint, panel, shell, tube, wall } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const PAINT = 0x3f6d68;
 const CREAM = 0xdccfae;

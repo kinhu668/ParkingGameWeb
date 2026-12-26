@@ -1,8 +1,7 @@
 // 餐車前面的傘桌：圓桌、四張鐵椅、八片布的遮陽傘（與餐車的遮陽棚同一組顏色），桌上有幾份餐點。
 // 傘面的八個角就是外框：底面要剛好等於 obstacleTypes.ts 的預設碰撞盒（6 × 6 英尺）。
 import { Vector3, type BufferGeometry } from 'three';
-import { assemble, bar, block, box, cylinder, only } from './partShapes';
-import { polygons, shade } from './victorianHouse';
+import { assemble, bar, block, box, cylinder, only, polygons, shade } from './partShapes';
 
 const CORAL = 0xe8674f;
 const CREAM = 0xf3e7cb;

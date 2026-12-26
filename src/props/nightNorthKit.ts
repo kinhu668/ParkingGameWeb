@@ -9,11 +9,10 @@ import { bulbs, dim } from './cinemaKit';
 import { lit, type Lamp } from './cinemaLobby';
 import { glowing, plain, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, lerp, only, type Point } from './partShapes';
+import { block, lerp, only, polygons, shade, type Point } from './partShapes';
 import { lettering, type Lettering } from './signLetters';
 import { airConditioner, downspout, panel, roofVent, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 import { pipe, strokesOf } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 正在做的這一棟：零件往哪裡放、畫質與開不開燈、亂數。 */
 export interface Shop {

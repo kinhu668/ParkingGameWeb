@@ -4,11 +4,10 @@
 import { BufferAttribute, Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import { glowing, plain, type Rgb } from './interiorKit';
-import { block, only, type Point } from './partShapes';
+import { block, only, polygons, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import type { BuildingOptions } from './storefrontKit';
 import { meshOf } from './tubes';
-import { polygons } from './victorianHouse';
 
 export const LEFT = -24;
 export const RIGHT = 30;

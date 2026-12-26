@@ -9,9 +9,8 @@ import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { createWoodMaterial, createYardParts, grain, HOUSE_WALLS, houses, mount, timber, tinge, type YardParts } from './backyardHouses';
 import { createLeafMaterial, createLeafOcclusionMaterial, createShrubCluster, FINE_LEAVES } from './foliage';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { assembleBuilding, disc, panel, tube, type BuildingOptions } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const HALF_FT = 57.5;
 const EAST_FT = 138;

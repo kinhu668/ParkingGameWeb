@@ -6,10 +6,9 @@ import { createRng, type Rng } from '../core/rng';
 import { bent, blot, smear, turned } from './alleyKit';
 import { grain, tinge } from './backyardHouses';
 import { cloth, createFurnitureParts, skin, solid, strap, tapered, type FurnitureParts } from './furnitureShapes';
-import { bar, block, lerp, only, rod, type Point } from './partShapes';
+import { bar, block, lerp, mixed, only, polygons, prism, rod, shade, type Point } from './partShapes';
 import { addParts, disc, tube, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
-import { mixed, polygons, prism, shade } from './victorianHouse';
 
 type Detail = BuildingOptions['detail'];
 

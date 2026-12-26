@@ -5,9 +5,8 @@ import { createRng, type Rng } from '../core/rng';
 import { turned } from './alleyKit';
 import { grain } from './backyardHouses';
 import { createFurnitureParts, profile, skin, strap, type FurnitureParts } from './furnitureShapes';
-import { bar, block, only, rod } from './partShapes';
+import { bar, block, only, rod, shade } from './partShapes';
 import { addParts, disc, tube, type BuildingOptions } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 type Path = readonly (readonly [z: number, y: number])[];
 

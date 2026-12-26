@@ -9,12 +9,11 @@ import { dim } from './cinemaKit';
 import type { Lamp } from './cinemaLobby';
 import { glowing, pick, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { bookRow } from './plazaInterior';
 import { lettering } from './signLetters';
 import { addressPlate, airConditioner, downspout, panel, pottedShrub, roofVent, shell, stain, wall, type BuildingBlock, type BuildingOptions, type Opening } from './storefrontKit';
 import { along, bothSides, chamber, crate, emptyRoom, furnish, panelDoor, pendant, post, quad, rail, round, sheet, shopWindow, signLamp, slab, spread, upperWindows, wallLantern, type Room } from './nightSouthKit';
-import { polygons, shade } from './victorianHouse';
 
 const [X0, X1, TOP] = [84, 125, 24];
 const [WALL_Z, FRONT_Z] = [-0.35, -0.3];

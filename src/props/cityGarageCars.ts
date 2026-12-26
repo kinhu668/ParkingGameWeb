@@ -6,9 +6,8 @@ import { spline, type Knots } from '../vehicle/carShell';
 import { lamp } from './cityGarageKit';
 import { glowing, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
-import { bar, block, lerp, only } from './partShapes';
+import { bar, block, lerp, only, polygons } from './partShapes';
 import { tube, type BuildingOptions } from './storefrontKit';
-import { polygons } from './victorianHouse';
 
 /** gloss 是車漆、玻璃與燈，dull 是輪胎與黑色的塑膠；glow 是燈管在車漆與玻璃上的倒影、擋風玻璃後面的座椅，顏色就是亮度。 */
 interface CarParts {

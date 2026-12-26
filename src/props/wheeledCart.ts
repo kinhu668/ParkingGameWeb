@@ -3,8 +3,7 @@
 import { TorusGeometry, Vector3, type BufferGeometry } from 'three';
 import { tinge } from './backyardHouses';
 import { tinted } from './lotProps';
-import { assemble, bar, block, only, roller } from './partShapes';
-import { polygons, shade } from './victorianHouse';
+import { assemble, bar, block, only, polygons, roller, shade } from './partShapes';
 
 /** 黑（垃圾）、綠（院子的枝葉）、藍（回收），照關卡裡出現的順序。 */
 export const CART_COLORS = [0x2b2e31, 0x2e6146, 0x2b5689] as const;

@@ -17,7 +17,7 @@ import {
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
-import slopeJson from '../src/levels/dev/c3_slope.json';
+import bayHill from '../src/levels/w2_l01.json';
 import { parkingSpotFromFt, type ParkingSpot } from '../src/level/parkingJudge';
 import { secondsToSteps } from '../src/level/scoring';
 import { startSession, stepSession, type Session } from '../src/level/session';
@@ -492,7 +492,7 @@ describe('輪子打向路緣', () => {
 
   /** 車位朝 90°；downhill 是下坡方向。 */
   const curbLevel = (changes: Record<string, unknown>): LevelDefinition =>
-    parseLevel({ ...slopeJson, curb: { side: 'right' }, ...changes }, 'curb');
+    parseLevel({ ...bayHill, ...changes }, 'curb');
 
   test('車頭朝下坡打向路緣，朝上坡打離路緣', () => {
     const steer = (downhill: number, side: string): number | undefined =>

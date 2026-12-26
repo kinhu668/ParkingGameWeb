@@ -6,10 +6,9 @@ import { tinge } from './backyardHouses';
 import { around, eased, type FurnitureParts, GALVANISED, lampLight, type LampLight, oval, plate, skin, solid, tapered } from './furnitureShapes';
 import { dot, glowing } from './interiorKit';
 import { tinted } from './lotProps';
-import { block, cylinder, only, rod, type Point } from './partShapes';
+import { block, cylinder, only, polygons, rod, shade, type Point } from './partShapes';
 import { disc, panel, tube, type BuildingOptions } from './storefrontKit';
 import { meshOf, pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 const BLACK = 0x202223;
 /** 由下往上三顆燈：沒亮的綠、沒亮的黃、亮著的紅（null）。 */

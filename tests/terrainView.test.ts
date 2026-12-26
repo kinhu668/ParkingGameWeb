@@ -3,11 +3,10 @@ import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
 import { degToRad, ftToM } from '../src/core/units';
-import { slopeTestLevel } from '../src/level/slopeTestLevel';
+import { parseLevel } from '../src/level/levelSchema';
 import { slopedPlane } from '../src/level/terrain';
 import { createEnvironment } from '../src/props/environments';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createHillStreet } from '../src/props/hillStreet';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { cameraSnapshot, createGameCamera, targetView } from '../src/render/gameCamera';
 import { createAssistCameras, placeAssistCameras } from '../src/render/reverseAssistViews';
@@ -16,6 +15,7 @@ import { UPRIGHT_PROPS } from '../src/render/scene';
 import { seatOn, shearCamera, shearMatrix, standUpright } from '../src/render/terrainView';
 import { collectCameraBlockers } from '../src/render/cameraBlockers';
 import { pointInBox } from '../src/render/occlusionFade';
+import bayHill from '../src/levels/w2_l01.json';
 import { buildLevelWorld } from './levelWorld';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -89,11 +89,18 @@ describe('鏡頭', () => {
   });
 });
 
-test('試作關的障礙物：車與交通錐垂直於坡面，消防栓與垃圾桶直立，底部都不懸空', () => {
-  const level = slopeTestLevel(20);
+test('坡上的障礙物：車與交通錐垂直於坡面，消防栓與垃圾桶直立，底部都不懸空', () => {
+  const obstacles = [
+    { type: 'parked_car', pos: [-39, 0, 10], heading: 90 },
+    { type: 'parked_car', pos: [-10, 0, -11.4], heading: 270 },
+    { type: 'cone', pos: [8, 0, -12.5] },
+    { type: 'fire_hydrant', pos: [30, 0, 12.7] },
+    { type: 'trash_bin', pos: [-28, 0, -13] },
+  ];
+  const level = parseLevel({ ...bayHill, grade: { downhill: 90, percent: 20 }, obstacles }, 'slope');
   const { terrain } = level.layout;
   if (terrain === undefined) {
-    throw new Error('試作關沒有坡度');
+    throw new Error('沒有坡度');
   }
   const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
   const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
@@ -130,68 +137,6 @@ test('試作關的障礙物：車與交通錐垂直於坡面，消防栓與垃�
   });
   expect(seen).toBeGreaterThanOrEqual(level.obstaclesFt.length);
   expect(upright.sort()).toEqual(['fire_hydrant', 'trash_bin']);
-});
-
-test('街景剪切之後：樹、路燈、牌子與房子的世界矩陣只有平移、轉向與縮放，樹幹的根在地面上', () => {
-  const level = slopeTestLevel(20);
-  const { terrain, spot } = level.layout;
-  const props = qualitySettings('medium').props;
-  const layout = createEnvironmentLayout(level, props);
-  if (terrain === undefined || layout === undefined || level.boundsFt === undefined) {
-    throw new Error('試作關沒有坡度或邊界');
-  }
-  const environment = createEnvironment(spot, layout, props, false);
-  standUpright(environment, UPRIGHT_PROPS, terrain);
-  const street = createHillStreet(level.boundsFt, level.startFt.xFt, terrain, 'low');
-  const sheared = new Matrix4().copy(shearMatrix(terrain));
-  const checked: string[] = [];
-  for (const root of [environment, street]) {
-    root.updateMatrixWorld(true);
-    root.traverse((object) => {
-      const local = new Matrix4();
-      const matrices: Matrix4[] = [];
-      if (object instanceof InstancedMesh && UPRIGHT_PROPS.has(object.name)) {
-        // three 的實例法線不支援剪切：反矩陣要在網格上，實例矩陣只有平移、轉向與縮放。
-        object.getMatrixAt(0, local);
-        expect(new Vector3().setFromMatrixColumn(local, 0).y).toBeCloseTo(0, 6);
-        for (let index = 0; index < object.count; index += 1) {
-          object.getMatrixAt(index, local);
-          matrices.push(new Matrix4().multiplyMatrices(object.matrixWorld, local));
-        }
-      } else if (object.name === 'sign' || object.name.startsWith('victorian:')) {
-        matrices.push(object.matrixWorld.clone());
-      }
-      for (const matrix of matrices) {
-        const world = new Matrix4().multiplyMatrices(sheared, matrix);
-        const [x, y, z] = [0, 1, 2].map((column) => new Vector3().setFromMatrixColumn(world, column).normalize());
-        expect(y?.y).toBeCloseTo(1, 7);
-        expect(x?.y).toBeCloseTo(0, 7);
-        expect(z?.y).toBeCloseTo(0, 7);
-        if (object.name === 'treeTrunks' || object.name === 'lampPosts') {
-          const foot = new Vector3().setFromMatrixPosition(world);
-          expect(foot.y - terrain.heightAt(foot.x, foot.z)).toBeCloseTo(0, 6);
-        }
-        checked.push(object.name);
-      }
-    });
-  }
-  expect(new Set(checked)).toEqual(
-    new Set([
-      'lampPosts',
-      'lampLenses',
-      'cameras',
-      'treeTrunks',
-      'foliage',
-      'sign',
-      'victorian:painted',
-      'victorian:fine',
-      'victorian:stone',
-      'victorian:roof',
-      'victorian:glass',
-      'victorian:stains',
-      'victorian:leaves',
-    ]),
-  );
 });
 
 describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上的街 $id', ({ level, plan }) => {
@@ -234,11 +179,41 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
     }
   });
 
+  const layout = createEnvironmentLayout(level, quality.props);
+  if (layout === undefined) {
+    throw new Error(`${level.id} 沒有環境`);
+  }
+
+  test('樹與路燈：世界矩陣只有平移、轉向與縮放，樹幹與燈桿的根在地面上', () => {
+    const environment = createEnvironment(spot, layout, quality.props, false);
+    standUpright(environment, UPRIGHT_PROPS, terrain);
+    environment.updateMatrixWorld(true);
+    const checked = new Set<string>();
+    environment.traverse((object) => {
+      if (!(object instanceof InstancedMesh) || !UPRIGHT_PROPS.has(object.name)) {
+        return;
+      }
+      const local = new Matrix4();
+      for (let index = 0; index < object.count; index += 1) {
+        object.getMatrixAt(index, local);
+        // three 的實例法線不支援剪切：反矩陣要在網格上，實例矩陣只有平移、轉向與縮放。
+        expect(new Vector3().setFromMatrixColumn(local, 0).y).toBeCloseTo(0, 6);
+        const matrix = new Matrix4().multiplyMatrices(sheared, object.matrixWorld).multiply(local);
+        const [x, y, z] = [0, 1, 2].map((column) => new Vector3().setFromMatrixColumn(matrix, column).normalize());
+        expect(y?.y).toBeCloseTo(1, 7);
+        expect(x?.y).toBeCloseTo(0, 7);
+        expect(z?.y).toBeCloseTo(0, 7);
+        if (object.name === 'treeTrunks' || object.name === 'lampPosts') {
+          const foot = new Vector3().setFromMatrixPosition(matrix);
+          expect(foot.y - terrain.heightAt(foot.x, foot.z)).toBeCloseTo(0, 6);
+        }
+      }
+      checked.add(object.name);
+    });
+    expect(checked).toEqual(UPRIGHT_PROPS);
+  });
+
   test('背景的車四輪貼著坡面', () => {
-    const layout = createEnvironmentLayout(level, quality.props);
-    if (layout === undefined) {
-      throw new Error(`${level.id} 沒有環境`);
-    }
     const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
     const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
     const cars = createEnvironment(spot, layout, quality.props, false, false, Infinity, undefined, 1, seatOn(terrain)).getObjectByName('parkedCars');

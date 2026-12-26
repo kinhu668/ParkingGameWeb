@@ -10,7 +10,7 @@ import type { VehicleDetail } from '../render/quality';
 import { poster } from './interiorKit';
 import { tinted } from './lotProps';
 import { shoppingCartParts } from './obstacleMeshes';
-import { bar, block, only } from './partShapes';
+import { bar, block, only, polygons, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { cafeInterior, hardwareInterior, laundryInterior, marketInterior } from './storefrontInterior';
 import {
@@ -51,7 +51,6 @@ import {
   type Opening,
   type Parts,
 } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 /** 每一棟往後多深，以及三棟的範圍與高度（擋鏡頭的方塊也用這張表）。 */
 const DEPTH_FT = 45;

@@ -9,12 +9,11 @@ import { SHRUB_COLORS } from './foliage';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { ashlar, circle, emblem, flutedPath, mapleLeaf, molding, relief, reveals, roofing, rooftopUnit, upperWindow } from './northKit';
-import { block, only } from './partShapes';
+import { block, only, polygons, shade } from './partShapes';
 import { postLobby, stairHall } from './northPostLobby';
 import { crate, post, quad, rail, sash, slab, spread, thin, type Spot } from './plazaStores';
 import { lettering } from './signLetters';
 import { addressPlate, downspout, panel, roofVent, shell, skylight, stain, tube, type BuildingOptions, type Parts } from './storefrontKit';
-import { polygons, shade } from './victorianHouse';
 
 const POST_OFFICE = { x0: -80, x1: 0, back: -56, top: 24 } as const;
 const DECK_FT = 20.4;

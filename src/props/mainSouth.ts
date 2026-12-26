@@ -7,10 +7,9 @@ import { bakery, pharmacy, records } from './mainSouthEast';
 import { floristInterior, griddleInterior, ladderInterior, pharmacyInterior, recordsInterior, tallLoafInterior } from './mainSouthInterior';
 import { DEPTH_FT, SHOPS } from './mainSouthKit';
 import { books, florist, sunnyDiner } from './mainSouthWest';
-import { block, only } from './partShapes';
+import { block, only, shade } from './partShapes';
 import { crate, spread } from './plazaStores';
 import { airConditioner, assembleBuilding, createParts, MEMBRANE, panel, roofVent, skylight, streetGlass, type BuildingOptions, type Cover, type Parts } from './storefrontKit';
-import { shade } from './victorianHouse';
 
 /** 雨棚與雨遮的範圍：底下的牆照到的天光比較少。 */
 const COVERS: readonly Cover[] = [

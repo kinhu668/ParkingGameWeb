@@ -6,11 +6,10 @@ import { BOOTH, garageIsland, ISLAND } from './cityGarageIsland';
 import { BLUE, CLEAR, CONCRETE, exitSign, grid, grime, hazard, lamp, LEFT, RIGHT, ROOM, runs, SIDES, smudge, underLamps, WHITE_PAINT, ZINC, type Lamps, type Words } from './cityGarageKit';
 import { CURB_HEIGHT_FT } from './curbs';
 import { glowing, plain, type Rgb } from './interiorKit';
-import { block, only, type Point } from './partShapes';
+import { block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { panel, tube, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
-import { polygons, shade } from './victorianHouse';
 
 /** 牆的裡面：兩側的外牆、開口後面左右兩間房間的側牆與深度。 */
 const [WEST, EAST] = [LEFT + 0.5, RIGHT - 0.5];
