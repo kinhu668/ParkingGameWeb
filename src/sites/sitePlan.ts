@@ -242,7 +242,10 @@ export interface SitePlan {
   readonly treeLines: readonly TreeLinePlan[];
   readonly backdrops: readonly BackdropPlan[];
   readonly groundCover: readonly RectFt[];
-  /** 路緣後面整片高起來的地方：會擋住貼地光斑、也在地面上落影子。只給直線段，圓角的影子由陰影貼圖來。 */
+  /**
+   * 路緣後面整片高起來的地方：會擋住貼地光斑、也在地面上落影子。
+   * 矩形不能伸出外凸的圓角：那裡的影子由陰影貼圖來，車燈的光照路緣自己的路線算（props/site.ts 的 raisedEdgesM）。
+   */
   readonly raised: readonly RectFt[];
   /** 太陽的陰影貼圖要蓋到的範圍：整塊基地與建築，不只是車開得到的那一塊。 */
   readonly shadow: LevelBoundsFt;
