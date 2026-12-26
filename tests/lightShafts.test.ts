@@ -374,7 +374,8 @@ describe('光柱的式子', () => {
       expect(geometry.boundingBox?.max.x).toBeCloseTo(shape.farRadiusM, 6);
       const along = geometry.getAttribute('shaftAlong');
       const position = geometry.getAttribute('position');
-      expect(along.count).toBe((segments + 1) * (LIGHT_SHAFT_CONFIG.heightSegments + 1));
+      // 圓錐面，加上光源端的蓋子。
+      expect(along.count).toBe((segments + 1) * (LIGHT_SHAFT_CONFIG.heightSegments + 1) + segments + 2);
       for (let index = 0; index < along.count; index += 1) {
         expect(along.getX(index)).toBeCloseTo(-position.getY(index) / shape.lengthM, 6);
       }

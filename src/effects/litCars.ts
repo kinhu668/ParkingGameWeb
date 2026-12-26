@@ -42,6 +42,8 @@ const LAMPS: Readonly<Record<LitCar['lights'], readonly (readonly [CarModelPart,
 };
 const BRIGHTNESS = { hdr: 2.4, direct: 1 };
 const GLOW = { hdr: 0.5, direct: 0.3 };
+/** 別的車的燈朝前後照：從正上方只看得到一點點光暈。 */
+const GLOW_FROM_ABOVE = 0.15;
 /** 玩家自己的尾燈：平常、踩煞車時的光暈。 */
 const TAIL_GLOW = { color: LENS.red.lit, sizeScale: 2, idle: 0.22, braking: 0.9 };
 /** 雙黃燈：一次多久（秒）、亮的那一段佔多少。 */
@@ -84,8 +86,8 @@ function findCar({ x, z, lights }: LitCar, scene: Object3D): { matrix: Matrix4; 
   return undefined;
 }
 
-function createGlows(points: readonly GlowPoint[], hdr: boolean): ReturnType<typeof createGlowMesh> {
-  const glow = createGlowMesh(points.length);
+function createGlows(points: readonly GlowPoint[], hdr: boolean, fromAbove?: number): ReturnType<typeof createGlowMesh> {
+  const glow = createGlowMesh(points.length, fromAbove);
   points.forEach(({ position, sizeM }, index) => {
     glow.geometry.getAttribute('glow').setXYZW(index, position.x, position.y, position.z, sizeM);
   });
@@ -187,8 +189,8 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     return [{ mesh, matrix, index, hazard }];
   });
 
-  const blinkingGlow = createGlows(blinking, hdr);
-  root.add(createGlows(steady, hdr), blinkingGlow);
+  const blinkingGlow = createGlows(blinking, hdr, GLOW_FROM_ABOVE);
+  root.add(createGlows(steady, hdr, GLOW_FROM_ABOVE), blinkingGlow);
   const blinks = [blinkingGlow, ...lenses.filter(({ hazard }) => hazard).map(({ mesh }) => mesh)];
 
   if (shafts.air.strength > 0 && beams.length > 0) {

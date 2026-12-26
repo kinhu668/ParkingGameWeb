@@ -11,6 +11,7 @@
 import {
   AdditiveBlending,
   BufferAttribute,
+  CircleGeometry,
   Color,
   CylinderGeometry,
   FrontSide,
@@ -23,6 +24,7 @@ import {
   type Scene,
   type Texture,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { LightShaftQualitySettings } from './quality';
 import { FOG_CONFIG, LIGHT_SHAFT_CONFIG as CONFIG } from './renderConfig';
 
@@ -183,18 +185,21 @@ export function shaftVisibleChordM(chordM: number, entryM: number, sceneDistance
 }
 
 /**
- * 光柱的幾何：開口的圓錐台，光源端在原點、沿 −Y 伸出去 lengthM。
+ * 光柱的幾何：圓錐台，光源端在原點、沿 −Y 伸出去 lengthM。光源端有蓋子（從車後看頭燈，視線從那裡進去），遠端沒有。
  * @param radialSegments 一圈的段數（畫質越低越少）
  */
 export function createShaftGeometry(shape: ShaftShape, radialSegments: number): BufferGeometry {
-  const geometry = new CylinderGeometry(
-    shape.nearRadiusM,
-    shape.farRadiusM,
-    shape.lengthM,
-    radialSegments,
-    CONFIG.heightSegments,
-    true,
-  ).translate(0, -shape.lengthM / 2, 0);
+  const geometry = mergeGeometries([
+    new CylinderGeometry(
+      shape.nearRadiusM,
+      shape.farRadiusM,
+      shape.lengthM,
+      radialSegments,
+      CONFIG.heightSegments,
+      true,
+    ).translate(0, -shape.lengthM / 2, 0),
+    new CircleGeometry(shape.nearRadiusM, radialSegments).rotateX(-Math.PI / 2),
+  ]);
   // 沿光軸的比例存在頂點上（0 = 光源端），著色器不必再除一次。
   const position = geometry.getAttribute('position');
   const along = new Float32Array(position.count);
@@ -322,8 +327,9 @@ const SHAFT_FRAGMENT_SHADER = /* glsl */ `
     float rise = riseFraction <= 0.0 ? 1.0 : smoothstep( 0.0, riseFraction, along );
     float axial = rise * pow( 1.0 - along, falloffExponent ) * pow( nearRadius / radius, spreadExponent );
     // 弦長以這一處的直徑為 1：正中間橫著看是 1，邊緣趨近 0，順著光軸看比 1 大（有上限，不洗白）。
-    // 冪次把邊緣收柔（照實的弦長在輪廓邊上升得很急，看起來像硬邊）。
-    float thickness = min( pow( chord / ( 2.0 * radius ), edgeExponent ), maxThickness );
+    // 冪次把邊緣收柔（照實的弦長在輪廓邊上升得很急，看起來像硬邊）；順著光軸看時弦到處都很長，由上限往輪廓收到 0。
+    float offAxis = length( middle.xz ) / radius;
+    float thickness = min( pow( chord / ( 2.0 * radius ), edgeExponent ), maxThickness * max( 1.0 - offAxis * offAxis, 0.0 ) );
 
     float brightness = axial * thickness;
     // 照到牆就停，不會從牆的另一邊穿出來。

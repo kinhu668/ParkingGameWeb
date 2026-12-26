@@ -218,6 +218,7 @@ const GLOW_VERTEX_SHADER = /* glsl */ `
   attribute vec4 glow;
   attribute vec3 tint;
   uniform float pull;
+  uniform float fromAbove;
   varying vec2 vOffset;
   varying vec3 vTint;
 
@@ -228,7 +229,8 @@ const GLOW_VERTEX_SHADER = /* glsl */ `
     corner *= max( 0.0, 1.0 - pull / length( corner ) );
     gl_Position = projectionMatrix * vec4( corner, 1.0 );
     vOffset = position.xy * 2.0;
-    vTint = tint;
+    float up = normalize( cameraPosition - ( modelMatrix * vec4( glow.xyz, 1.0 ) ).xyz ).y;
+    vTint = tint * mix( 1.0, fromAbove, smoothstep( 0.55, 0.85, up ) );
   }
 `;
 
@@ -247,8 +249,11 @@ const GLOW_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-/** 全部光暈共用的網格：每個實例一圈（glow = 中心（網格的座標） + 直徑、tint = 顏色 × 亮度），一開始一個都不畫。 */
-export function createGlowMesh(capacity: number): Mesh<InstancedBufferGeometry, ShaderMaterial> {
+/**
+ * 全部光暈共用的網格：每個實例一圈（glow = 中心（網格的座標） + 直徑、tint = 顏色 × 亮度），一開始一個都不畫。
+ * @param fromAbove 從正上方看剩幾成亮度
+ */
+export function createGlowMesh(capacity: number, fromAbove = 1): Mesh<InstancedBufferGeometry, ShaderMaterial> {
   const quad = new PlaneGeometry(1, 1);
   const geometry = new InstancedBufferGeometry();
   geometry.setIndex(quad.getIndex());
@@ -260,7 +265,7 @@ export function createGlowMesh(capacity: number): Mesh<InstancedBufferGeometry, 
     geometry,
     new ShaderMaterial({
       name: 'BeaconGlowShader',
-      uniforms: { pull: { value: BEACON.glowPullM } },
+      uniforms: { pull: { value: BEACON.glowPullM }, fromAbove: { value: fromAbove } },
       vertexShader: GLOW_VERTEX_SHADER,
       fragmentShader: GLOW_FRAGMENT_SHADER,
       transparent: true,
