@@ -268,6 +268,8 @@ export interface SitePlan {
   readonly cornerFills: readonly CornerFill[];
   /** 走道中間的水泥 V 溝，與集水井的格柵（V 溝中間的 3 ft 見方；街邊的貼著路緣，depth 比較淺）。 */
   readonly gutters: readonly GutterPlan[];
+  /** 斜坡上的街下雨時，沿著路緣往下流的水（從上游畫到下游）。 */
+  readonly runoff?: readonly GutterPlan[];
   readonly inlets: readonly (PointFt & { readonly depth?: number })[];
   readonly stripes: readonly StripePlan[];
   readonly marks: readonly GroundMark[];

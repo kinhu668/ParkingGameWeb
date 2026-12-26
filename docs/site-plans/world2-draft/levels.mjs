@@ -126,12 +126,12 @@ export const SITES = {
   // ================= 2-5 陡坡夾縫：往東上坡 18%，38 ft，下雨；樹枝擋住半邊路 =================
   rain: {
     level: { ...base, id: 'rain', name_key: 'level.w2_l04.name', weather: 'rain', vehicle: 'liftback', paint: 'panda', time_limit: 150, target_time: 45, max_collisions: 3, parking: 'parallel', grade: { downhill: 270, percent: 18 }, curb: { side: 'right' },
-      bounds: { min: [-113, -21], max: [113, 21] }, start: { pos: [-86, 0, 5.5], heading: 90 }, target: { pos: [12, 0, 15], heading: 90, size: [8, 20] },
+      bounds: { min: [-113, -27], max: [113, 27] }, start: { pos: [-86, 0, 5.5], heading: 90 }, target: { pos: [12, 0, 15], heading: 90, size: [8, 20] },
       obstacles: [
         isl(-115, -40, 115, -19), isl(-115, 19, 115, 40),
-        car('suv', -107.2, 5.5, 90), car('midsize', -101, -5.5, 270), car('midsize', 82, 5.5, 90), car('crossover', 86, -5.5, 270),
+        car('suv', -107.2, 5.5, 90), car('midsize', -101, -5.5, 270), car('midsize', 82, 5.2, 90), car('crossover', 86, -5.3, 270),
         // 斷掉的樹枝和三角錐
-        at('barrier', -48, 11.4, 82, [15, 5]), ...[[-61, 9], [-57.5, 5.6], [-37, 5.6]].map(([x, z]) => at('cone', x, z)),
+        at('barrier', -48, 11.4, 352, [15, 5]), ...[[-61, 9], [-57.5, 5.6], [-37, 5.6]].map(([x, z]) => at('cone', x, z)),
         ...parallelSouth([['crossover', -101], ['midsize', -80], ['hatchback', -5.2], ['suv', 30.7], ['crossover', 65]]),
         ...parallelNorth([['crossover', -84], ['midsize', -62], ['minivan', -40], ['hatchback', -2], ['midsize', 18], ['pickup', 52], ['midsize', 73]]),
       ] },

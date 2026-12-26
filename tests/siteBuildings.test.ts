@@ -157,6 +157,28 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 30_000, high: 100_000 },
     reach: { ground: 5, letters: 1, above: 6 },
   },
+  rainNorth: {
+    environment: 'city_street',
+    left: -300,
+    right: 300,
+    back: -47,
+    top: 48,
+    signs: [],
+    triangles: { low: 30_000, high: 100_000 },
+    reach: { ground: 5, letters: 1, above: 6 },
+  },
+  // 公園的草地一路鋪到天邊。
+  rainPark: {
+    environment: 'city_street',
+    left: -101,
+    right: 300,
+    back: -400,
+    front: 1,
+    top: 12,
+    signs: [],
+    triangles: { low: 30_000, high: 100_000 },
+    reach: null,
+  },
   cityGarage: {
     environment: 'city_street',
     left: -24,

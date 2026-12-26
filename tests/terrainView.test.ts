@@ -224,7 +224,8 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
   test('擋鏡頭的方塊照平地算：每一棟離自己門口的地面 8 ft 高的地方都在方塊裡，街上沒有', () => {
     const blockers = collectCameraBlockers(world);
     const blocked = (x: number, z: number): boolean => blockers.some((box) => pointInBox({ x: ftToM(x), y: ftToM(8), z: ftToM(z) }, box));
-    for (const { x, z, turned } of plan.buildings) {
+    // 公園只有矮牆，沒有東西擋鏡頭。
+    for (const { x, z, turned } of plan.buildings.filter(({ id }) => id !== 'rainPark')) {
       const behind = turned === true ? 4 : -4;
       const hits = Array.from({ length: 17 }, (_, index) => blocked(x - 80 + index * 10, z + behind)).filter(Boolean).length;
       // 樓梯花園那一塊沒有房子。

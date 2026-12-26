@@ -1,4 +1,4 @@
-// 水泥 V 溝裡的水：下雨時順著溝往街上流，映出上面的燈（倒影貼圖就是地面那一張，render/groundReflection.ts）。
+// 流動的水：下雨時順著水泥 V 溝往街上流、沿著斜坡上的路緣往下流，映出上面的燈（倒影貼圖就是地面那一張，render/groundReflection.ts）。
 import { CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, type IUniform } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';

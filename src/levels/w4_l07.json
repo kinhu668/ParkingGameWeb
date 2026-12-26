@@ -5,7 +5,7 @@
   "environment": "narrow_alley",
   "weather": "rain",
   "vehicle": "liftback",
-  "paint": "panda",
+  "paint": "red",
   "goal": "exit",
   "max_moves": 5,
   "time_limit": 170,

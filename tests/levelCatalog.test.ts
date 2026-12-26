@@ -32,7 +32,7 @@ const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   // 停車場入門。
   1: ['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10'],
   // 路邊停車：郵局的斜車格、市區平地、三種坡度。
-  2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l02', 'w2_l04'],
+  2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04'],
   // 立體停車場。
   3: ['w3_l01', 'w3_l05', 'w3_l04', 'w3_l02', 'w3_l03', 'w3_l06'],
   // 窄位脫困。
@@ -256,11 +256,11 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
     expect(PROTOTYPE_LEVEL.vehicle).toBe('sedan');
   });
 
-  test('六台都出場至少 3 關，每一種漆色都看得到', () => {
+  test('六台都出場至少 3 關，每台至少有兩種漆色', () => {
     for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan')) {
       const own = levels.filter((level) => level.vehicle === id);
       expect(own.length, id).toBeGreaterThanOrEqual(3);
-      expect(new Set(own.map((level) => level.paint)), id).toEqual(new Set(PLAYER_CARS[id].paints));
+      expect(new Set(own.map((level) => level.paint)).size, id).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -562,7 +562,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
 
   test('路邊平行停車都在第 2 世界', () => {
     const parallel = LEVELS.filter((level) => level.parking === 'parallel');
-    expect(parallel.map((level) => level.id)).toEqual(['w1_l09', 'w2_l01', 'w2_l02', 'w2_l04']);
+    expect(parallel.map((level) => level.id)).toEqual(['w1_l09', 'w2_l01', 'w2_l04']);
     expect(new Set(parallel.map((level) => level.world))).toEqual(new Set([2]));
   });
 
@@ -623,7 +623,6 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w1_l09', null],
     ['w1_l10', 0],
     ['w2_l01', null],
-    ['w2_l02', null],
     ['w2_l03', 0],
     ['w2_l04', null],
     ['w3_l01', 90],

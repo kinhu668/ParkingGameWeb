@@ -104,7 +104,7 @@ describe('世界解鎖的門檻', () => {
   });
 
   test('自己與後面的世界拿到的星不算：第 4 世界的星不會解鎖第 2 世界或它自己', () => {
-    const save = saveWithStars({ w4_l01: 3, w4_l02: 3, w2_l01: 3, w2_l02: 3 });
+    const save = saveWithStars({ w4_l01: 3, w4_l02: 3, w2_l01: 3, w2_l03: 3 });
     expect(starsToUnlockWorld(2, save)).toBe(7);
     // 第 4 世界只算到第 1–3 世界的 6 顆（第 2 世界那 2 關）。
     expect(starsToUnlockWorld(4, save)).toBe(0);

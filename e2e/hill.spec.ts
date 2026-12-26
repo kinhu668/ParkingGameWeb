@@ -1,4 +1,4 @@
-// 第 2 世界（坡道）的 e2e：w2_l02 放開剎車往後溜、踩住就停；w2_l01 照路線路邊停車，
+// 第 2 世界（坡道）的 e2e：w2_l04 放開剎車往後溜、踩住就停；w2_l01 照路線路邊停車，
 // 進車位時提示方向盤要往哪邊，按住再停妥就拿到「輪子打向路緣」。
 // 遊戲的時間由測試一幀一幀推進（tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線）。
 import type { Page } from '@playwright/test';
@@ -33,8 +33,8 @@ async function freeze(page: Page, frozen: boolean): Promise<void> {
   }, frozen);
 }
 
-test('w2_l02：第一個輸入之前不動，放開剎車往後溜，踩住就停', async ({ page }) => {
-  await open(page, 'w2_l02');
+test('w2_l04：第一個輸入之前不動，放開剎車往後溜，踩住就停', async ({ page }) => {
+  await open(page, 'w2_l04');
   const run = async (frames: number) => {
     let snapshot = await stepFrame(page, STEPPED_FRAME_MS);
     for (let frame = 1; frame < frames; frame += 1) {
@@ -43,7 +43,7 @@ test('w2_l02：第一個輸入之前不動，放開剎車往後溜，踩住就�
     return snapshot;
   };
   const waiting = await run(TWO_SECONDS_FRAMES);
-  expect(waiting).toMatchObject({ xFt: -50, status: 'ready', elapsedS: 0 });
+  expect(waiting).toMatchObject({ xFt: -86, status: 'ready', elapsedS: 0 });
   await expect(page.locator('#hud-grade')).toHaveText('↑ 18%');
   await expect(page.locator('#hud-grade')).toHaveAttribute('data-rolls', 'true');
 
@@ -51,7 +51,7 @@ test('w2_l02：第一個輸入之前不動，放開剎車往後溜，踩住就�
   await run(2);
   await page.keyboard.up('Period');
   const rolled = await run(TWO_SECONDS_FRAMES);
-  expect(rolled.xFt).toBeLessThan(-52);
+  expect(rolled.xFt).toBeLessThan(-88);
   expect(rolled.speedMph).toBeLessThan(-1);
 
   await page.keyboard.down('Period');
@@ -101,7 +101,7 @@ for (const { size: viewport, lang } of [
 ].flatMap((size) => (['en', 'zh-TW'] as const).map((lang) => ({ size, lang })))) {
   test(`手機 ${viewport.width}×${viewport.height}（${lang}，靜音中）：五格行車資訊、右上角的鈕、右後視鏡互不重疊`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto(`/?level=w2_l02&lang=${lang}&touch=on&quality=low`);
+    await page.goto(`/?level=w2_l04&lang=${lang}&touch=on&quality=low`);
     await nextSnapshot(page);
     // 靜音中的字最長（Unmute／取消靜音）。
     await page.locator('#hud-mute').click();

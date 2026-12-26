@@ -21,8 +21,7 @@ import { curbHint, gradeReadout } from '../src/ui/hud';
 const PLAN = [
   ['w2_l01', -8, 'parallel', 1],
   ['w2_l03', -20, 'bay', undefined],
-  ['w2_l02', 18, 'parallel', -1],
-  ['w2_l04', -22, 'parallel', 1],
+  ['w2_l04', 18, 'parallel', -1],
 ] as const;
 
 /** 平地的那兩關（郵局、市區）在 tests/levelSolvable.test.ts。 */
@@ -118,7 +117,7 @@ describe('坡道關的畫面資料', () => {
     expect(gradeReadout(startSession(mustFind('w2_l01').layout))).toEqual({ text: '↓ 8%', rolls: false });
   });
 
-  test.each(['w2_l01', 'w2_l02', 'w2_l04'])('%s：官方路線上，輪子提示只在車擺正在車位裡之後出現', (id) => {
+  test.each(['w2_l01', 'w2_l04'])('%s：官方路線上，輪子提示只在車擺正在車位裡之後出現', (id) => {
     const level = mustFind(id);
     const route = routeForLevel(id);
     if (route === undefined) {

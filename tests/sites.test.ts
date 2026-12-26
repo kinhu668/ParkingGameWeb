@@ -234,7 +234,7 @@ const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, 
 const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10 };
 
 test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null);
@@ -663,7 +663,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   /** 樹可以種在院子裡，或街邊人行道的樹穴裡；路燈也可以立在街兩邊的人行道上。 */
   const inYard = (x: number, z: number): boolean =>
-    plan.groundCover.some(([minX, minZ, maxX, maxZ]) => depthIn({ minX, maxX, minZ, maxZ }, x, z) > 0);
+    plan.groundCover.some(([minX, minZ, maxX, maxZ]) => depthIn({ minX, maxX, minZ, maxZ }, x, z) > 0) ||
+    // 2-5 的公園：草地比人行道高，跟矮牆一起做（props/rainHomes.ts）。
+    (plan.buildings.some(({ id }) => id === 'rainPark') && x < 101 && z > 28.5);
 
   test('外圍的樹不長在街上與人行道上', () => {
     const planting = createSitePlanting(plan, 'high', []);

@@ -23,6 +23,7 @@ import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
 import { NIGHT_SOUTH_LIGHTS, NIGHT_SOUTH_SOLIDS, createNightSouth } from './nightSouth';
 import { createPlazaRow } from './plazaStores';
+import { createRainNorth, createRainPark } from './rainHomes';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 
@@ -63,6 +64,8 @@ const BUILDERS = {
   baySouth: { create: createBaySouth, baseFt: CURB_HEIGHT_FT },
   duskNorth: { create: createDuskNorth, baseFt: CURB_HEIGHT_FT },
   duskSouth: { create: createDuskSouth, baseFt: CURB_HEIGHT_FT },
+  rainNorth: { create: createRainNorth, baseFt: CURB_HEIGHT_FT },
+  rainPark: { create: createRainPark, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 

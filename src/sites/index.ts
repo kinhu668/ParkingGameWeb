@@ -9,6 +9,7 @@ import { HOME_ALLEY } from './homeAlley';
 import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
 import { PLAZA } from './plaza';
+import { RAIN_HILL } from './rainHill';
 import type { SitePlan } from './sitePlan';
 
 const SITES: Readonly<Record<string, SitePlan>> = {
@@ -22,6 +23,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w1_l10: CINEMA,
   w2_l01: BAY_HILL,
   w2_l03: DUSK_HILL,
+  w2_l04: RAIN_HILL,
 };
 
 /** 這一關的基地；沒有就是 undefined。 */
