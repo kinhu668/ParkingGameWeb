@@ -1,6 +1,6 @@
 // 目標車位的發光標記：貼著車位輪廓的低矮光牆（位置、大小、向上淡出）、頂端比每個鏡頭都低（不會包住鏡頭）、
 // 由時間決定的脈動、停妥後變綠再淡出與重來、不是會被遮擋半透明淡掉的擺設、倒車輔助小畫面裡不畫。不開 WebGL。
-import { Box3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, Scene, Vector3 } from 'three';
+import { Box3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, Scene, ShaderLib, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
 import { ftToM } from '../src/core/units';
@@ -249,6 +249,14 @@ describe('材質：自己發亮、半透明、純視覺', () => {
       meshes += object instanceof Mesh ? 1 : 0;
     });
     expect(meshes).toBe(1);
+  });
+
+  test('比深度時往鏡頭拉近一點點：貼著牆不閃，也不會在前面的牆上露出來', () => {
+    const shader = { vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader };
+    materialOf(createSpotGlow(PROTOTYPE_LAYOUT.spot).root).onBeforeCompile(shader as never, undefined as never);
+    expect(shader.vertexShader).toMatch(/#include <project_vertex>\s+vec4 pulled = [^;]+;\s+gl_Position\.z = pulled\.z/);
+    expect(CONFIG.pullM).toBeGreaterThan(ftToM(0.05));
+    expect(CONFIG.pullM).toBeLessThan(ftToM(0.2));
   });
 
   test('貼地處也是半透明：看得到底下的標線與柏油', () => {

@@ -274,6 +274,9 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
       w2_l03: record,
       w2_l04: record,
       w3_l01: record,
+      w3_l03: record,
+      w3_l04: record,
+      w3_l06: record,
       w4_l01: record,
       future_level: { stars: 1, bestTimeS: 30 },
     },
@@ -301,11 +304,13 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
     }
   });
 
+  const GARAGES = ['w3_l01', 'w3_l03', 'w3_l04', 'w3_l06'];
+  const STREETS = ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', ...GARAGES];
   test.each([
-    [2, ['w1_l02', 'w1_l03', 'w1_l04', 'w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
-    [3, ['w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
-    [4, ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
-    [5, ['w3_l01']],
+    [2, ['w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', ...STREETS]],
+    [3, ['w1_l08', 'w1_l10', ...STREETS]],
+    [4, STREETS],
+    [5, GARAGES],
   ])('版次 %d 的存檔：只清之後照真的基地重做的關，其他關（換景物的 1-1 也是）與設定留著', (levelsRevision, cleared) => {
     const saved = parseSave({ ...oldSave, levelsRevision });
     expect(saved?.levelsRevision).toBe(6);
@@ -317,7 +322,7 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
   });
 
   test('已經是這一版的存檔：紀錄全部留著（只清一次）', () => {
-    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 6 })?.levels ?? {})).toHaveLength(16);
+    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 6 })?.levels ?? {})).toHaveLength(19);
   });
 
   test('比現在還新的版次（之後的版本存的）：紀錄留著，版次不往回改', () => {

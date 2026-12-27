@@ -111,6 +111,28 @@ function* verticesOf(root: Object3D): Generator<{ readonly name: string; readonl
   }
 }
 
+/** 長的邊中間，每一呎一點（英尺、世界座標）：從牆拉到牆的樑，頂點都在牆裡，中間那一段才在車道上面。碰不到 space 的邊不看。 */
+function* edgePointsOf(root: Object3D, space: Box3): Generator<{ readonly name: string; readonly x: number; readonly y: number; readonly z: number }> {
+  const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
+  const at = new Vector3();
+  const edge = new Box3();
+  for (const { mesh, matrix } of placedMeshes(root)) {
+    const position = mesh.geometry.getAttribute('position');
+    const index = mesh.geometry.getIndex();
+    for (let first = 0; first < (index ?? position).count; first += 3) {
+      corners.forEach((corner, offset) => corner.fromBufferAttribute(position, index?.getX(first + offset) ?? first + offset).applyMatrix4(matrix).multiplyScalar(mToFt(1)));
+      for (const [side, from] of corners.entries()) {
+        const to = corners[(side + 1) % 3] ?? from;
+        const steps = edge.setFromPoints([from, to]).intersectsBox(space) ? Math.ceil(from.distanceTo(to)) : 0;
+        for (let step = 1; step < steps; step += 1) {
+          at.lerpVectors(from, to, step / steps);
+          yield { name: mesh.name, x: at.x, y: at.y, z: at.z };
+        }
+      }
+    }
+  }
+}
+
 /** 一群模型在兩個高度（英尺）之間的部分，從上往下看的輪廓：回傳「離 (x, z) rangeFt 以內有沒有東西」。 */
 function bandOf(roots: readonly Object3D[], lowFt: number, highFt: number): (x: number, z: number, rangeFt: number) => boolean {
   const cell = 2;
@@ -445,6 +467,20 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     }
   });
 
+  test.runIf(level.environment === 'parking_garage')('車庫畫出來的地坪就是車開的地面，坡道上也是', () => {
+    const floors = plan.buildings.flatMap((building) => meshesOf(createSiteBuilding(building, { detail: 'low', lampsLit: false }))).filter(({ name }) => name.endsWith('Floor'));
+    expect(floors).toHaveLength(1);
+    const map = heightMap(floors, LOT, 1);
+    for (let row = 0; row < map.rows; row += 1) {
+      for (let column = 0; column < map.columns; column += 1) {
+        const [x, z] = [LOT.minX + column + 0.5, LOT.minZ + row + 0.5];
+        if (openFt(x, z) > 0.1) {
+          expect(Math.abs(map.at(column, row) - floorFt(x, z)), `(${x}, ${z})`).toBeLessThan(0.05);
+        }
+      }
+    }
+  });
+
   test('花圃與地面影子用的矮塊都在車開不到的地方', () => {
     for (const outline of plan.beds) {
       for (const { x, z, inX, inZ } of traceCurb(outline, { closed: true })) {
@@ -540,14 +576,18 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       // 建築、標示：夠高的（雨棚、樓上）碰不到車。
       const headroomFt = HEADROOM_FT[level.id] ?? 14;
       const overHood = OVER_HOOD[level.id];
+      const space = new Box3(new Vector3(LOT.minX, 0.1, LOT.minZ), new Vector3(LOT.maxX, headroomFt + mToFt(split?.riseM ?? 0), LOT.maxZ));
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
-        for (const { name, x, y: height, z } of verticesOf(root)) {
-          const y = height - floorFt(x, z);
-          // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
-          if (y > (fenced(x, z) ? 0.1 : 0.05) && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
-            expect.fail(`${name} (${x}, ${height}, ${z})`);
+        // 長的邊中間多容許 0.1 ft：貼在坡道上的輪跡，跨過折點的那一段會離地一點。
+        for (const [points, slack] of [[verticesOf(root), 0], [edgePointsOf(root, space), 0.1]] as const) {
+          for (const { name, x, y: height, z } of points) {
+            const y = height - floorFt(x, z);
+            // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
+            if (y > 0.05 + slack && y < headroomFt - slack && openFt(x, z) > (y > 6 ? 1 : 0.05) + slack && !(y < 0.1 && fenced(x, z)) && !dressed.some(({ depth }) => depth(x, z) > -0.3) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
+              expect.fail(`${name} (${x}, ${height}, ${z})`);
+            }
           }
         }
       }

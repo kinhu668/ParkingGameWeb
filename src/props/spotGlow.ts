@@ -19,7 +19,7 @@ import {
 import { headingToRotationY } from '../core/heading';
 import { mToFt, radToDeg } from '../core/units';
 import type { ParkingSpot } from '../level/parkingJudge';
-import { glslFloat } from '../materials/shaderPatch';
+import { glslFloat, replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import { SPOT_GLOW_CONFIG as CONFIG } from '../render/renderConfig';
@@ -361,7 +361,8 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
   });
   // 只改深度，畫的位置不變。不用 polygonOffset：它照斜率放大，側著看的光暈會穿過好幾 ft 外的牆，在牆上多一條線。
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
+    shader.vertexShader = replaceOnce(
+      shader.vertexShader,
       '#include <project_vertex>',
       `#include <project_vertex>
       vec4 pulled = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - ${glslFloat(CONFIG.pullM)} / length( mvPosition.xyz ) ), 1.0 );
