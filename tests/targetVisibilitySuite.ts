@@ -1,17 +1,17 @@
 // 目標車位看得到、或有指標（關卡重做時的兩個決定）：
 // 1. 開場：每一關 × 每個遊戲鏡頭 × 橫式／直式——發光標記有一部分在畫面裡、沒被實心的東西擋住，
 //    不然 HUD 有指標（車位方向指標，或「車位在後方」的提示）。
-// 2. 沿參考路線開一趟（平地各關）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
+// 2. 沿參考路線開一趟（平地各關與四座車庫）：每半秒檢查一次，「看得到發光標記、或有車位方向指標」一路成立
 //    （離車位中心 12 ft 內、車已經在車位上或正要進去時除外；倒車時指標收起、倒車輔助層接手，也除外）。
 // 3. 橫式畫面的四個行車鏡頭下，參考路線轉完第一個彎之後 1 秒內，發光標記已經進過畫面（沒有彎的關是開場不久就看得到；
-//    w1_l08 的車位在自己家的車庫裡，從巷子看到的是亮著的門口與指標：停妥前至少 3 秒看得到標記）。
+//    w1_l08、w3_l01 的車位在房子裡，從街上看到的是門口與指標：停妥前至少 3 秒看得到標記）。
 // 分成幾個檔案跑（targetVisibility*.test.ts）：一個檔案只用得到一個核心。
 // 不開 WebGL：場景照 createGameScene 的組法在 Node 裡組出來（tests/levelWorld.ts），視線用真的網格打 Raycaster。
 import { Vector3, type Mesh, type PerspectiveCamera } from 'three';
 import { describe, expect, test } from 'vitest';
-import { GAME_CAMERA_VIEWS, type GameCameraView } from '../src/core/cameraView';
+import { GAME_CAMERA_VIEWS, isChaseView, type GameCameraView } from '../src/core/cameraView';
 import { FIXED_STEP_SECONDS, TARGET_POINTER_RULES } from '../src/core/gameConfig';
-import { forward, headingDelta, right } from '../src/core/heading';
+import { forward, headingDelta, right, type GroundVector } from '../src/core/heading';
 import { ftToM, radToDeg } from '../src/core/units';
 import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
 import { LEVELS, worldLevels } from '../src/level/levelCatalog';
@@ -119,8 +119,11 @@ function glowSeen(camera: PerspectiveCamera, spot: ParkingSpot, glow: Glow, mesh
 }
 
 interface World {
-  /** 擋得住視線的網格（路燈與樹只淡不擋，不算；俯視一直看穿車位上面的屋頂，也不算）。 */
-  readonly hardMeshes: (view: GameCameraView) => Mesh[];
+  /**
+   * 擋得住視線的網格。路燈與樹只淡不擋，不算；屋頂與樓上在俯視一直看穿，跟車鏡頭在它擋到車的時候整個看穿
+   * （occlusionFade.ts），那時候也不算。
+   */
+  readonly hardMeshes: (view: GameCameraView, camera: PerspectiveCamera, car: GroundVector) => Mesh[];
   readonly blockers: readonly SightBox[];
   readonly glow: Glow;
   readonly decks: Terrain | undefined;
@@ -129,12 +132,15 @@ interface World {
 function worldOf(level: LevelDefinition): World {
   const root = buildLevelWorld(level, QUALITY_PRESETS.medium);
   const hard = solidMeshes(root).filter((mesh) => !PASSABLE_MESHES.has(mesh.name));
-  const roofs = roofMeshes(root);
-  const underRoofs = hard.filter((mesh) => !roofs.has(mesh));
+  const overhead = roofMeshes(root);
+  const roofs = hard.filter((mesh) => overhead.has(mesh));
+  const underRoofs = hard.filter((mesh) => !overhead.has(mesh));
   const { spot } = level.layout;
   const decks = decksOf(level);
+  const hidesCar = ({ position }: PerspectiveCamera, { x, z }: GroundVector): boolean =>
+    blockedBetween(position, new Vector3(x, (decks?.heightAt(x, z) ?? 0) + ftToM(4), z), roofs) !== undefined;
   return {
-    hardMeshes: (view) => (view === 'top' ? underRoofs : hard),
+    hardMeshes: (view, camera, car) => (view === 'top' || (isChaseView(view) && hidesCar(camera, car)) ? underRoofs : hard),
     blockers: collectCameraBlockers(root),
     glow: glowOf(spot, decks?.heightAt(spot.x, spot.z) ?? 0),
     decks,
@@ -208,7 +214,6 @@ function driveRoute(
   }
   const { spot } = level.layout;
   const start = level.layout.startState;
-  const hardMeshes = world.hardMeshes(view);
   const game = cameraAtStart(view, level, world, aspect);
   let session = startSession(level.layout);
   let driver = INITIAL_DRIVER_STATE;
@@ -227,7 +232,7 @@ function driveRoute(
     if (!needsMark && !(trackFirstSeen && firstSeenS === null)) {
       return;
     }
-    const seen = glowSeen(game.camera, spot, world.glow, hardMeshes);
+    const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes(view, game.camera, vehicle));
     if (seen && firstSeenS === null) {
       firstSeenS = seconds;
     }
@@ -267,8 +272,8 @@ function driveRoute(
 const SEEN_WITHIN_S = 1;
 /** 沒有 80° 以上的彎的關：開場之後多久之內要看過發光標記（秒）。w1_l05 的前面一開始有一台貨車擋著。 */
 const NO_TURN: ReadonlyMap<string, number> = new Map([['w1_l05', 2]]);
-/** 車位在自己家的車庫裡：從巷子看不進去，要轉到門口才看得到標記；離停妥至少還有這麼多秒。 */
-const INDOOR_SPOT = { id: 'w1_l08', seenBeforeParkedS: 3 };
+/** 從外面開進房子裡才停的關（自己家的車庫、市區停車場）：從街上看不進去，進了門才看得到標記；離停妥至少還有這麼多秒。 */
+const INDOOR_SPOTS = { ids: ['w1_l08', 'w3_l01'], seenBeforeParkedS: 3 };
 
 /** 開場看得到車位，開出去的關看得到出口（檔頭的 1）。 */
 export function targetAtStart(): void {
@@ -280,7 +285,7 @@ export function targetAtStart(): void {
       test.each(GAME_CAMERA_VIEWS)('%s：看得到車位的發光標記，不然 HUD 有指標', (view) => {
         const game = cameraAtStart(view, level, world, aspect);
         const session = startSession(level.layout);
-        const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes(view));
+        const seen = glowSeen(game.camera, spot, world.glow, world.hardMeshes(view, game.camera, level.layout.startState));
         const pointer = targetPointerReadout(session, 'forward', targetView(game, spot), false) !== null;
         const hint = spotHintVisible(session, 'forward', false);
         expect(seen || pointer || hint).toBe(true);
@@ -325,7 +330,8 @@ export function targetAtStart(): void {
         const { camera } = cameraAtStart(view, level, world, aspect);
         camera.updateMatrixWorld(true);
         camera.updateProjectionMatrix();
-        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, world.hardMeshes(view)) / points.length);
+        const meshes = world.hardMeshes(view, camera, level.layout.startState);
+        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, meshes) / points.length);
         expect(Math.max(...fractions)).toBeGreaterThanOrEqual(EXIT_ARROW_SEEN_FRACTION);
       });
     });
@@ -350,7 +356,7 @@ export function targetAlongRoute(levels: readonly LevelDefinition[]): void {
           expect(log.firstTurnS === null).toBe(NO_TURN.has(id));
           if (mustSeeEarly) {
             const afterTurnS = log.firstTurnS === null ? (NO_TURN.get(id) ?? 0) : log.firstTurnS + SEEN_WITHIN_S;
-            const deadlineS = id === INDOOR_SPOT.id ? log.parkedS - INDOOR_SPOT.seenBeforeParkedS : afterTurnS;
+            const deadlineS = INDOOR_SPOTS.ids.includes(id) ? log.parkedS - INDOOR_SPOTS.seenBeforeParkedS : afterTurnS;
             expect(log.firstSeenS ?? Infinity).toBeLessThanOrEqual(deadlineS);
           }
         });
