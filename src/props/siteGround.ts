@@ -12,7 +12,7 @@ import type { VehicleDetail } from '../render/quality';
 import { sectionOf, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
 import { backdropBuilding, backdropLights } from './backdropBuildings';
 import { CURB_HEIGHT_FT, CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
-import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
+import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
 import { createBlockParts } from './siteBlocks';
 import { createStreetParts, type GroundParts } from './siteStreet';
@@ -133,10 +133,11 @@ export function treeWells({ street, trees }: SitePlan): RectFt[] {
   return trees.filter(({ z }) => street.side === 'south' && z > back && z < street.curb).map(({ x, z }) => [x - 2.5, z - 1, x + 2.5, z + 1]);
 }
 
-/** 標線，與無障礙圖案底下的藍色方塊（白色的圖案在 siteSigns.ts）。 */
+/** 標線、箭頭，與無障礙圖案底下的藍色方塊（白色的圖案在 siteSigns.ts）。 */
 function paintParts({ stripes, marks }: SitePlan): BufferGeometry[] {
   return [
     ...stripes.map(({ line, width, color }) => paintStripe(line, width, PAINT_COLORS[color])),
+    ...marks.filter(({ kind }) => kind === 'arrow').map((mark) => paintArrow(mark, PAINT_COLORS.white)),
     ...marks
       .filter(({ kind }) => kind === 'access')
       .map(({ x, z, headingDeg }) => {

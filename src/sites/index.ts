@@ -1,6 +1,7 @@
 // 有基地資料的關。其他關的四周還是照環境排的擺設（props/environmentLayout.ts）。
 import { BASEMENT } from './basement';
 import { BAY_HILL } from './bayHill';
+import { BRICK_GARAGE } from './brickGarage';
 import { CINEMA } from './cinema';
 import { CLUB_LOT } from './clubLot';
 import { DINER_LOT } from './dinerLot';
@@ -26,6 +27,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w2_l03: DUSK_HILL,
   w2_l04: RAIN_HILL,
   w3_l03: BASEMENT,
+  w3_l04: BRICK_GARAGE,
 };
 
 /** 這一關的基地；沒有就是 undefined。 */

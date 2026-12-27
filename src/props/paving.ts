@@ -1,7 +1,9 @@
 // 基地的鋪面與漆：有接縫、高度可以變化的水泥，以及貼在地上的漆條。單位是英尺，北是 −Z。
-import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2 } from 'three';
-import type { LineFt, RectFt } from '../sites/sitePlan';
+import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2, Vector3 } from 'three';
+import { degToRad } from '../core/units';
+import type { GroundMark, LineFt, RectFt } from '../sites/sitePlan';
 import { CURB_HEIGHT_FT, sweepProfile, traceCurb } from './curbs';
+import { polygons } from './partShapes';
 
 export const CONCRETE = 0xbdb6a7;
 export const CONCRETE_GUTTER = 0xb0a99a;
@@ -182,6 +184,15 @@ export function paintStripe([x0, z0, x1, z1]: LineFt, width: number, color: numb
   return sweepProfile(traceCurb([{ x: x0, z: z0 }, { x: x1, z: z1 }]), [
     [{ inFt: -width / 2, ...edge }, { inFt: width / 2, ...edge }],
   ]).deleteAttribute('uv');
+}
+
+/** 地上的直行箭頭，7 ft 長，指著車頭的方向。 */
+export function paintArrow({ x, z, headingDeg }: GroundMark, color: number): BufferGeometry {
+  const [sin, cos] = [Math.sin(degToRad(headingDeg)), Math.cos(degToRad(headingDeg))];
+  const at = (across: number, ahead: number): Vector3 => new Vector3(x + across * cos + ahead * sin, PAINT_LIFT_FT, z + across * sin - ahead * cos);
+  const stem = [at(-0.36, -3.5), at(0.36, -3.5), at(0.36, 0.7), at(-0.36, 0.7)];
+  const head = [at(-1.3, 0.7), at(1.3, 0.7), at(0, 3.5)];
+  return polygons([stem, head], color, new Vector3(x, -1, z)).deleteAttribute('uv');
 }
 
 export const PAINT_COLORS = { white: 0xe6e3d8, blue: 0x2f62a8, yellow: 0xd9a531 } as const;

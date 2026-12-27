@@ -149,9 +149,9 @@ export interface StripePlan {
   readonly color: 'white' | 'blue' | 'yellow';
 }
 
-/** 地面字與圖案；headingDeg 是看的人車頭的方向。 */
+/** 地面字與圖案、單行道的箭頭；headingDeg 是看的人車頭的方向。 */
 export interface GroundMark extends PointFt {
-  readonly kind: 'stop' | 'access' | 'noParking';
+  readonly kind: 'stop' | 'access' | 'noParking' | 'arrow';
   readonly headingDeg: number;
 }
 

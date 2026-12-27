@@ -233,14 +233,14 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
 /** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l03: 7 };
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l03: 7, w3_l04: 10 };
 /** 掛在車頭上方牆上的儲物櫃：停進去的車頭在它底下。範圍與離地多高。 */
 const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
   w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
 };
 
 test('有基地資料的關：第 1 世界每一關、第 2 世界的街道、第 3 世界的車庫', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l03']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l04', 'w3_l03']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, level, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null && level.environment !== 'parking_garage');

@@ -11,6 +11,7 @@ import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWe
 import { APARTMENT_BASEMENT_LIGHTS, APARTMENT_BASEMENT_SOLIDS, createApartmentBasement } from './apartmentBasement';
 import { createBackyards } from './backyards';
 import { createBayNorth, createBaySouth } from './bayHomes';
+import { BRICK_GARAGE_LIGHTS, BRICK_GARAGE_SOLIDS, createBrickGarage } from './brickGarage';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
 import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cinemaHall';
 import { CITY_GARAGE_LIGHTS, CITY_GARAGE_ROOM, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
@@ -68,6 +69,7 @@ const BUILDERS = {
   rainNorth: { create: createRainNorth, baseFt: CURB_HEIGHT_FT },
   rainPark: { create: createRainPark, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, light: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
+  brickGarage: { create: createBrickGarage, baseFt: 0, light: { lights: BRICK_GARAGE_LIGHTS, solids: BRICK_GARAGE_SOLIDS } },
   apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
 } satisfies Record<string, Builder>;
 

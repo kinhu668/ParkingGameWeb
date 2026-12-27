@@ -57,7 +57,7 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test.each(SUNLIT_SITES.filter(({ plan }) => plan.street !== null).map(({ id, level }) => [id, level.weather] as const))(
+  test.each(SUNLIT_SITES.filter(({ level, plan }) => plan.street !== null && level.environment !== 'parking_garage').map(({ id, level }) => [id, level.weather] as const))(
     '%s（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北',
     (id, weather) => {
       const toSun = forward(degToRad(sunAzimuthDeg(weather, id)));
@@ -66,6 +66,11 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
       expect(toSun.x).toBeLessThan(-0.6);
     },
   );
+
+  test('w3_l04（車庫）：太陽幾乎在正南，天窗的陽光落在同一條車道上', () => {
+    const toSun = forward(degToRad(sunAzimuthDeg('clear', 'w3_l04')));
+    expect(toSun.z).toBeGreaterThan(0.97);
+  });
 
   test('w1_l05（往西開）：早上的太陽在車的左後方，北側的店面斜斜地照得到', () => {
     const level = levelById('w1_l05');

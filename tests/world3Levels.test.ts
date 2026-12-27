@@ -1,5 +1,5 @@
-// 第 3 世界（立體停車場，室內：前 4 關是平面，第 5、6 關有上下兩層與坡道）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
-// 室內關共同的規矩（車庫環境配室內的光、有到頂的邊界、走道 14–20 ft、起點後面留得下近距離跟車鏡頭），
+// 第 3 世界（四座車庫，docs/web-rollout-plan.md §10）：關卡表、官方路線（零碰撞、3 星、N 秒內、低幀率也過），
+// 起點後面留得下近距離跟車鏡頭，
 // 各關「一把停不進去」的掃描在 world3OneSweep*.test.ts。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
@@ -13,17 +13,12 @@ import type { Session } from '../src/level/session';
 import { GAME_CAMERA_CONFIG } from '../src/render/renderConfig';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
-/**
- * 關卡表（docs/web-c2-plan.md）：id、目標時間、時間上限、碰撞上限、這一關少不了的障礙物類型。
- * 環境一律是 parking_garage、天氣一律是 garage、目標是停進去。
- */
-const PLAN: readonly (readonly [string, number, number, number, readonly string[]])[] = [
-  ['w3_l01', 30, 100, 5, ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
-  ['w3_l05', 40, 130, 5, ['garage_column', 'garage_parapet', 'parked_car']],
-  ['w3_l04', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
-  ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
-  ['w3_l03', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
-  ['w3_l06', 50, 150, 5, ['garage_column', 'garage_parapet', 'parked_car']],
+/** 關卡表：id、目標時間、時間上限、碰撞上限、天氣、這一關少不了的障礙物類型。環境一律是 parking_garage、目標是停進去。 */
+const PLAN: readonly (readonly [string, number, number, number, string, readonly string[]])[] = [
+  ['w3_l01', 30, 100, 5, 'garage', ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
+  ['w3_l04', 50, 150, 5, 'clear', ['garage_column', 'wall', 'parked_car']],
+  ['w3_l03', 60, 180, 5, 'garage', ['garage_column', 'wall', 'parked_car']],
+  ['w3_l06', 50, 150, 5, 'garage', ['garage_column', 'garage_parapet', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);
@@ -37,11 +32,11 @@ describe('第 3 世界的關卡表', () => {
     });
   });
 
-  test.each(PLAN)('%s：目標 %i 秒、上限 %i 秒、碰撞上限 %i', (id, targetTimeS, timeLimitS, maxCollisions, obstacleTypes) => {
+  test.each(PLAN)('%s：目標 %i 秒、上限 %i 秒、碰撞上限 %i，天氣 %s', (id, targetTimeS, timeLimitS, maxCollisions, weather, obstacleTypes) => {
     const level = WORLD_3.find((candidate) => candidate.id === id);
     expect(level).toMatchObject({
       environment: 'parking_garage',
-      weather: 'garage',
+      weather,
       goal: 'park',
       targetTimeS,
       timeLimitS,

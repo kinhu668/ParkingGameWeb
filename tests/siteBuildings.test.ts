@@ -273,10 +273,21 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 29,
     back: -40,
     top: 10,
-    signs: [],
+    signs: ['ELEVATOR', 'EXIT'],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
     front: 66,
+  },
+  brickGarage: {
+    environment: 'parking_garage',
+    left: -140,
+    right: 140,
+    back: -110,
+    top: 20,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 69,
   },
   cinemaFront: {
     environment: 'open_lot',
@@ -424,7 +435,8 @@ describe('晚上的燈', () => {
 
   test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {
     const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' ? [position] : []));
-    for (const { at, facing, size } of lightsOf(id)) {
+    // 陽光照在地上反射回來的光，本來就沒有燈具。
+    for (const { at, facing, size } of lightsOf(id).filter(({ facing, at: [, y] }) => facing !== 'up' || y > 0.2)) {
       const [x, y, z] = at;
       const [wide, high] = size;
       const half = typeof facing !== 'number' ? [wide / 2, 0, high / 2] : facing % 180 === 0 ? [wide / 2, high / 2, 0] : [0, high / 2, wide / 2];

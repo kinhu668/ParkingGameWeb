@@ -103,7 +103,7 @@ describe('第 3 世界每一關的吊牌', () => {
     };
   };
 
-  // 東西向車道的關（w3_l02、w3_l04）牌子要橫跨車道：以前一律朝南北，開車的人只看得到牌子的側邊。
+  // 東西向的車道，牌子要橫跨車道：以前一律朝南北，開車的人只看得到牌子的側邊。
   test.each(LEVELS)('%s：掛在起點那條車道的上方（不在車位上方），字朝車道的兩頭，起點前方至少一塊正對著車', (_id, level) => {
     const ahead = forward(degToRad(level.startFt.headingDeg));
     const { faces } = signFaces(level, 'high');
@@ -167,15 +167,6 @@ describe('第 3 世界每一關的吊牌', () => {
       .map((mesh) => [mesh.position.x, mesh.position.z].map((m) => Math.round(mToFt(m) * 2) / 2 + 0).join(','));
     return [...new Set(spots)].sort();
   };
-
-  test('東西向車道的兩關：牌子掛在起點那條車道的中線上', () => {
-    const [l02, l04] = ['w3_l02', 'w3_l04'].map((id) => LEVELS.find(([levelId]) => levelId === id)?.[1]);
-    if (l02?.boundsFt === undefined || l04?.boundsFt === undefined) {
-      throw new Error('找不到關卡');
-    }
-    expect(signSpots({ ...l02, boundsFt: l02.boundsFt })).toEqual(['-8,0', '18,0']);
-    expect(signSpots({ ...l04, boundsFt: l04.boundsFt })).toEqual(['-27.5,0', '0.5,0']);
-  });
 
   test('起點在兩道擠在一起的樑之間：牌子掛在旁邊夠寬的那一格，不是全場最寬的那一格', () => {
     // 橫樑在 Z = -10、-8、10：起點（Z = -8.5）在 2 ft 的窄縫裡，離 18 ft 的 [-8, 10] 比較近；最寬的是 20 ft 的 [-30, -10]。

@@ -542,6 +542,7 @@ export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w2_l01: 240,
   w2_l03: 252,
   w2_l04: 205,
+  w3_l04: 188,
 };
 
 /** 這一關、這種天氣的太陽方位（度）：關卡有覆寫就用覆寫的，否則是天氣預設的。 */

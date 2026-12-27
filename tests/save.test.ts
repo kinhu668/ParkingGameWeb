@@ -274,21 +274,22 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
       w2_l03: record,
       w2_l04: record,
       w3_l01: record,
+      w4_l01: record,
       future_level: { stars: 1, bestTimeS: 30 },
     },
     settings: { locale: 'en' },
   };
 
-  test('現在的版次是 5；空的存檔就是這一版', () => {
-    expect(LEVELS_REVISION).toBe(5);
-    expect(EMPTY_SAVE.levelsRevision).toBe(5);
+  test('現在的版次是 6；空的存檔就是這一版', () => {
+    expect(LEVELS_REVISION).toBe(6);
+    expect(EMPTY_SAVE.levelsRevision).toBe(6);
   });
 
   test('沒有 levelsRevision 的舊檔：重做過的關的星數、時間、挑戰全部清掉，其他關與設定留著', () => {
     expect(parseSave(oldSave)).toEqual({
       version: 1,
-      levelsRevision: 5,
-      levels: { w3_l01: record, future_level: { stars: 1, bestTimeS: 30, challenges: [] } },
+      levelsRevision: 6,
+      levels: { w4_l01: record, future_level: { stars: 1, bestTimeS: 30, challenges: [] } },
       settings: { locale: 'en' },
     });
   });
@@ -301,12 +302,13 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
   });
 
   test.each([
-    [2, ['w1_l02', 'w1_l03', 'w1_l04', 'w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04']],
-    [3, ['w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04']],
-    [4, ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04']],
+    [2, ['w1_l02', 'w1_l03', 'w1_l04', 'w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
+    [3, ['w1_l05', 'w1_l08', 'w1_l09', 'w1_l10', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
+    [4, ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01']],
+    [5, ['w3_l01']],
   ])('版次 %d 的存檔：只清之後照真的基地重做的關，其他關（換景物的 1-1 也是）與設定留著', (levelsRevision, cleared) => {
     const saved = parseSave({ ...oldSave, levelsRevision });
-    expect(saved?.levelsRevision).toBe(5);
+    expect(saved?.levelsRevision).toBe(6);
     expect(Object.keys(saved?.levels ?? {}).sort()).toEqual(
       Object.keys(oldSave.levels).filter((id) => !cleared.includes(id)).sort(),
     );
@@ -315,7 +317,7 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
   });
 
   test('已經是這一版的存檔：紀錄全部留著（只清一次）', () => {
-    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 5 })?.levels ?? {})).toHaveLength(15);
+    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 6 })?.levels ?? {})).toHaveLength(16);
   });
 
   test('比現在還新的版次（之後的版本存的）：紀錄留著，版次不往回改', () => {
@@ -332,14 +334,14 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
       levels: { ...save.levels, w1_l03: { stars: 2, bestTimeS: 40, challenges: ['clean_exit'] } },
     }));
     const written: unknown = JSON.parse(storage.items.get(SAVE_STORAGE_KEY) ?? '');
-    expect(written).toMatchObject({ version: 1, levelsRevision: 5 });
+    expect(written).toMatchObject({ version: 1, levelsRevision: 6 });
     expect(levelRecord(loadSave(storage), 'w1_l03')).toEqual({
       stars: 2,
       bestTimeS: 40,
       challenges: ['clean_exit'],
     });
     expect(levelRecord(loadSave(storage), 'w1_l01')).toBeUndefined();
-    expect(levelRecord(loadSave(storage), 'w3_l01')).toEqual(record);
+    expect(levelRecord(loadSave(storage), 'w4_l01')).toEqual(record);
   });
 
   test('舊檔裡第 1 世界的紀錄壞了：照舊整份不要（不會因為要清掉就放過壞資料）', () => {
