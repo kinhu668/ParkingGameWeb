@@ -235,6 +235,14 @@ export function createVeilGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>
   return geometry;
 }
 
+/**
+ * 比深度時離鏡頭近一點點，畫的位置不變：車位的邊貼著牆也不閃。view 是頂點在鏡頭座標裡的位置（vec4）。
+ * 不用 polygonOffset：它照斜率放大，側著看的光暈會穿過好幾 ft 外的牆，在牆上多一條線。
+ */
+const pullDepth = (view: string): string => /* glsl */ `
+    vec4 pulled = projectionMatrix * vec4( ${view}.xyz * ( 1.0 - ${glslFloat(CONFIG.pullM)} / length( ${view}.xyz ) ), 1.0 );
+    gl_Position.z = pulled.z / pulled.w * gl_Position.w;`;
+
 const VEIL_VERTEX_SHADER = /* glsl */ `
   attribute float alpha;
   attribute float along;
@@ -254,7 +262,7 @@ const VEIL_VERTEX_SHADER = /* glsl */ `
     vView = view.xyz;
     vDistance = length( view.xyz );
     vNormal = normalize( mat3( modelViewMatrix ) * wallNormal );
-    gl_Position = projectionMatrix * view;
+    gl_Position = projectionMatrix * view;${pullDepth('view')}
   }
 `;
 
@@ -359,15 +367,8 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
     depthWrite: false,
     side: DoubleSide,
   });
-  // 只改深度，畫的位置不變。不用 polygonOffset：它照斜率放大，側著看的光暈會穿過好幾 ft 外的牆，在牆上多一條線。
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = replaceOnce(
-      shader.vertexShader,
-      '#include <project_vertex>',
-      `#include <project_vertex>
-      vec4 pulled = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - ${glslFloat(CONFIG.pullM)} / length( mvPosition.xyz ) ), 1.0 );
-      gl_Position.z = pulled.z / pulled.w * gl_Position.w;`,
-    );
+    shader.vertexShader = replaceOnce(shader.vertexShader, '#include <project_vertex>', `#include <project_vertex>${pullDepth('mvPosition')}`);
   };
   const mesh = new Mesh(createGlowGeometry(spot), material);
   mesh.name = 'spotGlowMesh';
