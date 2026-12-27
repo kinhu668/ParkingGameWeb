@@ -163,17 +163,13 @@ async function cameraSnapshot(page: Page): Promise<CameraSnapshot> {
 }
 
 /**
- * 畫布上以 (x, y)（NDC：−1 是左／下緣）為中心的一小塊的平均顏色（0–255）。
- * 與 canvasStats 相同，在 requestAnimationFrame 裡讀剛畫好的這一幀。
+ * 畫布上以 (x, y)（NDC：−1 是左／下緣）為右上角、往左 1/10 個畫面寬、往下 1/5 個畫面高的這一塊，最紅的像素有多紅
+ * （紅減掉綠與藍之中較大的，0–255）。與 canvasStats 相同，在 requestAnimationFrame 裡讀剛畫好的這一幀。
  */
-async function canvasPatchColor(
-  page: Page,
-  x: number,
-  y: number,
-): Promise<{ readonly r: number; readonly g: number; readonly b: number }> {
+async function canvasRedness(page: Page, x: number, y: number): Promise<number> {
   return page.evaluate(
     ({ ndcX, ndcY }) =>
-      new Promise<{ r: number; g: number; b: number }>((resolve, reject) => {
+      new Promise<number>((resolve, reject) => {
         requestAnimationFrame(() => {
           const source = document.querySelector<HTMLCanvasElement>('#game-canvas');
           const context = document.createElement('canvas').getContext('2d');
@@ -181,22 +177,19 @@ async function canvasPatchColor(
             reject(new Error('讀不到畫布'));
             return;
           }
-          // 整張畫布縮成 64 × 36，取中心點周圍 3 × 3 格。
-          const width = 64;
-          const height = 36;
+          const { width, height } = source;
           context.canvas.width = width;
           context.canvas.height = height;
-          context.drawImage(source, 0, 0, width, height);
-          const column = Math.min(Math.max(Math.round(((ndcX + 1) / 2) * width) - 1, 0), width - 3);
-          const row = Math.min(Math.max(Math.round(((1 - ndcY) / 2) * height) - 1, 0), height - 3);
-          const pixels = context.getImageData(column, row, 3, 3).data;
-          const sum = [0, 0, 0];
+          context.drawImage(source, 0, 0);
+          const [columns, rows] = [Math.round(width / 10), Math.round(height / 5)];
+          const right = Math.round(((ndcX + 1) / 2) * width);
+          const top = Math.round(((1 - ndcY) / 2) * height);
+          const pixels = context.getImageData(right - columns, top, columns, rows).data;
+          let redness = 0;
           for (let offset = 0; offset < pixels.length; offset += 4) {
-            sum[0] = (sum[0] ?? 0) + (pixels[offset] ?? 0);
-            sum[1] = (sum[1] ?? 0) + (pixels[offset + 1] ?? 0);
-            sum[2] = (sum[2] ?? 0) + (pixels[offset + 2] ?? 0);
+            redness = Math.max(redness, (pixels[offset] ?? 0) - Math.max(pixels[offset + 1] ?? 0, pixels[offset + 2] ?? 0));
           }
-          resolve({ r: (sum[0] ?? 0) / 9, g: (sum[1] ?? 0) / 9, b: (sum[2] ?? 0) / 9 });
+          resolve(redness);
         });
       }),
     { ndcX: x, ndcY: y },
@@ -206,7 +199,7 @@ async function canvasPatchColor(
 /** w4_l07：車頭朝北，後面 36 ft 是南面那棟樓（bounds 的 z = 52 ft），巷子在 x = −13～13 ft 之間。 */
 const ALLEY = { startZFt: 16, southWallZFt: 52, minXFt: -13, maxXFt: 13 } as const;
 
-/** 鏡頭在巷子裡（南牆的前面、兩面牆之間、高過車頂），車身中心在畫面中央，那裡畫的是黑白的車，不是磚。 */
+/** 鏡頭在巷子裡（南牆的前面、兩面牆之間、高過車頂），車身中心在畫面中央，那裡畫的是車，不是磚。 */
 async function expectCarShownInAlley(page: Page, view: GameCameraView): Promise<void> {
   await expect(page.locator('#hud-camera')).toHaveAttribute('data-view', view);
   const camera = await cameraSnapshot(page);
@@ -224,9 +217,8 @@ async function expectCarShownInAlley(page: Page, view: GameCameraView): Promise<
   expect(Math.abs(carScreen.x), `${view}：車不在畫面中央`).toBeLessThan(0.2);
   expect(Math.abs(carScreen.y), `${view}：車不在畫面中央`).toBeLessThan(0.4);
 
-  // 車身中心那一塊是黑白的車——不是牆的紅磚。屋頂是灰的，有沒有被它擋住在 tests/openingCameraSuite.ts 測。
-  const paint = await canvasPatchColor(page, carScreen.x, carScreen.y);
-  expect(paint.r - paint.b, `${view}：畫面中央是磚 ${JSON.stringify(paint)}`).toBeLessThan(15);
+  // 車身中心的左下方是亮著的左尾燈（大約 160）；牆的紅磚沒有這麼紅（最多 26）。屋頂擋不擋住在 tests/openingCameraSuite.ts 測。
+  expect(await canvasRedness(page, carScreen.x, carScreen.y), `${view}：畫面中央看不到車的尾燈`).toBeGreaterThan(80);
 }
 
 test('巷子關（w4_l07）開場：遠、近距離跟車都在巷子裡看得到車，不是只看到磚牆；重來後也一樣', async ({
