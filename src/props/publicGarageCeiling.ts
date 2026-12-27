@@ -1,5 +1,5 @@
 // 3-1 的頭頂（剖面以上，整組會看穿，不能有玻璃與水痕）：樓板、樑、防潮的長燈、灑水的主管與支管、
-// 從樓上下來的落水管、車道上的風管、電管與吊桿。管子在樑底下走，停車的那半層離地至少 8 ft（真的高度 13）、車道上最低 10.6。
+// 從樓上下來的落水管、車道上的風管、電管與吊桿。灑水的主管穿過樑：停車的那半層最低的就是樑底，離地 8 ft 5 in，比限高牌高。
 import { CircleGeometry, CylinderGeometry, Vector3, type BufferGeometry } from 'three';
 import { bent, type AlleyParts } from './alleyKit';
 import { tinge } from './backyardHouses';
@@ -136,20 +136,23 @@ function hanger(roof: AlleyParts, x: number, y: number, z: number, radius: numbe
   );
 }
 
-/** 灑水：3 in 的鍍鋅主管沿著車道西側進來，到停車層往下繞過樑底（離地還有 8 ft）、讓開走道上的燈；每兩道樑之間一根支管，紅色的是溝槽接頭。 */
+/** 灑水：3 in 的鍍鋅主管沿著車道西側進來，到停車層往西讓開走道上的燈，穿過每一道樑的正中間；每兩道樑之間一根支管，紅色的是溝槽接頭。 */
 function sprinklers(roof: AlleyParts, low: boolean): void {
   const sides = low ? 6 : 12;
-  const [x, high, west, under, radius] = [-11.4, 14.55, -16.6, 13.22, 0.15];
-  roof.rust.push(pipe(bent([[x, high, 86.4], [x, high, 1.2], [x, under, 1.2], [x, under, -3], [west, under, -3], [west, under, -66.9]], 0.34, low ? 1 : 5), radius, ZINC, sides, 'open'));
+  const [x, west, main, radius] = [-11.4, -16.6, 14.3, 0.15];
+  roof.rust.push(pipe(bent([[-DOOR, main, 87.2], [x, main, 87.2], [x, main, -3], [west, main, -3], [west, main, -66.9]], 0.34, low ? 1 : 5), radius, ZINC, sides, 'open'));
   for (const z of [80, 60.4, 41, 21.6, 4, -11.4, -29.6, -47.2, -62.4]) {
-    const [px, py] = z > 0 ? [x, high] : [west, under];
-    roof.rust.push(collar([px, py, z - 0.12], [px, py, z + 0.12], radius + 0.055, RED, sides));
+    const px = z > 0 ? x : west;
+    roof.rust.push(collar([px, main, z - 0.12], [px, main, z + 0.12], radius + 0.055, RED, sides));
+  }
+  // 穿過樑的套管，兩面各露出一圈。
+  for (const { back, front } of low ? [] : BEAMS) {
+    const px = back > -3 ? x : west;
+    roof.rust.push(pipe([[px, main, back - 0.06], [px, main, front + 0.06]], radius + 0.09, IRON, sides));
   }
   for (const z of [84, 74, 64, 54, 44, 34, 24, 14, 5, -7.4, -15, -25, -34, -43, -51, -60]) {
-    hanger(roof, z > 0 ? x : west, z > 0 ? high : under, z, radius, true, low);
+    hanger(roof, z > 0 ? x : west, main, z, radius, true, low);
   }
-  // 從入口那邊的牆進來的地方：止回閥與紅色的手輪。
-  roof.rust.push(pipe(bent([[x, high, 86.4], [x, high, 87.2], [-DOOR, high, 87.2]], 0.3, low ? 1 : 4), radius, ZINC, sides, 'open'));
   const head = (px: number, py: number, pz: number): void => {
     if (!low) {
       roof.rust.push(tinted(new CylinderGeometry(0.035, 0.035, 0.22, 3, 1, true).translate(px, py - 0.11, pz), 0xa8893f), tinted(new CircleGeometry(0.09, 7).rotateX(Math.PI / 2).translate(px, py - 0.22, pz), 0xc7a552));
@@ -158,14 +161,14 @@ function sprinklers(roof: AlleyParts, low: boolean): void {
   // 支管貼著樓板；停車層的從主管上面的短管接上去。
   const y = CEILING - 0.3;
   for (const z of [77, 59, 41, 23, 6.4]) {
-    roof.rust.push(pipe([[x, high, z], [x, y, z]], 0.06, ZINC, low ? 4 : 6, 'open'), pipe([[x, y, z], [8.2, y, z]], 0.055, ZINC, low ? 3 : 6, 'open'));
+    roof.rust.push(pipe([[x, main, z], [x, y, z]], 0.06, ZINC, low ? 4 : 6, 'open'), pipe([[x, y, z], [8.2, y, z]], 0.055, ZINC, low ? 3 : 6, 'open'));
     [-6, 3.4].forEach((px) => { head(px, y, z); });
   }
   for (const z of [-6.4, -14, -24, -32.4, -42, -50, -61]) {
     const end = z < UP_FOOT ? -56 : -29;
-    roof.rust.push(pipe([[west, under, z], [west, y, z]], 0.07, ZINC, low ? 4 : 6, 'open'), pipe([[end, y, z], [29, y, z]], 0.055, ZINC, low ? 3 : 6, 'open'));
+    roof.rust.push(pipe([[west, main, z], [west, y, z]], 0.07, ZINC, low ? 4 : 6, 'open'), pipe([[end, y, z], [29, y, z]], 0.055, ZINC, low ? 3 : 6, 'open'));
     if (!low) {
-      roof.rust.push(collar([west, under + 0.16, z], [west, under + 0.34, z], 0.12, RED, 9));
+      roof.rust.push(collar([west, main + 0.16, z], [west, main + 0.34, z], 0.12, RED, 9));
     }
     for (let px = end + 3; px < 29; px += 10.6) {
       head(px, y, z);

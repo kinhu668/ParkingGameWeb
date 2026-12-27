@@ -9,7 +9,7 @@ import { grid, underLamps, type Lamps } from './cityGarageKit';
 import { glowing, GROCERY, stocked, type Rgb } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, only, polygons, shade } from './partShapes';
-import { BLUE, YELLOW } from './publicGarageKit';
+import { BLUE, FRONT, LOBBY_WINDOW, YELLOW } from './publicGarageKit';
 import { panel, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
 
@@ -261,9 +261,10 @@ export function lobby({ detail, lampsLit }: BuildingOptions): BufferGeometry[] {
     grid([well0, floor, back], [0, 0, well - back], [0, top - floor, 0], 1, 2, white),
     grid([well1, floor, well], [0, 0, back - well], [0, top - floor, 0], 1, 2, white),
     grid([well0, top, well], [well1 - well0, 0, 0], [0, 0, back - well], 2, 1, white),
-    // 東邊的矮牆、西邊到車道的那面牆（門在中間，畫在 publicGaragePassage.ts）。
+    // 東邊的矮牆、西邊到車道的那面牆（窗的上下兩段；窗畫在 publicGaragePassage.ts）。
     grid([x1, floor, back], [0, 0, 3.4], [0, top - floor, 0], 1, 2, white),
     grid([x0, floor, -0.5], [0, 0, -7], [0, top - floor, 0], 3, 2, white),
+    ...([[floor, LOBBY_WINDOW.base ?? 0], [LOBBY_WINDOW.top, top]] as const).map(([y0, y1]) => grid([x0, y0, LOBBY_WINDOW.front - FRONT], [0, 0, LOBBY_WINDOW.back - LOBBY_WINDOW.front], [0, y1 - y0, 0], 3, 1, white)),
     // 走廊。
     grid([open0, floor, back], [open1 - open0, 0, 0], [0, 0, end - back], 2, 3, 0x9d998e),
     grid([open0, high, end], [open1 - open0, 0, 0], [0, 0, back - end], 2, 3, white),

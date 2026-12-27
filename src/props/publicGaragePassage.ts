@@ -1,4 +1,4 @@
-// 3-1 車道兩邊的東西：出口車道旁邊凹進去的一格（儲藏室的門、手推車、消防水帶、電箱）、入口車道旁邊通大廳的玻璃門、
+// 3-1 車道兩邊的東西：出口車道旁邊凹進去的一格（儲藏室的門、手推車、消防水帶、電箱）、大廳朝入口車道的窗、
 // 西牆的電管、坡道上面給開出去的人看的 EXIT、對著柵欄的攝影機。車開得到的地方，6 ft 以下不能凸出牆面 0.05 ft 以上。
 import { CircleGeometry, CylinderGeometry, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
@@ -9,9 +9,9 @@ import { carton, extinguisher } from './garageThings';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, lerp, only, polygons, shade } from './partShapes';
-import { AROUND, boxOf, CEILING, DOOR, FRONT, INSIDE, lightBox, NICHE, onWall, SIDE_DOOR, type Words } from './publicGarageKit';
+import { AROUND, boxOf, CEILING, DOOR, FRONT, INSIDE, lightBox, LOBBY_WINDOW, NICHE, onWall, type Words } from './publicGarageKit';
 import { cornerGuard } from './publicGarageWalls';
-import { electricalBox, glassDoor, glazing, panel, type BuildingOptions } from './storefrontKit';
+import { electricalBox, glazing, panel, type BuildingOptions } from './storefrontKit';
 import { pipe } from './tubes';
 
 const CASE = 0x3a3f42;
@@ -86,18 +86,20 @@ function niche(parts: AlleyParts, options: BuildingOptions): void {
   );
   // 跟車道的交界：地上一條黃黑的邊。
   parts.trim.push(hazard([-front, -back, 0.06 - x1, 0.42 - x1], 0.045, low ? 2 : 1).rotateX(-Math.PI / 2).rotateY(EAST));
+  // 門與電箱用乾淨的漆：斑駁的鐵皮（metal）在這麼近的地方，鏽點看得出是重複的。
+  const painted = (wall: AlleyParts): AlleyParts => ({ ...wall, metal: wall.trim });
   place(parts, EAST, x0, (back + front) / 2, (wall) => {
     const [door, high] = [3, 7];
     wall.stone.push(panel(-5, -door, 0, top, 0, INSIDE), panel(door, 5, 0, top, 0, INSIDE), panel(-door, door, high, top, 0, INSIDE));
-    steelDoor(wall, { x0: -door, x1: door, high, color: 0x5d6d74, leaves: 2, vent: [0.95, 2.3] }, low);
+    steelDoor(painted(wall), { x0: -door, x1: door, high, color: 0x5d6d74, leaves: 2, vent: [0.95, 2.3] }, low);
     bulkhead(wall, 0, NICHE_LAMP[1], options);
     wall.stains.push(smudge([-4, 1.65, 0.03], [1, 0, 0], [0, 1.6, 0], 0.32, low ? 5 : 9), smudge([4, 1.15, 0.03], [1, 0, 0], [0, 1.1, 0], 0.32, low ? 5 : 9), runs([-4.8, 4.8], 7.98, low ? 1 : 4, 2.2, 0.03, 411));
   });
   // 南邊的牆（朝北，開出去的時候看得到）：兩個電箱、手推車與紙箱。
   place(parts, Math.PI, 0, front, (wall) => {
-    electricalBox(wall, 15.9, 4.6, 0, top);
+    electricalBox(painted(wall), 15.9, 4.6, 0, top);
     if (!low) {
-      electricalBox(wall, 14.5, 4.9, 0, top);
+      electricalBox(painted(wall), 14.5, 4.9, 0, top);
     }
     handTruck(wall, 14.5, low);
     carton(wall, [15.5, 16.8], 0, 1.15, [0.12, 1.3], 0xa98558, rng);
@@ -120,27 +122,14 @@ function niche(parts: AlleyParts, options: BuildingOptions): void {
   });
 }
 
-// ── 通大廳的玻璃門 ───────────────────────────────────────────────────────
+// ── 大廳的窗 ─────────────────────────────────────────────────────────────
 
-function sideDoor(parts: AlleyParts, words: Words, options: BuildingOptions): void {
-  const { back, front, top } = SIDE_DOOR;
+/** 固定的玻璃，隔成三片：走路的人從街上的門進出，不會從這裡走進車道。 */
+function lobbyWindow(parts: AlleyParts): void {
+  const { back, front, base = 0, top } = LOBBY_WINDOW;
   place(parts, WEST, DOOR, (back + front) / 2, (wall) => {
     const half = (front - back) / 2 - 0.08;
-    const [door, kick, head, z] = [1.75, 0.75, 7.15, -0.2];
-    // 兩側的玻璃底下是實心的踢板，跟門底的框一樣高：大廳的地比車道高 6 in，玻璃到底的話會看到地板底下。
-    for (const [a, b] of [[-half, -door - 0.08], [door + 0.08, half]] as const) {
-      glazing(wall, z, [a, b], [kick, head], BRONZE, 0.16, 0.4);
-      wall.trim.push(only(block(a - 0.08, b + 0.08, 0, kick, z - 0.2, z + 0.15, BRONZE), 'front', 'left', 'right'));
-    }
-    glazing(wall, z, [-half, 0, half], [head, top - 0.08], BRONZE, 0.16, 0.4);
-    glassDoor(wall, -door, door, head - 0.08, z - 0.05, BRONZE, door - 0.36);
-    wall.metal.push(only(block(-door, door, 0, 0.045, -0.5, 0, 0xa7aaa8), 'up', 'front'));
-    lightBox(wall, words.lift, { x: 0, y: 8.3, z: 0.32, wide: 5.9, high: 1.08, deep: 0.32, letter: 0.6 }, [0.012, 0.07, 0.2], [1.5, 1.55, 1.6], options, 0.42);
-    // 往下的箭頭：門就在底下。
-    const arrow = [[-0.1, 0.36], [0.1, 0.36], [0.1, 0], [0.32, 0], [0, -0.36], [-0.32, 0], [-0.1, 0]] as const;
-    const at = ([x, y]: readonly [number, number]): Vector3 => new Vector3(x - 2.36, 8.84 + y, 0.36);
-    const [a, b, c, d, e, f, g] = arrow.map(at) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
-    wall.inside.push(glowing(polygons([[g, c, b, a], [f, e, d]], 0), options.lampsLit ? [1.5, 1.55, 1.6] : [0.45, 0.46, 0.48]));
+    glazing(wall, -0.2, [-half, -half / 3, half / 3, half], [base + 0.08, top - 0.08], BRONZE, 0.16, 0.4);
   });
 }
 
@@ -184,7 +173,7 @@ function overhead(roof: AlleyParts, words: Words, options: BuildingOptions): voi
 
 export function garagePassage(below: AlleyParts, above: AlleyParts, words: Words, options: BuildingOptions): void {
   niche(below, options);
-  sideDoor(below, words, options);
+  lobbyWindow(below);
   conduits(below, options.detail === 'low');
   overhead(above, words, options);
 }

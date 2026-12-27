@@ -53,6 +53,8 @@ const BACKDROPS = [
     [250, 116, 32, 0x8f6a55, 0x2f4a63],
     [366, 114, 44, 0xb3a48c, 0x3b4650],
   ].map(([x = 0, width = 0, height = 0, wall = 0, accent = 0]) => ({ x, z: FAR_CURB_Z + 6.7, facingX: 0, facingZ: -1, width, depth: 60, height, wall, accent })),
+  // 西邊隔一條窄巷：車位的正後方。
+  { x: -75, z: -33, facingX: 1, facingZ: 0, width: 85, depth: 105, height: 32, wall: 0x9a6a55, accent: 0x3b4650 },
   // 後面的街廓：樓上看穿的時候，北牆後面看得到。
   ...[
     [-118, 70, 34, 0xb98462],
@@ -84,10 +86,10 @@ export const PUBLIC_GARAGE: SitePlan = {
     // 電梯門口的無障礙車格與通道。
     ...stallLines('eastWest', 13, 30.9, [-17, -8], 'blue'),
     ...accessAisle([13, -8, 31, -0.2], [13, -8, 13, -0.2]),
-    // 坡道兩個方向中間的黃線；出口的停止線在人行道前面。
+    // 坡道兩個方向中間的黃線；出口的停止線在車道口裡面，車頭不壓人行道。
     stripe([0, 0, 0, 45.5], 'yellow'),
     stripe([0, 84.5, 0, FACE_Z], 'yellow'),
-    stripe([-12.4, FACE_Z + 1, -2.4, FACE_Z + 1], 'white', 1.3),
+    stripe([-12.4, FACE_Z - 1, -2.4, FACE_Z - 1], 'white', 1),
     ...parkingTees(CURB_Z, NEAR_TEES, 1),
     ...parkingTees(FAR_CURB_Z, FAR_TEES),
   ],
@@ -99,7 +101,7 @@ export const PUBLIC_GARAGE: SitePlan = {
     { kind: 'arrow', x: 6.5, z: -30, headingDeg: 0 },
     { kind: 'arrow', x: -6.5, z: -26, headingDeg: 180 },
   ],
-  posts: [],
+  posts: [{ kind: 'vanAccess', x: 30.7, z: -12.5, headingDeg: 270 }],
   monument: null,
   // 車道口的兩側：車開不上人行道，行人從中間走。
   bollards: [92.8, 98].flatMap((z) => [-1, 1].map((side) => ({ x: side * (DOOR + 0.9), z }))),

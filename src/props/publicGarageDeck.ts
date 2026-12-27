@@ -172,9 +172,9 @@ function ramp(below: AlleyParts, above: AlleyParts, low: boolean): void {
   ];
   below.stone.push(polygons(slab(-33.6, -33, UP_FOOT, 0), INSIDE, at(-33.3, 0.2, -20)));
   const rail = (up: number, radius: number): BufferGeometry => pipe([at(x, up, from).toArray(), at(x, up, to).toArray()], radius, 0xa9adab, sides);
-  below.rust.push(rail(1.3, 0.055), rail(2.15, 0.055), rail(3, 0.085));
+  below.rust.push(rail(1.45, 0.055), rail(2.45, 0.055), rail(3.5, 0.085));
   for (let z = from; z <= to + 0.1; z += (to - from) / 6) {
-    below.rust.push(pipe([at(x, 0.5, z).toArray(), at(x, 3, z).toArray()], 0.075, 0x9ba09f, sides, 'open'));
+    below.rust.push(pipe([at(x, 0.5, z).toArray(), at(x, 3.5, z).toArray()], 0.075, 0x9ba09f, sides, 'open'));
     if (!low) {
       below.rust.push(only(block(x - 0.2, x + 0.2, upAt(z) + 0.46, upAt(z) + 0.54, z - 0.2, z + 0.2, 0x8d9290), ...AROUND, 'up'));
     }

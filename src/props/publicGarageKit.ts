@@ -84,9 +84,9 @@ export const CEILINGS: readonly BuildingBlock[] = [
 /** 票亭島與票亭。 */
 export const ISLAND: BuildingBlock = { x0: -2, x1: 2, back: 48, front: 84, top: 0.5 };
 export const BOOTH: BuildingBlock = { x0: -1.6, x1: 1.6, back: 70, front: 79, base: 0.5, top: 8.4 };
-/** 出口車道旁邊凹進去的一格（儲藏室的門、手推車、消防水帶）；入口車道旁邊通大廳的玻璃門。 */
+/** 出口車道旁邊凹進去的一格（儲藏室的門、手推車、消防水帶）；大廳朝入口車道的窗，窗台在藍色的引導線上面。 */
 export const NICHE: BuildingBlock = { x0: -17, x1: -DOOR, back: 57, front: 67, top: 8 };
-export const SIDE_DOOR: BuildingBlock = { x0: DOOR, x1: DOOR + 0.5, back: 71, front: 82, top: 8 };
+export const LOBBY_WINDOW: BuildingBlock = { x0: DOOR, x1: DOOR + 0.5, back: 71, front: 82, base: 3.9, top: 8 };
 /** 停車那半層南牆上的電梯門與繳費機（y 是真的高度，會跨過剖面）。 */
 export const ELEVATOR: BuildingBlock = { x0: 14, x1: 20, back: 0, front: 0.8, base: RISE, top: 13.2 };
 export const PAY_STATION: BuildingBlock = { x0: 21.4, x1: 23.8, back: 0, front: 0.6, base: RISE + 0.9, top: 9.5 };

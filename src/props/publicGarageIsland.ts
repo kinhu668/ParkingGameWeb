@@ -328,9 +328,9 @@ export function ticketIsland(parts: AlleyParts, options: BuildingOptions): void 
   for (const [x, z] of low ? ([[1.35, 80.4], [-1.35, 80.4]] as const) : ([[1.35, 80.4], [-1.35, 80.4], [1.35, 68.4], [-1.35, 68.4]] as const)) {
     bollard(parts, x, z, low);
   }
-  // 島頭：黃黑斜紋的警告牌。
+  // 島頭：黃黑斜紋的警告牌。開進來的車從右邊過，斜紋往右下。
   parts.metal.push(tube(0.07, 0.07, 4.5, 0, TOP_Y, 82.9, 0x8d9294, low ? 5 : 8));
-  parts.trim.push(only(block(-0.5, 0.5, 2.2, 5.05, 82.98, 83.02, 0x6d706d), ...AROUND, 'up'), hazard([-0.48, 0.48, 2.22, 5.03], 83.03, 0.72), only(block(-0.5, 0.5, 2.2, 5.05, 82.95, 82.98, 0x8d9294), 'back'));
+  parts.trim.push(only(block(-0.5, 0.5, 2.2, 5.05, 82.98, 83.02, 0x6d706d), ...AROUND, 'up'), hazard([-0.48, 0.48, 2.22, 5.03], 83.03, 0.72, -1), only(block(-0.5, 0.5, 2.2, 5.05, 82.95, 82.98, 0x8d9294), 'back'));
   // 取票機朝入口車道；驗票機在出口的桿子前面，開出去的人先付錢桿子才抬。
   place(parts, EAST, 1.95, 61.8, (side) => { machine(side, false, options); });
   place(parts, WEST, -1.95, 50.6, (side) => { machine(side, true, options); });

@@ -70,7 +70,7 @@ export const PUBLIC_GARAGE_LIGHTS: readonly LightPanel[] = [
   { at: [-46, 16.6, 41], facing: 0, size: [24, 1.6], color: 0xdfe9f5, strength: 1.2 },
   // 電梯門口樑底的暖光、儲藏室門上的壁燈。
   { at: [LIFT_LAMP.x, LIFT_LAMP.y - 0.1, LIFT_LAMP.z], facing: 'down', size: [LIFT_LAMP.long, 0.5], color: 0xffd9a3, strength: 2.6 },
-  { at: [NICHE_LAMP[0] + 0.3, NICHE_LAMP[1], NICHE_LAMP[2]], facing: 90, size: [0.9, 0.5], color: 0xffe3b8, strength: 3 },
+  { at: [NICHE_LAMP[0] + 1.2, NICHE_LAMP[1], NICHE_LAMP[2]], facing: 'all', size: [0.9, 0.5], color: 0xffe3b8, strength: 0.9 },
   // 照進門口的陽光從地上反射回來。
   { at: [-2, 0.1, 85.5], facing: 'up', size: [22, 6], color: 0xffe2b8, strength: 1.6 },
 ];

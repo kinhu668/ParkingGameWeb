@@ -10,7 +10,7 @@ import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, only, polygons, shade } from './partShapes';
 import {
-  BEAM, BLUE, boxOf, CAP, CUT, DOOR, ELEVATOR, FRONT, groundAt, HIGH_WALLS, INSIDE, LOW_TOP, LOW_WALLS, NICHE, onWall, PAY_STATION, RAMP, RISE, ROOMS, SIDE_DOOR, UP_FOOT, UP_TOP, UP_WALL, upAt,
+  BEAM, BLUE, boxOf, CAP, CUT, DOOR, ELEVATOR, FRONT, groundAt, HIGH_WALLS, INSIDE, LOW_TOP, LOW_WALLS, LOBBY_WINDOW, NICHE, onWall, PAY_STATION, RAMP, RISE, ROOMS, UP_FOOT, UP_TOP, UP_WALL, upAt,
 } from './publicGarageKit';
 import { lettering } from './signLetters';
 import { panel, type BuildingBlock, type BuildingOptions } from './storefrontKit';
@@ -21,20 +21,22 @@ const WHITE = 0xe9e7df;
 /** 刮到露出來的水泥與底漆。 */
 const GOUGED = [0x9a958a, 0xdad6cb, 0x868176, 0x5c5850] as const;
 
+/** 牆上從 from 到 to 的一段，扣掉洞的那一截。 */
+const around = (hole: BuildingBlock | undefined, from: number, to: number): (readonly [number, number])[] =>
+  (hole === undefined ? ([[from, to]] as const) : ([[from, Math.min(to, hole.base ?? 0)], [Math.max(from, hole.top), to]] as const)).filter(([low, high]) => low < high);
+
 // ── 車道兩邊 ─────────────────────────────────────────────────────────────
 
-/** 一邊的牆：色帶跟著坡道走，扣掉牆上的洞（z 的範圍、從地面到多高）。牆腳一直到坡道的板子底下，接縫才不漏光。 */
+/** 一邊的牆：色帶跟著坡道走，扣掉牆上的洞（都在平的那一段，從 base 到 top）。牆腳一直到坡道的板子底下，接縫才不漏光。 */
 function passage(parts: AlleyParts, side: 1 | -1, holes: readonly BuildingBlock[]): void {
   const cuts = [FRONT, ...holes.flatMap(({ front, back }) => [front, back]), ...RAMP.map(([z]) => z)].sort((a, b) => b - a);
   const behind = new Vector3(side * 40, 5, 45);
   for (const [index, south] of cuts.slice(0, -1).entries()) {
     const north = cuts[index + 1] ?? south;
-    const hole = holes.find(({ back, front }) => north >= back && south <= front)?.top ?? 0;
+    const hole = holes.find(({ back, front }) => north >= back && south <= front);
     const point = (z: number, up: number): Vector3 => new Vector3(side * DOOR, up === 0 ? 0 : Math.min(up + groundAt(z), CUT), z);
-    const band = (from: number, high: number, color: number): BufferGeometry[] => {
-      const low = Math.max(from, hole);
-      return low < high ? [polygons([[point(south, low), point(north, low), point(north, high), point(south, high)]], color, behind)] : [];
-    };
+    const band = (from: number, to: number, color: number): BufferGeometry[] =>
+      around(hole, from, to).map(([low, high]) => polygons([[point(south, low), point(north, low), point(north, high), point(south, high)]], color, behind));
     parts.stone.push(...band(0, STRIPE[0], INSIDE), ...band(...STRIPE, BLUE), ...band(STRIPE[1], CUT, INSIDE));
   }
 }
@@ -81,7 +83,8 @@ function passageMarks(parts: AlleyParts, side: 1 | -1, holes: readonly BuildingB
   // 牆面的 x：西牆是 −z，東牆是 z。
   onWall(parts, side, 0, true, (wall) => {
     const rng = createRng(0x51 + side);
-    const between = [...holes.map(({ back, front }) => [back, front] as const), [FRONT, FRONT] as const].sort((a, b) => a[0] - b[0]);
+    // 牆腳的髒在落地的洞斷開，從窗台底下過去。
+    const between = [...holes.filter(({ base }) => base === undefined).map(({ back, front }) => [back, front] as const), [FRONT, FRONT] as const].sort((a, b) => a[0] - b[0]);
     let from = 0;
     for (const [back, front] of between) {
       const [a, b] = [Math.min(side * from, side * back), Math.max(side * from, side * back)];
@@ -94,10 +97,7 @@ function passageMarks(parts: AlleyParts, side: 1 | -1, holes: readonly BuildingB
     if (!low) {
       // 引導線上碰掉的漆、補過的兩塊、乾縮的裂縫。
       wall.trim.push(patch(rng, side * 41.5, 5.6, 1.5, 1.1, 0xb4afa4), patch(rng, side * (side > 0 ? 15 : 28), 1.2, 1.2, 0.8, 0xada89d));
-      wall.matte.push(
-        crack([[side * 30.4, 0.1], [side * 30.2, 1.6], [side * 30.7, 2.9], [side * 30.5, 4.7], [side * 30.9, 5.6]], 0.03, 0.028, 0x4a4640),
-        crack([[side * 60.8, 4.4], [side * 61.2, 5.3], [side * 60.9, 6.4], [side * 61.5, 7.9]], 0.03, 0.022, 0x4a4640),
-      );
+      wall.matte.push(crack([[side * 30.4, 0.1], [side * 30.2, 1.6], [side * 30.7, 2.9], [side * 30.5, 4.7], [side * 30.9, 5.6]], 0.03, 0.028, 0x4a4640));
     }
   });
   // 水從模板縫滲出來：從 8 ft 那道縫往下流。
@@ -118,8 +118,7 @@ function flat(wall: AlleyParts, [x0, x1]: readonly [number, number], [base, top]
     const right = cuts[index + 1] ?? left;
     const hole = holes.find((gap) => left >= gap.x0 && right <= gap.x1);
     for (const [from, to, color] of [[base, low, INSIDE], [low, high, BLUE], [high, top, INSIDE]] as const) {
-      const pieces = hole === undefined ? [[from, to]] : [[from, Math.min(to, hole.base ?? 0)], [Math.max(from, hole.top), to]];
-      wall.stone.push(...pieces.filter(([a = 0, b = 0]) => b > a).map(([a = 0, b = 0]) => panel(left, right, a, b, 0, color)));
+      wall.stone.push(...around(hole, from, to).map(([a, b]) => panel(left, right, a, b, 0, color)));
     }
   }
 }
@@ -198,7 +197,7 @@ function deckWalls(parts: AlleyParts, low: boolean): void {
 
 export function garageWalls(parts: AlleyParts, { detail }: BuildingOptions): void {
   const low = detail === 'low';
-  for (const [side, holes] of [[-1, [NICHE]], [1, [SIDE_DOOR]]] as const) {
+  for (const [side, holes] of [[-1, [NICHE]], [1, [LOBBY_WINDOW]]] as const) {
     passage(parts, side, holes);
     passageMarks(parts, side, holes, low);
   }
