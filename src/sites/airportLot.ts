@@ -150,5 +150,10 @@ export const AIRPORT_LOT: SitePlan = {
     moon: 0.6,
     reflectionAt: { x: -12, z: 28 },
   },
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 繳費亭的車道上往回看：圍籬外的飛機、路燈下的車與接駁車。
+  resultShot: {
+    eyeFt: [-93, 6, 26.5],
+    landscape: { carX: 0.3, carY: -0.24, fovDeg: 38 },
+    portrait: { carX: 0, carY: 0.34, fovDeg: 65 },
+  },
 };

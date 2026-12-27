@@ -246,5 +246,10 @@ export const DRIVE_THRU: SitePlan = {
     brightness: 1.2,
     reflectionAt: { x: 1, z: -10 },
   },
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 限高桿外面往回看：霓虹燈下的店與點餐的車道。
+  resultShot: {
+    eyeFt: [-3, 6, 73.5],
+    landscape: { carX: 0.3, carY: -0.26, fovDeg: 38 },
+    portrait: { carX: 0, carY: 0.34, fovDeg: 63 },
+  },
 };

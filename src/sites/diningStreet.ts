@@ -124,5 +124,10 @@ export const DINING_STREET: SitePlan = {
     brightness: 0.8,
     reflectionAt: { x: -6, z: 2 },
   },
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 對向車道上往回看：南邊的餐廳與開走了的那一格。
+  resultShot: {
+    eyeFt: [93, 6, -1],
+    landscape: { carX: 0.3, carY: -0.26, fovDeg: 38 },
+    portrait: { carX: 0, carY: 0.34, fovDeg: 68 },
+  },
 };

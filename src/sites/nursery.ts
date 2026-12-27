@@ -163,5 +163,10 @@ export const NURSERY: SitePlan = {
     [WALK_BACK_X, 0, -25.5, 32],
   ],
   shadow: { minXFt: -90, maxXFt: 92, minZFt: -70, maxZFt: 60 },
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 車道口中間往回看：花店的溫室、大門與載樹的車。
+  resultShot: {
+    eyeFt: [-69, 6, -3],
+    landscape: { carX: 0.3, carY: -0.3, fovDeg: 38 },
+    portrait: { carX: 0, carY: 0.34, fovDeg: 62 },
+  },
 };

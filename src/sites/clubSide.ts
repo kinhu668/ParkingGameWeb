@@ -131,5 +131,10 @@ export const CLUB_SIDE: SitePlan = {
     { x: 19.9, z: 38, lights: 'hazard' },
     { x: 4.2, z: 0, lights: 'hazard' },
   ],
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 車頭前面往回看：倉庫的側面與卸貨的車。
+  resultShot: {
+    eyeFt: [54, 8, -8],
+    landscape: { carX: 0.28, carY: -0.2, fovDeg: 39 },
+    portrait: { carX: 0, carY: 0.34, fovDeg: 72 },
+  },
 };

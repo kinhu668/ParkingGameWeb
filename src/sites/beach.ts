@@ -102,9 +102,10 @@ export const BEACH: SitePlan = {
   ],
   trees: [{ x: 72, z: -12, crown: 7, height: 11 }],
   lamps: [
-    { x: -30, z: -29.4, headingDeg: 180 },
-    { x: 14, z: -29.4, headingDeg: 180 },
-    { x: 56, z: -29.4, headingDeg: 180 },
+    // 起點後面 60 ft 不立：倒車出來時跟車鏡頭在那上面。
+    { x: -34, z: -29.4, headingDeg: 180 },
+    { x: 32, z: -29.4, headingDeg: 180 },
+    { x: 60, z: -29.4, headingDeg: 180 },
   ],
   cars: [
     // 南邊的盡頭是木棧道，只有北邊要車擋著。
@@ -138,5 +139,10 @@ export const BEACH: SitePlan = {
   sea: { shoreZ: BOARDWALK.frontZ + 62 },
   openHorizon: 'south',
   shadow: { minXFt: -96, maxXFt: 96, minZFt: -80, maxZFt: 70 },
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 山腳下往回看：整排車、沙灘、救生員的塔和海。
+  resultShot: {
+    eyeFt: [-68, 13, -41],
+    landscape: { carX: 0.22, carY: -0.28, fovDeg: 40 },
+    portrait: { carX: 0, carY: 0.32, fovDeg: 77 },
+  },
 };
