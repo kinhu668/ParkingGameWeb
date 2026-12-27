@@ -45,6 +45,7 @@ const otterby = house('otterby', (p, o) => {
 
 // ── 4-2 DAPPLEFERN NURSERY：花架、遮光棚、溫室、木造門市 ───────────────────
 const dapplefern = house('dapplefern', (p, o) => {
+  for (let x = 24; x > -23; x -= 4.6) for (const z of x > -21 ? [14.05, 10.15] : [14.05]) p.matte.push(solid(x - 2, x + 2, -0.5, 3.6, z - 1.7, z + 1.7, 0x8d6a45));
   let seed = 200;
   const bench = (x0: number, x1: number, z: number, tall = 1): void => {
     p.matte.push(solid(x0, x1, 2, 2.2, z - 2, z + 2, 0x9a8a6e)); for (const x of [x0 + 0.4, (x0 + x1) / 2, x1 - 0.4]) for (const dz of [-1.7, 1.7]) p.trim.push(solid(x - 0.1, x + 0.1, 0, 2, z + dz - 0.1, z + dz + 0.1, 0x6f7470));
@@ -125,6 +126,7 @@ const bulkWall = house('bulkWall', (p, o) => {
   return [{ x0: L, x1: R, front: 0, back: -140, top: 30 }];
 });
 const bulkYard = house('bulkYard', (p, o) => {
+  for (const z of [5, -4]) p.matte.push(solid(7.8, 11.2, 0, 3.4, z - 2, z + 2, 0xb9925e));
   // 大門：兩扇，鐵框＋直條；兩側的門柱。
   for (const x of [0.4, 20.1, 39.8]) if (x !== 20.1) p.metal.push(solid(x - 0.35, x + 0.35, 0, 9, -45.4, -44.7, 0x6f7472)); for (const [a, b] of [[0.9, 20], [20.2, 39.3]] as const) { for (const y of [0.5, 4.3, 8.1]) p.metal.push(solid(a, b, y, y + 0.25, -45.15, -44.9, 0x7d8280)); for (let x = a; x <= b + 0.01; x += 0.62) p.metal.push(only(block(x - 0.06, x + 0.06, 0.5, 8.3, -45.1, -44.98, 0x868b89), 'front', 'left', 'right')); const m = (a + b) / 2; p.trim.push(solid(m - 3, m + 3, 4.6, 7.4, -44.9, -44.8, 0xf4f2ec)); letters(p, o, 'FIRE LANE', m, 6.2, -44.8, 0.72, 0xb3261e, 0.03); letters(p, o, 'KEEP CLEAR', m, 5.1, -44.8, 0.6, 0xb3261e, 0.03); }
   // 倒進碼頭的兩台貨櫃拖車。

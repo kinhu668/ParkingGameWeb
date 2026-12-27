@@ -508,7 +508,7 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
 });
 
 describe('障礙物類型表', () => {
-  test('就是這 25 種', () => {
+  test('就是這 24 種', () => {
     expect(OBSTACLE_TYPES).toEqual([
       'parked_car',
       'cone',
@@ -517,7 +517,6 @@ describe('障礙物類型表', () => {
       'trash_bin',
       'dumpster',
       'pallet',
-      'pallet_stack',
       'bollard',
       'barrier',
       'lamp_island',

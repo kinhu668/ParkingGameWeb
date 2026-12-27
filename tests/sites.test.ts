@@ -299,9 +299,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const split = level.layout.terrain?.split;
   /** 錯層的車庫，建築照真的高度做：這一點的地面多高（英尺）。別的關，模型是平的，畫的時候才貼到坡上。 */
   const floorFt = (x: number, z: number): number => (split === undefined ? 0 : mToFt(split.ground.heightAt(ftToM(x), ftToM(z))));
-  /** 不會動的碰撞盒：花圃與人行道，牆與柱子。 */
+  /** 不會動的碰撞盒：花圃與人行道，牆與柱子，建築一起畫的一棧板一棧板的貨。 */
   const boxesOf = (types: readonly ObstacleType[]) => level.obstaclesFt.filter(({ type }) => types.includes(type)).map(solidBox);
-  const WALLS = boxesOf(['wall', 'garage_column']);
+  const WALLS = boxesOf(['wall', 'garage_column', 'pallet']);
   const ISLANDS = [...boxesOf(['lamp_island']), ...WALLS];
   /** 這一點離「撞得到的東西」還有多遠：正的 = 在車開得到的地方，負的 = 在碰撞盒裡或邊界外多深。 */
   const freeFt = (x: number, z: number): number =>
@@ -438,7 +438,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
         return [corner.x, corner.z, next.x, next.z];
       });
     });
-    const solid = level.obstaclesFt.filter(({ type }) => type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column');
+    const solid = level.obstaclesFt.filter(({ type }) => type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column' && type !== 'pallet');
     const edges = [...CURBS.flatMap(({ points }) => segmentsOf(traceCurb(points))), ...streetEdges(plan)];
     const covered = (x: number, z: number): boolean =>
       edges.some((line) => distanceTo(line, x, z) < 1.35 && !inOpening(x, z)) ||

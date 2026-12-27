@@ -210,43 +210,6 @@ function cartCorralParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 木棧板：三根縱樑、底板、上面七片面板（深淺交錯）。 */
-function palletParts(): BufferGeometry[] {
-  const parts: BufferGeometry[] = [];
-  for (const x of [-1.55, 0, 1.55]) {
-    parts.push(box(0.3, 0.3, 4, x, 0.08, 0, 0x8f6c41));
-  }
-  for (const z of [-1.75, 0, 1.75]) {
-    parts.push(box(3.4, 0.08, 0.5, 0, 0, z, 0x9c7748));
-  }
-  for (let board = 0; board < 7; board += 1) {
-    parts.push(
-      box(3.4, 0.1, 0.46, 0, 0.38, lerp(-1.77, 1.77, board / 6), board % 2 === 0 ? 0xb08a5a : 0xa27d4f),
-    );
-  }
-  return parts;
-}
-
-/** 疊高的棧板貨物：棧板上兩層紙箱（各四箱）、淺色的纏膜頂蓋與綑帶。 */
-function palletStackParts(): BufferGeometry[] {
-  const parts = palletParts();
-  const tones = [0xb9925e, 0xa9834f, 0xc19a66, 0xb08a58];
-  [0.5, 2.22].forEach((y, tier) => {
-    [-1, 1].forEach((sideX, column) => {
-      [-1, 1].forEach((sideZ, row) => {
-        parts.push(
-          box(1.58, 1.68, 1.86, sideX * 0.82, y, sideZ * 0.96, tones[(tier + column + row) % tones.length] ?? 0xb9925e),
-        );
-      });
-    });
-  });
-  parts.push(box(3.3, 0.06, 3.9, 0, 3.92, 0, 0xd9dee2));
-  for (const x of [-0.85, 0.85]) {
-    parts.push(box(0.16, 3.5, 3.98, x, 0.48, 0, 0xdfe6ea));
-  }
-  return parts;
-}
-
 /** 護柱：黃色的鋼柱、白色反光帶、圓頂。 */
 function bollardParts(): BufferGeometry[] {
   return [
@@ -293,7 +256,7 @@ function railingParts(): BufferGeometry[] {
 }
 
 /** 畫成實例化模型的類型（停放車輛另外走 createParkedCars；安全島是基地的一部分：siteGround.ts；停車樓的柱子是建築的一部分：siteBuildings.ts）。 */
-export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island' | 'garage_column'>;
+export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island' | 'garage_column' | 'pallet'>;
 
 /** 每一種的幾何（公尺）。牆是單位方塊（底面在 y = 0），高度與顏色由實例決定。 */
 export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry {
@@ -310,10 +273,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return assemble(cartCorralParts());
     case 'dumpster':
       return createDumpsterGeometry();
-    case 'pallet':
-      return assemble(palletParts());
-    case 'pallet_stack':
-      return assemble(palletStackParts());
     case 'bollard':
       return assemble(bollardParts());
     case 'barrier':
@@ -355,8 +314,6 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   trash_bin: 'plastic',
   // 鏽畫在頂點顏色裡：不要另外加自己的斑點。
   dumpster: 'plastic',
-  pallet: 'plaster',
-  pallet_stack: 'plaster',
   bollard: 'paintedMetal',
   barrier: 'plastic',
   // 這幾台車用車漆（沒有髒污與水痕的疊層）：塗裝鋼的鏽斑會點在深色的玻璃與輪胎上。
@@ -579,7 +536,7 @@ export function createObstacleMeshes(
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
     // 有基地資料的關：牆也在建築的模型裡（siteBuildings.ts）。
-    if (indices === undefined || type === 'lamp_island' || type === 'garage_column' || (type === 'wall' && site !== undefined)) {
+    if (indices === undefined || type === 'lamp_island' || type === 'garage_column' || type === 'pallet' || (type === 'wall' && site !== undefined)) {
       continue;
     }
     if (type === 'parked_car') {

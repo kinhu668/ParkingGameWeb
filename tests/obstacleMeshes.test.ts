@@ -54,7 +54,7 @@ function expectFootprintMatches(corners: readonly Vector3[], box: Obb): void {
 }
 
 const MODEL_TYPES = OBSTACLE_TYPES.filter(
-  (type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island' && type !== 'garage_column',
+  (type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island' && type !== 'garage_column' && type !== 'pallet',
 );
 
 /** 比人高的大型障礙物（餐車、貨車、露營車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
@@ -103,8 +103,6 @@ describe('各種障礙物的模型', () => {
     };
     expect(height('shopping_cart')).toBeGreaterThan(height('cone'));
     expect(height('cart_corral')).toBeGreaterThan(height('shopping_cart'));
-    expect(height('pallet')).toBeLessThan(1);
-    expect(height('pallet_stack')).toBeGreaterThan(3);
   });
 
   test('欄杆的一節：長 8 ft、厚 0.5 ft、高 3.6 ft（行人欄杆的高度，比護柱高、比車頂矮）', () => {
@@ -145,7 +143,7 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
     // 有基地資料的關，花圃、人行道、牆、柱子，與擺成街上設備的障礙物是基地的一部分（sites.test.ts）；沒有基地資料的關不能用安全島，畫不出來。
     const site = sitePlanOf(level);
     const modelled = level.obstaclesFt.flatMap(({ type, centerXFt, centerZFt }, index) => {
-      const drawnBySite = ['lamp_island', 'wall', 'garage_column'].includes(type) || site?.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) === true;
+      const drawnBySite = ['lamp_island', 'wall', 'garage_column', 'pallet'].includes(type) || site?.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) === true;
       return site !== undefined && drawnBySite ? [] : [index];
     });
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);

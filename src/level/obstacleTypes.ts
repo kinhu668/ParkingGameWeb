@@ -20,8 +20,8 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   cart_corral: { widthFt: 6, lengthFt: 16 },
   trash_bin: { widthFt: 2.5, lengthFt: 2.5 },
   dumpster: { widthFt: 6, lengthFt: 3.5 },
+  /** 一棧板的貨：只有碰撞盒，畫面是建築的一部分，每一疊都不一樣。 */
   pallet: { widthFt: 3.4, lengthFt: 4 },
-  pallet_stack: { widthFt: 3.4, lengthFt: 4 },
   bollard: { widthFt: 0.8, lengthFt: 0.8 },
   barrier: { widthFt: 6, lengthFt: 1.5 },
   /** 花圃、人行道這些路緣圍起來的地方：只有碰撞盒，畫面是基地的一部分（siteGround.ts），所以只能用在有基地資料的關。 */
