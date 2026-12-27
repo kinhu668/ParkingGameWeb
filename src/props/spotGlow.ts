@@ -19,6 +19,7 @@ import {
 import { headingToRotationY } from '../core/heading';
 import { mToFt, radToDeg } from '../core/units';
 import type { ParkingSpot } from '../level/parkingJudge';
+import { glslFloat } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import { SPOT_GLOW_CONFIG as CONFIG } from '../render/renderConfig';
@@ -357,11 +358,16 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    // 貼地的光暈與標線、柏油幾乎共面：往鏡頭推一點，遠處才不會閃。
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4,
   });
+  // 只改深度，畫的位置不變。不用 polygonOffset：它照斜率放大，側著看的光暈會穿過好幾 ft 外的牆，在牆上多一條線。
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 pulled = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - ${glslFloat(CONFIG.pullM)} / length( mvPosition.xyz ) ), 1.0 );
+      gl_Position.z = pulled.z / pulled.w * gl_Position.w;`,
+    );
+  };
   const mesh = new Mesh(createGlowGeometry(spot), material);
   mesh.name = 'spotGlowMesh';
   mesh.renderOrder = GLOW_RENDER_ORDER;

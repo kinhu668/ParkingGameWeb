@@ -997,6 +997,8 @@ export const SPOT_GLOW_CONFIG = {
   heightM: ftToM(3.2),
   /** 光牆與地面光暈的下緣離地多高：略高於車位標線，避免共面閃爍。 */
   liftM: ftToM(0.06),
+  /** 比深度時當作離鏡頭近這麼多：車位的邊常常就貼著牆面，共面會閃。 */
+  pullM: ftToM(0.1),
   /** 光牆貼地處的不透明度；往上照 (1 − 高度比例)^wallFalloff 淡到 0。 */
   wallOpacity: 0.85,
   wallFalloff: 1.7,
