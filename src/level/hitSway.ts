@@ -35,6 +35,9 @@ const SWAYING_TYPES: ReadonlySet<ObstacleType> = new Set<ObstacleType>([
   'delivery_van',
   'ambulance',
   'food_truck',
+  'landscape_truck',
+  'flatbed_truck',
+  'campervan',
 ]);
 
 export function swaysWhenHit(type: ObstacleType): boolean {

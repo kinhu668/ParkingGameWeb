@@ -1,5 +1,5 @@
 // 車輛的警報燈與救護車的燈條（純視覺）：亮起來的鏡片是疊在車身上的另一層網格，不發光也不受光（不看燈光、頂點顏色就是亮的顏色）。
-// 每一款停放的車、包裹貨車、衝浪休旅車各一個 InstancedMesh，救護車三個（左、右、車尾的琥珀燈）；
+// 每一款停放的車、包裹貨車、衝浪休旅車、露營車各一個 InstancedMesh，救護車三個（左、右、車尾的琥珀燈）；
 // 用與車身同一個實例矩陣，沒有燈亮的時候一個實例都不畫。誰亮、亮多少只看 level/alarm.ts 的狀態。
 // 每顆亮著的燈周圍另有一圈光暈（永遠正對鏡頭的加色方片，整關一個 draw call，每個畫質級別都有）：
 // 夜裡遠遠看得出哪一台在閃，靠的是這一圈光。
@@ -37,6 +37,7 @@ import {
 } from '../level/alarm';
 import { createLitLensMaterial } from '../materials/carFinish';
 import { ambulanceLampGlowsFt, createAmbulanceLampGeometry } from '../props/ambulance';
+import { createCampervanLampGeometry } from '../props/campervan';
 import { LENS, createDeliveryVanLampGeometry } from '../props/deliveryVan';
 import { obstacleInstances, type ObstacleInstance } from '../props/obstacleMeshes';
 import { createSurfSuvLampGeometry } from '../props/surfSuv';
@@ -410,6 +411,7 @@ export function createVehicleBeacons(
   }
   addLamps('delivery_van', 'obstacle:delivery_van', createDeliveryVanLampGeometry, lampGlowPoints, carLampLevel);
   addLamps('surf_suv', 'obstacle:surf_suv', createSurfSuvLampGeometry, lampGlowPoints, carLampLevel);
+  addLamps('campervan', 'obstacle:campervan', createCampervanLampGeometry, lampGlowPoints, carLampLevel);
 
   let barGeometry: ReturnType<typeof createAmbulanceLampGeometry> | undefined;
   const addBar = (group: 'left' | 'right' | 'rear'): readonly ObstacleInstance[] =>

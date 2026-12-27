@@ -11,6 +11,7 @@ export const ALARM_KINDS: Readonly<Partial<Record<ObstacleType, AlarmKind>>> = {
   parked_car: 'car',
   surf_suv: 'car',
   delivery_van: 'car',
+  campervan: 'car',
   ambulance: 'ambulance',
 };
 

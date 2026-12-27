@@ -247,9 +247,10 @@ function streetEdges({ street }: SitePlan): LineFt[] {
     return [a.x, a.z, b.x, b.z];
   };
   const openings = [...street.driveways].sort((a, b) => a[0] - b[0]);
-  const curbs = [...openings, [420, 420] as const].map(([to], index) => line(openings[index - 1]?.[1] ?? -420, to, street.curb));
+  const { end = 420 } = street;
+  const curbs = [...openings, [end, end] as const].map(([to], index) => line(openings[index - 1]?.[1] ?? -420, to, street.curb));
   const { median, farCurb } = sectionOf(street);
-  return [...curbs, line(-420, 420, street.curb + (median?.[0] ?? farCurb))];
+  return [...curbs, line(-420, end, street.curb + (median?.[0] ?? farCurb))];
 }
 
 /** 相鄰兩個截面之間的線段。 */
@@ -261,15 +262,15 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
-/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8 };
+/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、園藝中心的大門、得來速的限高桿比較低。 */
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l02: 12, w4_l07: 9 };
 /** 掛在車頭上方牆上的儲物櫃：停進去的車頭在它底下。範圍與離地多高。 */
 const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
   w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
 };
 
-test('有基地資料的關：第 1 世界每一關、第 2 世界的街道、第 3 世界的車庫', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06']);
+test('有基地資料的關：四個世界的每一關', () => {
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06', 'w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, level, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null && level.environment !== 'parking_garage');
@@ -358,12 +359,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       }
     });
 
-    test('換漆的地方首尾相接；接不到別段的那一頭降到地面、頂到牆或柱子，或在車開不到的地方', () => {
+    test('換漆的地方首尾相接；接不到別段的那一頭降到地面、頂到牆或柱子、接上街的盡頭，或在車開不到的地方', () => {
+      const streetEnd = streetEdges(plan).map(([, , x, z]) => ({ x, z }));
       const ends = CURBS.flatMap(({ points }) => [points[0], points.at(-1)]).filter((end) => end !== undefined);
       for (const end of ends) {
         const joined = ends.filter((other) => Math.hypot(other.x - end.x, other.z - end.z) < 1e-6).length > 1;
         const meetsWall = WALLS.some(({ depth }) => Math.abs(depth(end.x, end.z)) < 1e-6);
-        expect(joined || (end.height ?? 1) < 0.05 || meetsWall || !ours(end.x, end.z), `(${end.x}, ${end.z})`).toBe(true);
+        const meetsStreet = streetEnd.some(({ x, z }) => Math.hypot(x - end.x, z - end.z) < 1e-6);
+        expect(joined || (end.height ?? 1) < 0.05 || meetsWall || meetsStreet || !ours(end.x, end.z), `(${end.x}, ${end.z})`).toBe(true);
       }
     });
 
@@ -379,7 +382,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
 
     test.runIf(plan.street !== null)('停車場裡：面向車道的漆紅（上下客的漆白），貼著車格與無障礙通道的不漆', () => {
-      const stalls = [...level.stallsFt, level.spotFt];
+      const stalls = [...level.stallsFt, ...(level.goal === 'park' ? [level.spotFt] : [])];
       const blue = plan.stripes.filter(({ color }) => color === 'blue');
       /** 這裡算不算在車格裡：離車格（靠走道的 4.6 ft 不算）5 ft、離藍線 4 ft 以內。 */
       const beside = (x: number, z: number): boolean =>
@@ -449,7 +452,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
         const { across, along } = within(box, x, z);
         return Math.abs(across) < box.widthFt / 2 && Math.abs(along) < box.lengthFt / 2;
       });
-    // 邊界的四邊往內看、花圃的四邊往外看，每半呎一點。
+    // 邊界的四邊往內看、花圃的四邊往外看，每半呎一點。車寬 6 ft：更窄的縫開不進去。
+    const invisible: string[] = [];
     const lot = solidBox({ centerXFt: (LOT.minX + LOT.maxX) / 2, centerZFt: (LOT.minZ + LOT.maxZ) / 2, widthFt: LOT.maxX - LOT.minX, lengthFt: LOT.maxZ - LOT.minZ, headingDeg: 0 });
     for (const { line: [x0, z0, x1, z1], outX, outZ, kerb } of [
       ...lot.sides.map((side) => ({ ...side, outX: -side.outX, outZ: -side.outZ, kerb: false })),
@@ -461,10 +465,12 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       for (let step = 0; step <= steps; step += 1) {
         const [x, z] = [x0 + ((x1 - x0) * step) / steps, z0 + ((z1 - z0) * step) / steps];
         gap = covered(x, z) || (kerb && kerbs(x, z, 0.3)) || !reachable(x + outX * 0.5, z + outZ * 0.5) ? 0 : gap + 0.5;
-        // 車寬 6 ft：更窄的縫開不進去。
-        expect(gap, `(${x}, ${z}) 看不到擋著什麼`).toBeLessThan(5.5);
+        if (gap === 5.5) {
+          invisible.push(`(${x.toFixed(1)}, ${z.toFixed(1)})`);
+        }
       }
     }
+    expect(invisible).toEqual([]);
   });
 
   test.runIf(level.environment === 'parking_garage')('車庫畫出來的地坪就是車開的地面，坡道上也是', () => {

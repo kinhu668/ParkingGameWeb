@@ -163,12 +163,14 @@ interface StreetSidePlan {
   /** 車庫口的西端；兩邊各漆多長的紅線（不給 = 2 ft）。 */
   readonly driveways: readonly number[];
   readonly tipFt?: number;
+  /** 另外漆了顏色的幾段（無障礙車格的藍）。 */
+  readonly painted?: readonly PaintedSpan[];
   /** 鋪面往正面後面多鋪多少。 */
   readonly recess?: number;
 }
 
 /** 一側的街廓、車庫口的坡道，與路緣後面高起來的地方（SitePlan 的 blocks、ramps、raised）。 */
-export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt = 2, recess = DOOR_RECESS_FT }: StreetSidePlan): {
+export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt = 2, painted = [], recess = DOOR_RECESS_FT }: StreetSidePlan): {
   readonly block: BlockPlan;
   readonly ramps: readonly RampPlan[];
   readonly raised: readonly RectFt[];
@@ -177,19 +179,22 @@ export function streetSide({ corner, curb, end, walk, redFrom, driveways, tipFt 
   const turn = corner - east * CORNER_RADIUS_FT;
   const [paintEnd, far] = [curb + south * (CORNER_RADIUS_FT + CORNER_PAINT_FT), south * HORIZON_FT];
   const [inner, back] = [corner - east * walk, curb + south * (walk + recess)];
-  const tips = driveways.flatMap((west): PaintedSpan[] => [
-    [west - tipFt, west, 'red'],
-    [west + DRIVEWAY_FT, west + DRIVEWAY_FT + tipFt, 'red'],
-  ]);
+  const spans = [
+    ...painted,
+    ...driveways.flatMap((west): PaintedSpan[] => [
+      [west - tipFt, west, 'red'],
+      [west + DRIVEWAY_FT, west + DRIVEWAY_FT + tipFt, 'red'],
+    ]),
+  ];
   const around = [at(redFrom, curb), at(corner, curb, CORNER_RADIUS_FT), at(corner, paintEnd)];
   const cross = [at(corner, paintEnd), at(corner, far)];
   const rear = [{ x: inner, z: far }, { x: inner, z: back }, { x: end, z: back }];
   // 車道在右手邊：東北與西南的從街上走進橫街，另外兩個反過來走。
   const block: BlockPlan =
     east !== south
-      ? { curbs: [...straightCurb(curb, end, redFrom, tips), { paint: 'red', points: around }, { paint: 'plain', points: cross }], back: rear }
+      ? { curbs: [...straightCurb(curb, end, redFrom, spans), { paint: 'red', points: around }, { paint: 'plain', points: cross }], back: rear }
       : {
-          curbs: [{ paint: 'plain', points: cross.reverse() }, { paint: 'red', points: around.reverse() }, ...straightCurb(curb, redFrom, end, tips)],
+          curbs: [{ paint: 'plain', points: cross.reverse() }, { paint: 'red', points: around.reverse() }, ...straightCurb(curb, redFrom, end, spans)],
           back: rear.reverse(),
         };
   const deep = curb + south * Math.max(walk + recess, CORNER_RADIUS_FT);

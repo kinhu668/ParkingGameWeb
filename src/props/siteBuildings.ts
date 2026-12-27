@@ -31,6 +31,7 @@ import { createPublicStreet } from './publicStreet';
 import { createRainNorth, createRainPark } from './rainHomes';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
+import { HOUSES } from './world4Draft';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
@@ -77,6 +78,19 @@ const BUILDERS = {
   brickGarage: { create: createBrickGarage, baseFt: 0, light: { lights: BRICK_GARAGE_LIGHTS, solids: BRICK_GARAGE_SOLIDS } },
   apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
   garageRooftop: { create: createGarageRooftop, baseFt: 0, light: { lights: GARAGE_ROOFTOP_LIGHTS, solids: GARAGE_ROOFTOP_SOLIDS } },
+  otterbyMarket: HOUSES.otterby,
+  nurseryYard: HOUSES.dapplefern,
+  beachBluff: HOUSES.bluff,
+  beachShore: HOUSES.shore,
+  clubSide: HOUSES.bulkSide,
+  diningNorth: HOUSES.dineNorth,
+  diningSouth: HOUSES.dineSouth,
+  diningParklet: HOUSES.parklet,
+  airfield: HOUSES.airfield,
+  airportBooth: HOUSES.booth,
+  shuttleBus: HOUSES.shuttle,
+  pickleRocket: HOUSES.pickle,
+  orderIsland: HOUSES.orderIsland,
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;

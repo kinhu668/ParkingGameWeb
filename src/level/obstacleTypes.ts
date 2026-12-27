@@ -38,8 +38,11 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   pineapple_standee: { widthFt: 4, lengthFt: 4 },
   /** 傘桌：圓桌、四張椅子，上面撐一把遮陽傘。 */
   umbrella_table: { widthFt: 6, lengthFt: 6 },
-  /** 路緣邊的消防栓。 */
-  fire_hydrant: { widthFt: 1.4, lengthFt: 1.4 },
+  /** 園藝中心的貨車：造景公司的（車斗圍著木欄）、送土來的平台貨車。 */
+  landscape_truck: { widthFt: 7, lengthFt: 20 },
+  flatbed_truck: { widthFt: 7, lengthFt: 20 },
+  /** 高頂的露營車。 */
+  campervan: { widthFt: 7, lengthFt: 20 },
   /**
    * 金屬行人欄杆的一節（兩端各一根立柱）：寬 = 欄杆的長、長 = 厚度。`size` 可以把一節拉長或縮短；
    * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。

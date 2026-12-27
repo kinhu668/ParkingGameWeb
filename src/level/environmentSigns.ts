@@ -36,6 +36,9 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'HONK IF YOU DARE',
       'LOW CLEARANCE',
       'NO STOPPING ANY TIME',
+      "OTTERBY'S MARKET",
+      'DAPPLEFERN',
+      'NURSERY',
     ],
   },
   warehouse_club: {

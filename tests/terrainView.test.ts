@@ -89,12 +89,11 @@ describe('鏡頭', () => {
   });
 });
 
-test('坡上的障礙物：車與交通錐垂直於坡面，消防栓與垃圾桶直立，底部都不懸空', () => {
+test('坡上的障礙物：車與交通錐垂直於坡面，垃圾桶直立，底部都不懸空', () => {
   const obstacles = [
     { type: 'parked_car', pos: [-39, 0, 10], heading: 90 },
     { type: 'parked_car', pos: [-10, 0, -11.4], heading: 270 },
     { type: 'cone', pos: [8, 0, -12.5] },
-    { type: 'fire_hydrant', pos: [30, 0, 12.7] },
     { type: 'trash_bin', pos: [-28, 0, -13] },
   ];
   const level = parseLevel({ ...bayHill, grade: { downhill: 90, percent: 20 }, obstacles }, 'slope');
@@ -121,7 +120,7 @@ test('坡上的障礙物：車與交通錐垂直於坡面，消防栓與垃圾�
       const up = new Vector3().setFromMatrixColumn(matrix, 1);
       // 模型的原點在佔地中心附近的地面上。
       const origin = new Vector3().setFromMatrixPosition(matrix);
-      if (obstacle?.type === 'fire_hydrant' || obstacle?.type === 'trash_bin') {
+      if (obstacle?.type === 'trash_bin') {
         expect(up.angleTo(new Vector3(0, 1, 0))).toBeCloseTo(0, 6);
         // 下坡那一側剛好碰到地面：中心沉下去半個寬度 × 坡度。
         expect(origin.y - terrain.heightAt(x, z)).toBeCloseTo((-ftToM(obstacle.widthFt) / 2) * 0.2, 6);
@@ -135,7 +134,7 @@ test('坡上的障礙物：車與交通錐垂直於坡面，消防栓與垃圾�
     });
   });
   expect(seen).toBeGreaterThanOrEqual(level.obstaclesFt.length);
-  expect(upright.sort()).toEqual(['fire_hydrant', 'trash_bin']);
+  expect(upright).toEqual(['trash_bin']);
 });
 
 describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上的街 $id', ({ level, plan }) => {

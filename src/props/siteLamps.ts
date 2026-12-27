@@ -20,7 +20,7 @@ const TAILLIGHT = { color: 0xff1c10, driving: 0.12, braking: 0.7 };
 /** 白天的天空。 */
 const SKY_COLOR = 0xdfe9ff;
 /** 不是車款表裡的車、又高得會擋光的東西。 */
-const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, dumpster: 4.6, trash_bin: 3.6 };
+const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, campervan: 9.5, dumpster: 4.6, trash_bin: 3.6 };
 
 /** 停在場地裡的東西（英尺）；ground 是腳下的地面多高。 */
 export interface StandingObject {

@@ -8,7 +8,7 @@ import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
 import { obbCorners, obbFromFt } from '../src/level/collision';
 import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
-import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
+import { parseLevel } from '../src/level/levelSchema';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
 import { cleanSweeps } from './sweeps';
@@ -18,10 +18,10 @@ const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w4_*.
   eager: true,
 });
 
-/** 原始 JSON 的障礙物（對照組要拿掉其中幾個）。 */
+/** 原始 JSON 裡對照組會改的欄位。 */
 interface RawLevel {
   readonly obstacles: readonly { readonly type: string; readonly model?: string; readonly pos: readonly number[] }[];
-  readonly rows?: readonly object[];
+  readonly start: { readonly pos: readonly number[]; readonly heading: number };
 }
 
 function rawLevel(id: string): RawLevel {
@@ -33,7 +33,7 @@ function rawLevel(id: string): RawLevel {
 }
 
 /**
- * 關卡表（docs/web-x1-plan.md）：id、環境、天氣、目標、max_moves、目標時間、時間上限、碰撞上限、
+ * 關卡表（docs/web-rollout-plan.md §11）：id、環境、天氣、目標、max_moves、目標時間、時間上限、碰撞上限、
  * 起點是不是停在車位裡、這一關少不了的障礙物類型。
  */
 const PLAN: readonly (readonly [
@@ -48,14 +48,13 @@ const PLAN: readonly (readonly [
   boolean,
   readonly string[],
 ])[] = [
-  ['w4_l01', 'open_lot', 'clear', 'exit', 4, 45, 120, 5, true, ['parked_car']],
-  ['w4_l02', 'warehouse_club', 'wet', 'exit', 3, 50, 130, 5, true, ['parked_car']],
-  ['w4_l03', 'city_street', 'clear', 'exit', 4, 70, 160, 6, true, ['parked_car']],
-  ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'railing']],
-  ['w4_l05', 'city_street', 'dusk', 'exit', 4, 50, 130, 5, true, ['parked_car', 'delivery_van']],
-  ['w4_l06', 'open_lot', 'night', 'exit', 4, 60, 150, 6, true, ['parked_car']],
-  ['w4_l07', 'narrow_alley', 'rain', 'exit', 5, 75, 170, 6, false, ['wall', 'barrier', 'railing']],
-  ['w4_l08', 'warehouse_club', 'storm', 'exit', 4, 60, 150, 6, true, ['parked_car']],
+  ['w4_l01', 'open_lot', 'clear', 'exit', 4, 50, 130, 5, true, ['parked_car', 'cart_corral']],
+  ['w4_l02', 'open_lot', 'wet', 'exit', 3, 45, 130, 5, true, ['pallet_stack', 'landscape_truck', 'flatbed_truck']],
+  ['w4_l03', 'open_lot', 'clear', 'exit', 4, 60, 160, 6, true, ['parked_car', 'surf_suv']],
+  ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'delivery_van', 'pallet', 'bollard']],
+  ['w4_l05', 'city_street', 'dusk', 'exit', 3, 55, 150, 5, false, ['parked_car', 'delivery_van']],
+  ['w4_l06', 'open_lot', 'night', 'exit', 4, 55, 150, 6, true, ['parked_car', 'campervan']],
+  ['w4_l07', 'open_lot', 'rain', 'exit', 5, 70, 170, 6, false, ['parked_car', 'lamp_island']],
 ];
 
 const WORLD_4 = worldLevels(4);
@@ -149,59 +148,75 @@ describe.each(CASES)('%s 的官方路線', (id, level) => {
   });
 });
 
-/**
- * 對照組：同一關拿掉擋路的東西（keep 回傳 false 的障礙物）。
- * 擋路的是車排裡的車（不在 obstacles 裡）時，emptyStalls 給每一排在對照組裡空著的格子。
- * 擋路的是整條巷子的牆時，拿掉之後車會繞到原本是牆的地方：widerExit 把出口帶換成夠寬的一條。
- */
-function without(
-  id: string,
-  keep: (obstacle: RawLevel['obstacles'][number]) => boolean,
-  emptyStalls?: readonly (readonly number[])[],
-  widerExit?: object,
-): LevelDefinition {
-  const raw = rawLevel(id);
-  const rows = emptyStalls === undefined ? {} : { rows: raw.rows?.map((row, index) => ({ ...row, empty: emptyStalls[index] })) };
-  const target = widerExit === undefined ? {} : { target: widerExit };
-  return parseLevel({ ...raw, obstacles: raw.obstacles.filter(keep), ...rows, ...target }, `${id}（對照組）`);
-}
-
 describe('一把出不去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或過不了線', () => {
-  /** 每一關的對照組拿掉什麼：拿掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
-  const CONTROLS: readonly (readonly [
-    string,
-    string,
-    (obstacle: RawLevel['obstacles'][number]) => boolean,
-    (readonly (readonly number[])[] | undefined)?,
-    object?,
-  ])[] = [
-    ['w4_l01', '走道上那台違停的大休旅', (obstacle) => obstacle.model !== 'suv'],
-    ['w4_l02', '對面車尾凸出來的三台大車', (obstacle) => (obstacle.pos[2] ?? 0) > 0],
-    ['w4_l03', '路上並排違停的兩台車', (obstacle) => obstacle.model === undefined],
-    ['w4_l04', '消防通道上的 MPV、鄰格的大休旅與車位旁的欄杆', () => false],
-    ['w4_l05', '並排的貨車與前面兩格的車', () => false, [[2, 3, 4]]],
-    ['w4_l06', '兩邊的大休旅與對面車頭凸出來的 MPV', (obstacle) => obstacle.model === undefined],
-    [
-      'w4_l07',
-      '巷子的牆、中間的分隔護欄與欄杆，出口帶放寬到迴轉得過來',
-      () => false,
-      undefined,
-      { pos: [16, 0, 42], heading: 180, size: [40, 20] },
-    ],
-    ['w4_l08', '走道上那台大休旅與歪停的 MPV', (obstacle) => obstacle.model === undefined],
+  type Obstacle = RawLevel['obstacles'][number];
+  /** 起點掉頭：同一格，但是一開始就把車頭朝外停。 */
+  const noseOut = ({ start }: RawLevel): object => ({ start: { ...start, heading: (start.heading + 180) % 360 } });
+  /** 對照組：把關卡改成什麼樣子，同一套掃描就找得到零碰撞的一把（掃描本身沒有把解漏掉）。straightsFt 是先直走的距離。 */
+  const CONTROLS: readonly {
+    readonly id: string;
+    readonly what: string;
+    readonly change: (raw: RawLevel) => object;
+    readonly keep: (obstacle: Obstacle) => boolean;
+    readonly straightsFt?: readonly number[];
+  }[] = [
+    {
+      id: 'w4_l01',
+      what: '車頭朝外停、後面沒有那台大休旅、出口就在走道上',
+      change: (raw) => ({ ...noseOut(raw), target: { pos: [-20, 0, 30], heading: 270, size: [20, 20] } }),
+      keep: ({ model, pos }) => model !== 'suv' || pos[2] !== 32.2,
+    },
+    {
+      id: 'w4_l02',
+      what: '走道上沒有棧板、旁邊沒有造景公司的貨車',
+      change: () => ({}),
+      keep: ({ type }) => type !== 'pallet_stack' && type !== 'landscape_truck',
+    },
+    {
+      id: 'w4_l03',
+      what: '車頭朝外停、走道上沒有衝浪客的車',
+      change: noseOut,
+      keep: ({ type }) => type !== 'surf_suv',
+    },
+    {
+      id: 'w4_l04',
+      what: '車道上與車位旁邊都沒有東西，起點靠左',
+      change: () => ({ start: { pos: [10, 0, 78], heading: 0 } }),
+      keep: ({ type, pos }) => type === 'wall' || (type === 'lamp_island' && pos[2] !== -10.5),
+      straightsFt: [66, 67, 68, 68.5, 69, 69.5, 70, 71],
+    },
+    {
+      id: 'w4_l05',
+      what: '前面沒有戶外用餐區與併排的貨車，出口就是旁邊的車道',
+      change: () => ({ target: { pos: [34, 0, 0], heading: 90, size: [24, 16] } }),
+      keep: ({ type, pos }) => type === 'lamp_island' && Math.abs(pos[2] ?? 0) === 25,
+    },
+    {
+      id: 'w4_l06',
+      what: '車頭朝外停、對面沒有露營車',
+      change: noseOut,
+      keep: ({ type }) => type !== 'campervan',
+    },
+    {
+      id: 'w4_l07',
+      what: '店這一側的路緣退到迴轉得過來',
+      change: () => ({ target: { pos: [-18, 0, 40], heading: 180, size: [24, 20] } }),
+      keep: ({ type, model }) => type !== 'lamp_island' && model !== 'minivan',
+    },
   ];
 
   test('對照組的表涵蓋第 4 世界的每一關', () => {
-    expect(CONTROLS.map(([id]) => id)).toEqual(WORLD_4.map((level) => level.id));
+    expect(CONTROLS.map(({ id }) => id)).toEqual(WORLD_4.map((level) => level.id));
   });
 
-  test.each(CASES)('%s：沒有任何一把能零碰撞過關', (_id, level) => {
-    expect(cleanSweeps(level)).toEqual([]);
+  test.each(CASES)('%s：沒有任何一把能零碰撞過關', (id, level) => {
+    expect(cleanSweeps(level, CONTROLS.find((control) => control.id === id)?.straightsFt)).toEqual([]);
   });
 
-  for (const [id, what, keep, emptyStalls, widerExit] of CONTROLS) {
-    test(`${id} 的對照組（拿掉${what}）：一把就出得去`, () => {
-      expect(cleanSweeps(without(id, keep, emptyStalls, widerExit)).length).toBeGreaterThan(0);
-    });
-  }
+  test.each(CONTROLS)('$id 的對照組（$what）：一把就出得去', ({ id, change, keep, straightsFt }) => {
+    const raw = rawLevel(id);
+    const { rows: _rows, ...level } = { ...raw, ...change(raw) } as Record<string, unknown>;
+    const control = parseLevel({ ...level, start: { ...(level.start as object), parked: false }, obstacles: raw.obstacles.filter(keep) }, `${id}（對照組）`);
+    expect(cleanSweeps(control, straightsFt).length).toBeGreaterThan(0);
+  });
 });

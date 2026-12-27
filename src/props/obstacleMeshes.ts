@@ -44,9 +44,9 @@ import { createParkedCars } from './parkedCars';
 import { assemble, bar, box, cylinder, lerp, prism, roller, type Point } from './partShapes';
 import { clip } from './paving';
 import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
+import { createCampervanGeometry } from './campervan';
 import { createDeliveryVanGeometry } from './deliveryVan';
 import { createDumpsterGeometry } from './dumpster';
-import { createFireHydrantGeometry } from './fireHydrant';
 import { createFlatRoofs, openTop } from './flatRoofs';
 import { createFoodTruckGeometry } from './foodTruck';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
@@ -55,6 +55,7 @@ import { createSignMesh, type SignStyleId } from './signs';
 import { besideCurb } from './siteLayout';
 import { createUmbrellaTableGeometry } from './umbrellaTable';
 import { CART_COLORS, createWheeledCartGeometry } from './wheeledCart';
+import { createFlatbedTruckGeometry, createLandscapeTruckGeometry } from './workTrucks';
 
 /** 要畫的東西：關卡的障礙物、（選填的）可行駛範圍與環境。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
@@ -329,8 +330,12 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createPineappleStandeeGeometry();
     case 'umbrella_table':
       return createUmbrellaTableGeometry();
-    case 'fire_hydrant':
-      return createFireHydrantGeometry();
+    case 'landscape_truck':
+      return createLandscapeTruckGeometry();
+    case 'flatbed_truck':
+      return createFlatbedTruckGeometry();
+    case 'campervan':
+      return createCampervanGeometry();
     case 'railing':
       return assemble(railingParts());
     case 'wall':
@@ -341,8 +346,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
 const MODEL_ROUGHNESS = 0.78;
 const OBSTACLE_METALNESS_MAX = 0.45;
 
-/** 斜坡上仍然直立的障礙物：固定在地上的消防栓、放平的垃圾桶。其餘的（車、交通錐…）貼著坡面。 */
-const UPRIGHT_OBSTACLES: ReadonlySet<ObstacleType> = new Set(['fire_hydrant', 'trash_bin']);
 
 /** 每種障礙物是什麼表面（牆另外依環境決定，見 WALL_SURFACES）。 */
 export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall'>, SurfaceId>> = {
@@ -363,7 +366,9 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   surf_suv: 'carPaint',
   pineapple_standee: 'plastic',
   umbrella_table: 'plastic',
-  fire_hydrant: 'paintedMetal',
+  landscape_truck: 'carPaint',
+  flatbed_truck: 'carPaint',
+  campervan: 'carPaint',
   railing: 'galvanized',
 };
 
@@ -516,7 +521,7 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
  * 子物件：每種障礙物一個 InstancedMesh（`obstacle:<type>`，userData.obstacleIndices 是各實例在 JSON 裡的索引）、
  * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）。
  * @param detail 停放車輛輪圈的細分（跟著畫質級別）
- * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界不動；
+ * @param terrain 斜坡關：車與會倒的東西坐到坡面上，放平的垃圾桶直立（邊界不動；
  *   擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createObstacleMeshes(
@@ -622,7 +627,7 @@ export function createObstacleMeshes(
       const x = ftToM(obstacle.centerXFt);
       const z = ftToM(obstacle.centerZFt);
       const seated =
-        terrain !== undefined && UPRIGHT_OBSTACLES.has(type)
+        terrain !== undefined && type === 'trash_bin'
           ? standOn(terrain, x, z, ftToM(obstacle.widthFt / 2))
           : seat?.(x, z);
       const matrix = obstacleMatrix(obstacle, geometry, type === 'wall' ? ftToM(wall.heightFt) : 1);

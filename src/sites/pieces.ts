@@ -2,7 +2,7 @@
 import { mToFt } from '../core/units';
 import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
-import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type SiteCar, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
+import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type SiteCar, type SitePlan, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
 
 const LINE_WIDTH_FT = 0.33;
 
@@ -91,6 +91,13 @@ export interface ParkedRow {
 /** 日常車款輪著停；不是每一格都一樣滿。 */
 const EVERYDAY: readonly CarModelId[] = ['midsize', 'crossover', 'hatchback', 'pickup', 'crossover', 'midsize', 'hatchback'];
 
+/** 第 count 台停著的車：車款、車色，與停得多偏（−0.5 到 0.5；沒有人停得完全在正中間）。 */
+const everyday = (count: number): Pick<SiteCar, 'model' | 'variant'> & { readonly nudge: number } => ({
+  model: EVERYDAY[count % EVERYDAY.length] ?? 'midsize',
+  variant: (count * 0.381966 + 0.2) % 1,
+  nudge: ((count * 0.618) % 1) - 0.5,
+});
+
 /**
  * 南北向的幾排車：從最南邊的那一格（中心在 firstZ）一格一格往北數，每一格先給前面的排，低畫質只留得下幾台時每一排都有。
  * @param turn 從第幾台開始輪車款與車色
@@ -103,18 +110,27 @@ export function parkedRows(rows: readonly ParkedRow[], firstZ: number, turn = 0)
       if (mark === undefined || mark === '-') {
         return [];
       }
-      const count = turn + row * 5 + stall;
-      // 沒有人停得完全在正中間。
-      const nudge = ((count * 0.618) % 1) - 0.5;
-      return [
-        {
-          x: x + nudge * 1.2,
-          z: firstZ - 9 * stall + nudge * 0.7,
-          headingDeg: noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2,
-          model: EVERYDAY[count % EVERYDAY.length] ?? 'midsize',
-          variant: (count * 0.381966 + 0.2) % 1,
-        },
-      ];
+      const { nudge, ...car } = everyday(turn + row * 5 + stall);
+      return [{ x: x + nudge * 1.2, z: firstZ - 9 * stall + nudge * 0.7, headingDeg: noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2, ...car }];
     }),
   );
 }
+
+/** 東西向的一排車：從最西邊的那一格（中心在 firstX）一格一格往東數，每格寬 pitch。noseDeg、stalls 同 ParkedRow，turn 同 parkedRows。 */
+export function parkedRow(z: number, noseDeg: number, firstX: number, pitch: number, stalls: string, turn = 0): SiteCar[] {
+  return [...stalls].flatMap((mark, stall) => {
+    if (mark === '-') {
+      return [];
+    }
+    const { nudge, ...car } = everyday(turn + stall);
+    return [{ x: firstX + pitch * stall + nudge * 0.7, z: z + nudge * 1.2, headingDeg: noseDeg + (mark === 'r' ? 180 : 0) + nudge * 2, ...car }];
+  });
+}
+
+/** 兩端是圓頭的安全島：四個角補上圓弧裡面的鋪面。 */
+export const roundedIsland = ([x0, z0, x1, z1]: RectFt, radius: number): SitePlan['cornerFills'][number][] => [
+  { x: x0, z: z0, radius, sideX: 1, sideZ: 1, convex: true },
+  { x: x1, z: z0, radius, sideX: -1, sideZ: 1, convex: true },
+  { x: x1, z: z1, radius, sideX: -1, sideZ: -1, convex: true },
+  { x: x0, z: z1, radius, sideX: 1, sideZ: -1, convex: true },
+];

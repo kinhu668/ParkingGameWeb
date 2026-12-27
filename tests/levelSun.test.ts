@@ -4,7 +4,6 @@ import { forward } from '../src/core/heading';
 import { degToRad } from '../src/core/units';
 import { WEATHER_IDS } from '../src/core/weather';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
-import { facingSide } from '../src/props/environmentLayout';
 import { directionToSun } from '../src/render/sky';
 import {
   LEVEL_SUN_AZIMUTH_DEG,
@@ -15,32 +14,6 @@ import { SITE_LEVELS } from './siteLevels';
 
 /** 有基地資料、而且有太陽的關；晚上的（1-5、1-6）是月光，照天氣的預設，地下室什麼都沒有。 */
 const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => !['night', 'rain_night', 'garage'].includes(level.weather));
-
-/** bounds 的某一邊往場地裡面的方向（世界座標 x、z）。 */
-const INWARD = {
-  n: { x: 0, z: 1 },
-  s: { x: 0, z: -1 },
-  w: { x: 1, z: 0 },
-  e: { x: -1, z: 0 },
-} as const;
-
-/** 影子在地面上的方向（單位向量）：太陽的反方向。 */
-function shadowDirection(azimuthDeg: number): { x: number; z: number } {
-  const toSun = forward(degToRad(azimuthDeg));
-  return { x: -toSun.x, z: -toSun.z };
-}
-
-/** 主建築的影子有多少是朝場地裡面落的（1 = 正對場地、0 = 沿著牆、負的 = 落在樓後面）。 */
-function shadowIntoLot(levelId: string, weather: (typeof WEATHER_IDS)[number]): number {
-  const level = levelById(levelId);
-  if (level === undefined) {
-    throw new Error(`找不到 ${levelId}`);
-  }
-  // 主建築在車頭起始朝向的那一邊（environmentLayout 的規則）。
-  const inward = INWARD[facingSide(level.startFt.headingDeg)];
-  const shadow = shadowDirection(sunAzimuthDeg(weather, levelId));
-  return shadow.x * inward.x + shadow.z * inward.z;
-}
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
   test('白天有基地的關有覆寫；其餘關卡與原型關都是這種天氣的預設', () => {
@@ -57,7 +30,7 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     }
   });
 
-  test.each(SUNLIT_SITES.filter(({ level, plan }) => plan.street !== null && level.environment !== 'parking_garage').map(({ id, level }) => [id, level.weather] as const))(
+  test.each(SUNLIT_SITES.filter(({ level }) => level.world === 1).map(({ id, level }) => [id, level.weather] as const))(
     '%s（店面朝南）：太陽從西南來，正面斜斜地照得到，影子往東北',
     (id, weather) => {
       const toSun = forward(degToRad(sunAzimuthDeg(weather, id)));
@@ -89,16 +62,28 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     expect(34 - (35 * toSun.z) / toSun.y).toBeGreaterThan(8);
   });
 
+  test.each([
+    ['w4_l01', '超市的玻璃朝南', { x: 0, z: 1 }, 0.7],
+    ['w4_l02', '溫室的正面朝南', { x: 0, z: 1 }, 0.7],
+    ['w4_l03', '山壁上的房子朝南，太陽貼著海面從西邊來', { x: 0, z: 1 }, 0.1],
+    ['w4_l04', '量販店的側牆朝東', { x: 1, z: 0 }, 0.9],
+    ['w4_l07', '速食店朝停車場的那一面', { x: 0, z: 1 }, 0.85],
+  ] as const)('%s：%s，照得到太陽', (id, _what, facing, least) => {
+    const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG[id] ?? NaN));
+    expect(toSun.x * facing.x + toSun.z * facing.z).toBeGreaterThan(least);
+  });
+
+  test('w4_l05（往東開）：夕陽在街的盡頭，從車尾後面照過來', () => {
+    const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG.w4_l05 ?? NaN));
+    const ahead = forward(degToRad(levelById('w4_l05')?.startFt.headingDeg ?? NaN));
+    expect(toSun.x * ahead.x + toSun.z * ahead.z).toBeLessThan(-0.95);
+  });
+
   test('`?weather=` 換了天氣，方位的覆寫仍然適用（樓的位置沒變）', () => {
     for (const weather of WEATHER_IDS) {
       expect(sunAzimuthDeg(weather, 'w1_l03')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l03);
       expect(sunAzimuthDeg(weather, 'w1_l05')).toBe(LEVEL_SUN_AZIMUTH_DEG.w1_l05);
     }
-  });
-
-  test('沒被連坐：w4_l02（樓在北邊）在晴天仍用預設方位，影子照舊落進場地', () => {
-    expect(sunAzimuthDeg('clear', 'w4_l02')).toBe(WEATHER_PRESETS.clear.sun.azimuthDeg);
-    expect(shadowIntoLot('w4_l02', 'clear')).toBeGreaterThan(0.7);
   });
 
   test('覆寫只動方位：仰角不變，太陽仍在地平線上方同一個高度', () => {

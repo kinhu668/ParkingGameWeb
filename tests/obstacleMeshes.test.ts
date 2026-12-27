@@ -57,11 +57,14 @@ const MODEL_TYPES = OBSTACLE_TYPES.filter(
   (type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island' && type !== 'garage_column',
 );
 
-/** 比人高的大型障礙物（餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
+/** 比人高的大型障礙物（餐車、貨車、露營車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
 const TALL_TYPES: readonly ModelObstacleType[] = [
   'food_truck',
   'delivery_van',
   'ambulance',
+  'landscape_truck',
+  'flatbed_truck',
+  'campervan',
   'pineapple_standee',
 ];
 

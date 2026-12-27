@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
+import { WEATHER_IDS } from '../src/core/weather';
 import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
@@ -36,7 +37,7 @@ const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   // 立體停車場。
   3: ['w3_l01', 'w3_l04', 'w3_l03', 'w3_l06'],
   // 窄位脫困。
-  4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w4_l08'],
+  4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07'],
 };
 const ALL_IDS = Object.values(WORLD_IDS).flat();
 
@@ -147,10 +148,10 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
     }
   });
 
-  test('關卡 JSON 可以是第 4 世界的 id（w4_l01 … w4_l08）：world 4 與 id 都驗得過', () => {
+  test('關卡 JSON 可以是第 4 世界的 id（w4_l01 … w4_l07）：world 4 與 id 都驗得過', () => {
     const raw = RAW_FILES['../src/levels/w1_l01.json'];
     expect(raw).toBeDefined();
-    for (const id of ['w4_l01', 'w4_l08']) {
+    for (const id of ['w4_l01', 'w4_l07']) {
       const level = parseLevel({ ...(raw as Record<string, unknown>), id, world: 4 }, `${id}.json`);
       expect(level.id).toBe(id);
       expect(level.world).toBe(4);
@@ -555,9 +556,10 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     expect(ambulances).toEqual(['w2_l03']);
   });
 
-  test('六種環境、八種天氣都用到', () => {
+  test('六種環境都用到；天氣除了雷雨（只能用 `?weather=storm` 看）都用到', () => {
     expect(new Set(LEVELS.map((level) => level.environment)).size).toBe(6);
-    expect(new Set(LEVELS.map((level) => level.weather)).size).toBe(8);
+    const used = new Set(LEVELS.map((level) => level.weather));
+    expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm']);
   });
 
   test('路邊平行停車都在第 2 世界', () => {
@@ -629,7 +631,7 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w3_l03', 90],
     ['w3_l04', 0],
     ['w3_l06', 0],
-    ['w4_l04', 180],
+    ['w4_l04', 90],
   ];
 
   test('表涵蓋目錄裡每一個停進去的關；開出去的關沒有車位可停：沒有停車種類，也沒有車頭入庫的方向', () => {
