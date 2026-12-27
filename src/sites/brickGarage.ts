@@ -89,7 +89,7 @@ export const BRICK_GARAGE: SitePlan = {
     { x: -70, z: -112, facingX: 0, facingZ: 1, width: 84, depth: 60, height: 30, wall: 0xa87b5e, accent: 0x2f4a63 },
     { x: 14, z: -112, facingX: 0, facingZ: 1, width: 78, depth: 60, height: 38, wall: 0xb9ad98, accent: 0x7d3a2f },
     { x: 94, z: -112, facingX: 0, facingZ: 1, width: 76, depth: 60, height: 28, wall: 0x8f6a55, accent: 0x35584f },
-  ],
+  ].map((backdrop) => ({ ...backdrop, windows: true })),
   groundCover: [],
   raised: [
     [-420, FACE_Z, EXIT_X[0] - 6, STREET.curb],
