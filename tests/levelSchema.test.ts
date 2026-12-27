@@ -627,7 +627,7 @@ describe('parseLevel：過關條件（goal）', () => {
     expect(parseLevel(sampleWith({ goal: 'park' }), SOURCE)).toEqual(level);
   });
 
-  test('exit：target 是出口帶，layout.goal 是 exit；沒有停車種類，不看角度', () => {
+  test('exit：target 是出口帶，layout.goal 是 exit；沒有停車種類，角度只要車頭朝外（90° 以內）', () => {
     const level = parseLevel(exitSample(), SOURCE);
     expect(level.goal).toBe('exit');
     expect(level).not.toHaveProperty('parking');
@@ -638,7 +638,7 @@ describe('parseLevel：過關條件（goal）', () => {
       widthFt: 9.5,
       lengthFt: 18.5,
       headingDeg: 90,
-      angleToleranceDeg: 180,
+      angleToleranceDeg: 90,
     });
     expect(level.layout.spot.headingRad).toBe(degToRad(90));
     expect(level.layout.spot.headInHeadingRad).toBeNull();

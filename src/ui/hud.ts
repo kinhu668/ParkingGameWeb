@@ -17,7 +17,7 @@ import { SLOPE_RULES } from '../core/gameConfig';
 import { forward } from '../core/heading';
 import { degToRad, mphPerSToMps2, mpsToMph, radToDeg } from '../core/units';
 import type { HitWarning, HitWarningLook } from '../level/hitWarning';
-import { alignedInSpot, angleErrorRad } from '../level/parkingJudge';
+import { alignedInSpot, angleErrorRad, backedOut } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session, SessionLayout } from '../level/session';
 import { slopeAccelMps2 } from '../level/terrain';
@@ -175,6 +175,12 @@ export function curbHint(session: Session): { readonly turned: boolean } | null 
   };
 }
 
+/** exit 關：倒著開過了出口線，不算開出去，要提示車頭朝外。 */
+export function backedOutHint(session: Session): boolean {
+  const { goal, spot } = session.layout;
+  return goal === 'exit' && session.status === 'driving' && backedOut(session.vehicle, spot);
+}
+
 /**
  * 「車位在後方」的提示要不要顯示：這一局還在進行、掛著前進檔，而且車位在車的後方（core/spotHint.ts）。
  * @param shown 上一幀有沒有在顯示（方位在門檻附近時維持原狀）
@@ -289,7 +295,7 @@ export function createHud(
       ? null
       : translatedElement(
           'div',
-          'hud-panel hud-curb-hint',
+          'hud-panel hud-tip',
           root,
           layout.curbSteer === 1 ? 'hud.curbRight' : 'hud.curbLeft',
         );
@@ -297,6 +303,14 @@ export function createHud(
     curbPanel.id = 'hud-curb-hint';
     curbPanel.setAttribute('role', 'status');
     curbPanel.hidden = true;
+  }
+
+  // exit 關：倒著過了出口線不算，說一聲要車頭朝外。
+  const nosePanel = exiting ? translatedElement('div', 'hud-panel hud-tip', root, 'hud.exitNoseFirst') : null;
+  if (nosePanel !== null) {
+    nosePanel.id = 'hud-exit-hint';
+    nosePanel.setAttribute('role', 'status');
+    nosePanel.hidden = true;
   }
 
   // 「車位在後方」：行車資訊下面一行低調的提示。車位在車後方、掛著前進檔（朝前看不到車位）時才顯示；
@@ -509,6 +523,12 @@ export function createHud(
         const turned = String(curb?.turned ?? false);
         if (turned !== curbPanel.dataset.turned) {
           curbPanel.dataset.turned = turned;
+        }
+      }
+      if (nosePanel !== null) {
+        const hidden = !backedOutHint(session);
+        if (hidden !== nosePanel.hidden) {
+          nosePanel.hidden = hidden;
         }
       }
       const hintNow = spotHintVisible(session, gear, spotHintShown);

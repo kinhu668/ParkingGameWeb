@@ -951,7 +951,14 @@ describe('開出去的關（goal: exit）', () => {
   /** 出口線在車前方 z = −30 ft（帶子寬 20、深 20 ft，開出去的方向朝 −Z）；目標時間 20 秒。 */
   const EXIT_LAYOUT: SessionLayout = {
     goal: 'exit',
-    spot: parkingSpotFromFt({ centerXFt: 0, centerZFt: -40, widthFt: 20, lengthFt: 20, headingDeg: 0 }),
+    spot: parkingSpotFromFt({
+      centerXFt: 0,
+      centerZFt: -40,
+      widthFt: 20,
+      lengthFt: 20,
+      headingDeg: 0,
+      angleToleranceDeg: 90,
+    }),
     startState: { x: 0, z: 0, headingRad: 0, speedMps: 0, steerRad: 0 },
     rules: rulesFromLevel(60, 20, 3),
   };
@@ -992,14 +999,14 @@ describe('開出去的關（goal: exit）', () => {
     expect(repeat(end, FULL_REVERSE, 120)).toBe(end);
   });
 
-  test('倒著開過線也算（車頭朝 +Z、倒車往 −Z）', () => {
+  test('倒著開過線不算（車頭朝 +Z、倒車往 −Z）：這一局繼續', () => {
     const backwards: SessionLayout = {
       ...EXIT_LAYOUT,
       startState: { ...EXIT_LAYOUT.startState, headingRad: Math.PI },
     };
-    const { end } = driveOut(backwards, FULL_REVERSE);
-    expect(end.status).toBe('parked');
-    expect(end.result?.stars).toBe(3);
+    const past = repeat(startSession(backwards), FULL_REVERSE, 600);
+    expect(mToFt(past.vehicle.z)).toBeLessThan(-30 - HALF_LENGTH_FT);
+    expect(past.status).toBe('driving');
   });
 
   test('車頭過線、車尾沒過：停在那裡不論多久都不會過關', () => {

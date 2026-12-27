@@ -295,7 +295,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
     };
   }
 
-  // exit 關：四個角過線的那一步就過關，沒有「連續成立」這回事，也不看角度。
+  // exit 關：車頭朝外、四個角過線的那一步就過關，沒有「連續成立」這回事。
   const exiting = layout.goal === 'exit';
   const nextHeld = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
   const heldSteps = turningToCurb(session, input, vehicle)

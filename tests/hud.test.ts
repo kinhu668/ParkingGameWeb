@@ -7,13 +7,14 @@ import { LOCALES, setLocale, t } from '../src/core/i18n';
 import { mphToMps } from '../src/core/units';
 import { degToRad, ftToM } from '../src/core/units';
 import { obbFromFt } from '../src/level/collision';
-import { REQUIRED_HOLD_STEPS } from '../src/level/parkingJudge';
+import { REQUIRED_HOLD_STEPS, parkingSpotFromFt } from '../src/level/parkingJudge';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
 import { startSession, stepSession, type Session, type SessionLayout } from '../src/level/session';
 import type { DriveInput } from '../src/vehicle/bicycleModel';
 import { fillTemplate, keyText, keysText } from '../src/ui/controlsPanel';
 import { formatStars, formatTime } from '../src/ui/format';
 import {
+  backedOutHint,
   cameraViewLabelKey,
   controlRowKeys,
   formatAngleDeg,
@@ -231,6 +232,26 @@ describe('hudReadout：由一局的現況算出顯示內容', () => {
       ...hudReadout(startSession(layout)),
       angle: null,
     });
+  });
+});
+
+describe('backedOutHint：倒著開過出口線的提示', () => {
+  const exitLayout: SessionLayout = {
+    goal: 'exit',
+    spot: parkingSpotFromFt({ centerXFt: 0, centerZFt: -40, widthFt: 20, lengthFt: 20, headingDeg: 0, angleToleranceDeg: 90 }),
+    startState: { x: 0, z: 0, headingRad: Math.PI, speedMps: 0, steerRad: 0 },
+  };
+  const reverse: DriveInput = { throttle: -1, steer: 0 };
+
+  test('還沒過線不顯示；倒著過線之後顯示；停進去的關沒有', () => {
+    let session = startSession(exitLayout);
+    expect(backedOutHint(session)).toBe(false);
+    for (let step = 0; step < 600; step += 1) {
+      session = stepSession(session, reverse);
+    }
+    expect(session.status).toBe('driving');
+    expect(backedOutHint(session)).toBe(true);
+    expect(backedOutHint({ ...session, layout: { ...exitLayout, goal: 'park' } })).toBe(false);
   });
 });
 

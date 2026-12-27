@@ -6,6 +6,7 @@ import { degToRad, ftToM, mphToMps } from '../src/core/units';
 import {
   REQUIRED_HOLD_STEPS,
   angleErrorRad,
+  backedOut,
   exitCrossed,
   isHoldComplete,
   nextHeldSteps,
@@ -487,7 +488,7 @@ describe('案例 12：一般車位，車頭入庫與倒車入庫都算停妥', (
   });
 });
 
-describe('開出去的關：四個角過出口線（exitCrossed）', () => {
+describe('開出去的關：車頭朝外、四個角過出口線（exitCrossed）', () => {
   // 出口帶：寬 24 ft、深 20 ft，開出去的方向是 270（朝 −X）。出口線是帶子靠車的那一邊：縱向 −10 ft。
   const band = parkingSpotFromFt({
     centerXFt: -50,
@@ -495,6 +496,7 @@ describe('開出去的關：四個角過出口線（exitCrossed）', () => {
     widthFt: 24,
     lengthFt: 20,
     headingDeg: 270,
+    angleToleranceDeg: 90,
   });
   const HALF_CAR_LENGTH_FT = VEHICLE_CONFIG_US.lengthFt / 2;
   const HALF_CAR_WIDTH_FT = VEHICLE_CONFIG_US.widthFt / 2;
@@ -516,10 +518,18 @@ describe('開出去的關：四個角過出口線（exitCrossed）', () => {
     expect(exitCrossed(carInSpot(band, { headingDeg: 315, longitudinalFt: -2.6 }), band)).toBe(false);
   });
 
-  test('不看車速、不看車頭方向：開著過線、倒著出去、橫著都算', () => {
+  test('不看車速；車頭朝外、歪著也算（剛好 90° 算在內），車頭朝裡、倒著出去不算', () => {
     expect(exitCrossed(carInSpot(band, { headingDeg: 270, speedMph: 15 }), band)).toBe(true);
-    expect(exitCrossed(carInSpot(band, { headingDeg: 90, speedMph: -6 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 340 }), band)).toBe(true);
     expect(exitCrossed(carInSpot(band, { headingDeg: 0 }), band)).toBe(true);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 1 }), band)).toBe(false);
+    expect(exitCrossed(carInSpot(band, { headingDeg: 90, speedMph: -6 }), band)).toBe(false);
+  });
+
+  test('倒著過了線（backedOut）：車頭朝裡而且四個角都過了才算，正常開出去的不算', () => {
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT, speedMph: -6 }), band)).toBe(true);
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT - 0.01 }), band)).toBe(false);
+    expect(backedOut(carInSpot(band, { headingDeg: 270 }), band)).toBe(false);
   });
 
   test('橫向看車身中心：貼著出口邊緣、一個角壓在帶子外面也算；中心在帶子外面（從外面繞過去）不算', () => {

@@ -103,6 +103,9 @@ const PARKED_START_HEADING_EPSILON_DEG = 0.01;
 /** 夾角容許值的上限：180° 等於完全不檢查方向，再大沒有意義。 */
 const MAX_ANGLE_TOLERANCE_DEG = 180;
 
+/** 開出去的關：車頭朝外就好，跟出口的方向差 90° 以內。 */
+const EXIT_ANGLE_TOLERANCE_DEG = 90;
+
 /** 車的起始姿態（英尺、度）。 */
 export interface LevelStartFt {
   readonly xFt: number;
@@ -203,7 +206,7 @@ export interface LevelDefinition {
   readonly goal: LevelGoal;
   /** 停車種類；bay 的 spotFt 一定有 headInHeadingDeg，parallel 一定沒有。開出去的關沒有車位可停，沒有這個欄位。 */
   readonly parking?: LevelParking;
-  /** 目標車位；angleToleranceDeg 一定有值。開出去的關是出口帶（不看角度，容許值是 180）。 */
+  /** 目標車位；angleToleranceDeg 一定有值。開出去的關是出口帶（車頭朝外就好，容許值是 90）。 */
   readonly spotFt: ParkingSpotFt;
   /** 障礙物：JSON 的 `obstacles`（依原順序）在前，`rows` 展開的停放車在後。 */
   readonly obstaclesFt: readonly LevelObstacleFt[];
@@ -946,10 +949,9 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     }
   }
 
-  // 開出去的關不看角度：容許值放到最大。
   const angleToleranceDeg =
     goal === 'exit'
-      ? MAX_ANGLE_TOLERANCE_DEG
+      ? EXIT_ANGLE_TOLERANCE_DEG
       : angleTolerance === undefined
         ? PARKING_RULES.defaultAngleToleranceDeg
         : readPositive(angleTolerance.value, angleTolerance.at);

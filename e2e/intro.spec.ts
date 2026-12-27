@@ -113,7 +113,7 @@ test.describe('直拿的手機', () => {
 
   test('開出去的關、英文：字都在畫面裡；點一下跳過，不會按到底下的按鈕', async ({ page }) => {
     await openFrozen(page, 'level=w4_l07&lang=en');
-    await expect(page.locator('#intro-pin')).toHaveText('Drive out here');
+    await expect(page.locator('#intro-pin')).toHaveText('Drive out here, nose first');
     for (const text of [page.locator('.intro-title'), page.locator('#intro-pin'), page.getByText('Tap to skip')]) {
       await expect(text).toBeInViewport({ ratio: 1 });
     }
