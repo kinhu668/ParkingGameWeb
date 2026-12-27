@@ -1,7 +1,7 @@
 // 3-2 磚造車庫吊在屋頂下的東西：消防水管與灑水頭、電線管、改裝店與南邊房間的吊燈、走道上早就不亮的搪瓷燈罩。單位是英尺。
 // 主管走在格柵之間（樑的上面），支管貼著格柵的底：全部在 16.3 ft 以上，只有房間裡的吊燈低。
 import { createRng } from '../core/rng';
-import { turned, type AlleyParts } from './alleyKit';
+import { bent, turned, type AlleyParts } from './alleyKit';
 import { BLACK_IRON, SIDES } from './brickGarageKit';
 import { GIRDER_TOP, PENDANTS } from './brickGarageLayout';
 import { glowing } from './interiorKit';
@@ -14,14 +14,24 @@ export const PENDANT_Y = 10.4;
 const PIPE = 0x2b2a29;
 const HANGER = 0x3a3835;
 
-/** 消防水管：南北向一根主管，每兩根樑之間接一根東西向的支管，每 9 ft 一個灑水頭。 */
+/** 消防水管：南北向一根主管，每兩根樑之間接一根東西向的支管，每 9 ft 一個灑水頭。南端沿著候車室的牆下來，接總閥，再穿進牆裡。 */
 function sprinklers(parts: AlleyParts, low: boolean): void {
   const sides = low ? 4 : 7;
   const [main, y, branch] = [-12, 18.35, GIRDER_TOP - 0.13];
-  parts.trim.push(pipe([[main, y, -49], [main, y, 48]], 0.17, PIPE, sides, 'open'));
+  const [riser, wall] = [-11.2, 49.55];
+  parts.trim.push(
+    pipe(bent([[main, y, -49], [main, y, wall], [riser, y, wall], [riser, 7, wall], [riser, 7, 50]], 0.35, low ? 1 : 4), 0.17, PIPE, sides, 'open'),
+    // 穿進牆裡的地方一片圓蓋板。
+    pipe([[riser, 7, 49.92], [riser, 7, 50]], 0.36, 0x57524c, low ? 6 : 14),
+    // 總閥：法蘭夾著閥體，紅色的手輪朝外。
+    ...[8.1, 8.9].map((flange) => pipe([[riser, flange, wall], [riser, flange + 0.1, wall]], 0.3, PIPE, low ? 6 : 12)),
+    tube(0.23, 0.23, 0.8, riser, 8.15, wall, PIPE, low ? 6 : 12),
+    pipe([[riser, 8.55, wall - 0.2], [riser, 8.55, wall - 0.44]], 0.05, HANGER, 4),
+    pipe([[riser, 8.55, wall - 0.42], [riser, 8.55, wall - 0.48]], 0.34, 0x9c231b, low ? 7 : 14),
+  );
   // 支管都在天窗與天窗中間，不會橫過天窗。
   for (const z of [-49, -29.4, -10.9, 7.1, 29, 48]) {
-    const [from, to] = [-46.5, z === 48 ? -13 : 41.5];
+    const [from, to] = [-46.5, z === 48 ? main : 41.5];
     parts.trim.push(pipe([[from, branch, z], [to, branch, z]], 0.085, PIPE, sides), tube(0.14, 0.14, y - branch, main, branch, z, PIPE, sides));
     for (let x = from + 1.5; !low && x < to; x += 9) {
       // 吊桿；灑水頭：短短的接頭、最底下一片散水盤。

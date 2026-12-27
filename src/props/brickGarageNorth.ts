@@ -2,7 +2,7 @@
 import { RingGeometry, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { signText } from '../level/environmentSigns';
-import type { AlleyParts } from './alleyKit';
+import { bent, type AlleyParts } from './alleyKit';
 import { archBricks, BLACK_IRON, brickFace, dado, dadoRows, frosted, hang, oldTone, repaired, reveal, looked, roundel, SIDES, spandrel, STONE, type Arch, type Frame } from './brickGarageKit';
 import { BACK, CEILING, CUT, LEFT, RIGHT, WINDOWS } from './brickGarageLayout';
 import { cornerPipe, marks, stairCrack } from './brickGarageWalls';
@@ -129,7 +129,9 @@ function hoseReel(parts: AlleyParts, x: number, y: number, low: boolean): void {
   parts.matte.push(pipe([[x + 0.78, y + 0.1, z + 0.45], [x + 0.84, y - 0.5, z + 0.44], [x + 0.7, y - 1.5, z + 0.36], [x + 0.62, y - 2, z + 0.34]], 0.06, 0x5d5546, low ? 4 : 7));
   parts.metal.push(
     tube(0.045, 0.085, 0.42, x + 0.62, y - 2.4, z + 0.34, 0xa8863a, low ? 5 : 9),
-    pipe([[x - 0.55, CUT, z + 0.2], [x - 0.55, y + 0.2, z + 0.2], [x, y, z + 0.2]], 0.07, 0x7c2019, low ? 5 : 8),
+    // 供水管從牆裡出來：牆上一片圓蓋板，轉下來。
+    pipe([...bent([[x - 0.55, CUT - 0.4, z], [x - 0.55, CUT - 0.4, z + 0.2], [x - 0.55, y + 0.2, z + 0.2]], 0.16, low ? 1 : 4), [x, y, z + 0.2]], 0.07, 0x7c2019, low ? 5 : 8),
+    roundel(0.17, x - 0.55, CUT - 0.4, z + 0.02, 0x7c2019, low ? 6 : 12),
     tube(0.12, 0.12, 0.24, x - 0.55, y + 1.3, z + 0.2, 0xa8863a, low ? 5 : 9),
   );
 }

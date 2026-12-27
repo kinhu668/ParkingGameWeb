@@ -185,7 +185,9 @@ export function toolChest(parts: AlleyParts, [x0, x1]: Span, depth: number, deta
       y += height;
     }
   };
-  parts.trim.push(lump([x0, x1], [0.42, 3.25], [0.05, front - 0.03], shade(red, 0.62)), lump([x0 + 0.08, x1 - 0.08], [3.3, 4.55], [0.1, front - 0.05], shade(red, 0.62)));
+  // 背面也要：改裝店的工具車背對著窗，從走道看得到。
+  const body = (inset: number, y0: number, y1: number): BufferGeometry => only(block(x0 + inset, x1 - inset, y0, y1, 0.05 + inset / 2, front - 0.03, shade(red, 0.62)), 'front', 'back', 'left', 'right', 'up');
+  parts.trim.push(body(0, 0.42, 3.25), body(0.08, 3.3, 4.55));
   drawers(0.5, detail === 'low' ? [0.9, 0.9, 0.9] : [0.78, 0.62, 0.48, 0.42, 0.4], 0.06);
   drawers(3.34, detail === 'low' ? [0.55, 0.55] : [0.42, 0.34, 0.34], 0.14);
   parts.matte.push(lump([x0 - 0.02, x1 + 0.02], [3.25, 3.31], [0.03, front + 0.02], 0x26282a));

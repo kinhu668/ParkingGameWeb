@@ -59,8 +59,8 @@ function lowerFaces(parts: AlleyParts, detail: BuildingOptions['detail']): void 
   }
 }
 
-/** 方洞的四周：側面、上緣、窗台，往牆裡 depth 深；light 是多亮。 */
-function squareReveal(parts: AlleyParts, frame: Frame, { x0, x1, y0, y1 }: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, depth: number, light = 1): void {
+/** 方洞的四周：側面、上緣、窗台，往牆裡 depth 深。 */
+function squareReveal(parts: AlleyParts, frame: Frame, { x0, x1, y0, y1 }: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, depth: number): void {
   parts.brick.push(
     looked(
       frame,
@@ -69,7 +69,7 @@ function squareReveal(parts: AlleyParts, frame: Frame, { x0, x1, y0, y1 }: { rea
         [[x1, y0, -depth], [x1, y0], [x1, y1], [x1, y1, -depth]],
         [[x0, y1, -depth], [x1, y1, -depth], [x1, y1], [x0, y1]],
       ],
-      (u, y) => [0.7 * light * oldTone(u, y), y < 4 ? 0.8 * light : 0, 0.8 - 0.7 * light],
+      (u, y) => [0.7 * oldTone(u, y), y < 4 ? 0.8 : 0, 0.1],
     ),
   );
 }
@@ -79,8 +79,13 @@ function slidingDoor(parts: AlleyParts, low: boolean, rng: Rng): void {
   const { x0, x1, y1, depth } = RECESS;
   const back: Frame = { ...INNER, at: INNER.at + depth };
   parts.brick.push(brickFace(back, [x0, x1], [0, y1], dado, 'low', { cuts: [[], dadoRows('low')] }));
-  // 這一圈太淺，會吃到牆後面房間的燈光：畫暗一點。
-  squareReveal(parts, INNER, { x0, x1, y0: 0, y1 }, depth, 0.4);
+  // 四周包著鐵框：這一圈太淺，畫成磚會變成一格一格的。
+  const z = INNER.at;
+  parts.trim.push(
+    only(block(x0 - 0.1, x0, 0, y1, z, z + depth, BLACK_IRON), 'right'),
+    only(block(x1, x1 + 0.1, 0, y1, z, z + depth, BLACK_IRON), 'left'),
+    only(block(x0, x1, y1, y1 + 0.1, z, z + depth, BLACK_IRON), 'down'),
+  );
   hang(parts, INNER, (x0 + x1) / 2, (side) => {
     const half = (x1 - x0) / 2;
     const [green, face] = [0x4a5f51, -0.12];

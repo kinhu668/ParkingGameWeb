@@ -1,6 +1,6 @@
 // 3-2「柱子後面」的基地（docs/web-rollout-plan.md §10）：白天，1914 年的磚造車庫，現在按月出租車位。街在南邊：
 // 從右邊的門進來，單行道沿著牆繞過正中間的改裝店，從左邊的門出去。
-import { stallLines, streetCar } from './pieces';
+import { stallLines, streetCar, stripe } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 /** 出口與入口：門有多寬，開口就多寬。 */
@@ -43,6 +43,8 @@ export const BRICK_GARAGE: SitePlan = {
     ...stallLines('northSouth', -50, -66.4, NORTH_ROW_X),
     ...stallLines('eastWest', -31.5, -47.9, WEST_ROW_Z),
     ...stallLines('eastWest', -6.5, 9.9, MIDDLE_ROW_Z),
+    // 出口的停止線在鐵門裡面，車頭不壓人行道。
+    stripe([EXIT_X[0] + 0.5, FACE_Z - 2.6, EXIT_X[1] - 0.5, FACE_Z - 2.6], 'white', 1),
   ],
   marks: [
     { kind: 'arrow', x: 35.5, z: 32, headingDeg: 0 },
