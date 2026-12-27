@@ -736,8 +736,8 @@ function runCameraShot(
     const { x, z } = camera.position;
     shearCamera(camera, terrain, Math.max(Math.hypot(vehicle.x - x, vehicle.z - z), 1));
   }
-  if (preset === 'top') {
-    // 俯視：車位上面的屋頂立刻拿掉（時間給無限長，一次淡完）。
+  if (preset !== 'spot_low') {
+    // 從上面看的兩個鏡頭：屋頂立刻拿掉（時間給無限長，一次淡完）。
     gameScene.fadeOccluders(camera.position, vehicle, false, Infinity, true);
   }
   // 雨絲平常跟著車；定格的鏡頭可能離車很遠（車位旁、車位正上方），改成以鏡頭為中心才看得到雨。
