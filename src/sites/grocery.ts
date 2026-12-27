@@ -91,17 +91,18 @@ export const GROCERY: SitePlan = {
   bollards: [26, 31].map((x) => ({ x, z: -1.6 })),
   furniture: [{ kind: 'hydrant', x: HYDRANT_X, z: 72.6, headingDeg: 180 }],
   trees: [
-    { x: -47, z: 7, crown: 13, height: 18 },
+    // 不能再往東：轉進出口時，遠鏡頭從這裡到店前的上空掃過去。
+    { x: -66, z: 9, crown: 12, height: 17 },
     { x: -73, z: 34, crown: 15, height: 20 },
     { x: 14, z: 64, crown: 9, height: 14 },
-    { x: -73, z: 57, crown: 13, height: 18 },
+    { x: -79, z: 50, crown: 12, height: 18 },
     { x: 74, z: 16, crown: 14, height: 19 },
     { x: 40, z: 64, crown: 9, height: 14.5 },
     { x: 74, z: 46, crown: 13, height: 18 },
-    { x: -76, z: 10, crown: 14, height: 19 },
+    { x: -78, z: 11, crown: 13, height: 19 },
   ],
   lamps: [
-    { x: -34.5, z: 5, headingDeg: 135 },
+    { x: -33.75, z: 51, headingDeg: 270 },
     { x: 0, z: 63.4, headingDeg: 0 },
     { x: 66, z: 30, headingDeg: 270 },
   ],
@@ -152,5 +153,10 @@ export const GROCERY: SitePlan = {
   shadow: { minXFt: -96, maxXFt: 92, minZFt: -40, maxZFt: 90 },
   // 並排停在我後面的那一台。
   litCars: [{ x: 0, z: 32.2, lights: 'hazard' }],
-  resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
+  // 花圃裡，停車再開的牌子在鏡頭後面：整面店在車的後面。
+  resultShot: {
+    eyeFt: [-76, 9, 64],
+    landscape: { carX: 0.24, carY: -0.3, fovDeg: 46 },
+    portrait: { carX: 0, carY: 0.28, fovDeg: 84 },
+  },
 };

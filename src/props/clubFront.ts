@@ -619,7 +619,7 @@ function tireCenter(parts: Parts, lampsLit: boolean, detail: VehicleDetail): voi
 // ── 走道上的東西（z 在 3 ft 以內）────────────────────────────────────────────────
 
 /** 一排套在一起的推車，把手朝右（入口）：兩端是完整的一台，中間的只露出把手、後框與輪子，籃子的鐵絲連成一長條。 */
-function cartRow(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail): void {
+export function cartRow(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail): void {
   const [metal, rubber] = [0xb4babf, 0x232527];
   const pitch = detail === 'low' ? 1.75 : 0.94;
   const [near, far] = [z + 0.93, z - 0.93];

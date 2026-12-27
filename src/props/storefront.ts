@@ -551,7 +551,7 @@ function roofs(parts: Parts, detail: VehicleDetail): void {
 // ── 走道上的東西（z 在 0 到 3 ft 之間；走道本身是關卡做的）─────────────────────────────────
 
 /** 冰櫃：兩扇門、直的把手、上面一條寫著 ICE 的燈箱。 */
-function iceChest(parts: Parts, x: number, detail: VehicleDetail): void {
+export function iceChest(parts: Parts, x: number, detail: VehicleDetail): void {
   const [w, front] = [2.7, 2.7];
   const shown = ['front', 'left', 'right', 'up'] as const;
   parts.trim.push(

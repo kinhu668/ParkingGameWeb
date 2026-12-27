@@ -145,7 +145,7 @@ function island(x: number, z: number, detail: VehicleDetail, rng: Rng): BufferGe
 }
 
 /** 店裡的人（朝 +Z 做好再轉 turn）：腿一前一後，兩手往前——推車或拿著手機。cart 是車裡貨的顏色。 */
-function person(
+export function person(
   x: number,
   z: number,
   turn: number,
