@@ -18,7 +18,7 @@ const PLAN: readonly (readonly [string, number, number, number, string, readonly
   ['w3_l01', 30, 100, 5, 'garage', ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
   ['w3_l04', 50, 150, 5, 'clear', ['garage_column', 'wall', 'parked_car']],
   ['w3_l03', 60, 180, 5, 'garage', ['garage_column', 'wall', 'parked_car']],
-  ['w3_l06', 50, 150, 5, 'garage', ['garage_column', 'garage_parapet', 'parked_car']],
+  ['w3_l06', 50, 150, 5, 'night', ['wall', 'parked_car']],
 ];
 
 const WORLD_3 = worldLevels(3);

@@ -26,6 +26,8 @@ interface Rules {
   readonly right: number;
   readonly back: number;
   readonly top: number;
+  /** 最低的地方；不給 = 地面。 */
+  readonly bottom?: number;
   /** 招牌的字，每一塊用一次。 */
   readonly signs: readonly string[];
   readonly triangles: Readonly<Record<VehicleDetail, number>>;
@@ -289,6 +291,19 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 69,
   },
+  // 頂樓看得到的城市也算在裡面：街面在下面 48 ft。
+  garageRooftop: {
+    environment: 'parking_garage',
+    left: -600,
+    right: 600,
+    back: -600,
+    top: 200,
+    bottom: -49,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 600,
+  },
   cinemaFront: {
     environment: 'open_lot',
     left: 36.5,
@@ -347,7 +362,7 @@ function cornersOf(building: Group): Corner[] {
 const CASES = SITE_BUILDING_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
 
 describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
-  const { left, right, back, top, triangles, reach, front = Infinity } = RULES[id];
+  const { left, right, back, top, bottom = 0, triangles, reach, front = Infinity } = RULES[id];
   const building = build(id, detail);
   const corners = cornersOf(building);
   const outside = corners.filter(({ position }) => position.z > SLACK_FT);
@@ -362,7 +377,7 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     const zs = corners.map(({ position }) => position.z);
     expect(zs.reduce((a, b) => Math.min(a, b))).toBeGreaterThanOrEqual(back - SLACK_FT);
     expect(zs.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(front + SLACK_FT);
-    expect(ys.reduce((a, b) => Math.min(a, b))).toBeGreaterThan(-0.2);
+    expect(ys.reduce((a, b) => Math.min(a, b))).toBeGreaterThan(bottom - 0.2);
     expect(ys.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(top + SLACK_FT);
   });
 
@@ -412,9 +427,9 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
   });
 });
 
-/** 坡上的房子一棟一棟自己站平：照那一關真的坡度再做一次（上面是平地）。 */
+/** 坡上的房子一棟一棟自己站平：照那一關真的坡度再做一次（上面是平地）。錯層的車庫自己就有高低。 */
 const ON_HILLS = SITE_LEVELS.flatMap(({ level: { layout: { terrain } }, plan }) =>
-  terrain === undefined ? [] : plan.buildings.flatMap((site) => (['low', 'high'] as const).map((detail) => ({ id: site.id, detail, site, terrain }))),
+  terrain === undefined || terrain.split !== undefined ? [] : plan.buildings.flatMap((site) => (['low', 'high'] as const).map((detail) => ({ id: site.id, detail, site, terrain }))),
 );
 
 test.each(ON_HILLS)('$id，細節 $detail：照那一關的坡度做，左右、繪製數與三角形數一樣在範圍裡', ({ id, detail, site, terrain }) => {

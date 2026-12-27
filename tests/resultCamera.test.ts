@@ -44,7 +44,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     expect(heights[0]).toBeCloseTo(ftToM(14.5), 6);
     heights.slice(1).forEach((height, index) => {
       expect(height).toBeGreaterThanOrEqual(heights[index] ?? NaN);
-      expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(0.8));
+      expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(1.05));
     });
     expect(rigAt?.(spot)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
   });

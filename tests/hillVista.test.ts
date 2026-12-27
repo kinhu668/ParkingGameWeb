@@ -45,7 +45,7 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('$id', 
 
   const { x: startXM, headingRad } = level.layout.startState;
   test.runIf(forward(headingRad).x * foot.direction > 0)('車頭朝坡底：從起點看得到海灣，水邊被霾蓋掉不到一半', () => {
-    const { nearM, farM, color } = weatherPreset(level.weather, hill.hazeScale).fog;
+    const { nearM, farM, color } = weatherPreset(level.weather, plan.hazeScale).fog;
     const water = createHillVista(hill, terrain, 'low', { color, farM }).getObjectByName('bay');
     if (water === undefined) {
       throw new Error('沒有海灣');

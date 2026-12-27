@@ -551,7 +551,7 @@ export function sunAzimuthDeg(weather: WeatherId, levelId?: string): number {
   return override ?? WEATHER_PRESETS[weather].sun.azimuthDeg;
 }
 
-/** 這種天氣的數值；hazeScale：霾退遠幾倍（SitePlan 的 hill.hazeScale）。 */
+/** 這種天氣的數值；hazeScale：霾退遠幾倍（SitePlan 的 hazeScale）。 */
 export function weatherPreset(weather: WeatherId, hazeScale = 1): WeatherPreset {
   const preset = WEATHER_PRESETS[weather];
   const { fog } = preset;

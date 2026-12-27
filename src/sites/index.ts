@@ -12,6 +12,7 @@ import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
 import { PLAZA } from './plaza';
 import { RAIN_HILL } from './rainHill';
+import { ROOFTOP } from './rooftop';
 import type { SitePlan } from './sitePlan';
 
 const SITES: Readonly<Record<string, SitePlan>> = {
@@ -28,6 +29,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w2_l04: RAIN_HILL,
   w3_l03: BASEMENT,
   w3_l04: BRICK_GARAGE,
+  w3_l06: ROOFTOP,
 };
 
 /** 這一關的基地；沒有就是 undefined。 */

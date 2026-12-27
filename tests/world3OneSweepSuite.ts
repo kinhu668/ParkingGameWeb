@@ -11,7 +11,7 @@ const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w3_*.
 
 interface RawLevel {
   readonly start: { readonly pos: readonly [number, number, number]; readonly heading: number };
-  readonly obstacles: readonly { readonly pos: readonly [number, number, number] }[];
+  readonly obstacles: readonly { readonly type: string; readonly pos: readonly [number, number, number] }[];
 }
 
 type Change = (raw: RawLevel) => RawLevel;
@@ -48,8 +48,8 @@ const LEVELS: readonly Sweeps[] = [
   },
   // 木柱後面的車位：從北邊的車道右轉進去，車頭過得了皮卡，車身就掃到格子口的木柱。
   { id: 'w3_l04', from: startAt(32, -34.5, 270), first: 0, control: '拿掉格子口的木柱', change: without(10, -51) },
-  // 坡道口對面的車位：14 ft 的走道太窄，車頭一把轉進去一定掃到入口那一角的柱子；要借坡道調頭。
-  { id: 'w3_l06', first: 0, control: '拿掉入口那一角的柱子', change: (raw) => ({ ...raw, obstacles: raw.obstacles.filter(({ pos }) => pos[0] !== 5.5) }) },
+  // 坡道口對面的車位：走道只有 18 ft，車頭往左轉進去，外側一定掃到樓梯間；要借坡道調頭。
+  { id: 'w3_l06', first: 0, control: '拿掉樓梯間', change: (raw) => ({ ...raw, obstacles: raw.obstacles.filter(({ type, pos: [x, , z] }) => type !== 'wall' || x < 5 || x > 20 || z > -40) }) },
 ];
 
 /** 這幾關的掃描。 */

@@ -17,7 +17,7 @@ const ARRIVAL: ChaseRig = {
   tightDistanceM: ftToM(13),
 };
 
-/** 離車位 farM 以外是開場的擺位，nearM 以內完全換成一般的遠距離跟車（停車時要看得到車四周的地面）。 */
+/** 離車位 farM 以外是開場的擺位，nearM 以內完全換成一般的遠距離跟車（停車時要看得到車四周的地面）。起點比 farM 近的關，兩段等比例縮短。 */
 const APPROACH = { farM: ftToM(58), nearM: ftToM(30) };
 
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
@@ -25,11 +25,13 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => Cha
   if (sitePlanOf(level) === undefined) {
     return undefined;
   }
-  const { spot } = level.layout;
+  const { spot, startState } = level.layout;
   const parking = GAME_CAMERA_CONFIG.chaseFar;
+  const farM = Math.min(APPROACH.farM, Math.hypot(startState.x - spot.x, startState.z - spot.z));
+  const nearM = (farM * APPROACH.nearM) / APPROACH.farM;
   return (car) => {
     const distanceM = Math.hypot(car.x - spot.x, car.z - spot.z);
-    const near = MathUtils.smoothstep(APPROACH.farM - distanceM, 0, APPROACH.farM - APPROACH.nearM);
+    const near = MathUtils.smoothstep(farM - distanceM, 0, farM - nearM);
     const mix = (key: keyof ChaseRig): number => MathUtils.lerp(ARRIVAL[key], parking[key], near);
     return {
       fovDeg: mix('fovDeg'),

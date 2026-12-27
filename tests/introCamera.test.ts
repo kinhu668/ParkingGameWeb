@@ -1,5 +1,6 @@
 // 開場的空拍鏡頭（introCamera.ts、introFlight.ts）：每一關的橫式與直式，第一眼就看得到車位、一路不穿過東西、
-// 不會快到看不清楚，最後剛好停在遊戲鏡頭的位置。場景是照平地組的，所以先當成平地測，坡道的關再另外測高度。
+// 不會快到看不清楚，最後剛好停在遊戲鏡頭的位置。斜坡的關，場景是照平地組的，所以先當成平地測，再另外測高度；
+// 錯層的車庫，建築照真的高度做，直接測真的。
 import { Mesh, Triangle, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
@@ -64,8 +65,8 @@ function nearestWireFt(world: Object3D, shots: readonly IntroShot[]): number {
   return mToFt(Math.min(...shots.map(({ camera: { position } }) => Math.min(...faces.map((face) => face.closestPointToPoint(position, nearest).distanceTo(position))))));
 }
 
-/** 車位上的九個點（四個角、每邊的中點、正中央），貼近地面；往裡面縮一點點，緊貼著牆的邊才不會算進牆裡。 */
-function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot): Vector3[] {
+/** 車位上的九個點（四個角、每邊的中點、正中央），貼近地面（車位在 groundM 高）；往裡面縮一點點，緊貼著牆的邊才不會算進牆裡。 */
+function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot, groundM: number): Vector3[] {
   const ahead = forward(headingRad);
   const side = right(headingRad);
   return [-0.49, 0, 0.49].flatMap((along) =>
@@ -73,7 +74,7 @@ function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot): Vector3
       (across) =>
         new Vector3(
           x + ahead.x * along * lengthM + side.x * across * widthM,
-          ftToM(0.6),
+          groundM + ftToM(0.6),
           z + ahead.z * along * lengthM + side.z * across * widthM,
         ),
     ),
@@ -82,17 +83,19 @@ function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot): Vector3
 
 describe.each(LEVELS)('$id', (level) => {
   const { terrain, ...layout } = level.layout;
-  const flat: LevelDefinition = { ...level, layout };
+  const staged: LevelDefinition = terrain?.split === undefined ? { ...level, layout } : level;
+  /** 避讓是在平地上算的：把鏡頭放回平地。 */
+  const onFlat = ({ x, y, z }: Vector3): Vector3 => new Vector3(x, y - (staged === level && terrain !== undefined ? viewHeightAt(terrain, x, z) : 0), z);
 
   describe.each(SCREENS)('$screen', (screen) => {
-    const world = buildLevelWorld(flat, QUALITY_PRESETS[screen.quality]);
+    const world = buildLevelWorld(staged, QUALITY_PRESETS[screen.quality]);
     const blockers = collectCameraBlockers(world);
     // 燈桿、樹、柱子與屋頂擋到時會變透明，可以穿過去。
     const [roofs, fading] = [roofMeshes(world), fadingMeshes(world)];
     const solid = solidMeshes(world).filter(
       (mesh) => !PASSABLE_MESHES.has(mesh.name) && !roofs.has(mesh) && !fading.has(mesh),
     );
-    const stage = setUp(flat, blockers, screen);
+    const stage = setUp(staged, blockers, screen);
     const shots = film(stage);
     const steps = shots.slice(1).map((shot, index) => {
       const { camera } = shots[index] ?? shot;
@@ -108,7 +111,7 @@ describe.each(LEVELS)('$id', (level) => {
       const { camera, spotScreen } = shots[0] ?? {};
       expect(Math.abs(spotScreen?.x ?? 1)).toBeLessThan(0.05);
       expect(Math.abs(spotScreen?.y ?? 1)).toBeLessThan(0.3);
-      const seen = spotPoints(layout.spot).filter((point) => {
+      const seen = spotPoints(layout.spot, staged.layout.terrain?.heightAt(layout.spot.x, layout.spot.z) ?? 0).filter((point) => {
         const { x, y } = point.clone().project(camera ?? stage.arrival);
         return (
           Math.abs(x) < 1 &&
@@ -123,7 +126,7 @@ describe.each(LEVELS)('$id', (level) => {
     test('一路不穿過東西，不會太快，五秒上下就到', () => {
       expect(steps.map(({ hit }) => hit).filter((hit) => hit !== undefined)).toEqual([]);
       expect(
-        shots.filter(({ camera }) => blockers.some((box) => pointInBox(camera.position, box, ftToM(0.5)))),
+        shots.filter(({ camera }) => blockers.some((box) => pointInBox(onFlat(camera.position), box, ftToM(0.5)))),
       ).toEqual([]);
       expect(Math.max(...steps.map(({ ftPerS }) => ftPerS))).toBeLessThan(125);
       expect(Math.max(...steps.map(({ degPerS }) => degPerS))).toBeLessThan(130);
@@ -143,7 +146,7 @@ describe.each(LEVELS)('$id', (level) => {
       expect(camera?.fov).toBeCloseTo(stage.arrival.fov, 1);
     });
 
-    if (terrain !== undefined) {
+    if (terrain !== undefined && staged !== level) {
       test('坡道：離地的高度與平地一樣，最後也停在遊戲鏡頭的位置', () => {
         const slope = setUp(level, blockers, screen);
         const onSlope = film(slope);

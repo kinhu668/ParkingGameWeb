@@ -388,13 +388,14 @@ export const W2_L01_PARALLEL: readonly RouteLeg[] = [
 ];
 
 /**
- * w3_l06（src/levels/w3_l06.json，錯層的車庫）：起點 (−16, −21.5) ft 朝東，車位中心 (0, −37.7) ft、正對坡道口。
- * 開過坡道口，右打到底把車尾倒進坡道、車頭轉到朝北，再上坡開進車位。
+ * w3_l06（src/levels/w3_l06.json，錯層的車庫）：起點 (−34, −27) ft 朝東，車位中心 (0, −45) ft、正對坡道口。
+ * 開過坡道口，右打到底把車尾倒進坡道、車頭轉到朝北，直退到坡道中間，再上坡開進車位。
  */
 export const W3_L06_RAMP_MOUTH: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'x', stopAtFt: 16.9 },
+  { kind: 'straight', axis: 'x', stopAtFt: 17.1 },
   { kind: 'arc', steer: 'right', untilHeadingDeg: 0, reverse: true },
-  { kind: 'straight', axis: 'z', stopAtFt: -37.7 },
+  { kind: 'straight', axis: 'z', stopAtFt: -6, reverse: true },
+  { kind: 'straight', axis: 'z', stopAtFt: -45 },
 ];
 
 /**

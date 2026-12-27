@@ -60,6 +60,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       .map((mesh) => ({ mesh, box: new Box3().setFromObject(mesh) }));
   });
   const poses = posesOf(level);
+  // 斜坡的關照平地算；錯層的車庫，建築照真的高度做，連地形一起算。
+  const { terrain } = level.layout;
+  const decks = terrain?.split === undefined ? undefined : terrain;
 
   /** 鏡頭與 point 之間有沒有建築。近平面以內的不會畫出來；範圍碰不到這條視線的不必細算。 */
   const covered = ({ position, near }: PerspectiveCamera, point: Vector3): boolean => {
@@ -73,13 +76,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     // 地下室的走道很短，也有三百多個。
     expect(poses.length).toBeGreaterThan(300);
     const hidden = poses.flatMap((pose) => {
-      const game = createGameCamera(view, pose, blockers, undefined, chaseFarFor(level));
+      const game = createGameCamera(view, pose, blockers, decks, chaseFarFor(level));
       game.camera.aspect = LANDSCAPE;
       game.snapTo(pose);
       const [ahead, side, { lengthM, bodyWidthM, heightM }] = [forward(pose.headingRad), right(pose.headingRad), carOf(pose)];
       const behind = POINTS.filter(([along, across]) => {
         const [a, b] = [(along * lengthM) / 2, (across * bodyWidthM) / 2];
-        return covered(game.camera, new Vector3(pose.x + ahead.x * a + side.x * b, heightM * 0.6, pose.z + ahead.z * a + side.z * b));
+        const [x, z] = [pose.x + ahead.x * a + side.x * b, pose.z + ahead.z * a + side.z * b];
+        return covered(game.camera, new Vector3(x, heightM * 0.6 + (decks?.heightAt(x, z) ?? 0), z));
       });
       return behind.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
     });

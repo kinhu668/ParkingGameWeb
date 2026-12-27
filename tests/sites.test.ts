@@ -240,7 +240,7 @@ const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: nu
 };
 
 test('有基地資料的關：第 1 世界每一關、第 2 世界的街道、第 3 世界的車庫', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l04', 'w3_l03']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l04', 'w3_l03', 'w3_l06']);
   // 街道本身就是能開的地方：街廓只有這種關有。
   for (const { id, level, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null && level.environment !== 'parking_garage');
@@ -266,6 +266,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     throw new Error(`${level.id} 沒有邊界`);
   }
   const LOT: Rect = { minX: boundsFt.minXFt, maxX: boundsFt.maxXFt, minZ: boundsFt.minZFt, maxZ: boundsFt.maxZFt };
+  const split = level.layout.terrain?.split;
+  /** 錯層的車庫，建築照真的高度做：這一點的地面多高（英尺）。別的關，模型是平的，畫的時候才貼到坡上。 */
+  const floorFt = (x: number, z: number): number => (split === undefined ? 0 : mToFt(split.ground.heightAt(ftToM(x), ftToM(z))));
   /** 不會動的碰撞盒：花圃與人行道，牆與柱子。 */
   const boxesOf = (types: readonly ObstacleType[]) => level.obstaclesFt.filter(({ type }) => types.includes(type)).map(solidBox);
   const WALLS = boxesOf(['wall', 'garage_column']);
@@ -391,7 +394,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   test.each(QUALITY_LEVELS)('%s：開得到的範圍，每一段邊都看得到擋著什麼（路緣、分隔島、車、牆）', (quality) => {
     const detail = QUALITY_PRESETS[quality].props.meshDetail;
-    const walls = sliceAt(plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false })), 1.5);
+    const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
+    // 離地 1.5 ft 的斷面；錯層的車庫，上半層與下半層各一張。
+    const [lower, upper] = [0, mToFt(split?.riseM ?? 0)].map((floor) => sliceAt(buildings, floor + 1.5));
+    const walls: typeof lower = (x, z, rangeFt) => (split !== undefined && z < mToFt(split.edgeZ) ? upper : lower)?.(x, z, rangeFt) ?? false;
     const cars = (createEnvironmentLayout(level, QUALITY_PRESETS[quality].props)?.lot.parkedCars ?? []).map((car) => {
       const corners = obbCorners(boxOf(car)).map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
       return corners.map((corner, index): LineFt => {
@@ -528,10 +534,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
-        for (const { name, x, y, z } of verticesOf(root)) {
+        for (const { name, x, y: height, z } of verticesOf(root)) {
+          const y = height - floorFt(x, z);
           // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
           if (y > (fenced(x, z) ? 0.1 : 0.05) && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
-            expect.fail(`${name} (${x}, ${y}, ${z})`);
+            expect.fail(`${name} (${x}, ${height}, ${z})`);
           }
         }
       }

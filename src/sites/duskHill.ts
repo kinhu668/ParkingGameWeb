@@ -11,7 +11,7 @@ const SOUTH_Z = 21;
 const NORTH_FACE_Z = -46;
 const SOUTH_FACE_Z = 36;
 const CORNER_X = -111;
-const HILL = { fromX: -300, toX: 300, hazeScale: 2 } as const;
+const HILL = { fromX: -300, toX: 300 } as const;
 
 /** 路口外凸的那一塊到這裡為止；轉角半徑同路口，靠車格這邊小一點。 */
 const BULB_X = -73.4;
@@ -160,4 +160,5 @@ export const DUSK_HILL: SitePlan = {
     portrait: { carX: 0, carY: 0.4, fovDeg: 78 },
   },
   hill: HILL,
+  hazeScale: 2,
 };

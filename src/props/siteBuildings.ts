@@ -19,6 +19,7 @@ import { createClubFront } from './clubFront';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
 import { createDuskNorth, createDuskSouth } from './duskHomes';
+import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
@@ -71,6 +72,7 @@ const BUILDERS = {
   cinemaFront: { create: createCinemaFront, baseFt: 0, light: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
   brickGarage: { create: createBrickGarage, baseFt: 0, light: { lights: BRICK_GARAGE_LIGHTS, solids: BRICK_GARAGE_SOLIDS } },
   apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
+  garageRooftop: { create: createGarageRooftop, baseFt: 0, light: { lights: GARAGE_ROOFTOP_LIGHTS, solids: GARAGE_ROOFTOP_SOLIDS } },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;

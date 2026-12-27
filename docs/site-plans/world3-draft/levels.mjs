@@ -103,13 +103,14 @@ export function roofSite({ aisle = 18, left = 'pickup', inner = 'pickup', pitch 
   const A = 18 + aisle, O = A + 18, W = ROOF.west, E = ROOF.east;
   return {
     level: { ...base, id: 'roof', name_key: 'level.w3_l06.name', weather: 'night', vehicle: 'gtcoupe', paint: 'silver', time_limit: 150, target_time: 50, head_in_heading: 0,
-      bounds: { min: [W - 2, -O - 2], max: [E + 1.5, O + 2] }, start: { pos: [-34, 0, -18 - aisle / 2], heading: 90 }, target: { pos: [0, 0, -A - 9], heading: 0, size: [pitch, 18] },
+      bounds: { min: [W - 1.5, -O - 1.5], max: [E + 1.5, O + 1.5] }, start: { pos: [-34, 0, -18 - aisle / 2], heading: 90 }, target: { pos: [0, 0, -A - 9], heading: 0, size: [pitch, 18] },
       obstacles: [
         para(W - 1.5, -O - 1.5, E + 1.5, -O), para(W - 1.5, O, E + 1.5, O + 1.5), para(E, -O, E + 1.5, O), para(W - 1.5, -O, W, O),
         // 兩個半層中間的矮牆；四條坡道旁邊的矮牆；到樓下的兩條坡道在北半層是開口，朝走道的那一邊也要圍
         para(-50, -0.35, -6, 0.35), para(20, -0.35, E, 0.35), para(W, -0.35, -76, 0.35),
-        ...[-76, -64, -50.7, 6, 7.3, 20].map((x) => para(x, -18, x + 0.7, 18)), ...[-62.7, -6.7].map((x) => para(x, -18, x + 0.7, 18)),
-        para(-76, -18.7, -63.3, -18), para(7.3, -18.7, 20.7, -18),
+        ...[-50.7, 6, -62.7, -6.7].map((x) => para(x, -18, x + 0.7, 18)),
+        // 到樓下的兩個坡道口整個當成一塊：南邊的口有車停著，開不進去
+        para(-76, -18.7, -62.7, 18), para(6.7, -18.7, 20.7, 18),
         // 北排（目標右邊是樓梯間）、北邊的內排；南邊的內排、南排
         // 樓梯間的門往裡退 3 ft，走出來不會直接踩進車道
         wall(pitch / 2 + 0.5, -O, 8, -A, 'tower'), wall(15, -O, 23, -A, 'tower'), wall(8, -O, 15, -A - 3, 'tower'),
@@ -118,7 +119,7 @@ export function roofSite({ aisle = 18, left = 'pickup', inner = 'pickup', pitch 
         ...[['hatchback', -45], ['pickup', -36.5], ['midsize', -28], ['suv', -19.5], ['crossover', -11], ['midsize', 27.5]].map(([m, x], i) => nose(m, x, 0.35, 1, 'z', i % 4 === 3, 1.5)),
         ...[['midsize', -8], ['crossover', -7], ['midsize', -6], ['minivan', -5], ['midsize', -4], ['suv', -3], ['hatchback', -2], ['crossover', -1], ['midsize', 0], ['pickup', 1], ['midsize', 2], ['suv', 3]].map(([m, k], i) => nose(m, pitch * k, O, -1, 'z', i % 3 === 1, 1.5)),
         // 剛從樓下上來的車、正要開下去的車
-        car('crossover', 14, 25.5, 180), car('midsize', -70, 25.5, 0),
+        car('crossover', 14, 26, 180), car('midsize', -70, 26, 0),
       ] },
     terrain: decks({ rise: ROOF.rise, edge: 0, ramps: [{ x0: -6, x1: 6, top: -18, bottom: 18, ease: ROOF.ease }, { x0: -62, x1: -50, top: -18, bottom: 18, ease: ROOF.ease }] }),
     route: (p) => ({ level: 'roof', segments: [

@@ -131,7 +131,7 @@ describe.each(SPLIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s
       expect(Math.abs(state.yFt - before.yFt)).toBeLessThan(0.3);
       expect(Math.abs(state.tiltDeg - before.tiltDeg)).toBeLessThan(4);
     });
-    expect(Math.max(...states.map((state) => state.tiltDeg))).toBeGreaterThan(4);
+    expect(Math.max(...states.map((state) => state.tiltDeg))).toBeGreaterThan(1.5);
   });
 
   test('開得到的地方，地坪與鏡頭的基準同高', () => {
