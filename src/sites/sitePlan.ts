@@ -248,6 +248,8 @@ export interface LightPlan {
   readonly height: number;
   /** 全部的燈乘上多少：濕的地面與牆吃光，下雨的場地要亮一點才看得到一圈一圈的燈光。 */
   readonly brightness: number;
+  /** 月光乘上多少；不給 = 1。淺色的水泥地上，月影裡只剩暖色的燈光，太強就像一塊塊油漬。 */
+  readonly moon?: number;
   readonly litCars: readonly LitCar[];
   /** 站在哪裡拍四周：車漆與玻璃上映出來的東西。 */
   readonly reflectionAt: PointFt;

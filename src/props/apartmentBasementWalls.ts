@@ -83,7 +83,7 @@ const BARE_BLOCK = 0x96948b;
 const WORN_THROUGH = [BARE_BLOCK, 0xaeaca2, 0x86847b, 0x565850] as const;
 
 /** 刮痕：高低疏密不一、一個方向的細長橫線，頭尾不整齊。每一條待在自己的一格裡，不會疊在一起閃。 */
-function scratches(rng: Rng, [x0, x1]: readonly [number, number], y: number, high: number, colors: readonly number[], count: number): BufferGeometry {
+export function scratches(rng: Rng, [x0, x1]: readonly [number, number], y: number, high: number, colors: readonly number[], count: number): BufferGeometry {
   const tilt = 0.03 * (rng() - 0.5);
   const slots = Array.from({ length: count }, () => 0.15 + rng() ** 2);
   const total = slots.reduce((sum, slot) => sum + slot, 0);
@@ -138,13 +138,13 @@ function leak(wall: AlleyParts, half: number, course: number, steps: number, way
 }
 
 /** 補過的一塊：抹平的水泥，漆的顏色跟旁邊差一點。 */
-function patch(rng: Rng, x: number, y: number, wide: number, high: number, color: number): BufferGeometry {
+export function patch(rng: Rng, x: number, y: number, wide: number, high: number, color: number): BufferGeometry {
   const corners = [[-1, -1], [-0.2, -1.06], [1, -0.94], [1.05, 0.1], [0.96, 1], [0.1, 1.05], [-1.02, 0.95], [-0.95, 0]] as const;
   return polygons([corners.map(([u, v]) => new Vector3(x + (wide / 2) * (u + 0.06 * rng()), y + (high / 2) * (v + 0.08 * rng()), 0.02))], color);
 }
 
 /** 牆角碰掉的漆與水泥。edge 是轉角的 x，way 是牆往哪邊去。 */
-function flakes(rng: Rng, edge: number, way: 1 | -1, count: number): BufferGeometry {
+export function flakes(rng: Rng, edge: number, way: 1 | -1, count: number): BufferGeometry {
   return polygons(
     Array.from({ length: count }, () => {
       const [high, deep] = [0.12 + 0.4 * rng() ** 2, 0.06 + 0.2 * rng()];
@@ -188,7 +188,7 @@ interface SteelDoor {
 }
 
 /** 鎖著的鐵門：框、門扇、鉸鏈、把手，底下是推車撞花的鍍鋅踢板。 */
-function steelDoor(wall: AlleyParts, { x0, x1, high, color, leaves, vent }: SteelDoor, low: boolean): void {
+export function steelDoor(wall: AlleyParts, { x0, x1, high, color, leaves, vent }: SteelDoor, low: boolean): void {
   const [frame, deep] = [0.18, -0.3];
   const dark = shade(color, 0.72);
   wall.metal.push(

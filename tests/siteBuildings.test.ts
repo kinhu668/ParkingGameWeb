@@ -325,9 +325,10 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     left: -600,
     right: 600,
     back: -600,
-    top: 200,
+    // 北邊最高的那一棟，連著天線的紅燈。
+    top: 256,
     bottom: -49,
-    signs: [],
+    signs: ['LEVEL 5', 'STAIRS', 'ELEVATOR', 'HOTEL', 'EXIT', 'DO NOT ENTER', 'CLEARANCE 6 FT 8 IN'],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
     front: 600,

@@ -56,7 +56,7 @@ const joint = ([x0, x1]: readonly [number, number], [z0, z1]: readonly [number, 
   film([[x0, FILM_Y, z0, 0.8], [x1, FILM_Y, z0, 0.8], [x0, FILM_Y, z1, 0.8], [x1, FILM_Y, z1, 0.8]], [0, 1, 0], [0, 2, 3, 0, 3, 1]);
 
 /** 一道胎痕：沿著 path 的帶子，兩邊與頭尾淡掉。 */
-function tread(path: readonly (readonly [x: number, z: number])[], strength: number): BufferGeometry {
+export function tread(path: readonly (readonly [x: number, z: number])[], strength: number): BufferGeometry {
   const points = path.flatMap(([x, z], index) => {
     const [[ax, az], [bx, bz]] = [path[index - 1] ?? [x, z], path[index + 1] ?? [x, z]];
     const long = Math.hypot(bx - ax, bz - az);
@@ -81,7 +81,7 @@ function turnIn(side: 1 | -1, z: number, radius: number, way: 1 | -1, strength: 
 }
 
 /** 走道中間的地漏：生鐵的框與格柵。 */
-function drain(x: number, z: number): BufferGeometry[] {
+export function drain(x: number, z: number): BufferGeometry[] {
   const plate = (halfX: number, z0: number, z1: number, y: number, color: number): BufferGeometry => only(block(x - halfX, x + halfX, 0, y, z + z0, z + z1, color), 'up');
   return [plate(0.56, -0.56, 0.56, 0.022, 0x4b4a45), ...Array.from({ length: 7 }, (_, index) => plate(0.44, -0.43 + index * 0.13, -0.355 + index * 0.13, 0.046, 0x0b0b0a))];
 }

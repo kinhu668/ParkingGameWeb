@@ -689,7 +689,7 @@ export function createGameScene(
     scene,
     sunDirection,
     quality,
-    preset.sun,
+    { ...preset.sun, intensity: preset.sun.intensity * (site?.light?.moon ?? 1) },
     shadowBox,
     preset.hemisphere,
   );

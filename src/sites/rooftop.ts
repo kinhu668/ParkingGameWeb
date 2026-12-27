@@ -57,13 +57,14 @@ export const ROOFTOP: SitePlan = {
   resultShot: {
     eyeFt: [-2, 6.6, -21],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 44 },
-    portrait: { carX: 0, carY: 0.3, fovDeg: 64 },
+    portrait: { carX: 0.08, carY: 0.1, fovDeg: 66 },
   },
   light: {
     // 比頂樓大一圈：算出來的光在邊緣 15 ft 之內淡掉。
     area: [WEST - 18, NORTH - 18, EAST + 18, SOUTH + 18],
     height: 28,
     brightness: 1.6,
+    moon: 0.35,
     // 剛從樓下上來的、正要開下去的。
     litCars: [
       { x: 14, z: 26, lights: 'driving' },
