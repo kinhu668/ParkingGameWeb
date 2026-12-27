@@ -20,6 +20,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
+import { isNight } from '../src/core/weather';
 import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
@@ -39,7 +40,7 @@ import { carOf } from '../src/vehicle/playerCars';
 
 const LIT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);
-  return site?.light === undefined ? [] : [{ level, site, light: site.light }];
+  return site?.light === undefined ? [] : [{ level, site, light: site.light, litCars: site.litCars ?? [] }];
 });
 type LitLevel = (typeof LIT_LEVELS)[number];
 
@@ -51,8 +52,8 @@ function inputOf({ level, site, light }: LitLevel, quality: (typeof QUALITY_LEVE
   const objects = standingObjects(lot?.parkedCars ?? [], level.obstaclesFt, floorFt);
   return { objects, input: siteLightInput(site, light, objects, lot?.lamps ?? [], floorFt, siteLight) };
 }
-const DRY = { raining: false };
-const RAINING = { raining: true };
+const DRY = { raining: false, daylight: false };
+const RAINING = { raining: true, daylight: false };
 function floorAt({ floor, floorLow: [x0, z0], floorTexelFt }: BakedLight, x: number, z: number): number {
   return floor.data[4 * (Math.floor((x - x0) / floorTexelFt) + floor.size[0] * Math.floor((z - z0) / floorTexelFt))] ?? NaN;
 }
@@ -64,7 +65,7 @@ afterEach(() => {
 describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s 的燈光', (_, entry) => {
   it('每一台亮著燈的車都是一台真的車', () => {
     const { objects } = inputOf(entry, 'ultra');
-    for (const car of entry.light.litCars) {
+    for (const car of entry.litCars) {
       expect(litObject(objects, car), `${String(car.x)}, ${String(car.z)}`).toBeDefined();
     }
   });
@@ -107,7 +108,7 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
     expect(Math.min(...beyond), beyond.join(', ')).toBeGreaterThanOrEqual(0.5);
   });
 
-  it.runIf(entry.light.indoor === undefined)('目標車位亮著，比起點前面的路亮', () => {
+  it.runIf(isNight(entry.level.weather))('目標車位亮著，比起點前面的路亮', () => {
     const { startFt, spotFt } = entry.level;
     for (const quality of ['low', 'ultra'] as const) {
       const baked = bakeLight(inputOf(entry, quality).input);
@@ -295,7 +296,7 @@ describe('著色器', () => {
       cellFt: 2,
       floorTexelFt: 1,
     });
-    const light = installSiteLight(baked, { raining: false, indoorMapAt: [0, 5, 10] });
+    const light = installSiteLight(baked, { ...DRY, indoorMapAt: [0, 5, 10] });
     const { lights_pars_begin: lookup, lights_fragment_maps: use } = ShaderChunk;
     expect(lookup).toContain('#define SITE_INDOOR\n');
     expect(lookup).toContain('clamp( at.xz, vec2( -6.0000000, 30.000000 ), vec2( 6.0000000, 30.000000 ) )');

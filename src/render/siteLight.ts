@@ -2,6 +2,7 @@
 // 每個吃光的材質（地面、牆、車）自動都有，每個畫質級別都一樣：漫射直接查表；粗糙的表面連反射也查表，
 // 光滑的照舊映環境貼圖。沒有這種光的關卡用回 three 原本的片段，一個字都不改。
 // 場地是一棟房子的裡面時（車庫），只換裡面的：外面照天氣原本的光，在開口外面幾呎換過去。
+// 黃昏與下雨的白天還有天光：燈光加在天光上面。
 import {
   AdditiveBlending,
   CubeTexture,
@@ -199,7 +200,7 @@ ${rooms
 `;
 }
 
-/** 接在環境貼圖的取樣後面：漫射整個換掉（環境貼圖是在場地中間拍的，暗的角落也會跟著亮）。 */
+/** 接在環境貼圖的取樣後面：晚上漫射整個換掉（環境貼圖是在場地中間拍的，暗的角落也會跟著亮）；還有天光的時候加上去。 */
 const USE_LIGHT = /* glsl */ `
 #if defined( RE_IndirectDiffuse )
 	vec3 siteAt = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz * ${glslFloat(mToFt(1))};
@@ -235,6 +236,11 @@ const USE_LIGHT = /* glsl */ `
 					clearcoatRadiance = mix( clearcoatRadiance, siteSheen * ${glslFloat(SEEN_IN_GLOSS)}, siteShare );
 				#endif
 			#endif
+		#endif
+	#elif defined( SITE_DAYLIGHT )
+		iblIrradiance += siteLit[ 0 ];
+		#if defined( RE_IndirectSpecular )
+			radiance += siteLit[ 1 ] * RECIPROCAL_PI * smoothstep( 0.25, 0.75, material.roughness );
 		#endif
 	#else
 		iblIrradiance = siteLit[ 0 ];
@@ -281,6 +287,8 @@ export interface SiteLight {
 export interface SiteLightOptions {
   /** 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）。 */
   readonly raining: boolean;
+  /** 還有天光（黃昏、下雨的白天）：燈光加在天光上面。 */
+  readonly daylight: boolean;
   /** 站在房子裡面的哪裡另外拍一張四周（英尺），拍好之後交給 showIndoors；不給 = 不拍。 */
   readonly indoorMapAt?: Vec3 | undefined;
 }
@@ -291,7 +299,7 @@ export interface SiteLightOptions {
  */
 export function installSiteLight(baked: BakedLight, options: SiteLightOptions): SiteLight;
 export function installSiteLight(baked: BakedLight | undefined, options: SiteLightOptions): SiteLight | undefined;
-export function installSiteLight(baked: BakedLight | undefined, { raining, indoorMapAt }: SiteLightOptions): SiteLight | undefined {
+export function installSiteLight(baked: BakedLight | undefined, { raining, daylight, indoorMapAt }: SiteLightOptions): SiteLight | undefined {
   if (baked === undefined) {
     Object.assign(ShaderChunk, STOCK_CHUNKS);
     return undefined;
@@ -299,6 +307,7 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, indoo
   ShaderChunk.lights_pars_begin =
     STOCK_CHUNKS.lights_pars_begin +
     (raining ? '\n#define SITE_RAIN\n' : '') +
+    (daylight ? '\n#define SITE_DAYLIGHT\n' : '') +
     lookupGlsl(baked, indoorMapAt);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。

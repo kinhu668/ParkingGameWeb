@@ -86,12 +86,17 @@ export const AIRPORT_LOT: SitePlan = {
   furniture: [],
   trees: [],
   lamps: [
-    { x: -14, z: -4.6, headingDeg: 180 },
-    { x: 34, z: -4.6, headingDeg: 180 },
-    { x: -14, z: 61, headingDeg: 0 },
-    { x: 34, z: 61, headingDeg: 0 },
+    { x: 12, z: -4.6, headingDeg: 180 },
+    { x: -22, z: -4.6, headingDeg: 180 },
     { x: -46, z: 9, headingDeg: 180 },
-    { x: -64, z: 51, headingDeg: 0 },
+    { x: -14, z: 61, headingDeg: 0 },
+    { x: 22, z: 61, headingDeg: 0 },
+    { x: -58, z: 51, headingDeg: 0 },
+    { x: 46, z: -4.6, headingDeg: 180 },
+    { x: 58, z: 61, headingDeg: 0 },
+    // 照南邊下一區的兩盞。
+    { x: 4, z: 63.6, headingDeg: 180 },
+    { x: 40, z: 63.6, headingDeg: 180 },
   ],
   // 南邊的下一區也停滿了。
   cars: [
@@ -133,5 +138,17 @@ export const AIRPORT_LOT: SitePlan = {
   openHorizon: 'north',
   hazeScale: 3,
   shadow: { minXFt: -100, maxXFt: 84, minZFt: -30, maxZFt: 80 },
+  litCars: [
+    // 跟在接駁車後面找位子的、正要進來的。
+    { x: 52, z: 34, lights: 'driving' },
+    { x: -70, z: 38, lights: 'braking' },
+  ],
+  light: {
+    area: [-128, -44, 100, 124],
+    height: 34,
+    brightness: 2.4,
+    moon: 0.6,
+    reflectionAt: { x: -12, z: 28 },
+  },
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
 };

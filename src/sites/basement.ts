@@ -55,7 +55,6 @@ export const BASEMENT: SitePlan = {
     area: [-WALL_X, -30, WALL_X, 62],
     height: 8,
     brightness: 1,
-    litCars: [],
     reflectionAt: { x: 0, z: 4 },
     indoor: { openings: [], reflectionAt: { x: 0, z: 4 } },
   },

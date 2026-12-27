@@ -110,7 +110,6 @@ export const BRICK_GARAGE: SitePlan = {
     area: [-48, -66.5, 43, FACE_Z - 1],
     height: 19.5,
     brightness: 1.7,
-    litCars: [],
     reflectionAt: { x: 10, z: 94 },
     indoor: {
       openings: [EXIT_X, ENTRY_X].map(([west, east]) => ({ line: [west, FACE_Z, east, FACE_Z], out: [0, 1] })),

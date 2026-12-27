@@ -1,4 +1,4 @@
-// 晚上亮著燈的車（SitePlan.light.litCars）：燈罩亮起來、周圍一圈光暈、大燈在空氣裡打出一道光；停在路邊的雙黃燈一直閃。
+// 亮著燈的車（SitePlan.litCars）：燈罩亮起來、周圍一圈光暈、大燈在空氣裡打出一道光；停在路邊的雙黃燈一直閃。
 // 照到地上與牆上的光已經算在場地光裡（props/siteLamps.ts），這裡只有燈看起來亮著的樣子。純視覺。
 import {
   Box3,
@@ -49,21 +49,32 @@ const TAIL_GLOW = { color: LENS.red.lit, sizeScale: 2, idle: 0.22, braking: 0.9 
 /** 雙黃燈：一次多久（秒）、亮的那一段佔多少。 */
 const BLINK_S = 0.76;
 const BLINK_ON = 0.55;
+const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 
 export interface LitCars {
   readonly root: Group;
-  /** 雙黃燈閃到第幾秒；一開始是亮的。 */
+  /** 每幀呼叫。雙黃燈閃到第幾秒（一開始是亮的）；擋住鏡頭、正淡著的那一台連燈一起藏起來。 */
   update(seconds: number): void;
   /** 被撞的車晃動時，燈罩跟著車身走。index 是障礙物索引；undefined = 回到原位。 */
   move(index: number, matrix: Matrix4 | undefined): void;
 }
 
-/** 停在 (x, z) 的那一台：車身的矩陣、燈罩的幾何、是第幾個障礙物（佈景的車沒有）。 */
-function findCar({ x, z, lights }: LitCar, scene: Object3D): { matrix: Matrix4; lens: BufferGeometry; index: number | undefined } | undefined {
+interface FoundCar {
+  /** 畫車身的是哪個網格的第幾個實例。 */
+  readonly body: InstancedMesh;
+  readonly instance: number;
+  readonly matrix: Matrix4;
+  readonly lens: BufferGeometry;
+  /** 是第幾個障礙物（佈景的車沒有）。 */
+  readonly index: number | undefined;
+}
+
+/** 停在 (x, z) 的那一台。 */
+function findCar({ x, z, lights }: LitCar, scene: Object3D): FoundCar | undefined {
   const at = new Vector3();
   for (const mesh of scene.getObjectsByProperty('isInstancedMesh', true)) {
-    const body = mesh.userData.body as ReadonlyMap<CarModelPart, BufferGeometry> | undefined;
-    if (!(mesh instanceof InstancedMesh) || (body === undefined && mesh.name !== 'obstacle:delivery_van')) {
+    const parts = mesh.userData.body as ReadonlyMap<CarModelPart, BufferGeometry> | undefined;
+    if (!(mesh instanceof InstancedMesh) || (parts === undefined && mesh.name !== 'obstacle:delivery_van')) {
       continue;
     }
     for (let instance = 0; instance < mesh.count; instance += 1) {
@@ -72,12 +83,14 @@ function findCar({ x, z, lights }: LitCar, scene: Object3D): { matrix: Matrix4; 
       at.setFromMatrixPosition(matrix);
       if (Math.hypot(at.x - ftToM(x), at.z - ftToM(z)) < 0.15) {
         const pieces = LAMPS[lights].flatMap(([part, color, brightness]) => {
-          const geometry = body?.get(part);
+          const geometry = parts?.get(part);
           return geometry === undefined ? [] : [litPiece(geometry, part, color, brightness, lights === 'braking')];
         });
         return {
+          body: mesh,
+          instance,
           matrix,
-          lens: body === undefined ? createDeliveryVanLampGeometry(LENS.amber) : mergeGeometries(pieces),
+          lens: parts === undefined ? createDeliveryVanLampGeometry(LENS.amber) : mergeGeometries(pieces),
           index: (mesh.userData.obstacleIndices as readonly number[] | undefined)?.[instance],
         };
       }
@@ -160,12 +173,12 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
   const steady: GlowPoint[] = [];
   const blinking: GlowPoint[] = [];
   const beams: Matrix4[] = [];
-  const lenses = cars.flatMap((car) => {
+  const lit = cars.flatMap((car) => {
     const found = findCar(car, scene);
     if (found === undefined) {
       return [];
     }
-    const { matrix, lens, index } = found;
+    const { matrix, lens } = found;
     const mesh = new Mesh(lens, material);
     // 只有顏色、沒有法線；底下車身的燈罩已經在環境光遮蔽那一遍裡。
     mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
@@ -174,9 +187,9 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     root.add(mesh);
     const hazard = car.lights === 'hazard';
     lens.computeBoundingBox();
-    (hazard ? blinking : steady).push(
-      ...lampGlowPoints(lens).map((point) => ({ ...point, position: point.position.applyMatrix4(matrix) })),
-    );
+    const points = lampGlowPoints(lens).map((point) => ({ ...point, position: point.position.applyMatrix4(matrix) }));
+    const firstPoint = (hazard ? blinking : steady).push(...points) - points.length;
+    const beam = beams.length;
     if (!hazard) {
       // 光柱的幾何沿本地 −Y：轉成朝車頭、略往下。
       const noseM = lens.boundingBox?.min.z ?? 0;
@@ -187,16 +200,17 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
           .premultiply(matrix),
       );
     }
-    return [{ mesh, matrix, index, hazard }];
+    return [{ ...found, mesh, hazard, points, firstPoint, beam, faded: false }];
   });
 
+  const steadyGlow = createGlows(steady, hdr, GLOW_FROM_ABOVE);
   const blinkingGlow = createGlows(blinking, hdr, GLOW_FROM_ABOVE);
-  root.add(createGlows(steady, hdr, GLOW_FROM_ABOVE), blinkingGlow);
-  const blinks = [blinkingGlow, ...lenses.filter(({ hazard }) => hazard).map(({ mesh }) => mesh)];
+  root.add(steadyGlow, blinkingGlow);
 
+  let shaft: InstancedMesh | undefined;
   if (shafts.air.strength > 0 && beams.length > 0) {
     const shape = headlightShaftShape(1);
-    const mesh = new InstancedMesh(
+    shaft = new InstancedMesh(
       createShaftGeometry(shape, shafts.quality.radialSegments),
       createShaftMaterial(
         shape,
@@ -208,30 +222,49 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
       ),
       beams.length,
     );
-    beams.forEach((beam, index) => {
-      mesh.setMatrixAt(index, beam);
-    });
-    mesh.name = 'litCarBeams';
-    mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
-    root.add(mesh);
+    for (const [index, beam] of beams.entries()) {
+      shaft.setMatrixAt(index, beam);
+    }
+    shaft.name = 'litCarBeams';
+    shaft.userData[SKIP_AMBIENT_OCCLUSION] = true;
+    root.add(shaft);
   }
+
+  /** 擋住鏡頭的車淡成半透明時，畫的是替身、實例縮成零（render/occlusionFade.ts）：光暈與光柱跟著收起來。 */
+  const followFade = (car: (typeof lit)[number]): void => {
+    const faded = car.body.instanceMatrix.array[16 * car.instance + 5] === 0;
+    if (faded === car.faded) {
+      return;
+    }
+    car.faded = faded;
+    const glow = (car.hazard ? blinkingGlow : steadyGlow).geometry.getAttribute('glow');
+    car.points.forEach(({ sizeM }, offset) => glow.setW(car.firstPoint + offset, faded ? 0 : sizeM));
+    glow.needsUpdate = true;
+    const beam = beams[car.beam];
+    if (!car.hazard && shaft !== undefined && beam !== undefined) {
+      shaft.setMatrixAt(car.beam, faded ? HIDDEN : beam);
+      shaft.instanceMatrix.needsUpdate = true;
+    }
+  };
 
   return {
     root,
     update(seconds) {
       const on = (seconds / BLINK_S) % 1 < BLINK_ON;
-      for (const mesh of blinks) {
-        mesh.visible = on;
+      blinkingGlow.visible = on;
+      for (const car of lit) {
+        followFade(car);
+        car.mesh.visible = !car.faded && (on || !car.hazard);
       }
     },
     move(index, matrix) {
-      for (const lens of lenses) {
-        if (lens.index === index) {
-          lens.mesh.matrix.copy(lens.matrix);
+      for (const car of lit) {
+        if (car.index === index) {
+          car.mesh.matrix.copy(car.matrix);
           if (matrix !== undefined) {
-            lens.mesh.matrix.premultiply(matrix);
+            car.mesh.matrix.premultiply(matrix);
           }
-          lens.mesh.matrixWorldNeedsUpdate = true;
+          car.mesh.matrixWorldNeedsUpdate = true;
         }
       }
     },

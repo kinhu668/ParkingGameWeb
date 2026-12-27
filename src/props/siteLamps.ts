@@ -142,8 +142,8 @@ function skyPanels({ line: [x0, z0, x1, z1], out, sky }: LightOpening): LightPan
 }
 
 export function siteLightInput(
-  { buildings }: SitePlan,
-  { area, height, brightness, litCars, indoor }: LightPlan,
+  { buildings, litCars = [] }: SitePlan,
+  { area, height, brightness, indoor }: LightPlan,
   objects: readonly StandingObject[],
   lamps: readonly PropPlacement[],
   floorFt: LightBakeInput['floorFt'],

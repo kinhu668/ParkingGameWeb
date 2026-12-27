@@ -165,26 +165,26 @@ export const DOWNTOWN: SitePlan = {
     landscape: { carX: 0.3, carY: -0.3, fovDeg: 46 },
     portrait: { carX: 0, carY: 0.34, fovDeg: 68 },
   },
+  litCars: [
+    // 讓我倒車出來的兩邊、等著出停車場的。
+    { x: -98, z: 5.5, lights: 'braking' },
+    { x: -29, z: -5.5, lights: 'braking' },
+    { x: -47.3, z: 38.3, lights: 'braking' },
+    { x: -118, z: 5.5, lights: 'braking' },
+    // 等紅燈的、剛轉進來的、開過去的。
+    { x: 65, z: 5.7, lights: 'braking' },
+    { x: 83.5, z: 5.5, lights: 'braking' },
+    { x: 88, z: -5.5, lights: 'driving' },
+    { x: -101, z: -5.5, lights: 'driving' },
+    { x: -152, z: -5.5, lights: 'driving' },
+    { x: 176, z: -5.5, lights: 'braking' },
+    { x: 195, z: -5.5, lights: 'braking' },
+    { x: 236, z: 5.5, lights: 'driving' },
+  ],
   light: {
     area: [-166, -46, 250, 82],
     height: 30,
     brightness: 1.3,
     reflectionAt: { x: 10, z: 6 },
-    litCars: [
-      // 讓我倒車出來的兩邊、等著出停車場的。
-      { x: -98, z: 5.5, lights: 'braking' },
-      { x: -29, z: -5.5, lights: 'braking' },
-      { x: -47.3, z: 38.3, lights: 'braking' },
-      { x: -118, z: 5.5, lights: 'braking' },
-      // 等紅燈的、剛轉進來的、開過去的。
-      { x: 65, z: 5.7, lights: 'braking' },
-      { x: 83.5, z: 5.5, lights: 'braking' },
-      { x: 88, z: -5.5, lights: 'driving' },
-      { x: -101, z: -5.5, lights: 'driving' },
-      { x: -152, z: -5.5, lights: 'driving' },
-      { x: 176, z: -5.5, lights: 'braking' },
-      { x: 195, z: -5.5, lights: 'braking' },
-      { x: 236, z: 5.5, lights: 'driving' },
-    ],
   },
 };

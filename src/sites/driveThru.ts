@@ -227,5 +227,24 @@ export const DRIVE_THRU: SitePlan = {
     [DRIVE[0] - 3, 93, DRIVE[0], WALK_BACK_Z],
   ],
   shadow: { minXFt: -96, maxXFt: 70, minZFt: -56, maxZFt: 116 },
+  litCars: [
+    // 前面拋錨的那一台、已經在取餐窗與排在它後面的、跟在我後面的兩台。
+    { x: -5, z: -21.1, lights: 'hazard' },
+    { x: -58, z: -27, lights: 'braking' },
+    { x: -33, z: -27, lights: 'braking' },
+    { x: 7.5, z: 36, lights: 'braking' },
+    { x: 7.5, z: 57, lights: 'braking' },
+    // 停車場的走道。
+    { x: -38.5, z: 72.5, lights: 'driving' },
+    { x: -38.5, z: 82.5, lights: 'driving' },
+    { x: 37.1, z: 72.5, lights: 'driving' },
+    { x: 37.1, z: 82.5, lights: 'driving' },
+  ],
+  light: {
+    area: [-110, -62, 84, 128],
+    height: 30,
+    brightness: 1.2,
+    reflectionAt: { x: 1, z: -10 },
+  },
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
 };

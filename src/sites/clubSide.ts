@@ -126,5 +126,10 @@ export const CLUB_SIDE: SitePlan = {
     [28, -13, PAD.eastX, -8],
   ],
   shadow: { minXFt: -40, maxXFt: 72, minZFt: -60, maxZFt: 118 },
+  // 停在車道上的小休旅車與紅線旁邊送貨的廂型車。
+  litCars: [
+    { x: 19.9, z: 38, lights: 'hazard' },
+    { x: 4.2, z: 0, lights: 'hazard' },
+  ],
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
 };

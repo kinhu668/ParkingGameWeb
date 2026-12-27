@@ -671,7 +671,7 @@ export function createGameScene(
   const eyeAt = ({ x, z }: PointFt): Vec3 => [x, mToFt((terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0) + 1.5), z];
   const indoors = capturesSurroundings ? site?.light?.indoor?.reflectionAt : undefined;
   const indoorMapAt = indoors === undefined ? undefined : eyeAt(indoors);
-  const siteLight = installSiteLight(baked, { raining: preset.rain > 0, indoorMapAt });
+  const siteLight = installSiteLight(baked, { raining: preset.rain > 0, daylight: !isNight(weather), indoorMapAt });
   if (lightInput !== undefined) {
     doWhileCompiling(scene, () => {
       bakeLight(lightInput, baked);
@@ -866,13 +866,17 @@ export function createGameScene(
     }
   }
 
-  // 晚上的場地：亮著燈的車、牆上與桿子上的燈在空氣裡打出的光錐。
+  // 亮著燈的車（白天只有閃雙黃燈的）；天黑的場地，牆上與桿子上的燈在空氣裡打出光錐。
+  const lit = site?.litCars?.filter(({ lights }) => preset.lampsOn || lights === 'hazard');
   const litCars =
-    site?.light === undefined || !preset.lampsOn
-      ? undefined
-      : createLitCars(site.light.litCars, scene, usesHdrChain(quality), shaftAir(preset.air.headlightShaft));
-  if (site !== undefined && litCars !== undefined) {
-    scene.add(litCars.root, ...createWallLampCones(site, usesHdrChain(quality), shaftAir(preset.air.lampShaft), floorFt));
+    lit === undefined ? undefined : createLitCars(lit, scene, usesHdrChain(quality), shaftAir(preset.air.headlightShaft));
+  if (litCars !== undefined) {
+    scene.add(litCars.root);
+  }
+  if (site?.light !== undefined && preset.lampsOn) {
+    for (const cone of createWallLampCones(site, usesHdrChain(quality), shaftAir(preset.air.lampShaft), floorFt)) {
+      scene.add(cone);
+    }
   }
 
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
@@ -930,10 +934,11 @@ export function createGameScene(
   // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
   // 車庫的水泥地坪上也沒有灰塵與落葉。
   const dusty = preset.rain === 0 && level?.environment !== GARAGE_ENVIRONMENT;
+  // 晚上的雨只在光裡看得到，大半是看不見的：多下幾倍，燈下才夠密。
+  const rainLight = isNight(weather) ? siteLight : undefined;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
-    // 只在光裡看得到的雨，大半是看不見的：多下幾倍，燈下才夠密。
-    rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain * (siteLight === undefined ? 1 : 4) : 0,
-    rainLight: siteLight,
+    rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain * (rainLight === undefined ? 1 : 4) : 0,
+    rainLight,
     sparseRain: quality.level === 'low',
     leaves: ambientFx && dusty,
     dust: dusty,

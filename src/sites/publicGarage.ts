@@ -152,7 +152,6 @@ export const PUBLIC_GARAGE: SitePlan = {
     area: [-59, -67, 31, 89],
     height: 17,
     brightness: 1.3,
-    litCars: [],
     reflectionAt: { x: 26, z: 113 },
     indoor: {
       openings: [

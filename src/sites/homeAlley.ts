@@ -137,20 +137,20 @@ export const HOME_ALLEY: SitePlan = {
     landscape: { carX: 0.34, carY: -0.18, fovDeg: 45 },
     portrait: { carX: 0, carY: 0.26, fovDeg: 72 },
   },
+  litCars: [
+    // 街上：前面等紅燈的、後面跟上來的、對向的。
+    { x: -46, z: 112.4, lights: 'braking' },
+    { x: 95, z: 112.4, lights: 'driving' },
+    { x: -51, z: 122.6, lights: 'driving' },
+    { x: 95.5, z: 122.6, lights: 'driving' },
+    // 巷子裡：等你先轉進車庫的那一台，與卸貨的貨車。
+    { x: 3.6, z: -62, lights: 'driving' },
+    { x: -6.1, z: -66, lights: 'hazard' },
+  ],
   light: {
     area: [-70, -100, 122, 158],
     height: 26,
     brightness: 2,
     reflectionAt: { x: -1, z: 14 },
-    litCars: [
-      // 街上：前面等紅燈的、後面跟上來的、對向的。
-      { x: -46, z: 112.4, lights: 'braking' },
-      { x: 95, z: 112.4, lights: 'driving' },
-      { x: -51, z: 122.6, lights: 'driving' },
-      { x: 95.5, z: 122.6, lights: 'driving' },
-      // 巷子裡：等你先轉進車庫的那一台，與卸貨的貨車。
-      { x: 3.6, z: -62, lights: 'driving' },
-      { x: -6.1, z: -66, lights: 'hazard' },
-    ],
   },
 };

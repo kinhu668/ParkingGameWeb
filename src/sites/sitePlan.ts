@@ -239,7 +239,7 @@ export interface SiteBuilding extends PointFt {
   readonly turned?: true;
 }
 
-/** 晚上亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */
+/** 亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */
 export interface LitCar extends PointFt {
   readonly lights: 'driving' | 'braking' | 'hazard';
 }
@@ -254,11 +254,11 @@ export interface LightPlan {
   readonly moon?: number;
   /** 牆上、燈柱上的燈在空氣裡打出的光錐乘上多少；不給 = 1。燈後面是一片夜空的時候，太濃就像舞台燈。 */
   readonly lampHaze?: number;
-  readonly litCars: readonly LitCar[];
   /** 站在哪裡拍四周：車漆與玻璃上映出來的東西。 */
   readonly reflectionAt: PointFt;
   /**
-   * area 就是一棟房子的裡面：外面照天氣原本的光，從開口換過去；燈白天也亮著。不給 = 天黑時的街，area 以外沒有燈光。
+   * area 就是一棟房子的裡面：外面照天氣原本的光，從開口換過去；燈白天也亮著。
+   * 不給 = 天黑時的街：area 以外沒有燈光；黃昏與雨天還有天光，燈光加在上面。
    * reflectionAt：站在裡面另外拍一張四周，白天裡外映出來的東西差很多；不給 = 全部用同一張。
    */
   readonly indoor?: { readonly openings: readonly LightOpening[]; readonly reflectionAt?: PointFt };
@@ -319,6 +319,8 @@ export interface SitePlan {
   readonly shadow: LevelBoundsFt;
   /** 過關鏡頭。 */
   readonly resultShot: ResultShot;
+  /** 白天只有閃雙黃燈的看得到。 */
+  readonly litCars?: readonly LitCar[];
   /** 給了的話，燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
   readonly light?: LightPlan;
   /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */

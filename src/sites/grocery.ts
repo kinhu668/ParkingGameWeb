@@ -150,5 +150,7 @@ export const GROCERY: SitePlan = {
     [DRIVE[1], 45, WEST_X, 65],
   ],
   shadow: { minXFt: -96, maxXFt: 92, minZFt: -40, maxZFt: 90 },
+  // 並排停在我後面的那一台。
+  litCars: [{ x: 0, z: 32.2, lights: 'hazard' }],
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
 };

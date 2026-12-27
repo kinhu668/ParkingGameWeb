@@ -107,5 +107,22 @@ export const DINING_STREET: SitePlan = {
   ],
   raised: [...NORTH.raised, ...SOUTH.raised],
   shadow: { minXFt: -130, maxXFt: 130, minZFt: -60, maxZFt: 60 },
+  litCars: [
+    // 並排停在旁邊送貨的那一台、開過去的、跟在後面等著的。
+    { x: 20.365, z: 5.9, lights: 'hazard' },
+    { x: 71, z: -5.6, lights: 'driving' },
+    { x: -57, z: -5.4, lights: 'driving' },
+    { x: -47, z: 5.6, lights: 'braking' },
+    // 路口等紅燈的兩台、剛過路口的一台。
+    { x: 123.8, z: 4.9, lights: 'braking' },
+    { x: 123.2, z: 13.2, lights: 'braking' },
+    { x: 123.8, z: -5.5, lights: 'driving' },
+  ],
+  light: {
+    area: [-166, -64, 206, 64],
+    height: 32,
+    brightness: 0.8,
+    reflectionAt: { x: -6, z: 2 },
+  },
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },
 };
