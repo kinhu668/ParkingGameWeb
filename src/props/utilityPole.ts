@@ -115,11 +115,39 @@ export function utilityPole(parts: FurnitureParts, { detail }: BuildingOptions, 
   }
 }
 
-/** 立好的一根：桿腳、轉的角度（弧度）、接到哪幾戶牆上的點。 */
+/** 立好的一根：桿腳、轉的角度（弧度）、接到哪幾戶牆上的點（牆都面對街，朝 ±Z）。 */
 export interface StandingPole {
   readonly foot: Vector3;
   readonly turn: number;
   readonly drops: readonly Vector3[];
+}
+
+/** 接到牆上的線垂下來多少：跨距的幾分之幾。 */
+const DROP_SAG = 0.022;
+/** 牆上掛線的礙子離牆多遠。 */
+const HOOK_FT = 0.36;
+
+/** 電線到了牆上：鐵座與礙子，旁邊一根短管，頂上的防水彎頭接線，底下轉進牆裡。low 不做。 */
+export function serviceHeads(parts: FurnitureParts, poles: readonly StandingPole[], detail: BuildingOptions['detail']): void {
+  if (detail === 'low') {
+    return;
+  }
+  for (const { foot, drops } of poles) {
+    for (const { x, y, z } of drops) {
+      const facing = foot.z > z ? 1 : -1;
+      const box = (x0: number, x1: number, y0: number, y1: number, near: number, far: number, color: number): BufferGeometry =>
+        block(x + x0, x + x1, y + y0, y + y1, Math.min(z + near * facing, z + far * facing), Math.max(z + near * facing, z + far * facing), color);
+      parts.trim.push(
+        box(-0.14, 0.14, -0.24, 0.24, 0, 0.06, GALVANISED),
+        box(-0.05, 0.05, -0.2, -0.12, 0.06, HOOK_FT + 0.06, GALVANISED),
+        spoolInsulator(x, y - 0.12, z + HOOK_FT * facing, detail),
+        box(-0.58, -0.42, -2.2, 0.6, 0.05, 0.21, GALVANISED),
+        box(-0.64, -0.36, 0.56, 0.84, 0.02, 0.44, GALVANISED),
+        box(-0.62, -0.38, -2.6, -2.16, 0, 0.27, GALVANISED),
+      );
+      parts.matte.push(pipe([[x - 0.5, y + 0.58, z + 0.36 * facing], [x - 0.3, y + 0.1, z + 0.6 * facing], [x, y + 0.04, z + HOOK_FT * facing]], 0.03, 0x1d1f1f, 3, 'open'));
+    }
+  }
 }
 
 /** 掛在桿子上的電線：照順序一根接一根（每個礙子一條，底下是電話與有線電視），再一戶一戶接過去。 */
@@ -136,10 +164,14 @@ export function poleWires(poles: readonly StandingPole[], detail: BuildingOption
     return [
       ...(next === undefined ? [] : lines.map(({ at, radius, sag }) => wire(on(pole, at), on(next, at), radius, sag, detail))),
       // 一戶兩條：從低壓線來的電，與底下的電話線。
-      ...pole.drops.flatMap((wall) => [
-        wire(on(pole, [0, SECONDARY.y + 0.3, 0]), wall, 0.05, 1.3, detail),
-        wire(on(pole, [0, PHONE_Y - 0.2, 0]), wall.clone().add(new Vector3(0.4, -0.5, 0)), 0.034, 1.1, detail),
-      ]),
+      ...pole.drops.flatMap((wall) => {
+        const sag = DROP_SAG * Math.hypot(wall.x - pole.foot.x, wall.z - pole.foot.z);
+        const hook = wall.clone().add(new Vector3(0, 0, wall.z > pole.foot.z ? -HOOK_FT : HOOK_FT));
+        return [
+          wire(on(pole, [0, SECONDARY.y + 0.3, 0]), hook, 0.05, sag, detail),
+          wire(on(pole, [0, PHONE_Y - 0.2, 0]), wall.clone().add(new Vector3(0.5, -0.5, 0)), 0.034, sag, detail),
+        ];
+      }),
     ];
   });
 }

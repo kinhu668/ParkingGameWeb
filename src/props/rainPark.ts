@@ -8,8 +8,8 @@ import { sweep } from './cinemaKit';
 import { glowing } from './interiorKit';
 import { block, lerp, mixed, only, polygons, rod, shade, type Point } from './partShapes';
 import { spread, type Spot } from './plazaStores';
-import { createRainParts, flight, put, rubble, warmed, type Look, type Pool, type RainParts, type Rubble, type Sill } from './rainKit';
-import { blades, fallenLeaves, fern, ivy, thicket } from './rainPlants';
+import { at, createRainParts, flight, put, rubble, warmed, type Look, type Pool, type RainParts, type Rubble, type Sill } from './rainKit';
+import { blades, fallenLeaves, fern, ivy, LEAF, thicket } from './rainPlants';
 import { addParts, bench, disc, litterBin, stain, tube } from './storefrontKit';
 import { meshOf, pipe } from './tubes';
 import { shrub } from './foliage';
@@ -24,7 +24,6 @@ const THICK_FT = 1.5;
 const FIELD: Rubble = { palette: [0x716d62, 0x7d766a, 0x625f58, 0x87806f, 0x6e6455, 0x5b5b57], mortar: 0x45433c, size: [1.55, 0.7], relief: 0.13 };
 const MOSS = 0x55633a;
 
-const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 const wave = (x: number, z: number): number => Math.sin(x * 0.21 + z * 0.13) * 0.5 + Math.sin(x * 0.53 - z * 0.37 + 2) * 0.3 + Math.sin(x * 1.3 + z * 0.9 + 4) * 0.2;
 /** 0 到 1 的平滑過渡。 */
 const ease = (t: number): number => {
@@ -409,8 +408,6 @@ function furniture(parts: RainParts, height: Height, look: Look): void {
   parts.rock.push(only(block(fx - 1.6, fx + 1.6, y - 0.6, y + 0.1, fz - 1.4, fz + 1.4, 0x6e6b63), ...shown), turned([[0.72, 0], [0.7, 0.3], [0.5, 0.5], [0.46, 2.3], [0.72, 2.7], [0.86, 2.95], [0.86, 3.12]], fx, y + 0.1, fz, 0x7c766a, low ? 8 : 16));
   parts.metal.push(disc(0.74, fx, y + 3.16, fz, 0x6d7a70, low ? 8 : 16), pipe([[fx, y + 3.1, fz - 0.4], [fx, y + 3.55, fz - 0.36], [fx, y + 3.55, fz - 0.1]], 0.05, 0x8d8f88, low ? 3 : 6));
 }
-
-const LEAF = [0x3f5a30, 0x4a6334, 0x36512f, 0x55693a, 0x2f472b];
 
 function planting(parts: RainParts, height: Height, sill: Sill, look: Look): void {
   const { detail, rng } = look;

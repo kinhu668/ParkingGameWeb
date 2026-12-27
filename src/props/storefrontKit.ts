@@ -251,8 +251,8 @@ export function downspout(parts: Parts, x: number, wallZ: number, top: number, c
   );
 }
 
-/** 電表箱：箱子、門片、把手與上下兩根管子。 */
-export function electricalBox(parts: Parts, x: number, y: number, z: number, conduitTop: number): void {
+/** 電表箱：箱子、門片、把手與上下兩根管子。上面那根接到雨棚或線腳底下；停在牆中間的（'elbow'）用一個彎頭轉進牆裡。 */
+export function electricalBox(parts: Parts, x: number, y: number, z: number, conduitTop: number, end?: 'elbow'): void {
   const pipe = (from: number, y0: number, y1: number): BufferGeometry =>
     only(block(x + from, x + from + 0.12, y0, y1, z, z + 0.14, 0x8e938f), 'front', 'left', 'right');
   parts.metal.push(
@@ -262,6 +262,9 @@ export function electricalBox(parts: Parts, x: number, y: number, z: number, con
     pipe(-0.3, y + 1.9, conduitTop),
     pipe(0.1, 0, y),
   );
+  if (end === 'elbow') {
+    parts.metal.push(only(block(x - 0.36, x - 0.12, conduitTop - 0.1, conduitTop + 0.32, z, z + 0.25, 0x8e938f), 'front', 'left', 'right', 'up'));
+  }
 }
 
 /** 牆上的水龍頭。 */

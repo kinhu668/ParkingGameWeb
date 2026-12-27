@@ -109,8 +109,8 @@ export function terracotta(street: Street): BuildingBlock {
   parts.trim.push(slab(store.x0, store.x1, store.level, store.head, -0.85, -0.72, 0x5b4a3c), ...spread(store.x0 + 0.2, store.x1 - 0.2, 4).slice(1).map((x) => thin(detail, post, x - 0.72, x - 0.08, store.level + 0.3, store.head - 0.3, -0.72, -0.64, 0x6a5747)));
   garage(street, parking, { paint: 0x73503a, jamb: shade(stone, 0.9), kind: 'boards' });
   raised(parts, sill(-41.2) + 1.6, (local) => {
-    electricalBox(local, -41.2, 1.2, 0, 5.4);
-    electricalBox(local, -39.7, 1.2, 0, 5.4);
+    electricalBox(local, -41.2, 1.2, 0, 5.4, 'elbow');
+    electricalBox(local, -39.7, 1.2, 0, 5.4, 'elbow');
   });
   raised(parts, sill(-23.4), (local) => hoseBib(local, -23.4, 0));
   addressPlate(parts, 1124, -53.6, entry.level + 5.6, 0.02);
@@ -250,7 +250,7 @@ export function burntOrange(street: Street): BuildingBlock {
 
   raised(parts, sill(27.6), (local) => downspout(local, 27, 0, top - 3 - sill(27.6), 0x9b5f38, detail));
   raised(parts, sill(43) + 0.2, (local) => {
-    electricalBox(local, 44, 1.1, 0, 4.4);
+    electricalBox(local, 44, 1.1, 0, 4.4, 'elbow');
   });
   raised(parts, sill(58.8), (local) => hoseBib(local, 58.8, 0));
   flank(street, lot, 'left', sill(7) + 38, (side) => {
@@ -373,7 +373,7 @@ export function paleYellow(street: Street): BuildingBlock {
     }),
   );
   raised(parts, sill(-11.4), (local) => downspout(local, -11.3, 0, top - 3 - sill(-11.4), 0xc9ba8e, detail));
-  raised(parts, sill(7) + 0.2, (local) => electricalBox(local, 7.2, 1.2, 0, 4));
+  raised(parts, sill(7) + 0.2, (local) => electricalBox(local, 7.2, 1.2, 0, 4, 'elbow'));
   flank(street, lot, 'left', sill(-37) + 42, () => undefined);
   skylight(parts, 8, top - 2.6, -20);
   roofVent(parts, -4, top - 2.6, -14, 0.4, detail);
@@ -455,9 +455,7 @@ export function dustyRose(street: Street): BuildingBlock {
   parts.trim.push(slab(a - 1.6, b + 1.6, head + 1.5, head + 1.9, 0, 2.6, 0x9da3a2), slab(a - 1.4, b + 1.4, head + 1.9, head + 2.05, 0, 2.3, granite));
   parts.inside.push(glowing(only(block(a - 1.2, b + 1.2, head + 1.44, head + 1.5, 0.3, 2.3, 0xffffff), 'down'), lampsLit ? [2.4, 1.7, 0.9] : [0.4, 0.38, 0.34]));
   addressPlate(parts, 1170, a - 2, level + 5.4, 0.02);
-  raised(parts, sill(103), (local) => {
-    hoseBib(local, 101.6, 0);
-  });
+  raised(parts, sill(101.6), (local) => hoseBib(local, 101.6, 0));
   flank(street, lot, 'left', sill(52) + 44, () => undefined);
   skylight(parts, 100, top - 2.4, -24);
   roofVent(parts, 112, top - 2.4, -14, 0.45, detail);

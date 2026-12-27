@@ -54,7 +54,7 @@ export const BAY_HILL: SitePlan = {
     { kind: 'roadWork', x: -36, z: 14.6, headingDeg: 180 },
     { kind: 'roadWorkSign', x: -80, z: 21.6, headingDeg: 270 },
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
-    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90, drops }) as const),
+    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 270, drops }) as const),
   ],
   trees: [
     { x: 69, z: 23, crown: 12.4, height: 16, pit: true },

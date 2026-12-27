@@ -19,7 +19,7 @@ import { litterBin, mailbox, meter, newsBoxes } from './sidewalkThings';
 import { addParts, type BuildingOptions } from './storefrontKit';
 import { bench } from './streetSeating';
 import { signal, signalPost } from './trafficSignal';
-import { poleWires, utilityPole, type StandingPole } from './utilityPole';
+import { poleWires, serviceHeads, utilityPole, type StandingPole } from './utilityPole';
 
 export const FURNITURE_KINDS = [
   'meter',
@@ -85,6 +85,7 @@ export function createStreetFurniture(items: readonly FurnitureItem[], options: 
       poles.push({ foot, turn, drops: drops.map(([wallX, up, wallZ]) => new Vector3(wallX, footFt({ ...item, x: wallX, z: wallZ }) + up, wallZ)) });
     }
   }
+  serviceHeads(parts, poles, options.detail);
   parts.wires.push(...poleWires(poles, options.detail));
   const { openings, ...pieces } = parts;
   const group = assembleAlley('streetFurniture', pieces, { ...options, blocks: [] });

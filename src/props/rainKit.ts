@@ -21,6 +21,8 @@ export interface RainParts extends AlleyParts {
   readonly earth: BufferGeometry[];
 }
 
+export const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
+
 export const createRainParts = (): RainParts => ({ ...createAlleyParts(), rock: [], earth: [] });
 
 /** 染色的木瓦與木料，不是漆的：貼圖裡「漆剝落」的地方壓暗，深色的牆才不會一點一點發白。 */
@@ -82,7 +84,6 @@ export function along(parts: RainParts, [ax, az]: Spot, [bx, bz]: Spot, build: (
 
 /** 正面看是斜的一根料：上緣從左邊的 a 到右邊的 b，往下 drop，前後從 z0 到 z1；背面看不到。 */
 export function skew([ax, ay]: Spot, [bx, by]: Spot, drop: number, z0: number, z1: number, color: number): BufferGeometry {
-  const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
   return polygons(
     [
       [at(ax, ay - drop, z1), at(bx, by - drop, z1), at(bx, by, z1), at(ax, ay, z1)],
@@ -268,7 +269,6 @@ function room(parts: RainParts, [x0, x1, y0, y1]: Opening, within: Spot, depth: 
   const lamp = new Vector3(lerp(x0, x1, 0.3 + 0.4 * rng()), ceiling - 1.45, back * 0.5);
   const paint = pick(rng, WALLPAPERS, TUNGSTEN);
   const light = (tone: Rgb) => (point: Vector3): Rgb => times(tone, hue, power * (0.24 + 1.9 / (1 + point.distanceToSquared(lamp) / 8)));
-  const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
   const [wide, deep] = low ? [1, 1] : [5, 3];
   parts.inside.push(
     lit([at(left, ceiling, front), at(left, ceiling, back), at(right, ceiling, back), at(right, ceiling, front)], [deep, wide], light([0.95, 0.9, 0.8])),
@@ -594,11 +594,14 @@ export interface Rubble {
   readonly relief: number;
 }
 
+/** 田裡撿的石頭、青石：擋土牆與房子的石基都用。 */
+export const FIELDSTONE: Rubble = { palette: [0x6d675c, 0x7a7265, 0x5c5953, 0x857a67, 0x6a5f50], mortar: 0x35322d, size: [1.5, 0.72], relief: 0.16 };
+export const BLUESTONE: Rubble = { palette: [0x5d6266, 0x6b6d6b, 0x53585c, 0x74716a], mortar: 0x33343a, size: [1.9, 0.62], relief: 0.1 };
+
 /** 平頂的一段亂石牆：兩排兩排往下砌，中間夾著頂兩排的大石頭；base 是牆腳（斜斜的人行道），被它切到的石頭只露出上半截。 */
 export function rubble(kind: BufferGeometry[], [x0, x1]: Spot, top: number, base: (x: number) => number, { palette, mortar, size, relief }: Rubble, { detail, rng }: Look): void {
   const [long, tall] = detail === 'low' ? [size[0] * 1.2, size[1] * 1.2] : size;
   const [faces, tones]: [Vector3[][], number[]] = [[], []];
-  const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
   /** 上下兩條橫縫（不是筆直的）之間的一塊石頭；左右兩條直縫各給下、上兩端的 x。 */
   const stone = ([leftLow, leftHigh]: Spot, [rightLow, rightHigh]: Spot, low: Sill, high: Sill): void => {
     const gap = (): number => 0.02 + 0.035 * rng();

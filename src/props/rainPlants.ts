@@ -8,6 +8,9 @@ import type { Spot } from './plazaStores';
 import type { Look, RainParts } from './rainKit';
 import { tube } from './storefrontKit';
 
+/** 雨天的葉色。 */
+export const LEAF = [0x3f5a30, 0x4a6334, 0x36512f, 0x55693a, 0x2f472b];
+
 /** 一叢葉片乘上一種顏色。 */
 function painted(cards: readonly LeafCard[], color: number): BufferGeometry {
   const { r, g, b } = new Color(color);

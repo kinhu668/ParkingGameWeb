@@ -11,11 +11,14 @@ import { quad, spread, type Spot } from './plazaStores';
 import {
   addWindow,
   along,
+  at,
+  BLUESTONE,
   chimney,
   clad,
   drainPipe,
   edges,
   facade,
+  FIELDSTONE,
   frontDoor,
   grid,
   profileRoof,
@@ -47,8 +50,6 @@ export interface Site {
   readonly landing: number;
 }
 
-const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
-
 const linear = (hex: number): Rgb => {
   const { r, g, b } = new Color(hex);
   return [r, g, b];
@@ -62,10 +63,8 @@ function brickBase(parts: RainParts, path: readonly Spot[], ground: Site['ground
   parts.brick.push(tinge(polygons(faces, color), (x, y) => (y < ground(x) + 0.1 ? 0.62 : 1)));
 }
 
-/** 基礎用的石頭：澆出來的仿石塊、田裡撿的石頭、青石。 */
+/** 基礎用的，澆出來的仿石塊。 */
 const CAST_BLOCK: Rubble = { palette: [0x77736a, 0x6d6a63, 0x807b70], mortar: 0x4a4842, size: [1.35, 0.66], relief: 0.07 };
-const FIELDSTONE: Rubble = { palette: [0x6d675c, 0x7a7265, 0x5c5953, 0x857a67], mortar: 0x45413a, size: [1.3, 0.66], relief: 0.12 };
-const BLUESTONE: Rubble = { palette: [0x5d6266, 0x6b6d6b, 0x53585c, 0x74716a], mortar: 0x44464a, size: [1.5, 0.58], relief: 0.08 };
 
 /** 石砌的基礎：只有靠街的這一段一塊一塊做，往後面看不到的是一片平的。 */
 function stoneBase(parts: RainParts, path: readonly Spot[], ground: Site['ground'], top: number, style: Rubble, look: Look): void {
@@ -237,7 +236,7 @@ function foursquare(parts: RainParts, { ground, landing }: Site, look: Look): vo
   chimney(parts, [25.4, 28], [-26, -23.6], [20, 32.5], 0x7a4a3b, 2, look);
   cornerPipe(parts, [0.4, 18.9, wall + 2.6], [x0 - 0.2, wall - 0.6], ground(x0) + 0.2, shade(trim.color, 0.85), look);
   cornerPipe(parts, [33.4, eaveY, eaveZ + 0.2], [x1 + 0.05, 0.14], ground(x1) + 0.2, shade(trim.color, 0.85), look);
-  put(parts, [0, ground(20), -0.1], 0, (side) => electricalBox(side, 29.6, 1.1, 0, 4.2));
+  put(parts, [0, ground(20), -0.1], 0, (side) => electricalBox(side, 29.6, 1.1, 0, 4.2, 'elbow'));
   // 門廊屋頂朝東的斜面與水槽。
   parts.gravel.push(shingles([at(33.9, eaveY, eaveZ), at(33.9, eaveY, wall), at(33.9 - inner, topY, wall), at(33.9 - inner, topY, wall)], slate, low ? [2.6, 20] : [0.9, 5], rng));
   parts.trim.push(only(block(33.9, 34.3, eaveY - 0.42, eaveY + 0.04, wall, eaveZ + 0.42, trim.color), 'left', 'right', 'down'));
@@ -792,9 +791,9 @@ function shingled(parts: RainParts, { ground }: Site, { lampsLit, rng }: Look): 
   }
   parts.gravel.push(shingles([at(3.4, 8.5, 0.9), at(12.2, 8.5, 0.9), at(11.6, 10, face), at(4, 10, face)], slate, [1.2, 5], rng));
   parts.trim.push(only(block(3.4, 12.2, 8.2, 8.52, face, 0.9, trim.color), 'front', 'left', 'right', 'down'), only(block(4, 11.6, 0.6, 0.8, face, 0.2, trim.color), 'front', 'left', 'right', 'down'));
-  stoneBase(parts, [[1.2, -1.95], [32.8, -1.95]], ground, 0, FIELDSTONE, look);
+  stoneBase(parts, [[1.2, -38], [1.2, -1.95], [32.8, -1.95], [32.8, -38]], ground, 0, FIELDSTONE, look);
   profileRoof(parts, { outline, back: -39, front: 0.6, colors: slate, trim: trim.color, soffit: 0x4b382b, barge: 0.8, tails: 1.4 }, look);
-  put(parts, [27.6, 20, -16], 0, (side) => stonePier(side, [0, 3], [-3, 0], [0, 12.6], look));
+  put(parts, [27.6, 14, -16], 0, (side) => stonePier(side, [0, 3], [-3, 0], [0, 18.6], look));
   cornerPipe(parts, [34, 10.2, -1], [32.95, -2.4], ground(33) + 0.2, 0x4d4a42, look);
 }
 
@@ -858,7 +857,10 @@ export function farHouse(parts: RainParts, kind: number, width: number, { ground
   });
   parts.brick.push(post(x0 + 5, x0 + 7.6, eave, peak + 4, -21, -18.4, 0x6d4438));
   if (pitch > 0) {
-    parts.gravel.push(polygons([[at(0, eave, -39), at(0, eave, 0.6), at(width / 2, peak, 0.6), at(width / 2, peak, -39)], [at(width, eave, 0.6), at(width, eave, -39), at(width / 2, peak, -39), at(width / 2, peak, 0.6)]], [roof, shade(roof, 0.9)]));
+    const slopes = [[at(0, eave, -39), at(0, eave, 0.6), at(width / 2, peak, 0.6), at(width / 2, peak, -39)], [at(width, eave, 0.6), at(width, eave, -39), at(width / 2, peak, -39), at(width / 2, peak, 0.6)]];
+    parts.gravel.push(polygons(slopes, [roof, shade(roof, 0.9)]));
+    // 屋簷的底。
+    parts.trim.push(polygons(slopes.map((slope) => slope.map(({ x, y, z }) => at(x, y - 0.3, z)).reverse()), shade(trim, 0.6)));
     const barge = (from: Spot, to: Spot): Vector3[] => [at(from[0], from[1] - 0.9, 0.62), at(to[0], to[1] - 0.9, 0.62), at(to[0], to[1] + 0.1, 0.62), at(from[0], from[1] + 0.1, 0.62)];
     parts.trim.push(polygons(edges(outline).map(([from, to]) => barge(from, to)), trim));
   } else {

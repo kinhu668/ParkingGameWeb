@@ -168,7 +168,7 @@ const skirt = (parts: Parts, { x0, x1, foot }: Lot, sill: Street['sill'], color:
 /** 一棟都有的雜物：電表、水龍頭、門牌、落水管、屋頂的通風管；drips 是簷下水痕到哪裡為止。 */
 function odds(street: Street, { x0, x1, top }: Lot, look: Look, { meters, number, plate, drips = x1 }: { readonly meters: number; readonly number: number; readonly plate: Spot; readonly drips?: number }): void {
   const { parts, sill, detail } = street;
-  raised(parts, sill(meters) + 0.4, (local) => electricalBox(local, meters, 2.4, 0, 6));
+  raised(parts, sill(meters) + 0.4, (local) => electricalBox(local, meters, 2.4, 0, 6, 'elbow'));
   raised(parts, sill(meters + 1.6), (local) => hoseBib(local, meters + 1.6, 0));
   addressPlate(parts, number, plate[0], plate[1], 0.02);
   raised(parts, sill(x0 + 0.7), (local) => downspout(local, x0 + 0.6, 0, top - 2.6 - sill(x0 + 0.7), shade(look.body, 0.88), detail));
@@ -268,7 +268,7 @@ export function creamCorner(street: Street): BuildingBlock {
     });
     clayTiles(side, [[door.x0 - 0.8, 0], [door.x1 + 0.8, 0]], door.level + 9, 1.9, 0.9);
     raised(local, ground, (piece) => {
-      electricalBox(piece, 24.6, 3.2, 0, 9);
+      electricalBox(piece, 24.6, 3.2, 0, 9, 'elbow');
       hoseBib(piece, 32.6, 0);
       downspout(piece, 44.8, 0, top - 2.6 - ground, shade(look.body, 0.88), detail);
       for (const [x, r] of [[3, 0.8], [5.2, 0.62], [32.8, 0.7]] as const) {
@@ -342,7 +342,7 @@ export function sageStreamline(street: Street): BuildingBlock {
   parts.trim.push(...[0, 0.5].map((y) => rail(x0, x1, top - 1.4 + y, top - 1.2 + y, 0, 0.12, look.trim)));
   parts.stucco.push(only(block(47, 58, top - 0.05, top + 0.9, -0.9, 0, look.body), 'front', 'left', 'right', 'back'));
   parts.trim.push(slab(46.9, 58.1, top + 0.9, top + 1.1, -1, 0.12, look.trim));
-  odds(street, lot, look, { meters: 44.6, number: 1131, plate: [35, hall.level + 5.4], drips: 43 });
+  odds(street, lot, look, { meters: 44.6, number: 1131, plate: [43.4, hall.level + 5.9], drips: 43 });
   flank(street, lot, 'right', sill(79) + 30, (side) => {
     for (const [a, b] of [[8, 11.4], [24, 27.4], [35, 38.4]] as const) {
       flatWindow(side, [a, b, second + 2.6, second + 6.8], look.trim, homeOf(rng));

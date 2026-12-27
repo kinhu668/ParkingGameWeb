@@ -1,4 +1,4 @@
-// 2-3 彩色排屋（bayHomes.ts）共用的零件：牆板、上下拉窗、凸窗、簷口與托座、門前的石階、車庫、屋頂。
+// 2-3 彩色排屋（bayHomes.ts）共用的零件：牆板、上下拉窗、凸窗、簷口與托座、屋頂。門口與車庫在 bayHouseEntry.ts。
 // 每一棟在自己的座標裡做好再搬到定位：x 從左邊界 0 到右邊界 wide，正面的牆是 z = 0、朝 +Z，
 // y = 0 是這塊地正中間的人行道。人行道是斜的（ground），房子完全水平。單位是英尺。
 import { Vector3, type BufferGeometry } from 'three';
@@ -39,6 +39,10 @@ export interface House {
 
 /** 房子往後面多深。 */
 export const DEEP = 46;
+/** 線腳的白漆。 */
+export const WHITE = 0xf3ede1;
+/** 屋瓦一排多高、一片多寬。 */
+export const tileSize = (detail: VehicleDetail): Spot => (detail === 'low' ? [2.4, 14] : [0.95, 5]);
 
 // ── 擺放 ─────────────────────────────────────────────────────────────────
 
@@ -324,7 +328,8 @@ export function bayStorey(house: House, { path, wall: [low, high], glass: [sill,
   const [xs, zs] = [path.map(([x]) => x), path.map(([, z]) => z)];
   solid(house, [Math.min(...xs), Math.max(...xs)], Math.max(...zs), [low, high]);
   facets(house, path, (side) => {
-    const count = side.wide < 2.2 ? 0 : Math.max(1, Math.round(side.wide / pitch));
+    // 扣掉轉角的柱子與窗套，剩不到一呎多的側面就不開窗。
+    const count = side.wide - 2 * (corner + width) < 1.2 ? 0 : Math.max(1, Math.round(side.wide / pitch));
     const cell = (side.wide - corner * 2) / count;
     const holes = Array.from({ length: count }, (_, index): Opening => [corner + index * cell + width, corner + (index + 1) * cell - width, sill, head]);
     (plaster ? plasterWall : flushWall)(side, [0, side.wide, low, high], body, holes);
@@ -454,7 +459,7 @@ export interface Gable {
 export function gableRoof({ parts, detail, rng }: House, { span: [x0, x1], depth: [back, front], eave, ridge, tiles, under }: Gable): void {
   const middle = (x0 + x1) / 2;
   const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
-  const size = detail === 'low' ? [2.4, 14] as const : [0.95, 5] as const;
+  const size = tileSize(detail);
   const cap = Math.min(0.3, 0.014 * (x1 - x0));
   const drop = (cap * (ridge - eave)) / (middle - x0) + 0.02;
   parts.gravel.push(

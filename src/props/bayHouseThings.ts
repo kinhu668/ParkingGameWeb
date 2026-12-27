@@ -1,4 +1,4 @@
-// 2-3 彩色排屋（bayHomes.ts）的雕花、瓦與小東西：魚鱗瓦、筒瓦、旭日雕板、花綵、花箱、盆栽、壁燈、門牌、電表、煙囪。
+// 2-3 彩色排屋（bayHomes.ts）的雕花、瓦與小東西：魚鱗瓦、筒瓦、旭日雕板、花綵、花箱、盆栽、壁燈、電表、煙囪。
 // 單位是英尺；座標見 bayHouseKit.ts。
 import { Vector3 } from 'three';
 import { turned } from './alleyKit';
@@ -211,7 +211,7 @@ export const lantern = ({ parts, lampsLit, detail }: House, x: number, y: number
 export function meters(house: House, x: number, count: number, z = 0): void {
   moved(house, [0, house.ground(x), 0], (parts) => {
     for (let index = 0; index < count; index += 1) {
-      electricalBox(parts, x + index * 1.35, 3.6, z + 0.02, 8.2);
+      electricalBox(parts, x + index * 1.35, 3.6, z + 0.02, 8.2, 'elbow');
       parts.metal.push(tube(0.3, 0.3, 0.3, x + index * 1.35, 0, 0, 0xbfc3c1, 10).rotateX(Math.PI / 2).translate(0, 4.9, z + 0.44));
     }
     hoseBib(parts, x + count * 1.35 + 0.4, z);
@@ -283,12 +283,13 @@ export function quoins({ parts, detail }: House, x: number, side: 1 | -1, y0: nu
   }
 }
 
-/** 圓塔的尖頂：一圈一圈深淺相間的瓦，簷邊稍微往外翹；r 是簷邊的半徑。 */
+/** 圓塔的尖頂：一圈一圈深淺相間的瓦，簷邊稍微往外翹，底下封起來；r 是簷邊的半徑。 */
 export function coneRoof(house: House, [x, z]: Spot, r: number, y: number, tall: number, [dark, light]: Spot, trim: number): void {
   const low = house.detail === 'low';
   const ring = (radius: number): Spot[] => spread(Math.PI, -Math.PI, low ? 10 : 16).map((angle): Spot => [x + Math.cos(angle) * radius, z + Math.sin(angle) * radius]);
   const steps = spread(0, 1, low ? 4 : 14);
   house.parts.gravel.push(loft(steps.map((t) => [ring(Math.max(0.12, r * (1 - t) * (1 - 0.32 * Math.sin(Math.PI * t)))), y + tall * t]), steps.slice(1).map((_, index) => ([1, 4, 5, 9].includes(index) ? light : dark))));
+  house.parts.trim.push(polygons([ring(r).slice(1).reverse().map(([a, b]) => new Vector3(a, y, b))], shade(trim, 0.7)));
   finial(house, x, y + tall - 0.1, z, 2.6, trim);
 }
 

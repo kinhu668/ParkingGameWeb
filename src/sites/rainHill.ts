@@ -57,7 +57,7 @@ export const RAIN_HILL: SitePlan = {
     // 撕裂的那一頭在上坡；碰撞盒是關卡裡同一個位置的 barrier。
     { kind: 'fallenBranch', x: -48, z: 11.4, headingDeg: 352 },
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
-    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 90, drops }) as const),
+    ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 270, drops }) as const),
   ],
   // 公園的大樹，種在比人行道高 5 ft 的草地上（樹高從人行道算起）。
   trees: [

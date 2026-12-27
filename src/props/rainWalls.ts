@@ -7,8 +7,8 @@ import { glowing, PAINT, plain, stocked } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, lerp, mixed, only, polygons, shade, type Point } from './partShapes';
 import { quad, spread, type Spot } from './plazaStores';
-import { createRainParts, flight, grid, profileRoof, put, railing, rubble, skew, wallLamp, warmed, type Look, type Pool, type RainParts, type Rubble, type Sill } from './rainKit';
-import { conifer, fallenLeaves, fern, hydrangea, ivy, rosemary } from './rainPlants';
+import { at, BLUESTONE, createRainParts, FIELDSTONE, flight, grid, profileRoof, put, railing, rubble, skew, wallLamp, warmed, type Look, type Pool, type RainParts, type Rubble, type Sill } from './rainKit';
+import { conifer, fallenLeaves, fern, hydrangea, ivy, LEAF, rosemary } from './rainPlants';
 import { addParts, addressPlate, bulb, panel, stain, tube } from './storefrontKit';
 import { pipe } from './tubes';
 import { shrub } from './foliage';
@@ -16,15 +16,11 @@ import { shrub } from './foliage';
 const WALL_FT = 6;
 const THICK_FT = 1.5;
 /** 牆後面的土比牆頂低多少。 */
-const SOIL_FT = WALL_FT - 0.35;
+export const SOIL_FT = WALL_FT - 0.35;
 
-const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 const noise = (x: number, z: number): number => Math.sin(x * 1.7 + z * 0.9) * Math.sin(x * 0.63 - z * 1.3 + 1.1);
 
 // ── 擋土牆 ───────────────────────────────────────────────────────────────
-
-const FIELDSTONE: Rubble = { palette: [0x6d675c, 0x7a7265, 0x5c5953, 0x857a67, 0x6a5f50], mortar: 0x35322d, size: [1.5, 0.72], relief: 0.16 };
-const BLUESTONE: Rubble = { palette: [0x5d6266, 0x6b6d6b, 0x53585c, 0x74716a], mortar: 0x33343a, size: [1.9, 0.62], relief: 0.1 };
 
 type WallKind = 'rubble' | 'bluestone' | 'boards' | 'brick' | 'clinker';
 
@@ -169,7 +165,6 @@ const PLANTS: readonly (readonly [kind: Plant, x: number, z: number, size: numbe
   ['conifer', 79.4, -3.2, 5.6], ['ivy', 82, 0, 13, 2.6], ['shrub', 86, -3, 1.6], ['fern', 90.6, -2.4, 1.5], ['fern', 97.6, -2.6, 1.6],
 ];
 
-const LEAF = [0x3f5a30, 0x4a6334, 0x36512f, 0x55693a];
 const BLOOMS = [0x7c86a0, 0x9a7d8c, 0x8a90a0];
 
 function terrace(parts: RainParts, sill: Sill, look: Look): void {
@@ -595,13 +590,17 @@ function garage(parts: RainParts, { x, open }: (typeof GARAGES)[number], sill: S
 
 /** 牆腳往東、往西兩頭遠處的牆：簡單的階梯狀。 */
 function farWalls(parts: RainParts, sill: Sill): void {
+  const lawn = (x0: number, x1: number, front: number): BufferGeometry =>
+    polygons([[at(x0, sill(x0) + SOIL_FT, front), at(x1, sill(x1) + SOIL_FT, front), at(x1, sill(x1) + SOIL_FT, -40), at(x0, sill(x0) + SOIL_FT, -40)]], 0x4a5536);
   for (const [x0, x1] of [[-300, -126], [161, 300]] as const) {
     for (const { a, b, top } of steps(x0, x1, sill, 11)) {
       const color = Math.round(a / 11) % 3 === 0 ? 0x6b665c : 0x777166;
       parts.rock.push(only(block(a, b, Math.min(sill(a), sill(b)) - 0.15, top, -THICK_FT, 0, color), 'front', 'left', 'up'), only(block(a, b, top - 0.3, top + 0.02, -THICK_FT, 0.12, shade(color, 1.12)), 'front', 'left', 'up'));
     }
-    parts.earth.push(polygons([[at(x0, sill(x0) + SOIL_FT, -THICK_FT), at(x1, sill(x1) + SOIL_FT, -THICK_FT), at(x1, sill(x1) + SOIL_FT, -40), at(x0, sill(x0) + SOIL_FT, -40)]], 0x4a5536));
+    parts.earth.push(lawn(x0, x1, -THICK_FT));
   }
+  // 草地一直鋪到第一棟房子的牆腳。
+  parts.earth.push(lawn(-126, -124.6, -8.9));
 }
 
 /** floorAt：每一道階梯要爬到多高（那一戶的一樓）。 */

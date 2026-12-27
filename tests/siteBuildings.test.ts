@@ -8,6 +8,7 @@ import type { LevelEnvironment } from '../src/level/levelSchema';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
 import { SITE_BUILDING_IDS, createSiteBuilding, nightOf, type SiteBuildingId } from '../src/props/siteBuildings';
 import type { VehicleDetail } from '../src/render/quality';
+import { SITE_LEVELS } from './siteLevels';
 
 vi.mock('../src/level/environmentSigns', async (importOriginal) => {
   const original = await importOriginal<typeof import('../src/level/environmentSigns')>();
@@ -386,6 +387,23 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
       meshesOf(building).map(({ geometry }) => geometry.getAttribute('position').array),
     );
   });
+});
+
+/** 坡上的房子一棟一棟自己站平：照那一關真的坡度再做一次（上面是平地）。 */
+const ON_HILLS = SITE_LEVELS.flatMap(({ level: { layout: { terrain } }, plan }) =>
+  terrain === undefined ? [] : plan.buildings.flatMap((site) => (['low', 'high'] as const).map((detail) => ({ id: site.id, detail, site, terrain }))),
+);
+
+test.each(ON_HILLS)('$id，細節 $detail：照那一關的坡度做，左右、繪製數與三角形數一樣在範圍裡', ({ id, detail, site, terrain }) => {
+  const { left, right, triangles } = RULES[id];
+  const building = createSiteBuilding(site, { detail, lampsLit: false }, terrain);
+  const corners = cornersOf(building);
+  for (const { mesh, position, normal } of corners) {
+    expect(Number.isFinite(position.y) && Math.abs(normal.length() - 1) < 0.001, mesh).toBe(true);
+    expect(position.x > left - SLACK_FT && position.x < right + SLACK_FT, `${mesh} ${position.x}`).toBe(true);
+  }
+  expect(meshesOf(building).length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+  expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
 });
 
 describe('晚上的燈', () => {

@@ -35,6 +35,8 @@ import {
   squareBay,
   stoneWall,
   strip,
+  tileSize,
+  WHITE,
   windowAt,
   windowWall,
   type House,
@@ -67,8 +69,6 @@ import { bracket, circle, molding, relief, reveals, roofing } from './northKit';
 import { block, only, polygons, shade } from './partShapes';
 import { post, shapedParapet, slab, spread, type Spot } from './plazaStores';
 import { addressPlate, louver, panel, type Opening } from './storefrontKit';
-
-const WHITE = 0xf3ede1;
 
 /** 淺藍：1910 年的「羅密歐」公寓。左右各一座斜角凸窗，中間每一層是一座退進去的陽台，拱頂、鐵欄杆；車庫在左邊。 */
 export function romeoHouse(house: House): void {
@@ -213,7 +213,7 @@ export function colonialHouse(house: House): void {
     boardWall(side, [0, side.wide, 19, crown + 0.1], body, [...narrow, ...great]);
     narrow.forEach((hole) => windowAt(side, hole, look));
     great.forEach((hole) => windowAt(side, hole, { ...look, arch: 1.7, lights: [4, 2] }));
-    side.parts.trim.push(...[0, side.wide - 0.8].map((x) => post(x, x + 0.8, 19, crown, 0.02, 0.18, WHITE)));
+    side.parts.trim.push(...[0, side.wide - 0.8].map((x) => post(x, x + 0.8, 19, crown, -0.02, 0.18, WHITE)));
   });
   band(house, bay, BELT, 9, WHITE);
   band(house, face, BELT, 18.8, WHITE);
@@ -431,7 +431,7 @@ export function tudorHouse(house: House): void {
   gableRoof(house, { span: [left - 0.1, right + 0.1], depth: [-10, out + 0.9], eave: eave - 0.1, ridge, tiles, under: cream });
   // 後面橫的大屋頂，屋脊跟街平行。
   const at = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
-  const size = detail === 'low' ? [2.4, 14] as const : [0.95, 5] as const;
+  const size = tileSize(detail);
   parts.gravel.push(
     shingles([at(0, eave, 0.9), at(wide, eave, 0.9), at(wide, top, -11), at(0, top, -11)], tiles, size, rng),
     shingles([at(wide, eave, -23), at(0, eave, -23), at(0, top, -11), at(wide, top, -11)], tiles, size, rng),
@@ -481,6 +481,7 @@ export function gambrelHouse(house: House): void {
     shingleWall(side, [0, side.wide, 12.8, eave], sage, [...row, ...great]);
     row.forEach((hole) => windowAt(side, hole, look));
     great.forEach((hole) => windowAt(side, hole, { ...look, lights: [6, 2] }));
+    side.parts.trim.push(...[0, side.wide - 0.4].map((x) => post(x, x + 0.4, 12.8, eave, -0.02, 0.17, cream)));
   });
   band(house, face, BELT, 12.6, cream);
   parts.trim.push(
@@ -508,13 +509,13 @@ export function gambrelHouse(house: House): void {
     );
   });
   const outline: readonly Spot[] = [[0, eave], [4.5, knee], [wide / 2, ridge], [wide - 4.5, knee], [wide, eave]];
-  const size = detail === 'low' ? [2.4, 14] as const : [0.95, 5] as const;
+  const size = tileSize(detail);
   for (const [index, [[ax, ay], [bx, by]]] of pairs(outline).entries()) {
     bargeBoard(house, [ax, ay + 0.08], [bx, by + 0.08], 2.7, 0.6, cream);
     const [[low, y0], [high, y1], near, far] = index < 2 ? [[ax, ay], [bx, by], 2.7, -26] as const : [[bx, by], [ax, ay], -26, 2.7] as const;
     parts.gravel.push(shingles([new Vector3(low, y0, far), new Vector3(low, y0, near), new Vector3(high, y1, near), new Vector3(high, y1, far)], tiles, size, rng));
   }
-  parts.trim.push(ribbon([...outline].reverse(), out, 2.7, shade(cream, 0.8)), polygons([[...outline].reverse().map(([x, y]) => new Vector3(x, y, -26))].map((face) => [...face].reverse()), shade(sage, 0.9)));
+  parts.trim.push(ribbon([...outline].reverse(), out, 2.7, shade(cream, 0.8)), polygons([outline.map(([x, y]) => new Vector3(x, y, -26))], shade(sage, 0.9)));
   roofing(parts, [0, wide], [-DEEP, -26], eave, 0x8c8a80, detail);
   sideWalls(house, sage, eave);
   chimney(house, 18.6, -11, 27, 8.4);

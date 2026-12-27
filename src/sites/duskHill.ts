@@ -30,8 +30,8 @@ const northRaised = (x0: number, x1: number, front = NORTH_Z): RectFt => [x0, NO
 /** 南側的電線桿；電線接到兩排房子的牆角。 */
 const POLES: readonly { readonly x: number; readonly drops?: FurnitureItem['drops'] }[] = [
   { x: -218 },
-  { x: -66, drops: [[-62, 26, SOUTH_FACE_Z], [-61.5, 28, NORTH_FACE_Z]] },
-  { x: 44, drops: [[50, 27, SOUTH_FACE_Z], [26, 31, NORTH_FACE_Z]] },
+  { x: -66, drops: [[-61.3, 29, SOUTH_FACE_Z], [-61.5, 28, NORTH_FACE_Z]] },
+  { x: 44, drops: [[50, 27, SOUTH_FACE_Z]] },
   { x: 154 },
   { x: 262 },
 ];

@@ -1,6 +1,6 @@
 // 開場的空拍鏡頭（introCamera.ts、introFlight.ts）：每一關的橫式與直式，第一眼就看得到車位、一路不穿過東西、
 // 不會快到看不清楚，最後剛好停在遊戲鏡頭的位置。場景是照平地組的，所以先當成平地測，坡道的關再另外測高度。
-import { Vector3 } from 'three';
+import { Mesh, Triangle, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM, mToFt, radToDeg } from '../src/core/units';
@@ -47,6 +47,21 @@ function film({ intro }: ReturnType<typeof setUp>): IntroShot[] {
     shots.push({ ...shot, camera: shot.camera.clone() });
   }
   return shots;
+}
+
+/** 一路上鏡頭離街上的電線最近多遠（英尺）；沒有電線的關是無限遠。 */
+function nearestWireFt(world: Object3D, shots: readonly IntroShot[]): number {
+  const wires = world.getObjectByName('streetFurniture:wires');
+  if (!(wires instanceof Mesh)) {
+    return Infinity;
+  }
+  const { geometry, matrixWorld } = wires as Mesh<BufferGeometry>;
+  const corners = geometry.getAttribute('position');
+  const order = geometry.getIndex();
+  const corner = (index: number): Vector3 => new Vector3().fromBufferAttribute(corners, order?.getX(index) ?? index).applyMatrix4(matrixWorld);
+  const faces = Array.from({ length: (order ?? corners).count / 3 }, (_, face) => new Triangle(corner(face * 3), corner(face * 3 + 1), corner(face * 3 + 2)));
+  const nearest = new Vector3();
+  return mToFt(Math.min(...shots.map(({ camera: { position } }) => Math.min(...faces.map((face) => face.closestPointToPoint(position, nearest).distanceTo(position))))));
 }
 
 /** 車位上的九個點（四個角、每邊的中點、正中央），貼近地面。 */
@@ -114,6 +129,10 @@ describe.each(LEVELS)('$id', (level) => {
       expect(Math.max(...steps.map(({ degPerS }) => degPerS))).toBeLessThan(130);
       expect(shots.length * FRAME_S).toBeGreaterThan(3.5);
       expect(shots.length * FRAME_S).toBeLessThan(6);
+    });
+
+    test('不從電線旁邊擦過去：近的電線會整條橫在畫面上', () => {
+      expect(nearestWireFt(world, shots)).toBeGreaterThan(8);
     });
 
     test('最後停在遊戲鏡頭的位置，方向與視角也一樣', () => {

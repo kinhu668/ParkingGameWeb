@@ -112,7 +112,9 @@ function doorCasing({ parts, detail }: House, [x0, x1, y0, y1]: Opening, color: 
   );
 }
 
-/** 石階兩旁的矮牆：頂面順著石階斜下去，最前面是一根方墩。treads 是 entrance 回傳的。 */
+const IRON = 0x2b2d2e;
+
+/** 石階兩旁的矮牆：頂面順著石階斜下去，最前面是一根方墩；四階以上，牆頂再加一道鐵扶手。treads 是 entrance 回傳的。 */
 export function stepWall({ parts, foot, detail }: House, x0: number, x1: number, treads: readonly Spot[], color: number): void {
   const [[begin, floor], [end, low]] = [treads[0] ?? [0, 0], treads.at(-1) ?? [0, 0]];
   const up = 1.1;
@@ -125,6 +127,13 @@ export function stepWall({ parts, foot, detail }: House, x0: number, x1: number,
     only(block(x0 - 0.12, x1 + 0.12, foot, low + up + 0.8, end - 0.7, end + 0.2, color), 'front', 'back', 'left', 'right'),
   );
   parts.stone.push(slab(x0 - 0.22, x1 + 0.22, low + up + 0.8, low + up + 1, end - 0.8, end + 0.3, shade(color, 1.1)));
+  if (treads.length >= 4) {
+    // 扶手離階鼻 2.9 ft。
+    const [x, rise] = [(x0 + x1) / 2, 1.8];
+    const [from, to] = [near + 0.2, stop + 0.2];
+    const post = (z: number): BufferGeometry => only(block(x - 0.05, x + 0.05, nose(z), nose(z) + rise, z - 0.05, z + 0.05, IRON), 'front', 'left', 'right');
+    parts.metal.push(bar([x, nose(from) + rise, from], [x, nose(to) + rise, to], 0.14, IRON), ...[from, (from + to) / 2, to].map(post));
+  }
   if (detail === 'high') {
     const cap = pairs(along).map(([[z0, y0], [z1, y1]]) => extruded(x0 - 0.08, x1 + 0.08, [[z0, y0], [z0, y0 + 0.14], [z1, y1 + 0.14], [z1, y1]], shade(color, 1.1)));
     parts.stone.push(...cap);

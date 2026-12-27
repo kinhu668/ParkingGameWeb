@@ -10,8 +10,9 @@ const MIN_RADIUS_PX = 0.8;
 
 /** 一條下垂的電線，放進 storefrontKit.ts 的 wires 那一組。 */
 export function wire(from: Vector3, to: Vector3, radius: number, sag: number, detail: VehicleDetail): BufferGeometry {
-  const pieces = Math.round(Math.hypot(to.x - from.x, to.z - from.z) / (detail === 'low' ? 21 : 6));
-  const piece = cable(from, to, radius, sag, Math.max(3, pieces));
+  const [apart, fewest] = detail === 'low' ? [21, 3] : [6, 6];
+  const pieces = Math.round(Math.hypot(to.x - from.x, to.z - from.z) / apart);
+  const piece = cable(from, to, radius, sag, Math.max(fewest, pieces));
   return piece.setAttribute('radiusM', new BufferAttribute(new Float32Array(piece.getAttribute('position').count).fill(ftToM(radius)), 1));
 }
 

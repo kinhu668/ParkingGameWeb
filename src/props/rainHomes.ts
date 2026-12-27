@@ -5,7 +5,7 @@ import { createRng } from '../core/rng';
 import { farHouse, HOUSES } from './rainHouses';
 import { assembleRain, createRainParts, put, type Look } from './rainKit';
 import { rainParkParts } from './rainPark';
-import { garageRoof, rainWalls, stairPlan } from './rainWalls';
+import { garageRoof, rainWalls, SOIL_FT, stairPlan } from './rainWalls';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 
 /** 房子退在牆後面 6 ft；一樓的地板比上坡那一端的人行道高多少。 */
@@ -33,7 +33,7 @@ export function createRainNorth(options: BuildingOptions): Group {
     const floor = floorOf(x0, x1);
     const look: Look = { detail, lampsLit, rng: createRng(0x2500 + index) };
     const landing = stair === undefined ? 0 : stairPlan(stair, floor, sill).landing - HOUSE_Z;
-    put(parts, [x0, floor, HOUSE_Z], 0, (side) => build(side, { ground: (x) => sill(x0 + x) - floor + 5.65, terrace: (garageRoof(x0, x1, sill) ?? -Infinity) - floor, landing }, look));
+    put(parts, [x0, floor, HOUSE_Z], 0, (side) => build(side, { ground: (x) => sill(x0 + x) - floor + SOIL_FT, terrace: (garageRoof(x0, x1, sill) ?? -Infinity) - floor, landing }, look));
     solid(x0, x1, floor);
   }
   for (const [from, to] of [[-300, -126], [161, 300]] as const) {
@@ -42,7 +42,7 @@ export function createRainNorth(options: BuildingOptions): Group {
     for (let index = 0; index < count; index += 1) {
       const x0 = from + index * wide;
       const floor = floorOf(x0, x0 + wide);
-      put(parts, [x0, floor, HOUSE_Z], 0, (side) => farHouse(side, index + (from > 0 ? 2 : 0), wide, { ground: (x) => sill(x0 + x) - floor + 5.65, terrace: -Infinity, landing: 0 }, { detail, lampsLit, rng: createRng(0x25f0 + index + from) }, from > 0 && index === 0));
+      put(parts, [x0, floor, HOUSE_Z], 0, (side) => farHouse(side, index + (from > 0 ? 2 : 0), wide, { ground: (x) => sill(x0 + x) - floor + SOIL_FT, terrace: -Infinity, landing: 0 }, { detail, lampsLit, rng: createRng(0x25f0 + index + from) }, from > 0 && index === 0));
       solid(x0, x0 + wide, floor);
     }
   }

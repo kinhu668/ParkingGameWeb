@@ -30,6 +30,7 @@ import {
   solid,
   squareBay,
   stoneWall,
+  WHITE,
   windowAt,
   windowWall,
   type House,
@@ -65,8 +66,6 @@ import { bracket, circle, molding, relief } from './northKit';
 import { block, only, prism, shade } from './partShapes';
 import { post, slab, spread, type Spot } from './plazaStores';
 import { addressPlate, louver, type Opening } from './storefrontKit';
-
-const WHITE = 0xf3ede1;
 
 /** 粉紅：1924 年的地中海式。灰泥牆、車庫上面一座方凸窗、一排弧頂的窗、紅瓦的披簷；左邊一道拱門，石階在裡面。 */
 export function mediterraneanHouse(house: House): void {
@@ -438,8 +437,9 @@ export function cornerHouse(house: House): void {
   band(house, turret, BELT, second - 0.4, trim);
   eaves(house, { path: [[0, 0], ...bay, [near, 0]], span: [crown, top], out: 1.8, colors: [trim, soft, sage], pitch: 1.6 });
   eaves(house, { path: turret, span: [crown, top + 0.2], out: 1.2, colors: [trim, soft, sage], pitch: 1.2, width: 0.34 });
-  parts.trim.push(loft([[spread(Math.PI, -Math.PI, 12).map((angle): Spot => [cx + Math.cos(angle) * 5.3, cz + Math.sin(angle) * 5.3]), crown - 1.5], [spread(Math.PI, -Math.PI, 12).map((angle): Spot => [cx + Math.cos(angle) * 5.3, cz + Math.sin(angle) * 5.3]), top + 0.2]], shade(body, 0.92)));
-  coneRoof(house, [cx, cz], r + 1.2, top + 0.1, 8.6, [0x5b6d76, 0x7d9098], sage);
+  const drum = spread(Math.PI, -Math.PI, 12).map((angle): Spot => [cx + Math.cos(angle) * 5.3, cz + Math.sin(angle) * 5.3]);
+  parts.trim.push(loft([[drum, crown - 1.5], [drum, top + 0.2]], shade(body, 0.92)));
+  coneRoof(house, [cx, cz], r + 1.2, top + 0.02, 8.6, [0x5b6d76, 0x7d9098], sage);
   // 側面：朝橫街，門口的人行道是平的。
   facet(house, [wide, 0], [wide, -DEEP], (side) => {
     const street = ground(wide);
@@ -460,7 +460,7 @@ export function cornerHouse(house: House): void {
     lantern(side, 38.6, 5.4, 0.05);
     meters(side, 41.4, 2);
     spout(side, 45, crown, shade(body, 0.9));
-    side.parts.trim.push(...[DEEP - 0.5].map((x) => post(x, x + 0.5, second, crown, 0, 0.17, trim)));
+    side.parts.trim.push(post(DEEP - 0.5, DEEP, second, crown, 0, 0.17, trim));
   });
   garageBay(house, garage);
   entrance(house, entry);
