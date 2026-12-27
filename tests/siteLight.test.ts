@@ -1,4 +1,4 @@
-// 晚上有燈的場地（props/siteNight.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
+// 燈光算出來的場地（props/siteLamps.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
 import {
   Box3,
   type DataTexture,
@@ -17,13 +17,13 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { mToFt } from '../src/core/units';
+import { ftToM, mToFt } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
 import { createSiteGround } from '../src/props/siteGround';
-import { createWallLampCones, litObject, nightLightInput, nightObjects } from '../src/props/siteNight';
+import { createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
 import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
@@ -32,30 +32,34 @@ import { installSiteLight } from '../src/render/siteLight';
 import { sitePlanOf } from '../src/sites';
 import type { CarLights } from '../src/vehicle/carMesh';
 
-const NIGHT_LEVELS = LEVELS.flatMap((level) => {
+const LIT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);
-  return site?.night === undefined ? [] : [{ level, site, night: site.night }];
+  return site?.light === undefined ? [] : [{ level, site, light: site.light }];
 });
-type NightLevel = (typeof NIGHT_LEVELS)[number];
+type LitLevel = (typeof LIT_LEVELS)[number];
 
-function inputOf({ level, site, night }: NightLevel, quality: (typeof QUALITY_LEVELS)[number]) {
+function inputOf({ level, site, light }: LitLevel, quality: (typeof QUALITY_LEVELS)[number]) {
   const { props, siteLight } = QUALITY_PRESETS[quality];
   const lot = createEnvironmentLayout(level, props)?.lot;
-  const objects = nightObjects(lot?.parkedCars ?? [], level.obstaclesFt);
-  return { objects, input: nightLightInput(site, night, objects, lot?.lamps ?? [], siteLight) };
+  const ground = level.layout.terrain?.split?.ground;
+  const floorFt = ground === undefined ? undefined : (x: number, z: number) => mToFt(ground.heightAt(ftToM(x), ftToM(z)));
+  const objects = standingObjects(lot?.parkedCars ?? [], level.obstaclesFt, floorFt);
+  return { objects, input: siteLightInput(site, light, objects, lot?.lamps ?? [], floorFt, siteLight) };
 }
+const DRY = { raining: false, indoorMap: false };
+const RAINING = { raining: true, indoorMap: false };
 function floorAt({ floor, floorLow: [x0, z0], floorTexelFt }: BakedLight, x: number, z: number): number {
   return floor.data[4 * (Math.floor((x - x0) / floorTexelFt) + floor.size[0] * Math.floor((z - z0) / floorTexelFt))] ?? NaN;
 }
 
 afterEach(() => {
-  installSiteLight(undefined, false);
+  installSiteLight(undefined, DRY);
 });
 
-describe.each(NIGHT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s 的夜晚', (_, entry) => {
+describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s 的燈光', (_, entry) => {
   it('每一台亮著燈的車都是一台真的車', () => {
     const { objects } = inputOf(entry, 'ultra');
-    for (const car of entry.night.litCars) {
+    for (const car of entry.light.litCars) {
       expect(litObject(objects, car), `${String(car.x)}, ${String(car.z)}`).toBeDefined();
     }
   });
@@ -69,7 +73,7 @@ describe.each(NIGHT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s
     expect(Math.max(...bakeLight({ ...input, floorTexelFt: 4 }).texels.size)).toBeLessThanOrEqual(256);
   });
 
-  it('目標車位亮著，比起點前面的路亮', () => {
+  it.runIf(entry.light.indoor === undefined)('目標車位亮著，比起點前面的路亮', () => {
     const { startFt, spotFt } = entry.level;
     for (const quality of ['low', 'ultra'] as const) {
       const baked = bakeLight(inputOf(entry, quality).input);
@@ -81,7 +85,7 @@ describe.each(NIGHT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s
 
 it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；電影院樓下一排一排的燈管沒有', () => {
   const conesOf = (id: string) =>
-    NIGHT_LEVELS.filter(({ level }) => level.id === id).flatMap(({ site }) => createWallLampCones(site, true, DEFAULT_SHAFT_SETUP));
+    LIT_LEVELS.filter(({ level }) => level.id === id).flatMap(({ site }) => createWallLampCones(site, true, DEFAULT_SHAFT_SETUP, undefined));
   const cones = conesOf('w1_l08');
   expect(cones.length).toBeGreaterThanOrEqual(5);
   for (const cone of cones) {
@@ -117,7 +121,7 @@ it('斜坡上沿著路緣流的水：流的方向寫在頂點上，急流的波�
 });
 
 it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或沒下雨就是原本的材質', () => {
-  const plan = NIGHT_LEVELS.find(({ level }) => level.id === 'w1_l08')?.site;
+  const plan = LIT_LEVELS.find(({ level }) => level.id === 'w1_l08')?.site;
   if (plan === undefined) {
     throw new Error('沒有 w1_l08 的場地');
   }
@@ -140,13 +144,13 @@ it('下雨的水泥地：映出地面的那一張倒影；沒有倒影貼圖或�
 
 describe('著色器', () => {
   it('先掛上空的貼圖，光算好之後才裝進去', () => {
-    const [entry] = NIGHT_LEVELS;
+    const [entry] = LIT_LEVELS;
     if (entry === undefined) {
-      throw new Error('沒有晚上的場地');
+      throw new Error('沒有燈光算出來的場地');
     }
     const { input } = inputOf(entry, 'low');
     const baked = layOutLight(input);
-    const light = installSiteLight(baked, false);
+    const light = installSiteLight(baked, DRY);
     const brightest = (table: string): number => {
       const { data } = (light.uniforms[table]?.value as DataTexture).image as { data: Uint16Array };
       return data.reduce((most, value) => Math.max(most, value), 0);
@@ -159,11 +163,11 @@ describe('著色器', () => {
   });
 
   it('雨的線段照它那裡的光決定多亮：查同一份光，加在畫面上', () => {
-    const [entry] = NIGHT_LEVELS;
+    const [entry] = LIT_LEVELS;
     if (entry === undefined) {
-      throw new Error('沒有晚上的場地');
+      throw new Error('沒有燈光算出來的場地');
     }
-    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), true);
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), RAINING);
     const rain = new LineBasicMaterial();
     light.lightRain(rain);
     const shader = { ...ShaderLib.basic, uniforms: {} as Record<string, unknown> };
@@ -175,11 +179,11 @@ describe('著色器', () => {
   });
 
   it('three 替每個材質複製一份 uniform 時，光的資料表還是同一張貼圖：不會多一個材質就整張重傳一次', () => {
-    const [entry] = NIGHT_LEVELS;
+    const [entry] = LIT_LEVELS;
     if (entry === undefined) {
-      throw new Error('沒有晚上的場地');
+      throw new Error('沒有燈光算出來的場地');
     }
-    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), false);
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), DRY);
     const own = UniformsUtils.clone(ShaderLib.physical.uniforms);
     for (const table of ['siteCells', 'siteFloor']) {
       expect(own[table], table).not.toBe(light.uniforms[table]);
@@ -188,23 +192,24 @@ describe('著色器', () => {
   });
 
   it('裝上之後查表，拆掉就是 three 原本的片段', () => {
-    const [entry] = NIGHT_LEVELS;
+    const [entry] = LIT_LEVELS;
     const stock = { pars: ShaderChunk.lights_pars_begin, maps: ShaderChunk.lights_fragment_maps };
     if (entry === undefined) {
-      throw new Error('沒有晚上的場地');
+      throw new Error('沒有燈光算出來的場地');
     }
-    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), true);
+    const light = installSiteLight(bakeLight(inputOf(entry, 'low').input), RAINING);
     expect(ShaderChunk.lights_pars_begin).toContain('mat2x3 siteLight(');
+    expect(ShaderChunk.lights_pars_begin).not.toContain('SITE_INDOOR');
     expect(ShaderChunk.lights_pars_begin).toContain('#define SITE_RAIN');
-    expect(ShaderChunk.lights_fragment_maps).toContain('mat2x3 siteLit = siteShare * siteLight(');
+    expect(ShaderChunk.lights_fragment_maps).toContain('mat2x3 siteLit = siteOpen * siteLight(');
     expect(ShaderChunk.lights_fragment_maps).toContain('#ifdef CAR_CABIN');
-    light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.8, 4);
+    light.moveCar({ x: 3, z: 6, headingRad: Math.PI / 2 }, 1.5, 1.8, 4);
     const car = light.uniforms.siteCar?.value as Float32Array;
-    expect([...car.slice(0, 6)].map((value) => Math.round(value * 10) / 10)).toEqual([9.8, 19.7, 0, 1, 3, 6.6]);
+    expect([...car.slice(0, 6), car[9] ?? NaN].map((value) => Math.round(value * 10) / 10)).toEqual([9.8, 19.7, 0, 1, 3, 6.6, 4.9]);
     // 車尾的燈：平常一點紅，踩煞車紅得多；倒車再加上白光。
     const rear = (lights: CarLights): number[] => {
       light.setRearLamps(lights);
-      return [...car.slice(6)];
+      return [...car.slice(6, 9)];
     };
     const [idleRed = 0, idleGreen = 0] = rear({ braking: false, reversing: false });
     const [brakeRed = 0, brakeGreen = 0] = rear({ braking: true, reversing: false });
@@ -212,8 +217,35 @@ describe('著色器', () => {
     expect(idleRed).toBeGreaterThan(idleGreen * 5);
     expect(brakeRed).toBeGreaterThan(idleRed * 3);
     expect(reverseGreen).toBeGreaterThan(brakeGreen * 5);
-    installSiteLight(undefined, true);
+    installSiteLight(undefined, RAINING);
     expect(ShaderChunk.lights_pars_begin).toBe(stock.pars);
     expect(ShaderChunk.lights_fragment_maps).toBe(stock.maps);
+  });
+
+  it('場地是房子的裡面：裡面用算的光，外面照原本的，在開口外面換過去；裡面的四周大家共用一張', () => {
+    const baked = bakeLight({
+      lights: [],
+      blocks: [],
+      rooms: [],
+      area: [-20, -30, 20, 30],
+      height: 10,
+      indoor: [{ line: [-6, 30, 6, 30], out: [0, 1] }],
+      cellFt: 2,
+      floorTexelFt: 1,
+    });
+    const light = installSiteLight(baked, { raining: false, indoorMap: true });
+    const { lights_pars_begin: lookup, lights_fragment_maps: use } = ShaderChunk;
+    expect(lookup).toContain('#define SITE_INDOOR\n');
+    expect(lookup).toContain('clamp( at.xz, vec2( -6.0000000, 30.000000 ), vec2( 6.0000000, 30.000000 ) )');
+    expect(lookup).toContain('uniform samplerCube siteIndoorMap;');
+    expect(use).toContain('irradiance *= 1.0 - siteShare;');
+    const own = UniformsUtils.clone(ShaderLib.physical.uniforms).siteIndoorMap?.value as Texture;
+    expect(own).toBe(light.uniforms.siteIndoorMap?.value);
+    // 拍好的那一張接上之後，每個材質手上的都是它。
+    const handles = new Map<unknown, { __webglTexture?: string }>([[own, {}]]);
+    const captured = new Texture();
+    handles.set(captured, { __webglTexture: 'captured' });
+    light.showIndoors({ properties: { get: (texture: unknown) => handles.get(texture) } } as unknown as WebGLRenderer, captured);
+    expect(handles.get(own)?.__webglTexture).toBe('captured');
   });
 });

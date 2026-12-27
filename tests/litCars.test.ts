@@ -13,21 +13,21 @@ import { PLAYER_CARS, type PlayerCarId } from '../src/vehicle/playerCars';
 import { buildLevelWorld } from './levelWorld';
 
 const NIGHT_LEVELS = LEVELS.flatMap((level) => {
-  const night = sitePlanOf(level)?.night;
-  return night === undefined ? [] : [[level.id, level, night] as const];
+  const site = sitePlanOf(level);
+  return site?.light === undefined || site.light.litCars.length === 0 ? [] : [[level.id, level, site.light] as const];
 });
 const lensesOf = (root: Object3D): Mesh[] =>
   root.children.filter((child): child is Mesh => child instanceof Mesh && !(child instanceof InstancedMesh) && child.name !== 'beacon:glow');
 
-describe.each(NIGHT_LEVELS)('%s 亮著燈的車', (_, level, night) => {
+describe.each(NIGHT_LEVELS)('%s 亮著燈的車', (_, level, light) => {
   const world = buildLevelWorld(level, QUALITY_PRESETS.ultra);
-  const lit = createLitCars(night.litCars, world, true, DEFAULT_SHAFT_SETUP);
+  const lit = createLitCars(light.litCars, world, true, DEFAULT_SHAFT_SETUP);
   const lenses = lensesOf(lit.root);
 
   it('每一台都找得到，燈罩就在那台車的車身範圍裡', () => {
-    expect(lenses).toHaveLength(night.litCars.length);
+    expect(lenses).toHaveLength(light.litCars.length);
     lit.root.updateMatrixWorld(true);
-    night.litCars.forEach(({ x, z }, index) => {
+    light.litCars.forEach(({ x, z }, index) => {
       const box = new Box3().setFromObject(lenses[index] ?? lit.root);
       const center = box.getCenter(new Vector3());
       expect(Math.hypot(center.x - ftToM(x), center.z - ftToM(z)), `${String(x)}, ${String(z)}`).toBeLessThan(ftToM(12));
@@ -40,14 +40,14 @@ describe.each(NIGHT_LEVELS)('%s 亮著燈的車', (_, level, night) => {
 
   it('開著大燈的每台一道光；雙黃燈的沒有，它一亮一滅，其他的一直亮著', () => {
     const beams = lit.root.getObjectByName('litCarBeams') as InstancedMesh;
-    expect(beams.count).toBe(night.litCars.filter(({ lights }) => lights !== 'hazard').length);
+    expect(beams.count).toBe(light.litCars.filter(({ lights }) => lights !== 'hazard').length);
     const shown = (seconds: number): boolean[] => {
       lit.update(seconds);
       return lenses.map(({ visible }) => visible);
     };
-    expect(shown(0)).toEqual(night.litCars.map(() => true));
-    expect(shown(0.6)).toEqual(night.litCars.map(({ lights }) => lights !== 'hazard'));
-    expect(shown(0.8)).toEqual(night.litCars.map(() => true));
+    expect(shown(0)).toEqual(light.litCars.map(() => true));
+    expect(shown(0.6)).toEqual(light.litCars.map(({ lights }) => lights !== 'hazard'));
+    expect(shown(0.8)).toEqual(light.litCars.map(() => true));
   });
 
   it('被撞的車晃動時燈罩跟著走，停下來就回到原位；別台不動', () => {
@@ -70,8 +70,8 @@ describe.each(NIGHT_LEVELS)('%s 亮著燈的車', (_, level, night) => {
 });
 
 it('這個畫質沒畫出來的車就沒有燈', () => {
-  const [, level, night] = NIGHT_LEVELS[0] ?? [];
-  const car = night?.litCars[0];
+  const [, level, light] = NIGHT_LEVELS[0] ?? [];
+  const car = light?.litCars[0];
   if (level === undefined || car === undefined) {
     throw new Error('沒有晚上的場地');
   }

@@ -1,4 +1,4 @@
-// 晚上的場地光：燈照到哪裡、被什麼擋住（render/lightBake.ts）。單位是英尺。
+// 場地的燈光：燈照到哪裡、被什麼擋住（render/lightBake.ts）。單位是英尺。
 import { describe, expect, it } from 'vitest';
 import { bakeLight, carBlock, wallBlock, type BakedLight, type LightBakeInput, type LightPanel } from '../src/render/lightBake';
 
@@ -136,4 +136,44 @@ describe('牆很薄的房間', () => {
       expect(cellAt(baked, 29.5, 4, 9.5, face, 1)).toBeGreaterThan(0.05);
     }
   });
+});
+
+describe('地面有高低', () => {
+  // 南邊高 0、北邊高 5；x 在 ±10 之內是一條長 40 ft 的坡道。
+  const floorFt = (x: number, z: number): number => (Math.abs(x) < 10 ? Math.min(Math.max((20 - z) / 8, 0), 5) : z < 0 ? 5 : 0);
+  const post = (x: number, z: number, base = 0) => carBlock(x, z, 0, 2, 2, base, base + 3);
+
+  it('上層的地面和燈一起高 5 ft，收到的光與影子跟平地上一樣', () => {
+    const flat = bake({ lights: [{ ...LAMP, at: [-24, 10, -20] }], blocks: [post(-20, -20)] });
+    const raised = bake({ lights: [{ ...LAMP, at: [-24, 15, -20] }], blocks: [post(-20, -20, 5)], floorFt });
+    for (const [x, z] of [[-24, -20], [-18, -20], [-17.5, -19.6], [-30, -12], [-14, -26]] as const) {
+      expect(floorAt(raised, x, z), `${String(x)}, ${String(z)}`).toBeCloseTo(floorAt(flat, x, z), 4);
+    }
+  });
+
+  it('坡道上的光沿著坡慢慢變，沒有一階一階；影子落在坡面上', () => {
+    const lamp: LightPanel = { ...LAMP, at: [0, 14, 0], strength: 3 };
+    const open = bake({ lights: [lamp], floorFt });
+    const along = Array.from({ length: 60 }, (_, index) => floorAt(open, 0.1, -14.9 + index * 0.5));
+    along.slice(1).forEach((light, index) => {
+      expect(Math.abs(light - (along[index] ?? light)) / light).toBeLessThan(0.12);
+    });
+    // 柱子在燈的西邊 5 ft、頂端高 5.5 ft（那裡的坡面高 2.5 ft）：影子從柱腳 x −6 往西到 −8。
+    const baked = bake({ lights: [lamp], blocks: [post(-5, 0, 2.5)], floorFt });
+    expect(floorAt(baked, -6.6, 0)).toBeLessThan(floorAt(open, -6.6, 0) * 0.3);
+    expect(floorAt(baked, -10, 0)).toBeCloseTo(floorAt(open, -10, 0), 2);
+  });
+
+  it('燈照不到比它高的那一層地面', () => {
+    const baked = bake({ lights: [{ ...LAMP, at: [-20, 4, 10] }], floorFt });
+    expect(floorAt(baked, -20, 6)).toBeGreaterThan(0.5);
+    expect(floorAt(baked, -20, -2)).toBe(0);
+  });
+});
+
+it('場地就是房子的裡面：光在牆之間來回反射，燈照不到的角落也不是全黑', () => {
+  const walls = [carBlock(20, 0, 0, 1, 60, 0, 20)];
+  const dark = (indoor: LightBakeInput['indoor']) => floorAt(bake({ blocks: walls, indoor }), 30, 0);
+  expect(dark(undefined)).toBe(0);
+  expect(dark([])).toBeGreaterThan(0.002);
 });

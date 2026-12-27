@@ -1,8 +1,10 @@
-// 晚上的場地光：把 lightBake.ts 算好的光存成貼圖，掛進 three 的著色器（與高度霧同一種做法，見 heightFog.ts）。
+// 場地的燈光：把 lightBake.ts 算好的光存成貼圖，掛進 three 的著色器（與高度霧同一種做法，見 heightFog.ts）。
 // 每個吃光的材質（地面、牆、車）自動都有，每個畫質級別都一樣：漫射直接查表；粗糙的表面連反射也查表，
 // 光滑的照舊映環境貼圖。沒有這種光的關卡用回 three 原本的片段，一個字都不改。
+// 場地是一棟房子的裡面時（車庫），只換裡面的：外面照天氣原本的光，在開口外面幾呎換過去。
 import {
   AdditiveBlending,
+  CubeTexture,
   Data3DTexture,
   DataTexture,
   DataUtils,
@@ -13,11 +15,13 @@ import {
   ShaderLib,
   type IUniform,
   type LineBasicMaterial,
+  type Texture,
+  type WebGLRenderer,
 } from 'three';
 import { mToFt } from '../core/units';
 import { glslFloat, replaceOnce } from '../materials/shaderPatch';
 import type { CarLights } from '../vehicle/carMesh';
-import type { BakedLight, LightGrid, LightTexels } from './lightBake';
+import type { BakedLight, LightGrid, LightOpening, LightTexels } from './lightBake';
 
 /** 從表面往外移這麼遠再查（英尺）：查到的是表面前面那一格，不是牆裡面的。 */
 const STAND_OFF_FT = 1.2;
@@ -25,6 +29,9 @@ const STAND_OFF_FT = 1.2;
 const FLOOR_TOP_FT = [0.75, 1.15] as const;
 /** 場地的邊緣淡到 0：外面沒有算。 */
 const EDGE_FT = 15;
+/** 房子裡面：牆的內側算裡面（往外多算這麼多）；開口外面多遠之內從裡面的光換成外面的。 */
+const WALL_FT = 0.3;
+const OPENING_FT = 9;
 /** 玩家的車不在烘好的光裡：腳下另外壓暗，從車身邊緣的裡面淡到外面（英尺），最暗留多少。 */
 const CAR_SHADE_FT = [-1.6, 0.7] as const;
 const CAR_SHADE_FLOOR = 0.12;
@@ -46,8 +53,29 @@ const highOf = ({ low, cells, cellFt }: LightGrid): number[] => low.map((start, 
 const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
   `siteFaces( from, normal, ray, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
 
+/** 房子裡面：這一點有多少光是算好的。開口外面只換地面與旁邊的東西，朝外的牆面不換。 */
+function indoorGlsl(site: LightGrid, openings: readonly LightOpening[]): string {
+  const [low, high] = [site.low.map((edge) => edge - WALL_FT), highOf(site).map((edge) => edge + WALL_FT)];
+  return /* glsl */ `
+#define SITE_INDOOR
+float siteInside( vec3 at, vec3 normal ) {
+	if ( all( greaterThan( at, ${vec(low)} ) ) && all( lessThan( at, ${vec(high)} ) ) ) {
+		return 1.0;
+	}
+	float share = 0.0;
+${openings
+  .map(
+    ({ line, out }) =>
+      `	share = max( share, ( 1.0 - smoothstep( 0.0, ${glslFloat(OPENING_FT)}, distance( at.xz, clamp( at.xz, ${vec(line.slice(0, 2))}, ${vec(line.slice(2))} ) ) ) ) * ( 1.0 - max( dot( normal.xz, ${vec(out)} ), 0.0 ) ) );`,
+  )
+  .join('\n')}
+	return share * step( at.y, ${glslFloat(high[1] ?? 0)} );
+}
+`;
+}
+
 /** 查表的函式；座標與法線是世界的（英尺）。 */
-function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt }: BakedLight): string {
+function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indoor }: BakedLight): string {
   if (site === undefined) {
     return '';
   }
@@ -56,8 +84,8 @@ function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt }: Ba
   return /* glsl */ `
 uniform highp sampler3D siteCells;
 uniform sampler2D siteFloor;
-uniform float siteCar[ 9 ];
-
+uniform float siteCar[ 10 ];
+${indoor === undefined ? '' : indoorGlsl(site, indoor)}
 vec3 siteTexel( vec3 cell, float row ) {
 	return textureLod( siteCells, vec3( cell.x, row + cell.y, cell.z ) / ${vec(texels.size)}, 0.0 ).rgb;
 }
@@ -79,7 +107,7 @@ float siteCarShade( vec2 at ) {
 // 玩家車尾的燈：保險桿後面一片光，往後、往兩邊淡掉。
 mat2x3 siteRearLight( vec3 at, vec3 normal, vec3 ray ) {
 	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
-	vec3 beam = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - 2.6, off.y * siteCar[ 2 ] - off.x * siteCar[ 3 ] - siteCar[ 5 ] );
+	vec3 beam = vec3( off.x * siteCar[ 2 ] + off.y * siteCar[ 3 ], at.y - siteCar[ 9 ] - 2.6, off.y * siteCar[ 2 ] - off.x * siteCar[ 3 ] - siteCar[ 5 ] );
 	// 左右兩盞當成一條橫的燈。
 	beam.x -= clamp( beam.x, 0.7 - siteCar[ 4 ], siteCar[ 4 ] - 0.7 );
 	float squared = dot( beam, beam ) + 0.01;
@@ -90,7 +118,6 @@ mat2x3 siteRearLight( vec3 at, vec3 normal, vec3 ray ) {
 }
 // 照到這裡的光：第一欄是漫射（朝 normal），第二欄是從 ray 那邊來的（粗糙表面的反射）。
 mat2x3 siteLight( vec3 at, vec3 normal, vec3 ray ) {
-	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, at.y ) : 0.0;
 	// 房間的牆比地面圖的一格還薄：貼著牆的地面往自己那一側挪半格再查，光才不會漏到牆的另一邊。
 	vec2 floorAt = at.xz;
 	vec2 off;
@@ -108,7 +135,9 @@ ${rooms
   })
   .join('\n')}
 	floorAt = ( floorAt - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
-	vec3 floorLight = textureLod( siteFloor, floorAt, 0.0 ).rgb * siteCarShade( at.xz );
+	vec4 ground = textureLod( siteFloor, floorAt, 0.0 );
+	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, abs( at.y - ground.a ) ) : 0.0;
+	vec3 floorLight = ground.rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
 	mat2x3 rear = siteRearLight( at, normal, ray );
 	// 自己與往外站一步的位置都在房間裡，才查房間的格子：外牆腳下斜斜的土坡不會借到裡面的光。
@@ -116,8 +145,12 @@ ${rooms
 ${rooms
   .map((room) => `	if ( all( greaterThan( min( from, beside ), ${vec(room.low)} ) ) && all( lessThan( max( from, beside ), ${vec(highOf(room))} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
   .join('\n')}
-	vec2 inside = min( at.xz - ${vec([lowX, lowZ])}, ${vec([highX, highZ])} - at.xz );
-	return rear + smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};
+${
+  indoor === undefined
+    ? `	vec2 inside = min( at.xz - ${vec([lowX, lowZ])}, ${vec([highX, highZ])} - at.xz );
+	return rear + smoothstep( 0.0, ${glslFloat(EDGE_FT)}, min( inside.x, inside.y ) ) * ${facesOf(site)};`
+    : `	return rear + ${facesOf(site)};`
+}
 }
 // 六個方向的光加起來；way 是光主要從哪裡來。只查場地的大格子：房間裡差不多就好。
 vec3 siteLamp( vec3 at, out vec3 way ) {
@@ -150,19 +183,37 @@ ${rooms
 const USE_LIGHT = /* glsl */ `
 #if defined( RE_IndirectDiffuse )
 	vec3 siteAt = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz * ${glslFloat(mToFt(1))};
-	float siteShare = 1.0;
+	vec3 siteNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
+	float siteOpen = 1.0;
 	#ifdef CAR_CABIN
 		// 車艙裡：有車頂擋著，只剩窗戶進來的光。
-		siteShare = 0.25;
+		siteOpen = 0.25;
 	#endif
 	vec3 siteRay = geometryNormal;
 	#if defined( RE_IndirectSpecular )
 		siteRay = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
 	#endif
-	mat2x3 siteLit = siteShare * siteLight( siteAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ), transformDirectionByInverseViewMatrix( siteRay, viewMatrix ) );
-	iblIrradiance = siteLit[ 0 ];
-	#if defined( RE_IndirectSpecular )
-		radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, smoothstep( 0.25, 0.75, material.roughness ) );
+	siteRay = transformDirectionByInverseViewMatrix( siteRay, viewMatrix );
+	mat2x3 siteLit = siteOpen * siteLight( siteAt, siteNormal, siteRay );
+	#ifdef SITE_INDOOR
+		float siteShare = siteInside( siteAt, siteNormal );
+		irradiance *= 1.0 - siteShare;
+		iblIrradiance = mix( iblIrradiance, siteLit[ 0 ], siteShare );
+		#if defined( RE_IndirectSpecular )
+			#if defined( SITE_INDOOR_MAP ) && defined( ENVMAP_TYPE_PMREM )
+				radiance = mix( radiance, textureLod( siteIndoorMap, siteRay, roughnessToMip( material.roughness ) ).rgb, siteShare );
+				#ifdef USE_CLEARCOAT
+					vec3 siteCoatRay = transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix );
+					clearcoatRadiance = mix( clearcoatRadiance, textureLod( siteIndoorMap, siteCoatRay, roughnessToMip( material.clearcoatRoughness ) ).rgb, siteShare );
+				#endif
+			#endif
+			radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare * smoothstep( 0.25, 0.75, material.roughness ) );
+		#endif
+	#else
+		iblIrradiance = siteLit[ 0 ];
+		#if defined( RE_IndirectSpecular )
+			radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, smoothstep( 0.25, 0.75, material.roughness ) );
+		#endif
 	#endif
 #endif
 `;
@@ -192,33 +243,52 @@ export interface SiteLight {
   upload(): void;
   /** 雨只在光裡看得到：這個材質的線段照它那裡的光決定多亮，沒有光的地方看不見。 */
   lightRain(material: LineBasicMaterial): void;
+  /** 房子裡面拍到的四周（localReflection.ts）：裡面的車漆與玻璃映它，不映外面的那一張。 */
+  showIndoors(renderer: WebGLRenderer, captured: Texture): void;
   /** 玩家車尾亮著哪些燈。 */
   setRearLamps(lights: CarLights): void;
-  /** 玩家的車在哪裡（世界座標，公尺；大小也是公尺）：腳下的地面跟著暗，車尾的光跟著走。每幀呼叫。 */
-  moveCar(pose: { readonly x: number; readonly z: number; readonly headingRad: number }, widthM: number, lengthM: number): void;
+  /** 玩家的車在哪裡、站在多高的地面上（世界座標，公尺；大小也是公尺）：腳下的地面跟著暗，車尾的光跟著走。每幀呼叫。 */
+  moveCar(pose: { readonly x: number; readonly z: number; readonly headingRad: number }, groundM: number, widthM: number, lengthM: number): void;
+}
+
+export interface SiteLightOptions {
+  /** 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）。 */
+  readonly raining: boolean;
+  /** 房子裡面另外拍一張四周，拍好之後交給 showIndoors。 */
+  readonly indoorMap: boolean;
 }
 
 /**
  * 把場地的光掛進 three（之後才編譯的材質都用它）；不給 = 用回 three 原本的。建立場景時、建立材質之前呼叫。
  * @param baked 格子排好就可以掛；光算好之後再呼叫 upload
- * @param raining 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）
  */
-export function installSiteLight(baked: BakedLight, raining: boolean): SiteLight;
-export function installSiteLight(baked: BakedLight | undefined, raining: boolean): SiteLight | undefined;
-export function installSiteLight(baked: BakedLight | undefined, raining: boolean): SiteLight | undefined {
+export function installSiteLight(baked: BakedLight, options: SiteLightOptions): SiteLight;
+export function installSiteLight(baked: BakedLight | undefined, options: SiteLightOptions): SiteLight | undefined;
+export function installSiteLight(baked: BakedLight | undefined, { raining, indoorMap }: SiteLightOptions): SiteLight | undefined {
   if (baked === undefined) {
     Object.assign(ShaderChunk, STOCK_CHUNKS);
     return undefined;
   }
-  ShaderChunk.lights_pars_begin = STOCK_CHUNKS.lights_pars_begin + (raining ? '\n#define SITE_RAIN\n' : '') + lookupGlsl(baked);
+  ShaderChunk.lights_pars_begin =
+    STOCK_CHUNKS.lights_pars_begin +
+    (raining ? '\n#define SITE_RAIN\n' : '') +
+    (indoorMap ? '\n#define SITE_INDOOR_MAP\nuniform samplerCube siteIndoorMap;\n' : '') +
+    lookupGlsl(baked);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
-  const car = new Float32Array(9);
+  const car = new Float32Array(10);
   car.set(REAR_LAMPS.tail, 6);
   const { texels, floor } = baked;
   const cells = toTexture(new Data3DTexture(new Uint16Array(texels.data.length), ...texels.size));
   const ground = toTexture(new DataTexture(new Uint16Array(floor.data.length), floor.size[0], floor.size[1]));
-  const uniforms = { siteCells: { value: cells }, siteFloor: { value: ground }, siteCar: { value: car } };
+  const indoors = new CubeTexture();
+  Object.assign(indoors, { clone: () => indoors });
+  const uniforms = {
+    siteCells: { value: cells },
+    siteFloor: { value: ground },
+    siteCar: { value: car },
+    ...(indoorMap ? { siteIndoorMap: { value: indoors } } : {}),
+  };
   for (const shader of LIT_SHADERS) {
     Object.assign(shader.uniforms, uniforms);
   }
@@ -250,12 +320,18 @@ export function installSiteLight(baked: BakedLight | undefined, raining: boolean
         );
       };
     },
+    showIndoors(renderer, captured) {
+      // 每個材質手上都已經是 indoors 這一個：把拍好的那一張接到它底下，不用一個一個換。
+      const textureOf = (texture: Texture) => renderer.properties.get(texture) as { __webglTexture?: WebGLTexture };
+      Object.assign(textureOf(indoors), { __webglTexture: textureOf(captured).__webglTexture });
+    },
     setRearLamps({ braking, reversing }) {
       const red = braking ? REAR_LAMPS.brake : REAR_LAMPS.tail;
       car.set(reversing ? red.map((value, channel) => value + (REAR_LAMPS.reverse[channel] ?? 0)) : red, 6);
     },
-    moveCar({ x, z, headingRad }, widthM, lengthM) {
+    moveCar({ x, z, headingRad }, groundM, widthM, lengthM) {
       car.set([mToFt(x), mToFt(z), Math.cos(headingRad), Math.sin(headingRad), mToFt(widthM) / 2, mToFt(lengthM) / 2]);
+      car[9] = mToFt(groundM);
     },
   };
 }

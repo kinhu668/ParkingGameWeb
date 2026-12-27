@@ -165,7 +165,7 @@ export const DOWNTOWN: SitePlan = {
     landscape: { carX: 0.3, carY: -0.3, fovDeg: 46 },
     portrait: { carX: 0, carY: 0.34, fovDeg: 68 },
   },
-  night: {
+  light: {
     area: [-166, -46, 250, 82],
     height: 30,
     brightness: 1.3,

@@ -1,6 +1,6 @@
 // 錯層的車庫：照平地蓋好的幾何搬到分區的高度上（docs/web-c4-plan.md）。
 // 整關一個坡面的關用矩陣剪切整組場景（terrainView.ts）；這裡的高度有好幾塊平面，矩陣做不到，改成逐頂點抬高。
-import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, Mesh, type Object3D } from 'three';
 import type { PiecewiseSurface, Surface } from '../level/terrain';
 
 /** 一個頂點：全部屬性接成一排，前三個是位置。 */
@@ -110,4 +110,15 @@ export function liftInstances(root: Object3D, surface: Surface): void {
     }
     object.instanceMatrix.needsUpdate = true;
   });
+}
+
+/** roots 底下的網格全部折到 surface 上；幾何要是世界座標，網格自己沒有位置。 */
+export function drapeMeshes(roots: readonly Object3D[], surface: PiecewiseSurface): void {
+  for (const root of roots) {
+    root.traverse((object) => {
+      if (object instanceof Mesh) {
+        object.geometry = drape(object.geometry as BufferGeometry, surface);
+      }
+    });
+  }
 }

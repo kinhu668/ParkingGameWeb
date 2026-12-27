@@ -17,7 +17,7 @@ const load = (file) => vite.ssrLoadModule(`/src/${file}`);
 const { sitePlanOf } = await load('sites/index.ts');
 const { DIP_RUN_FT, RAMP_RUN_FT, STREET_GUTTER_FT, sectionOf } = await load('sites/sitePlan.ts');
 const { traceCurb } = await load('props/curbs.ts');
-const { createSiteBuilding, nightOf } = await load('props/siteBuildings.ts');
+const { createSiteBuilding, lightOf } = await load('props/siteBuildings.ts');
 const { createStreetFurniture } = await load('props/streetFurniture.ts');
 const { cameraBlockerBoxesOf } = await load('props/occluders.ts');
 const { LEVELS } = await load('level/levelCatalog.ts');
@@ -198,9 +198,9 @@ function routeShapes(trace) {
 
 /** 建築的外框：照遊戲裡的模型量；名字寫在圖裡看得到的那一塊中間。把基地圍起來的（籬笆）只畫框，車開得進去的只畫樓上（虛線）。 */
 function footprint(building, view, spot) {
-  const night = nightOf(building);
-  if (night !== undefined) {
-    return night.solids
+  const light = lightOf(building);
+  if (light !== undefined) {
+    return light.solids
       .filter(({ base = 0 }) => base > 0)
       .map(({ x0, x1, back, front }) => rect([x0, back, x1, front], `fill="${COLOR.wall}" fill-opacity="0.2" stroke="#4a443a" stroke-width="0.5" stroke-dasharray="3 1.6"`))
       .join('');

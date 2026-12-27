@@ -1,7 +1,7 @@
 // 車頭燈照到牆或前車為止：正前方有多遠是空的。燈不投影，沒有這個，停進車庫之後光會穿過後牆照在院子裡（從上面看得到）。
 import { forward, right } from '../core/heading';
 import { ftToM, mToFt } from '../core/units';
-import type { LightBlock } from '../render/lightBake';
+import type { LightBlock, Vec3 } from '../render/lightBake';
 import { HEADLIGHT_CONFIG } from '../render/renderConfig';
 import type { VehiclePlacement } from './bicycleModel';
 import type { PlayerCar } from './playerCars';
@@ -13,11 +13,11 @@ const FACING = { none: 0.6, full: 0.9 };
 /** 從左燈到右燈取五條光線再平均：開過前車的車角時一條一條脫離，光才不會一跳跳到遠處。 */
 const ACROSS = [-1, -0.5, 0, 0.5, 1];
 
-/** 從 (x, z) 往 ahead 走多遠（英尺）碰到盒子。 */
-function clearFt(blocks: readonly LightBlock[], x: number, z: number, ahead: { readonly x: number; readonly z: number }): number {
+/** 從 (x, z)、高 y 的燈往 ahead 走多遠（英尺）碰到盒子。 */
+function clearFt(blocks: readonly LightBlock[], [x, y, z]: Vec3, ahead: { readonly x: number; readonly z: number }): number {
   let clear = mToFt(HEADLIGHT_CONFIG.lightDistanceM);
   for (const { halfX, halfZ, base, top, cos, sin, ...center } of blocks) {
-    if (base > LAMP_FT || top < LAMP_FT) {
+    if (base > y || top < y) {
       continue;
     }
     // 盒子的兩個方向各切出光線上的一段；兩段都進去了才碰到。平行的方向用很小的數代替 0。
@@ -35,18 +35,25 @@ function clearFt(blocks: readonly LightBlock[], x: number, z: number, ahead: { r
   return clear;
 }
 
-/** 車頭前面有多遠（公尺）是空的；最多就是頭燈照得到的距離。 */
+/**
+ * 車頭前面有多遠（公尺）是空的；最多就是頭燈照得到的距離。
+ * @param groundM 車腳下的地面多高
+ */
 export function clearAheadM(
   blocks: readonly LightBlock[],
   { x, z, headingRad }: VehiclePlacement,
   { lengthM, lampOffsetM }: Pick<PlayerCar, 'lengthM' | 'lampOffsetM'>,
+  groundM = 0,
 ): number {
   const [ahead, side] = [forward(headingRad), right(headingRad)];
   const clear = ACROSS.map((part) =>
     clearFt(
       blocks,
-      mToFt(x + (ahead.x * lengthM) / 2 + side.x * part * lampOffsetM),
-      mToFt(z + (ahead.z * lengthM) / 2 + side.z * part * lampOffsetM),
+      [
+        mToFt(x + (ahead.x * lengthM) / 2 + side.x * part * lampOffsetM),
+        mToFt(groundM) + LAMP_FT,
+        mToFt(z + (ahead.z * lengthM) / 2 + side.z * part * lampOffsetM),
+      ],
       ahead,
     ),
   );

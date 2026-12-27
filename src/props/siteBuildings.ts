@@ -30,11 +30,11 @@ import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
   readonly baseFt: number;
-  /** 晚上的關：燈具發的光、擋光的盒子（render/lightBake.ts），用這一棟的本地座標。 */
-  readonly night?: BuildingNight;
+  /** 燈光算出來的關：燈具發的光、擋光的盒子（render/lightBake.ts），用這一棟的本地座標。 */
+  readonly light?: BuildingLight;
 }
 
-interface BuildingNight {
+interface BuildingLight {
   readonly lights: readonly LightPanel[];
   readonly solids: readonly BuildingBlock[];
   /** 牆很薄、裡面亮著燈的房間。 */
@@ -48,34 +48,34 @@ const BUILDERS = {
   clubFront: { create: createClubFront, baseFt: CURB_HEIGHT_FT },
   gasStation: { create: createGasStation, baseFt: 0 },
   backyards: { create: createBackyards, baseFt: CURB_HEIGHT_FT },
-  alleyWest: { create: createAlleyWest, baseFt: 0, night: { lights: ALLEY_WEST_LIGHTS, solids: ALLEY_WEST_SOLIDS } },
+  alleyWest: { create: createAlleyWest, baseFt: 0, light: { lights: ALLEY_WEST_LIGHTS, solids: ALLEY_WEST_SOLIDS } },
   alleyHomes: {
     create: createAlleyHomes,
     baseFt: 0,
-    night: { lights: ALLEY_HOMES_LIGHTS, solids: ALLEY_HOMES_SOLIDS, rooms: [HOME_GARAGE_ROOM] },
+    light: { lights: ALLEY_HOMES_LIGHTS, solids: ALLEY_HOMES_SOLIDS, rooms: [HOME_GARAGE_ROOM] },
   },
-  cinemaHall: { create: createCinemaHall, baseFt: 0, night: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
+  cinemaHall: { create: createCinemaHall, baseFt: 0, light: { lights: CINEMA_HALL_LIGHTS, solids: CINEMA_HALL_SOLIDS } },
   mainNorth: { create: createMainNorth, baseFt: CURB_HEIGHT_FT },
   mainSouth: { create: createMainSouth, baseFt: CURB_HEIGHT_FT },
-  cityGarage: { create: createCityGarage, baseFt: 0, night: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS, rooms: [CITY_GARAGE_ROOM] } },
-  nightNorth: { create: createNightNorth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_NORTH_LIGHTS, solids: NIGHT_NORTH_SOLIDS } },
-  nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, night: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
+  cityGarage: { create: createCityGarage, baseFt: 0, light: { lights: CITY_GARAGE_LIGHTS, solids: CITY_GARAGE_SOLIDS, rooms: [CITY_GARAGE_ROOM] } },
+  nightNorth: { create: createNightNorth, baseFt: CURB_HEIGHT_FT, light: { lights: NIGHT_NORTH_LIGHTS, solids: NIGHT_NORTH_SOLIDS } },
+  nightSouth: { create: createNightSouth, baseFt: CURB_HEIGHT_FT, light: { lights: NIGHT_SOUTH_LIGHTS, solids: NIGHT_SOUTH_SOLIDS } },
   bayNorth: { create: createBayNorth, baseFt: CURB_HEIGHT_FT },
   baySouth: { create: createBaySouth, baseFt: CURB_HEIGHT_FT },
   duskNorth: { create: createDuskNorth, baseFt: CURB_HEIGHT_FT },
   duskSouth: { create: createDuskSouth, baseFt: CURB_HEIGHT_FT },
   rainNorth: { create: createRainNorth, baseFt: CURB_HEIGHT_FT },
   rainPark: { create: createRainPark, baseFt: CURB_HEIGHT_FT },
-  cinemaFront: { create: createCinemaFront, baseFt: 0, night: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
+  cinemaFront: { create: createCinemaFront, baseFt: 0, light: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;
 export const SITE_BUILDING_IDS = Object.keys(BUILDERS) as readonly SiteBuildingId[];
 
-/** 這一棟晚上的燈與牆，換成關卡的座標。 */
-export function nightOf({ id, x, z, turned }: SiteBuilding): BuildingNight | undefined {
-  const { night, baseFt } = BUILDERS[id] as Builder;
-  if (night === undefined) {
+/** 這一棟的燈與牆，換成關卡的座標。 */
+export function lightOf({ id, x, z, turned }: SiteBuilding): BuildingLight | undefined {
+  const { light, baseFt } = BUILDERS[id] as Builder;
+  if (light === undefined) {
     return undefined;
   }
   const side = turned ? -1 : 1;
@@ -88,13 +88,13 @@ export function nightOf({ id, x, z, turned }: SiteBuilding): BuildingNight | und
     top: baseFt + top,
   });
   return {
-    lights: night.lights.map(({ at, facing, ...light }) => ({
-      ...light,
+    lights: light.lights.map(({ at, facing, ...panel }) => ({
+      ...panel,
       at: [x + side * at[0], baseFt + at[1], z + side * at[2]],
       facing: typeof facing === 'number' && turned ? facing + 180 : facing,
     })),
-    solids: night.solids.map(block),
-    ...(night.rooms === undefined ? {} : { rooms: night.rooms.map(block) }),
+    solids: light.solids.map(block),
+    ...(light.rooms === undefined ? {} : { rooms: light.rooms.map(block) }),
   };
 }
 

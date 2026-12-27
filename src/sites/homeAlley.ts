@@ -137,7 +137,7 @@ export const HOME_ALLEY: SitePlan = {
     landscape: { carX: 0.34, carY: -0.18, fovDeg: 45 },
     portrait: { carX: 0, carY: 0.26, fovDeg: 72 },
   },
-  night: {
+  light: {
     area: [-70, -100, 122, 158],
     height: 26,
     brightness: 2,

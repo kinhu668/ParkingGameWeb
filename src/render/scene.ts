@@ -11,6 +11,7 @@ import {
   Scene,
   Vector3,
   type Object3D,
+  type Texture,
   type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -76,7 +77,7 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
-import { blocksOf, createWallLampCones, nightLightInput, nightObjects } from '../props/siteNight';
+import { blocksOf, createWallLampCones, siteLightInput, standingObjects } from '../props/siteLamps';
 import { createHillVista, hillEnds } from '../props/hillVista';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
@@ -689,22 +690,28 @@ export function createGameScene(
   const bounds = level?.boundsFt;
   const environmentLayout =
     level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
+  /** 地面多高（英尺）：錯層的車庫才有。 */
+  const floorFt = split === undefined ? undefined : (x: number, z: number) => mToFt(split.ground.heightAt(ftToM(x), ftToM(z)));
   const objects =
     level === undefined || environmentLayout === undefined
       ? []
-      : nightObjects(environmentLayout.lot.parkedCars, level.obstaclesFt);
-  // 晚上的場地：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。要算一秒左右，等編譯的時候才算。
-  const night =
-    site?.night === undefined || environmentLayout === undefined || !preset.lampsOn
+      : standingObjects(environmentLayout.lot.parkedCars, level.obstaclesFt, floorFt);
+  // 場地的燈光：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。要算一秒左右，等編譯的時候才算。
+  // 街上的燈天黑才亮，車庫裡面的白天也亮著。
+  const lightInput =
+    site?.light === undefined || environmentLayout === undefined || !(preset.lampsOn || site.light.indoor !== undefined)
       ? undefined
-      : nightLightInput(site, site.night, objects, environmentLayout.lot.lamps, quality.siteLight);
-  /** 擋得住頭燈的東西：車與障礙物；晚上的場地還有建築的牆。 */
-  const headlightBlocks = night?.blocks ?? objects.flatMap(blocksOf);
-  const baked = night === undefined ? undefined : layOutLight(night);
-  const siteLight = installSiteLight(baked, preset.rain > 0);
-  if (night !== undefined) {
+      : siteLightInput(site, site.light, objects, preset.lampsOn ? environmentLayout.lot.lamps : [], floorFt, quality.siteLight);
+  /** 擋得住頭燈的東西：車與障礙物；燈光算出來的場地還有建築的牆。 */
+  const headlightBlocks = lightInput?.blocks ?? objects.flatMap(blocksOf);
+  const baked = lightInput === undefined ? undefined : layOutLight(lightInput);
+  // 四周要拍一張當環境光的畫質；車庫裡面另外一張。
+  const capturesSurroundings = preset.surroundings !== null && usesHdrChain(quality);
+  const indoorsAt = capturesSurroundings ? site?.light?.indoor?.reflectionAt : undefined;
+  const siteLight = installSiteLight(baked, { raining: preset.rain > 0, indoorMap: indoorsAt !== undefined });
+  if (lightInput !== undefined) {
     doWhileCompiling(scene, () => {
-      bakeLight(night, baked);
+      bakeLight(lightInput, baked);
       siteLight?.upload();
     });
   }
@@ -744,14 +751,14 @@ export function createGameScene(
   const rippleTime = { value: 0 };
   // 室內車庫：沒有戶外那一大片柏油，地坪、天花板、樑與燈管是車庫的外殼（props/garageShell.ts）。
   const garage =
-    level?.environment === INDOOR_ENVIRONMENT && bounds !== undefined
+    level?.environment === INDOOR_ENVIRONMENT && bounds !== undefined && site === undefined
       ? createGarageShell({ ...level, boundsFt: bounds }, quality.props, usesHdrChain(quality))
       : undefined;
   if (garage !== undefined) {
     scene.add(garage.root);
     cutRoofAboveCeiling(scene, garage.roof, terrain);
   }
-  const ground = garage !== undefined ? undefined : createGround(
+  const ground = garage !== undefined || site?.asphalt === false ? undefined : createGround(
     DEFAULT_SEED,
     quality.ground,
     renderer.capabilities.getMaxAnisotropy(),
@@ -907,11 +914,11 @@ export function createGameScene(
 
   // 晚上的場地：亮著燈的車、牆上與桿子上的燈在空氣裡打出的光錐。
   const litCars =
-    site?.night === undefined || siteLight === undefined
+    site?.light === undefined || !preset.lampsOn
       ? undefined
-      : createLitCars(site.night.litCars, scene, usesHdrChain(quality), shaftAir(preset.air.headlightShaft));
+      : createLitCars(site.light.litCars, scene, usesHdrChain(quality), shaftAir(preset.air.headlightShaft));
   if (site !== undefined && litCars !== undefined) {
-    scene.add(litCars.root, ...createWallLampCones(site, usesHdrChain(quality), shaftAir(preset.air.lampShaft)));
+    scene.add(litCars.root, ...createWallLampCones(site, usesHdrChain(quality), shaftAir(preset.air.lampShaft), floorFt));
   }
 
   // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
@@ -970,7 +977,7 @@ export function createGameScene(
 
   // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
   // 室內車庫的環氧地坪上也沒有灰塵與落葉。
-  const dusty = preset.rain === 0 && garage === undefined;
+  const dusty = preset.rain === 0 && level?.environment !== INDOOR_ENVIRONMENT;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
     // 只在光裡看得到的雨，大半是看不見的：多下幾倍，燈下才夠密。
     rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain * (siteLight === undefined ? 1 : 4) : 0,
@@ -1062,13 +1069,18 @@ export function createGameScene(
   }
 
   // 全部就位之後，站在場地中間拍一次四周當環境光（車的倒影、陰影裡的補光），半球補光只留一點。
-  if (preset.surroundings !== null && usesHdrChain(quality)) {
-    const at = site?.night?.reflectionAt;
-    const [x, z] = at === undefined ? [(start.x + spot.x) / 2, (start.z + spot.z) / 2] : [ftToM(at.x), ftToM(at.z)];
+  if (preset.surroundings !== null && capturesSurroundings) {
     tintSkyDome(skyDome, preset.surroundings.skyTint);
     // 閃的燈（救護車、警報）不拍：剛好亮著的那一瞬間會變成一直都在的紅光。
     const passing = [car.root, targetDeck, effects.root, ...(beacons === undefined ? [] : [beacons.root])];
-    captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, passing);
+    const captureAt = (x: number, z: number): Texture =>
+      captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, passing);
+    const at = site?.light?.reflectionAt;
+    scene.environment = at === undefined ? captureAt((start.x + spot.x) / 2, (start.z + spot.z) / 2) : captureAt(ftToM(at.x), ftToM(at.z));
+    scene.environmentIntensity = 1;
+    if (indoorsAt !== undefined) {
+      siteLight?.showIndoors(renderer, captureAt(ftToM(indoorsAt.x), ftToM(indoorsAt.z)));
+    }
     // 拍的時候目標那一層（出口標誌）藏著，存下來的靜物影子裡沒有它：重存一次。
     staticShadow.redraw();
     tintSkyDome(skyDome);
@@ -1134,10 +1146,11 @@ export function createGameScene(
         carSeat.matrixWorldNeedsUpdate = true;
       }
       raisedPool?.update(pose, reversingLit);
-      siteLight?.moveCar(pose, carOf(start).widthM, carOf(start).lengthM);
+      const groundM = terrain?.heightAt(pose.x, pose.z) ?? 0;
+      siteLight?.moveCar(pose, groundM, carOf(start).widthM, carOf(start).lengthM);
       // 頭燈照到前面的車或牆為止。光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
       const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
-      headlightReachM += (clearAheadM(headlightBlocks, pose, carOf(start)) - headlightReachM) * follow;
+      headlightReachM += (clearAheadM(headlightBlocks, pose, carOf(start), groundM) - headlightReachM) * follow;
       headlights.setReach(headlightReachM);
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。

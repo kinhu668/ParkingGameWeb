@@ -367,6 +367,12 @@ describe('頭燈照到牆或前車為止', () => {
     expect(clearFt([{ ...wall, top: 1.5 }], 0)).toBe(full);
   });
 
+  test('在高一層的車庫裡：擋光的是那一層的牆，不是樓下的', () => {
+    const onDeck = (blocks: Parameters<typeof clearAheadM>[0]): number => mToFt(clearAheadM(blocks, { x: 0, z: 0, headingRad: 0 }, sedan, ftToM(5)));
+    expect(onDeck([{ ...wall, top: 5 }])).toBe(full);
+    expect(onDeck([{ ...wall, base: 5, top: 8.5 }])).toBeCloseTo(30 - nose, 6);
+  });
+
   test('斜斜地對著牆，光照得到旁邊：越斜越遠，沒有突然跳開', () => {
     const reaches = Array.from({ length: 91 }, (_, deg) => clearFt([wall], deg));
     reaches.slice(1).forEach((reach, index) => {

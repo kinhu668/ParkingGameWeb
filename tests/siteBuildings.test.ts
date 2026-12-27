@@ -6,7 +6,7 @@ import { mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
 import type { LevelEnvironment } from '../src/level/levelSchema';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
-import { SITE_BUILDING_IDS, createSiteBuilding, nightOf, type SiteBuildingId } from '../src/props/siteBuildings';
+import { SITE_BUILDING_IDS, createSiteBuilding, lightOf, type SiteBuildingId } from '../src/props/siteBuildings';
 import type { VehicleDetail } from '../src/render/quality';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -407,7 +407,7 @@ test.each(ON_HILLS)('$id，細節 $detail：照那一關的坡度做，左右、
 });
 
 describe('晚上的燈', () => {
-  const lightsOf = (id: SiteBuildingId) => nightOf({ id, x: 0, z: 0 })?.lights ?? [];
+  const lightsOf = (id: SiteBuildingId) => lightOf({ id, x: 0, z: 0 })?.lights ?? [];
   const withLights = SITE_BUILDING_IDS.filter((id) => lightsOf(id).length > 0);
 
   test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {

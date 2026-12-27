@@ -298,7 +298,7 @@ export const CINEMA: SitePlan = {
     landscape: { carX: 0.35, carY: -0.3, fovDeg: 42 },
     portrait: { carX: 0, carY: 0.26, fovDeg: 74 },
   },
-  night: {
+  light: {
     area: [-138, -82, 216, 92],
     height: 32,
     brightness: 1,

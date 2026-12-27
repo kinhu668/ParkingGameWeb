@@ -2,12 +2,14 @@
 import type { Object3D } from 'three';
 import { ftToM, mToFt } from '../core/units';
 import type { Terrain } from '../level/terrain';
+import { drapeMeshes } from '../render/drape';
 import type { VehicleDetail } from '../render/quality';
 import { uprightGroup } from '../render/terrainView';
 import { sectionOf, type FurnitureItem, type PointFt, type SitePlan } from '../sites/sitePlan';
 import type { RaisedEdges } from '../vehicle/headlightCurbs';
 import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from './curbs';
 import type { PropPlacement } from './lotLayout';
+import { lowerBoxes } from './occluders';
 import { createSiteBuilding } from './siteBuildings';
 import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
@@ -27,7 +29,8 @@ export const furnitureFootFt = ({ ramps }: SitePlan, { kind, x, z }: FurnitureIt
  * @param poles 樹與燈桿：底下不種灌木
  * @param lampsOn 建築與招牌的燈亮著
  * @param rain 正在下雨才給
- * @param terrain 斜坡關：全部照平地擺好，由外面一起搬到坡面上（terrainView.ts）；房子與街上的設備自己站直。不給 = 平地
+ * @param terrain 斜坡關：全部照平地擺好，由外面一起搬到坡面上（terrainView.ts）；房子與街上的設備自己站直。
+ *   錯層的車庫：鋪面與標線在這裡就折到上下兩層與坡道上；房子的模型本來就照真的高度蓋。不給 = 平地
  */
 export function createSite(
   plan: SitePlan,
@@ -40,27 +43,34 @@ export function createSite(
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
   const options = { detail, lampsLit: lampsOn };
+  const split = terrain?.split;
+  const slope = split === undefined ? terrain : undefined;
   const furniture = (onTheRoad: boolean): Object3D[] => {
     const items = plan.furniture.filter(({ kind }) => ON_THE_ROAD.has(kind) === onTheRoad);
     // 趴在路上的跟著地面一起搬到坡面上，其餘的自己站直、站到坡面的高度。
-    const groundFt = ({ x, z }: PointFt): number => (onTheRoad ? 0 : mToFt(terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0));
+    const groundFt = ({ x, z }: PointFt): number => (onTheRoad && slope !== undefined ? 0 : mToFt(terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0));
     return items.length === 0 ? [] : [createStreetFurniture(items, options, (item) => furnitureFootFt(plan, item) + groundFt(item))];
   };
   const lampPosts = environment.getObjectByName('lampPosts');
-  if (plan.night !== undefined && lampsOn && lampPosts !== undefined) {
+  if (plan.light !== undefined && lampsOn && lampPosts !== undefined) {
     // 燈光是算出來的：月亮再把燈桿的影子打在亮著的牆上，看起來像一塊髒污。
     lampPosts.castShadow = false;
   }
   const standing = [
     ...furniture(false),
-    ...plan.buildings.map((building) => createSiteBuilding(building, options, terrain)),
+    ...plan.buildings.map((building) => createSiteBuilding(building, options, slope)),
   ];
+  const [ground, signs] = [createSiteGround(plan, detail, environment, rain), createSiteSigns(plan)];
+  if (split !== undefined) {
+    drapeMeshes([ground, signs], split.ground);
+    standing.forEach((object) => lowerBoxes(object, split.overhead.heightAt));
+  }
   return [
-    createSiteGround(plan, detail, environment, rain),
+    ground,
     createSitePlanting(plan, detail, keepClear),
-    createSiteSigns(plan),
+    signs,
     ...furniture(true),
-    ...(terrain === undefined ? standing : [uprightGroup(terrain, standing)]),
+    ...(slope === undefined ? standing : [uprightGroup(slope, standing)]),
   ];
 }
 

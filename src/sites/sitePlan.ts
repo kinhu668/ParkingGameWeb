@@ -5,6 +5,7 @@ import type { CurbPaint, CurbPoint } from '../props/curbs';
 import type { SignStyleId } from '../props/signs';
 import type { SiteBuildingId } from '../props/siteBuildings';
 import type { FurnitureKind } from '../props/streetFurniture';
+import type { LightOpening } from '../render/lightBake';
 import type { ResultShot } from '../render/resultCamera';
 import type { CarModelId } from '../vehicle/carModels';
 
@@ -237,15 +238,20 @@ export interface LitCar extends PointFt {
   readonly lights: 'driving' | 'braking' | 'hazard';
 }
 
-/** 天黑時的場地光（render/siteLight.ts）：哪一塊要算、算到多高。這塊以外沒有燈光。 */
-export interface NightPlan {
+/** 場地的燈光是算出來的（render/siteLight.ts）：哪一塊要算、算到多高。 */
+export interface LightPlan {
   readonly area: RectFt;
   readonly height: number;
   /** 全部的燈乘上多少：濕的地面與牆吃光，下雨的場地要亮一點才看得到一圈一圈的燈光。 */
   readonly brightness: number;
   readonly litCars: readonly LitCar[];
-  /** 站在哪裡拍四周：車漆與玻璃上映出來的燈。 */
+  /** 站在哪裡拍四周：車漆與玻璃上映出來的東西。 */
   readonly reflectionAt: PointFt;
+  /**
+   * area 就是一棟房子的裡面：外面照天氣原本的光，從開口換過去；燈白天也亮著。不給 = 天黑時的街，area 以外沒有燈光。
+   * reflectionAt：站在裡面另外拍一張四周，白天裡外映出來的東西差很多；不給 = 全部用同一張。
+   */
+  readonly indoor?: { readonly openings: readonly LightOpening[]; readonly reflectionAt?: PointFt };
 }
 
 /**
@@ -305,8 +311,10 @@ export interface SitePlan {
   readonly shadow: LevelBoundsFt;
   /** 過關鏡頭。 */
   readonly resultShot: ResultShot;
-  /** 給了的話，天黑時的燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
-  readonly night?: NightPlan;
+  /** 給了的話，燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
+  readonly light?: LightPlan;
   /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */
   readonly hill?: HillPlan;
+  /** false = 基地底下沒有那一大片柏油（地下室的四周是土，頂樓的四周是半空中）。 */
+  readonly asphalt?: false;
 }

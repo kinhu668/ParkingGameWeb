@@ -91,3 +91,19 @@ export function occluderBox(
     new Vector3(size.x, size.y, size.z),
   );
 }
+
+/**
+ * 錯層的車庫：跟車鏡頭的避讓與看穿都照平地算（render/terrainView.ts 的 viewHeightAt）。
+ * root 底下照真的高度登記的方塊，各自降到離腳下那一層多高。
+ * @param heightAt 那裡的地面多高（世界座標，公尺）
+ */
+export function lowerBoxes(root: Object3D, heightAt: (x: number, z: number) => number): void {
+  root.updateMatrixWorld(true);
+  const center = new Vector3();
+  root.traverse((object) => {
+    for (const box of [...occludersOf(object).flatMap(({ boxes }) => boxes), ...cameraBlockerBoxesOf(object)]) {
+      center.setFromMatrixPosition(box).applyMatrix4(object.matrixWorld);
+      box.premultiply(new Matrix4().makeTranslation(0, -heightAt(center.x, center.z), 0));
+    }
+  });
+}
