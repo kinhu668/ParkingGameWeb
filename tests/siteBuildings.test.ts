@@ -391,8 +391,24 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   airfield: { environment: 'open_lot', left: -420, right: 501, back: -540, top: 173, signs: [], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 5 },
   airportBooth: { environment: 'open_lot', left: -6.5, right: 27, back: -17, top: 17.5, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 15 },
   shuttleBus: { environment: 'open_lot', left: -13.5, right: 13, back: -5, top: 11, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 5 },
-  pickleRocket: { environment: 'open_lot', left: -23.5, right: 32, back: -62.5, top: 36, signs: [], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 7.5 },
-  orderIsland: { environment: 'open_lot', left: -17.5, right: 11, back: -29.5, top: 12, bottom: -0.7, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 27.5 },
+  // 垃圾間伸到西邊、野餐桌在門前、取餐窗的雨棚伸到北邊的車道旁。
+  pickleRocket: { environment: 'open_lot', left: -29, right: 32.3, back: -66.5, top: 35.3, signs: ['PICKLE ROCKET', 'OPEN', 'PICK UP', 'DRIVE THRU'], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 15.5 },
+  orderIsland: {
+    environment: 'open_lot',
+    left: -17.2,
+    right: 11.5,
+    back: -28.8,
+    top: 12.2,
+    signs: [
+      'BURGERS', 'ROCKET BURGER', 'DOUBLE ORBIT', 'CHEESE COMET', 'CHILI DOG',
+      'SHAKES', 'STRAWBERRY', 'MINT CHIP', 'VANILLA MALT', 'DILL FLOAT',
+      'SIDES', 'FRENCH FRIES', 'PICKLE SPEAR', 'ONION RINGS', 'SODA POP',
+      'THANK YOU', 'ORDER HERE', 'CLOSED', 'PICK UP', 'EXIT', 'CLEARANCE 9 FT',
+    ],
+    triangles: { low: 6_000, high: 20_000 },
+    reach: null,
+    front: 29,
+  },
 };
 
 interface Corner {
@@ -448,8 +464,6 @@ const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
   'airfield',
   'airportBooth',
   'shuttleBus',
-  'pickleRocket',
-  'orderIsland',
 ]);
 const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));
 
