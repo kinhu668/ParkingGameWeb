@@ -97,16 +97,16 @@ export const BRICK_GARAGE: SitePlan = {
     [ENTRY_X[1] + 6, FACE_Z, 420, STREET.curb],
   ],
   shadow: { minXFt: -50, maxXFt: 45, minZFt: -69, maxZFt: 90 },
-  // 站在走道上往東北看：車停在皮卡與木柱中間，後面是磚牆與高窗。
+  // 站在走道上往北看：車停在皮卡與木柱中間，後面是磚牆與高窗。
   resultShot: {
-    eyeFt: [-9, 6.5, -37],
-    landscape: { carX: 0.3, carY: -0.2, fovDeg: 45 },
-    portrait: { carX: 0, carY: 0.3, fovDeg: 66 },
+    eyeFt: [1, 6.4, -33.5],
+    landscape: { carX: 0.3, carY: -0.24, fovDeg: 42 },
+    portrait: { carX: 0, carY: 0.3, fovDeg: 62 },
   },
   light: {
     area: [-48, -66.5, 43, FACE_Z],
     height: 19.5,
-    brightness: 1,
+    brightness: 1.7,
     litCars: [],
     reflectionAt: { x: 10, z: 94 },
     indoor: {
