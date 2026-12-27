@@ -193,7 +193,7 @@ vec3 roomSeen( vec2 at, vec3 way, vec3 room, vec4 dice, bool office ) {
   vec3 sight = normalize( way );
   float along = dot( lamp - from, sight );
   float miss = length( lamp - from - sight * along );
-  return color + 1.9 * smoothstep( 0.8, 0.5, miss ) * step( along, reach * length( way ) );
+  return color + 0.8 * smoothstep( 0.5, 0.3, miss ) * step( along, reach * length( way ) );
 }
 #endif
 

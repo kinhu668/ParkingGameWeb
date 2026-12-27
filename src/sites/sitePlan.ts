@@ -250,6 +250,8 @@ export interface LightPlan {
   readonly brightness: number;
   /** 月光乘上多少；不給 = 1。淺色的水泥地上，月影裡只剩暖色的燈光，太強就像一塊塊油漬。 */
   readonly moon?: number;
+  /** 牆上、燈柱上的燈在空氣裡打出的光錐乘上多少；不給 = 1。燈後面是一片夜空的時候，太濃就像舞台燈。 */
+  readonly lampHaze?: number;
   readonly litCars: readonly LitCar[];
   /** 站在哪裡拍四周：車漆與玻璃上映出來的東西。 */
   readonly reflectionAt: PointFt;

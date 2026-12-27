@@ -51,7 +51,7 @@ export const TOWER_LIGHTS: readonly LightPanel[] = [
  * 場地光（render/siteLight.ts）在離地 1 ft 內、法線幾乎水平的牆上，反射會在「地面的光」與「格子的光」之間逐像素跳，有一點光澤就是一片雜點。
  */
 export const createTowerPaint = (): Material =>
-  createScenerySurface('pavement', { color: 0xffffff, roughness: 2, normalScale: 0.12, overlays: { dirt: 0.4, streaks: 0.45, oil: 0, tireMarks: 0 }, parameters: { vertexColors: true, shadowSide: DoubleSide } });
+  createScenerySurface('pavement', { color: 0xffffff, roughness: 2, normalScale: 0.04, overlays: { dirt: 0.4, streaks: 0.45, oil: 0, tireMarks: 0 }, parameters: { vertexColors: true, shadowSide: DoubleSide } });
 
 /** 牆腳的灰、紫色的寬帶、白線、紫色的細線：從甲板往上。 */
 const BANDS = [[0, 0.35, 0x5f5b55], [0.35, 1.45, VIOLET], [1.45, 1.62, LINE], [1.62, 1.8, VIOLET]] as const;
@@ -113,7 +113,8 @@ function wallPack(parts: Parts, x: number, lampsLit: boolean): void {
     // 電管沿著牆往上，穿進屋簷。
     only(block(x - 0.05, x + 0.05, y + 0.55, EAVE, 0, 0.1, 0x8b8c88), 'front', 'left', 'right'),
   );
-  parts.inside.push(glowing(only(block(x - 0.5, x + 0.5, y - 0.04, y, out - 0.2, out + 0.2, 0), 'down', 'front', 'left', 'right'), lampsLit ? [3, 2.5, 1.7] : [0.5, 0.5, 0.48]));
+  // 燈片凸出來 1.7 in：太薄的話，遠遠看過去時有時無，光暈會一閃一閃。
+  parts.inside.push(glowing(only(block(x - 0.5, x + 0.5, y - 0.14, y, out - 0.2, out + 0.2, 0), 'down', 'front', 'left', 'right'), lampsLit ? [3, 2.5, 1.7] : [0.5, 0.5, 0.48]));
 }
 
 /** 朝南：門左邊的牆是紫色的，嵌著消防箱；右邊開著窗；門口上面是燈箱。 */
@@ -160,7 +161,7 @@ function doorway(parts: Parts, { lampsLit }: BuildingOptions): void {
   });
   parts.stucco.push(only(block(x0, x1, soffit, soffit + 0.1, z, -36, CREAM), 'down'));
   parts.trim.push(only(block(9.35, 13.65, soffit - 0.06, soffit, -38.15, -36.85, 0xb9b7ae), ...SIDES, 'back'));
-  parts.inside.push(glowing(only(block(9.5, 13.5, soffit - 0.09, soffit - 0.06, -38, -37, 0), 'down', 'front', 'back', 'left', 'right'), lampsLit ? [2.9, 2.45, 1.7] : [0.5, 0.5, 0.48]));
+  parts.inside.push(glowing(only(block(9.5, 13.5, soffit - 0.18, soffit - 0.06, -38, -37, 0), 'down', 'front', 'back', 'left', 'right'), lampsLit ? [2.9, 2.45, 1.7] : [0.5, 0.5, 0.48]));
 }
 
 /** 東牆外面沒有車開得到的地方：落水管、電箱。北牆是大樓的邊。 */

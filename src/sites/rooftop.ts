@@ -66,10 +66,11 @@ export const ROOFTOP: SitePlan = {
     height: 28,
     brightness: 1.6,
     moon: 0.35,
+    lampHaze: 0.35,
     // 剛從樓下上來的、正要開下去的。
     litCars: [
       { x: 14, z: 26, lights: 'driving' },
-      { x: -70, z: 26, lights: 'braking' },
+      { x: -70, z: 26, lights: 'driving' },
     ],
     reflectionAt: { x: -8, z: -27 },
   },

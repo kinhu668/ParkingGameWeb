@@ -626,6 +626,16 @@ function shadeUnderCovers(geometry: BufferGeometry, covers: readonly Cover[]): v
   }
 }
 
+/** trim 的烤漆：有一點細砂的凹凸。 */
+export const TRIM_FINISH = {
+  color: 0xffffff,
+  roughness: 0.78,
+  tileM: 3,
+  normalScale: 0.3,
+  overlays: { dirt: 0.25, streaks: 0.35 },
+  parameters: { vertexColors: true },
+} as const;
+
 function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind, Material> & { readonly leaves: MeshStandardMaterial } {
   const parameters = { vertexColors: true };
   const letters = new MeshStandardMaterial({
@@ -648,14 +658,7 @@ function createMaterials(detail: VehicleDetail, lampsLit: boolean): Record<Kind,
     brick: createScenerySurface('brick', { color: 0xffffff, overlayTint: 0.62, parameters }),
     stone: createScenerySurface('concrete', { color: 0xffffff, overlays: { tireMarks: 0, oil: 0 }, parameters }),
     gravel: createScenerySurface('asphaltDry', { color: 0xffffff, overlays: { tireMarks: 0, oil: 0 }, parameters }),
-    trim: createScenerySurface('plastic', {
-      color: 0xffffff,
-      roughness: 0.78,
-      tileM: 3,
-      normalScale: 0.3,
-      overlays: { dirt: 0.25, streaks: 0.35 },
-      parameters,
-    }),
+    trim: createScenerySurface('plastic', TRIM_FINISH),
     metal: createScenerySurface('paintedMetal', { color: 0xffffff, overlayTint: 0.6, parameters }),
     steel: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.24, metalness: 1, ...parameters }),
     enamel: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, ...parameters }),

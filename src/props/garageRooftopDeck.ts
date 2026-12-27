@@ -9,6 +9,7 @@ import { crack } from './cityGarageKit';
 import { createDeckSurface } from './garageRooftopConcrete';
 import { BETWEEN, DOWNSTAIRS, EAST, NORTH, PROFILE, RAMP_END, rampY, RISE, SOUTH, WEST } from './garageRooftopKit';
 import { block, only, strip } from './partShapes';
+import { PAINT_COLORS, paintArrow } from './paving';
 import { assembleBuilding, createParts, resurface, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 
 /** 樓板：x0、z0、x1、z1，北半層與南半層。坡道的地方是空的；樓梯間裡面有自己的地板，樓梯從那裡往下。 */
@@ -90,19 +91,19 @@ function sealed(path: Path, wide: number, rng: Rng, low: boolean): BufferGeometr
       return [x + (nextX - x) * share - (nextZ - z) * off, -(z + (nextZ - z) * share + (nextX - x) * off)] as const;
     });
   });
-  return crack(points, 0.03, wide, 0x262523).rotateX(-Math.PI / 2);
+  return crack(points, 0.03, wide, 0x3a3732).rotateX(-Math.PI / 2);
 }
 
 const CRACKS: readonly (readonly [path: Path, wide: number])[] = [
-  [[[-49.6, -35.2], [-47.1, -33.4], [-46.4, -31.3], [-43.4, -29.6], [-42.7, -27.2], [-39.9, -25.7], [-39.6, -23.4], [-37.6, -21.6]], 0.1],
-  [[[8.2, -34], [10.5, -31.6], [13.2, -31], [15.4, -28.1], [18.9, -27.4], [21.3, -24.6], [25.6, -23.9]], 0.11],
-  [[[30.6, 20.4], [27.4, 22.8], [24.9, 22.6], [21.8, 25.9], [17.6, 26.8], [15.2, 29.7], [11.6, 30.4], [9.9, 33.2]], 0.11],
-  [[[-9.5, 34.6], [-12.2, 31.6], [-15.8, 31.1], [-18.3, 27.7], [-22.4, 27.3], [-24.2, 24], [-28.7, 22.9], [-30.8, 20.2]], 0.1],
-  [[[-20.4, -35], [-18.6, -33.4], [-17.4, -31.2], [-14.6, -29.8], [-13.9, -27.5], [-11.4, -26.4], [-10.6, -24]], 0.09],
-  [[[15.4, -28.1], [14.9, -25.2], [16.3, -22.5]], 0.07],
-  [[[-70, -34.8], [-67.6, -31.2], [-68.4, -28.8], [-66, -25.7], [-65.8, -22]], 0.1],
-  [[[-22.4, 27.3], [-23.4, 30.4], [-22.6, 33.3]], 0.07],
-  [[[-44.3, 33.7], [-47.6, 31.4], [-49.4, 27.6], [-53.2, 26.2], [-55.9, 22.6]], 0.1],
+  [[[-49.6, -35.2], [-47.1, -33.4], [-46.4, -31.3], [-43.4, -29.6], [-42.7, -27.2], [-39.9, -25.7], [-39.6, -23.4], [-37.6, -21.6]], 0.055],
+  [[[8.2, -34], [10.5, -31.6], [13.2, -31], [15.4, -28.1], [18.9, -27.4], [21.3, -24.6], [25.6, -23.9]], 0.06],
+  [[[30.6, 20.4], [27.4, 22.8], [24.9, 22.6], [21.8, 25.9], [17.6, 26.8], [15.2, 29.7], [11.6, 30.4], [9.9, 33.2]], 0.06],
+  [[[-9.5, 34.6], [-12.2, 31.6], [-15.8, 31.1], [-18.3, 27.7], [-22.4, 27.3], [-24.2, 24], [-28.7, 22.9], [-30.8, 20.2]], 0.055],
+  [[[-20.4, -35], [-18.6, -33.4], [-17.4, -31.2], [-14.6, -29.8], [-13.9, -27.5], [-11.4, -26.4], [-10.6, -24]], 0.05],
+  [[[15.4, -28.1], [14.9, -25.2], [16.3, -22.5]], 0.04],
+  [[[-70, -34.8], [-67.6, -31.2], [-68.4, -28.8], [-66, -25.7], [-65.8, -22]], 0.055],
+  [[[-22.4, 27.3], [-23.4, 30.4], [-22.6, 33.3]], 0.04],
+  [[[-44.3, 33.7], [-47.6, 31.4], [-49.4, 27.6], [-53.2, 26.2], [-55.9, 22.6]], 0.055],
 ];
 /** 補過的方塊：[x0, x1, z0, z1, 顏色]；不能碰到白線。 */
 const PATCHES = [[-29.6, -25.4, -32.4, -29.2, 0x6e6c67], [2.6, 5.4, -31.6, -27.2, 0x74716a], [-39.4, -35, 28.6, 32.2, 0x74726c], [19.4, 23.6, 30.4, 33.4, 0x93918a]] as const;
@@ -149,7 +150,12 @@ export function deckMarks(parts: Parts, { detail }: BuildingOptions): void {
     parts.matte.push(flat(x0 - saw, x1 + saw, z0 - saw, z0, tar), flat(x0 - saw, x1 + saw, z1, z1 + saw, tar), flat(x0 - saw, x0, z0, z1, tar), flat(x1, x1 + saw, z0, z1, tar));
   }
   parts.matte.push(
-    ...[...DRAINS.flatMap(([x, z]) => drain(x, z)), ...CRACKS.slice(0, low ? 4 : 9).map(([path, wide]) => sealed(path, wide, rng, low))].map(drape),
+    ...[
+      ...DRAINS.flatMap(([x, z]) => drain(x, z)),
+      ...CRACKS.slice(0, low ? 4 : 9).map(([path, wide]) => sealed(path, wide, rng, low)),
+      // 西邊的坡道往樓下開（往北），東邊的從樓下上來（往南）。
+      ...DOWNSTAIRS.map(([x0, x1]) => paintArrow({ kind: 'arrow', x: (x0 + x1) / 2, z: 0, headingDeg: x0 < 0 ? 0 : 180 }, PAINT_COLORS.white)),
+    ].map(drape),
     // 坡道兩頭的伸縮縫：兩條角鐵夾著黑膠。
     ...[...BETWEEN, ...DOWNSTAIRS].flatMap(([x0, x1], index) =>
       [-RAMP_END, RAMP_END].map((z) => {

@@ -9,6 +9,7 @@ import { grid, hazard, SIDES, underLamps, type Lamps } from './cityGarageKit';
 import { DOWNSTAIRS, EAST, HEAD, NORTH, onWall, RAMP_END, RISE, WEST } from './garageRooftopKit';
 import { glowing } from './interiorKit';
 import { bar, block, only, polygons } from './partShapes';
+import { PAINT_COLORS, paintArrow } from './paving';
 import { flatNumber, lettering } from './signLetters';
 import { panel, type BuildingOptions, type Parts } from './storefrontKit';
 
@@ -40,14 +41,40 @@ const CARS: readonly (readonly (readonly [shape: CarShape, paint: number, x: num
   [['hatch', 0x35557c, 4.5], ['sedan', 0xb4b0a6, -4], ['van', 0x8f8a7e, 13]],
 ];
 
+/** 樓下的地，從坡道底往北：截水溝、輪子壓出來的痕跡、分割縫、車格裡的油、箭頭。west 是車開下來的那一條，溝的後面多一條停止線。 */
+function ground(middle: number, x0: number, x1: number, west: boolean, low: boolean): BufferGeometry[] {
+  const deep = RAMP_END + NORTH;
+  /** 貼著地的一塊：離坡道底 from 到 to。 */
+  const flat = (a: number, b: number, from: number, to: number, lift: number, color: number): BufferGeometry =>
+    grid([a, FLOOR + lift, -RAMP_END - from], [b - a, 0, 0], [0, 0, from - to], low ? 2 : Math.ceil((b - a) / 3), low ? 1 : Math.ceil((to - from) / 3), color);
+  const band = (away: number, half: number): number => Math.exp(-((away / half) ** 2));
+  const worn = (x: number, z: number): number => {
+    const [across, out] = [Math.abs(x - middle), -RAMP_END - z];
+    const tracks = band(across - 2.5, 0.8) * Math.min(1, Math.max(0, (14 - out) / 6)) + 0.8 * (band(out - 6.5, 0.9) + band(out - 11.5, 0.9));
+    const oil = band(Math.hypot(((x - middle + 38.25) % 8.5) - 4.25, out - 24), 1.7);
+    return 1 - 0.17 * tracks - 0.4 * oil + 0.05 * Math.sin(0.9 * x + 1.7 * Math.sin(0.6 * z)) * Math.sin(0.8 * z + 1.3 * Math.sin(0.5 * x));
+  };
+  const [slab, joint] = [0x9d988d, 0x4c4943];
+  return [
+    tinge(grid([x0, FLOOR, -RAMP_END], [x1 - x0, 0, 0], [0, 0, deep], low ? 6 : 34, low ? 6 : 36, slab), (x, _y, z) => worn(x, z)),
+    ...[9, 18].map((out) => flat(x0, x1, out - 0.04, out + 0.04, 0.01, joint)),
+    ...[-13, 0, 13].filter((dx) => middle + dx > x0).map((dx) => flat(middle + dx - 0.04, middle + dx + 0.04, 0, -deep, 0.01, joint)),
+    flat(middle - 5.8, middle + 5.8, 0.2, 1.2, 0.02, 0x74756f),
+    flat(middle - 5.7, middle + 5.7, 0.32, 1.08, 0.03, 0x232423),
+    ...Array.from({ length: low ? 0 : 24 }, (_, index) => flat(middle - 5.6 + index * 0.475, middle - 5.4 + index * 0.475, 0.32, 1.08, 0.04, 0x74756f)),
+    ...(west ? [flat(middle - 5.4, middle + 5.4, 2.4, 3.4, 0.02, PAINT_COLORS.white)] : []),
+    paintArrow({ kind: 'arrow', x: middle, z: west ? -27 : -25.5, headingDeg: west ? 90 : 180 }, PAINT_COLORS.white).translate(0, FLOOR, 0),
+    ...[-12.75, -4.25, 4.25, 12.75].map((dx) => flat(middle + dx - 0.17, middle + dx + 0.17, 18, -deep, 0.03, 0xd8d4c8)),
+  ];
+}
+
 /** 一個口裡面看得到的那一塊；middle 是口的中線。 */
 function bay(middle: number, cars: (typeof CARS)[number], options: BuildingOptions): BufferGeometry[] {
   const low = options.detail === 'low';
   const [x0, x1] = [Math.max(WEST, middle - 17), Math.min(EAST, middle + 17)];
   const tubes = [-26, -41].flatMap((z) => [-6, 7].map((dx) => [middle + dx, TUBES_Y, z] as const));
-  const light: Lamps = { at: tubes, power: 13, fill: 0.07, tint: [0.84, 0.97, 1.1] };
+  const light: Lamps = { at: tubes, power: 13, fill: 0.07, tint: [0.92, 0.99, 1.05] };
   const deep = NORTH + RAMP_END;
-  const [columns, rows] = low ? [8, 8] : [17, 18];
   /** 朝東或朝西的一面牆：下半是識別色。 */
   const side = (x: number, way: 1 | -1): BufferGeometry[] =>
     [[FLOOR, -1.4, TEAL], [-1.4, HEAD + 0.6, 0xc9c6bb]].map(([a = 0, b = 0, color = 0]) =>
@@ -64,12 +91,9 @@ function bay(middle: number, cars: (typeof CARS)[number], options: BuildingOptio
     return [...car.gloss.map((piece) => underLamps(place(piece), light, 0.8)), ...car.dull.map((piece) => underLamps(place(piece), light)), ...car.glow.map(place)];
   });
   return [
-    // 走道中間壓得比較暗，車格裡是一塊一塊的油。
-    tinge(underLamps(grid([x0, FLOOR, -RAMP_END], [x1 - x0, 0, 0], [0, 0, deep], columns, rows, 0x8b8880), light), (x, _y, z) => (0.86 + 0.14 * Math.cos((z + 27) * 0.7)) * (0.93 + 0.07 * Math.sin(x * 1.3 + z))),
-    ...[...side(x0, 1), ...side(x1, -1), ...[-13, 13].filter((dx) => middle + dx > x0 + 1).flatMap((dx) => column(middle + dx))].map((piece) => underLamps(piece, light)),
+    ...[...ground(middle, x0, x1, middle < 0, low), ...side(x0, 1), ...side(x1, -1), ...[-13, 13].filter((dx) => middle + dx > x0 + 1).flatMap((dx) => column(middle + dx))].map((piece) => underLamps(piece, light)),
     // 對面的胸牆，上面是開口。
     ...[grid([x0, FLOOR, NORTH], [x1 - x0, 0, 0], [0, 3.5, 0], low ? 4 : 10, 1, 0x9a978d), only(block(x0, x1, -1.6, -1.5, NORTH - 1.5, NORTH, 0xa5a196), 'up')].map((piece) => underLamps(piece, light)),
-    ...[-12.75, -4.25, 4.25, 12.75].map((dx) => underLamps(only(block(middle + dx - 0.17, middle + dx + 0.17, FLOOR - 0.1, FLOOR + 0.03, NORTH, -36, 0xd8d4c8), 'up'), light)),
     ...tubes.flatMap(([x, y, z]) => [
       glowing(only(block(x - 2, x + 2, y - 0.14, y, z - 0.09, z + 0.09, 0), ...SIDES), [2.1, 2.4, 2.6]),
       glowing(only(block(x - 2.1, x + 2.1, y, y + 0.22, z - 0.24, z + 0.24, 0), ...SIDES), [0.3, 0.32, 0.33]),
@@ -127,7 +151,8 @@ export function levelBelow(parts: Parts, { exit, stay, clearance }: RampSigns, o
     plate(wall, stay, east + 1.2, 5.78, 0.5, 2.6, 0xe4e1d8, 0xa3241b, options);
   });
   // 限高桿：兩條鏈子從牆上吊下來，車頂先碰到它。
-  const [barY, barZ, half] = [FLOOR + 6.67, -RAMP_END + 0.9, 4.6];
+  // 坡道在桿子底下已經高了 1 in。
+  const [barY, barZ, half] = [FLOOR + 6.77, -RAMP_END + 0.9, 4.6];
   const board = (a: number, b: number): BufferGeometry => only(block(west + a, west + b, barY, barY + 0.75, barZ - 0.05, barZ, 0xd3a01c), 'front', 'left', 'right', 'down', 'up', 'back');
   const dim = (piece: BufferGeometry): BufferGeometry => tinge(piece, () => 0.34);
   const face = (a: number, b: number): BufferGeometry => hazard([west + a, west + b, barY, barY + 0.75], barZ + 0.02, 0.7);

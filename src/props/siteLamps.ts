@@ -95,7 +95,7 @@ const directConeColor = (color: number): number => (color >= 0xff0000 ? LOT.lamp
 
 /** 建築的牆上、桿子上一小盞往下照的燈，在空氣裡打出的光錐（一整排的燈管、招牌底下那種一大片的沒有）。 */
 export function createWallLampCones(
-  { buildings }: SitePlan,
+  { buildings, light }: SitePlan,
   hdr: boolean,
   { air, quality, depth }: ShaftSetup,
   floorFt: LightBakeInput['floorFt'],
@@ -103,6 +103,7 @@ export function createWallLampCones(
   const lamps = buildings
     .flatMap((building) => lightOf(building)?.lights ?? [])
     .filter(({ facing, size }) => facing === 'down' && Math.max(...size) <= 2);
+  const haze = light?.lampHaze ?? 1;
   return lamps.map(({ at: [x, y, z], color }) => {
     const lengthM = ftToM(y - (floorFt?.(x, z) ?? 0));
     // 張開的角度與停車場的路燈一樣。
@@ -111,8 +112,8 @@ export function createWallLampCones(
     const cone = new Mesh(
       createShaftGeometry(shape, quality.radialSegments),
       hdr
-        ? createShaftMaterial(shape, color, LOT.lampConeBrightness.hdr, air, quality, depth)
-        : createShaftMaterial(shape, directConeColor(color), LOT.lampConeBrightness.direct, air, quality, depth),
+        ? createShaftMaterial(shape, color, LOT.lampConeBrightness.hdr * haze, air, quality, depth)
+        : createShaftMaterial(shape, directConeColor(color), LOT.lampConeBrightness.direct * haze, air, quality, depth),
     );
     cone.name = 'wallLampCone';
     cone.position.set(ftToM(x), ftToM(y), ftToM(z));

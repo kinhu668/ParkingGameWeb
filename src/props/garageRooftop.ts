@@ -1,7 +1,8 @@
 // 3-4 錯層車庫的頂樓（docs/web-rollout-plan.md §10）。用關卡的座標（英尺）與真的高度：z = 0 以南的半層是 0，以北的是 5 ft；
 // 街面在下面 48 ft。四條坡道：兩條連著上下兩個半層，兩條通到樓下。
-import { Group } from 'three';
+import { DoubleSide, Group } from 'three';
 import { signText } from '../level/environmentSigns';
+import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { LightPanel } from '../render/lightBake';
 import { levelBelow, MOUTH_LIGHTS } from './garageRooftopBelow';
 import { createCastWall } from './garageRooftopConcrete';
@@ -12,7 +13,7 @@ import { smallThings } from './garageRooftopThings';
 import { createTowerPaint, stairTower, TOWER_LIGHTS } from './garageRooftopTower';
 import { rooftopWalls, SLOPED_WALLS, WALLS } from './garageRooftopWalls';
 import { createCity } from './rooftopCity';
-import { addParts, assembleBuilding, createParts, dimGlassAtNight, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { addParts, assembleBuilding, createParts, dimGlassAtNight, resurface, TRIM_FINISH, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 擋光的盒子：與畫出來的一樣大。 */
 export const GARAGE_ROOFTOP_SOLIDS: readonly BuildingBlock[] = [
@@ -45,12 +46,16 @@ export function createGarageRooftop(options: BuildingOptions): Group {
     ...[[-76, -62], [6, 20.7]].map(([x0 = 0, x1 = 0]) => ({ x0, x1, back: -RAMP_END - 0.7, front: -RAMP_END + 0.4, base: RISE, top: HIGH + 0.25 })),
   ];
   const roof = assembleBuilding('rooftop', parts, { ...options, blocks });
+  resurface(roof, 'stucco', createTowerPaint());
+  resurface(roof, 'stone', createCastWall());
+  // 壁燈從正上方貼著窗框往下照，一點點凹凸就變成皮革的紋路：這裡的烤漆是平的。
+  resurface(roof, 'trim', createScenerySurface('plastic', { ...TRIM_FINISH, normalScale: 0, parameters: { vertexColors: true, shadowSide: DoubleSide } }));
   const building = new Group();
   building.name = 'garageRooftop';
   building.add(
     createCity(options, signText('parking_garage', 'HOTEL')),
     createDeck(),
-    dimGlassAtNight(resurface(resurface(roof, 'stucco', createTowerPaint()), 'stone', createCastWall()), options),
+    dimGlassAtNight(roof, options),
   );
   return building;
 }

@@ -72,7 +72,11 @@ function shell(low: boolean): BufferGeometry[] {
     floor(SHAFT.x, east, SHAFT.z, FOOT),
     floor(west, NOOK.x0, NOOK.z, south),
     floor(NOOK.x1, east, NOOK.z, south),
-    floor(west, SHAFT.x, north, LANDING, -5),
+    // 往下的樓梯井：平台與四周的牆。
+    floor(west, SHAFT.x, north, FOOT, -5),
+    ...upright(west, north, FOOT, 'east', -5, 0),
+    ...upright(SHAFT.x, SHAFT.z, FOOT, 'west', -5, 0),
+    grid([SHAFT.x, -5, FOOT], [west - SHAFT.x, 0, 0], [0, 5, 0], cells(SHAFT.x - west), cells(5), DADO),
     grid([west, ceiling, north], [east - west, 0, 0], [0, 0, south - north], cells(east - west), cells(south - north), 0xe8e2d2),
   ];
 }

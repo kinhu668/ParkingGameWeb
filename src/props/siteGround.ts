@@ -137,7 +137,7 @@ export function treeWells({ street, trees }: SitePlan): RectFt[] {
 function paintParts({ stripes, marks }: SitePlan): BufferGeometry[] {
   return [
     ...stripes.map(({ line, width, color }) => paintStripe(line, width, PAINT_COLORS[color])),
-    ...marks.filter(({ kind }) => kind === 'arrow').map((mark) => paintArrow(mark, PAINT_COLORS.white)),
+    ...marks.filter(({ kind }) => kind === 'arrow').map((mark) => paintArrow(mark, PAINT_COLORS.white).deleteAttribute('uv')),
     ...marks
       .filter(({ kind }) => kind === 'access')
       .map(({ x, z, headingDeg }) => {

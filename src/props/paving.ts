@@ -192,7 +192,7 @@ export function paintArrow({ x, z, headingDeg }: GroundMark, color: number): Buf
   const at = (across: number, ahead: number): Vector3 => new Vector3(x + across * cos + ahead * sin, PAINT_LIFT_FT, z + across * sin - ahead * cos);
   const stem = [at(-0.36, -3.5), at(0.36, -3.5), at(0.36, 0.7), at(-0.36, 0.7)];
   const head = [at(-1.3, 0.7), at(1.3, 0.7), at(0, 3.5)];
-  return polygons([stem, head], color, new Vector3(x, -1, z)).deleteAttribute('uv');
+  return polygons([stem, head], color, new Vector3(x, -1, z));
 }
 
 export const PAINT_COLORS = { white: 0xe6e3d8, blue: 0x2f62a8, yellow: 0xd9a531 } as const;
