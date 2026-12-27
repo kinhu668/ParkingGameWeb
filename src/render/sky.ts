@@ -284,7 +284,11 @@ export function createSkyEnvironment(
   const hazeMaterial = createHazeMaterial();
   const haze = createHazeDome(hazeMaterial, skyPreset, fogPreset);
   haze.renderOrder = 1;
-  bakeScene.add(sky, haze);
+  bakeScene.add(haze);
+  // 整片都是霧色的（四面都是牆的車庫）不畫天空：疊在下面會透出一點點雜訊，全黑的地方看得出一圈一圈。
+  if (skyPreset.overcast < 1) {
+    bakeScene.add(sky);
+  }
 
   // 背景：含（壓暗過的）太陽圓盤。
   set('showSunDisc', skyPreset.sunDiscIntensity);
