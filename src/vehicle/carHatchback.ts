@@ -294,7 +294,7 @@ export function createHatchbackParts(detail: VehicleDetail): CarModelParts {
     add('trim', bothSides(createBand(flank, [[zM - 0.07, yM - 0.026], [zM + 0.07, yM - 0.026]], [[zM - 0.06, yM + 0.02], [zM + 0.06, yM + 0.02]], 0.002, 2)));
     add('paint', bothSides(box([0.03, 0.024, 0.17], [xM + 0.008, yM, zM])));
   }
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.004, 0.012, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.004, 0.012, detail));
 
   // 尾門：玻璃（黑色窗框）、雨刷、牌照凹槽、接縫。
   add('trim', createBand(tail, [[-0.63, 0.975], [0.63, 0.975]], [[-0.57, 1.28], [0.57, 1.28]], 0.004, columns(16), 4));

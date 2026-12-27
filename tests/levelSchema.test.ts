@@ -298,7 +298,7 @@ describe('parseLevel：指定停放車的車款（obstacles[].model）', () => {
 
   test('model 的錯誤：不認得的車款、用在不是車的障礙物上', () => {
     expect(errorOf(sampleWith({ obstacles: cars(['limo']) }))).toContain(
-      'sample.json: obstacles[0].model 必須是 sedan、rally、widebody、fastback、roadster、suv、minivan、midsize、pickup、crossover、hatchback 其中之一',
+      `sample.json: obstacles[0].model 必須是 ${CAR_MODEL_IDS.join('、')} 其中之一`,
     );
     expect(
       errorOf(sampleWith({ obstacles: [{ type: 'cone', pos: [0, 0, 30], model: 'suv' }] })),
@@ -508,7 +508,7 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
 });
 
 describe('障礙物類型表', () => {
-  test('就是這 24 種', () => {
+  test('就是這 20 種', () => {
     expect(OBSTACLE_TYPES).toEqual([
       'parked_car',
       'cone',
@@ -523,12 +523,8 @@ describe('障礙物類型表', () => {
       'food_truck',
       'delivery_van',
       'ambulance',
-      'surf_suv',
       'pineapple_standee',
       'umbrella_table',
-      'landscape_truck',
-      'flatbed_truck',
-      'campervan',
       'railing',
       'garage_column',
       'wall',

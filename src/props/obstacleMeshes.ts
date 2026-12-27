@@ -44,18 +44,15 @@ import { createParkedCars } from './parkedCars';
 import { assemble, bar, box, cylinder, lerp, prism, roller, type Point } from './partShapes';
 import { clip } from './paving';
 import { AMBULANCE_LABELS_FT, createAmbulanceGeometry } from './ambulance';
-import { createCampervanGeometry } from './campervan';
 import { createDeliveryVanGeometry } from './deliveryVan';
 import { createDumpsterGeometry } from './dumpster';
 import { createFlatRoofs, openTop } from './flatRoofs';
 import { createFoodTruckGeometry } from './foodTruck';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
-import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
 import { besideCurb } from './siteLayout';
 import { createUmbrellaTableGeometry } from './umbrellaTable';
 import { CART_COLORS, createWheeledCartGeometry } from './wheeledCart';
-import { createFlatbedTruckGeometry, createLandscapeTruckGeometry } from './workTrucks';
 
 /** 要畫的東西：關卡的障礙物、（選填的）可行駛範圍與環境。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
@@ -283,18 +280,10 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createDeliveryVanGeometry();
     case 'ambulance':
       return createAmbulanceGeometry();
-    case 'surf_suv':
-      return createSurfSuvGeometry();
     case 'pineapple_standee':
       return createPineappleStandeeGeometry();
     case 'umbrella_table':
       return createUmbrellaTableGeometry();
-    case 'landscape_truck':
-      return createLandscapeTruckGeometry();
-    case 'flatbed_truck':
-      return createFlatbedTruckGeometry();
-    case 'campervan':
-      return createCampervanGeometry();
     case 'railing':
       return assemble(railingParts());
     case 'wall':
@@ -320,12 +309,8 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   food_truck: 'carPaint',
   delivery_van: 'carPaint',
   ambulance: 'carPaint',
-  surf_suv: 'carPaint',
   pineapple_standee: 'plastic',
   umbrella_table: 'plastic',
-  landscape_truck: 'carPaint',
-  flatbed_truck: 'carPaint',
-  campervan: 'carPaint',
   railing: 'galvanized',
 };
 

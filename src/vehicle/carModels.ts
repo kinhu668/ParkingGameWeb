@@ -19,6 +19,11 @@ export const CAR_MODEL_IDS = [
   'pickup',
   'crossover',
   'hatchback',
+  'landscaper',
+  'flatbed',
+  'camper',
+  'van',
+  'surfer',
 ] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
@@ -36,6 +41,8 @@ export interface CarModelDimsFt {
   readonly widthFt: number;
   readonly heightFt: number;
   readonly wheelbaseFt: number;
+  /** 兩根車軸的中點在車長中點的後面多遠（負 = 前面）；不給 = 正中間。貨車的後懸長，衝浪客的板子伸出車尾。 */
+  readonly axleShiftFt?: number;
 }
 
 export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
@@ -65,6 +72,16 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   crossover: { lengthFt: 15, widthFt: 6, heightFt: 5.5, wheelbaseFt: 8.8 },
   /** 五門小掀背：比轎車短、窄，高一點。 */
   hatchback: { lengthFt: 13.8, widthFt: 5.8, heightFt: 4.85, wheelbaseFt: 8.5 },
+  /** 造景公司的貨車：平頭的駕駛室、木欄圍起來的車斗，載著樹苗與工具（車高含樹苗）。 */
+  landscaper: { lengthFt: 20, widthFt: 7, heightFt: 9.6, wheelbaseFt: 11.5, axleShiftFt: -0.75 },
+  /** 同一種底盤的平台貨車：送土來的，車斗上還有幾棧板。 */
+  flatbed: { lengthFt: 20, widthFt: 7, heightFt: 7.6, wheelbaseFt: 11.5, axleShiftFt: -0.75 },
+  /** 高頂廂型車改裝的露營車。 */
+  camper: { lengthFt: 20, widthFt: 7, heightFt: 9.5, wheelbaseFt: 12, axleShiftFt: -0.7 },
+  /** 快遞的高頂廂型車：與露營車同一種車身。 */
+  van: { lengthFt: 20, widthFt: 7, heightFt: 9, wheelbaseFt: 12, axleShiftFt: -0.7 },
+  /** 衝浪客的老休旅車：車頂的長板往車尾多伸出將近 3 ft。 */
+  surfer: { lengthFt: 19, widthFt: 6.6, heightFt: 7, wheelbaseFt: 9.6, axleShiftFt: -1.8 },
 };
 
 /** 一款車的外框與軸距（公尺）。 */
@@ -73,15 +90,18 @@ export interface CarModelDimsM {
   readonly widthM: number;
   readonly heightM: number;
   readonly wheelbaseM: number;
+  /** 前軸、後軸的 z。 */
+  readonly axlesZM: readonly [number, number];
 }
 
 export function carModelDimsM(model: CarModelId): CarModelDimsM {
-  const dims = CAR_MODEL_DIMS_FT[model];
+  const { lengthFt, widthFt, heightFt, wheelbaseFt, axleShiftFt = 0 } = CAR_MODEL_DIMS_FT[model];
   return {
-    lengthM: ftToM(dims.lengthFt),
-    widthM: ftToM(dims.widthFt),
-    heightM: ftToM(dims.heightFt),
-    wheelbaseM: ftToM(dims.wheelbaseFt),
+    lengthM: ftToM(lengthFt),
+    widthM: ftToM(widthFt),
+    heightM: ftToM(heightFt),
+    wheelbaseM: ftToM(wheelbaseFt),
+    axlesZM: [ftToM(axleShiftFt - wheelbaseFt / 2), ftToM(axleShiftFt + wheelbaseFt / 2)],
   };
 }
 

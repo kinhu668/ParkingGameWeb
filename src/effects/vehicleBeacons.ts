@@ -37,10 +37,8 @@ import {
 } from '../level/alarm';
 import { createLitLensMaterial } from '../materials/carFinish';
 import { ambulanceLampGlowsFt, createAmbulanceLampGeometry } from '../props/ambulance';
-import { createCampervanLampGeometry } from '../props/campervan';
 import { LENS, createDeliveryVanLampGeometry } from '../props/deliveryVan';
 import { obstacleInstances, type ObstacleInstance } from '../props/obstacleMeshes';
-import { createSurfSuvLampGeometry } from '../props/surfSuv';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { HeadlightQualitySettings } from '../render/quality';
@@ -410,8 +408,6 @@ export function createVehicleBeacons(
     );
   }
   addLamps('delivery_van', 'obstacle:delivery_van', createDeliveryVanLampGeometry, lampGlowPoints, carLampLevel);
-  addLamps('surf_suv', 'obstacle:surf_suv', createSurfSuvLampGeometry, lampGlowPoints, carLampLevel);
-  addLamps('campervan', 'obstacle:campervan', createCampervanLampGeometry, lampGlowPoints, carLampLevel);
 
   let barGeometry: ReturnType<typeof createAmbulanceLampGeometry> | undefined;
   const addBar = (group: 'left' | 'right' | 'rear'): readonly ObstacleInstance[] =>

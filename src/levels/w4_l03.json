@@ -29,8 +29,8 @@
     { "type": "parked_car", "model": "midsize", "pos": [27, 0, 8.9], "heading": 0 },
     { "type": "parked_car", "model": "crossover", "pos": [36, 0, 8.9], "heading": 180 },
     { "type": "parked_car", "model": "hatchback", "pos": [54, 0, 9.5], "heading": 180 },
-    { "type": "surf_suv", "pos": [6, 0, -9.3], "heading": 90 },
-    { "type": "surf_suv", "pos": [-23, 0, -9.3], "heading": 90 },
+    { "type": "parked_car", "model": "surfer", "pos": [6, 0, -9.3], "heading": 90 },
+    { "type": "parked_car", "model": "surfer", "pos": [-23, 0, -9.3], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [-57, 0, -6.7], "heading": 90 },
     { "type": "parked_car", "model": "pickup", "pos": [-108.3, 0, 3], "heading": 180 },
     { "type": "parked_car", "model": "midsize", "pos": [-108.3, 0, -21], "heading": 180 }

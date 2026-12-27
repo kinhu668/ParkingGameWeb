@@ -9,9 +9,7 @@ export type AlarmKind = 'car' | 'ambulance';
 /** 會有反應的類型。不在表裡的（餐車、牆、柱、錐、推車…）與邊界牆只有悶響。 */
 export const ALARM_KINDS: Readonly<Partial<Record<ObstacleType, AlarmKind>>> = {
   parked_car: 'car',
-  surf_suv: 'car',
   delivery_van: 'car',
-  campervan: 'car',
   ambulance: 'ambulance',
 };
 

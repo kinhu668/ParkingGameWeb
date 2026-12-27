@@ -375,7 +375,6 @@ export function createLidSeams(
 export function createShellArchLips(
   shell: CarShell,
   wheel: WheelSize,
-  wheelbaseM: number,
   proudM: number,
   faceM: number,
   detail: VehicleDetail,
@@ -383,7 +382,7 @@ export function createShellArchLips(
   return createArchLips(detail === 'high' ? 18 : 8, {
     radiusM: shell.archRadiusM,
     axleYM: wheel.radiusM,
-    axlesZM: [-wheelbaseM / 2, wheelbaseM / 2],
+    axlesZM: shell.axlesZM,
     sheetHalfWidthM: (zM) => Math.max(...shell.sideProfile(zM).map(([xM]) => xM)),
     lip: { proud: proudM, face: faceM, chamfer: 0.016, returnDepth: 0.024, legBottom: wheel.radiusM * 0.85 },
   });
@@ -498,8 +497,8 @@ export function assembleCarModel(
     tire: createTireGeometry(segments, false, wheel),
     rim: createRimGeometry(segments, { size: wheel, spokes: rim.spokes, spokeWidth: rim.spokeWidth }),
     centers: [
-      [wheelXM[0], wheel.radiusM, -dims.wheelbaseM / 2],
-      [wheelXM[1], wheel.radiusM, dims.wheelbaseM / 2],
+      [wheelXM[0], wheel.radiusM, dims.axlesZM[0]],
+      [wheelXM[1], wheel.radiusM, dims.axlesZM[1]],
     ],
   };
   return {

@@ -196,7 +196,7 @@ export function createFastbackParts(detail: VehicleDetail): CarModelParts {
   const scoopZ = AXLE - shell.archRadiusM - 0.07;
   add('chrome', bothSides(createQuadPatch(side, [[scoopZ - 0.2, 0.5], [scoopZ, 0.47], [scoopZ, 0.74], [scoopZ - 0.2, 0.71]], 0.003, 2, 2)));
   add('trim', bothSides(createQuadPatch(side, [[scoopZ - 0.185, 0.515], [scoopZ - 0.015, 0.49], [scoopZ - 0.015, 0.72], [scoopZ - 0.185, 0.695]], 0.006, 2, 2)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.08, COWL_Z + 0.3);
   add('chrome', mirrors.shells);
   add('trim', mirrors.backs);

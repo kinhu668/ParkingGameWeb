@@ -43,9 +43,9 @@ import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../vehicle/carMod
 import type { ParkedCar, PropPlacement } from './lotLayout';
 import { occluderBox, registerOccluders, type OccluderPart } from './occluders';
 
-/** 併進 rest 的一塊：顏色（sRGB）、粗糙度、金屬度，都寫在頂點上。 */
+/** 併進 rest 的一塊：顏色（sRGB；不給 = 幾何自己的頂點顏色）、粗糙度、金屬度，都寫在頂點上。 */
 interface RestLook {
-  readonly color: number;
+  readonly color?: number;
   readonly roughness: number;
   readonly metalness: number;
   /** 著色器的特別處理（materials/carFinish.ts 的 FINISH）；不給 = 沒有。 */
@@ -67,6 +67,7 @@ const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, Res
   indicator: { color: VISUAL.indicatorColor, roughness: LAMP_ROUGHNESS, metalness: 0, finish: FINISH.lens },
   plate: { color: VISUAL.plateColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
   upholstery: { color: LOT.carUpholsteryColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
+  cargo: { roughness: 0.75, metalness: 0 },
 };
 const TIRE_LOOK: RestLook = {
   color: VISUAL.tireColor,
@@ -155,11 +156,13 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kin
     piece.applyMatrix4(matrix);
   }
   const color = new Color(look.color);
-  const colors = new Float32Array(positions.count * 3);
+  const colors = look.color === undefined ? Float32Array.from(source.getAttribute('color').array) : new Float32Array(positions.count * 3);
   const gloss = new Float32Array(positions.count * 3);
   const pins = new Float32Array(positions.count * 2);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
-    color.toArray(colors, vertex * 3);
+    if (look.color !== undefined) {
+      color.toArray(colors, vertex * 3);
+    }
     pins.set(kingpin, vertex * 2);
     gloss[vertex * 3] = look.roughness;
     gloss[vertex * 3 + 1] = look.metalness;
@@ -228,7 +231,7 @@ function createRestMaterial(): MeshStandardMaterial {
 /**
  * 建立全部停放的車。回傳的群組用車位本地座標，要加進車位的座標框裡。
  * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；
- * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；只有烤漆投影。
+ * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；烤漆投影，載著東西的車整台都投。
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
@@ -315,7 +318,10 @@ export function createParkedCars(
       return cars[index]?.curbside === true && Math.abs(climb) > 0.01 ? -Math.sign(climb) * CURBED_WHEEL_RAD : 0;
     }), 1));
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
-    add('rest', rest, restMaterial).userData.body = parts.body;
+    const body = add('rest', rest, restMaterial);
+    body.userData.body = parts.body;
+    // 車斗、樹苗、車頂的板子不是烤漆，也要有影子。
+    body.castShadow = parts.body.has('cargo');
     members.forEach((car) => {
       plateGeometries[car] = parts
         .plateText(plates[car] ?? '')

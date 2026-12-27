@@ -45,7 +45,7 @@
     { "type": "parked_car", "model": "midsize", "pos": [50, 0, 46.9], "heading": 180 },
     { "type": "parked_car", "model": "hatchback", "pos": [58, 0, 47.5], "heading": 180 },
     { "type": "parked_car", "model": "midsize", "pos": [65, 0, 46.9], "heading": 180 },
-    { "type": "campervan", "pos": [1.5, 0, 45.5], "heading": 180 },
+    { "type": "parked_car", "model": "camper", "pos": [1.5, 0, 45.5], "heading": 180 },
     { "type": "lamp_island", "pos": [47, 0, 22], "heading": 270, "size": [8, 25] },
     { "type": "parked_car", "model": "midsize", "pos": [52, 0, 34], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [-70, 0, 38], "heading": 90 }

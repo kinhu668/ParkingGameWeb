@@ -32,17 +32,10 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   delivery_van: { widthFt: 7, lengthFt: 20 },
   /** 停著的廂型救護車（車頂有燈條）：碰撞盒與廂型貨車相同。 */
   ambulance: { widthFt: 7, lengthFt: 20 },
-  /** 車頂綁著衝浪板的休旅車：車身 16 ft，衝浪板往車尾（+Z）多伸出 3 ft。 */
-  surf_suv: { widthFt: 6.6, lengthFt: 19 },
   /** 巨型鳳梨吉祥物立牌（含底座）。 */
   pineapple_standee: { widthFt: 4, lengthFt: 4 },
   /** 傘桌：圓桌、四張椅子，上面撐一把遮陽傘。 */
   umbrella_table: { widthFt: 6, lengthFt: 6 },
-  /** 園藝中心的貨車：造景公司的（車斗圍著木欄）、送土來的平台貨車。 */
-  landscape_truck: { widthFt: 7, lengthFt: 20 },
-  flatbed_truck: { widthFt: 7, lengthFt: 20 },
-  /** 高頂的露營車。 */
-  campervan: { widthFt: 7, lengthFt: 20 },
   /**
    * 金屬行人欄杆的一節（兩端各一根立柱）：寬 = 欄杆的長、長 = 厚度。`size` 可以把一節拉長或縮短；
    * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。

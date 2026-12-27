@@ -20,7 +20,9 @@ const TAILLIGHT = { color: 0xff1c10, driving: 0.12, braking: 0.7 };
 /** 白天的天空。 */
 const SKY_COLOR = 0xdfe9ff;
 /** 不是車款表裡的車、又高得會擋光的東西。 */
-const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, campervan: 9.5, dumpster: 4.6, trash_bin: 3.6 };
+const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, dumpster: 4.6, trash_bin: 3.6 };
+/** 整台一樣高的車款：擋光的是一整個盒子。 */
+const BOXY_MODELS: ReadonlySet<CarModelId> = new Set<CarModelId>(['camper', 'van']);
 
 /** 停在場地裡的東西（英尺）；ground 是腳下的地面多高。 */
 export interface StandingObject {
@@ -60,7 +62,7 @@ export function standingObjects(
 
 /** 擋光的盒子。車：離地的車身，加上短一半的座艙；別的就是一個盒子。 */
 export function blocksOf({ x, z, ground, headingDeg, width, length, height, model }: StandingObject): LightBlock[] {
-  if (model === undefined) {
+  if (model === undefined || BOXY_MODELS.has(model)) {
     return [carBlock(x, z, headingDeg, width, length, ground, ground + height)];
   }
   return [

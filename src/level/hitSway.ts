@@ -31,13 +31,9 @@ export const SWAY_RULES = {
 /** 被撞會晃的障礙物：有懸吊的車。牆、柱、錐、推車這些不會（邊界牆不是關卡的障礙物，也不會）。 */
 const SWAYING_TYPES: ReadonlySet<ObstacleType> = new Set<ObstacleType>([
   'parked_car',
-  'surf_suv',
   'delivery_van',
   'ambulance',
   'food_truck',
-  'landscape_truck',
-  'flatbed_truck',
-  'campervan',
 ]);
 
 export function swaysWhenHit(type: ObstacleType): boolean {

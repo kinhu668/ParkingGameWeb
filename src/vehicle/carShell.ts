@@ -123,6 +123,8 @@ export interface ShellCabin {
 export interface ShellSpec {
   readonly lengthM: number;
   readonly wheelbaseM: number;
+  /** 兩根車軸的中點在車長中點的後面多遠；不給 = 0。 */
+  readonly axleShiftM?: number;
   readonly wheelRadiusM: number;
   /** 輪拱比輪胎大多少、車底離地多高。 */
   readonly archGapM: number;
@@ -168,6 +170,8 @@ export interface CarShell {
   readonly noseStartZM: number;
   readonly tailStartZM: number;
   readonly archRadiusM: number;
+  /** 前軸、後軸的 z。 */
+  readonly axlesZM: readonly [number, number];
   /** 這一站的鈑金側面輪廓（右側）：門檻上緣 → 腰線 → 肩線 → 頂面邊緣，依序是 [x, y]。 */
   sideProfile(zM: number): [number, number][];
   /** 鈑金側面在高度 yM 的 x。 */
@@ -248,7 +252,8 @@ interface Station {
 export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell {
   const { stationStepM, archSegments, endScales } = SHELL_DETAIL[detail];
   const halfLengthM = spec.lengthM / 2;
-  const halfWheelbaseM = spec.wheelbaseM / 2;
+  const { axleShiftM = 0 } = spec;
+  const axlesZM = [axleShiftM - spec.wheelbaseM / 2, axleShiftM + spec.wheelbaseM / 2] as const;
   const archRadiusM = spec.wheelRadiusM + spec.archGapM;
   const noseTipZM = -halfLengthM + spec.nose.insetM;
   const tailTipZM = halfLengthM - spec.tail.insetM;
@@ -281,7 +286,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
   /** 車底高度：平常是離地高度，輪軸前後沿輪拱的圓弧抬高。 */
   const floorAt = (zM: number): number => {
     let heightM = spec.clearanceM;
-    for (const axleZM of [-halfWheelbaseM, halfWheelbaseM]) {
+    for (const axleZM of axlesZM) {
       const offsetM = zM - axleZM;
       if (Math.abs(offsetM) < archRadiusM) {
         heightM = Math.max(heightM, spec.wheelRadiusM + Math.sqrt(archRadiusM ** 2 - offsetM ** 2));
@@ -303,8 +308,8 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     // 門檻（下緣的黑色斜角）：輪拱裡只留一道細邊。
     const rockerM = floorM > spec.clearanceM ? 0.012 : Math.min(0.07, 0.3 * sideM);
     const roundM = Math.min(roundAt(zM), roundShare * sideM);
-    const frontBlend = smoothstep((zM + halfWheelbaseM - archRadiusM) / TUCK_BLEND_M);
-    const rearBlend = smoothstep((halfWheelbaseM - archRadiusM - zM) / TUCK_BLEND_M);
+    const frontBlend = smoothstep((zM - axlesZM[0] - archRadiusM) / TUCK_BLEND_M);
+    const rearBlend = smoothstep((axlesZM[1] - archRadiusM - zM) / TUCK_BLEND_M);
     const tuckM = spec.tuckM * frontBlend * rearBlend;
     const recessM = spec.recessM === undefined ? 0.42 * tuckM : spec.recessM * frontBlend * rearBlend;
 
@@ -510,7 +515,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     );
     creases.push(cowlZM, cabin.headerZM, cabin.rearHeaderZM, rearBaseZM);
   }
-  for (const axleZM of [-halfWheelbaseM, halfWheelbaseM]) {
+  for (const axleZM of axlesZM) {
     for (let step = 0; step <= archSegments; step += 1) {
       features.push(axleZM - archRadiusM * Math.cos((Math.PI * step) / archSegments));
     }
@@ -814,6 +819,7 @@ export function createCarShell(spec: ShellSpec, detail: VehicleDetail): CarShell
     noseStartZM,
     tailStartZM,
     archRadiusM,
+    axlesZM,
     sideProfile,
     sideXM,
     topYM,

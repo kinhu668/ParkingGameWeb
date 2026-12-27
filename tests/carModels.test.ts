@@ -1,6 +1,6 @@
 // 車款表：轎車就是 VehicleConfig 的那一台；其餘車款的佔地不超過轎車，關卡的路線才不會因為換車款而開不過。
 import { describe, expect, test } from 'vitest';
-import { ftToM } from '../src/core/units';
+import { ftToM, mToFt } from '../src/core/units';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
@@ -12,6 +12,8 @@ import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConf
 import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
+/** 第 4 世界擋路的大車。 */
+const WORK_VEHICLES: readonly CarModelId[] = ['landscaper', 'flatbed', 'camper', 'van', 'surfer'];
 
 describe('車款表', () => {
   test('轎車排第一，新車款加在最後面', () => {
@@ -27,6 +29,11 @@ describe('車款表', () => {
       'pickup',
       'crossover',
       'hatchback',
+      'landscaper',
+      'flatbed',
+      'camper',
+      'van',
+      'surfer',
     ]);
   });
 
@@ -46,6 +53,7 @@ describe('車款表', () => {
       widthM: VEHICLE_CONFIG_SI.widthM,
       heightM: VEHICLE_CONFIG_SI.heightM,
       wheelbaseM: VEHICLE_CONFIG_SI.wheelbaseM,
+      axlesZM: [-VEHICLE_CONFIG_SI.wheelbaseM / 2, VEHICLE_CONFIG_SI.wheelbaseM / 2],
     });
   });
 
@@ -63,7 +71,7 @@ describe('車款表', () => {
     expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
   });
 
-  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model)))(
+  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model) && !WORK_VEHICLES.includes(model)))(
     '%s：只由關卡指定的車款比轎車高，大小與比例像一台車',
     (model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
@@ -78,6 +86,23 @@ describe('車款表', () => {
       expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
     },
   );
+
+  test.each(WORK_VEHICLES)('%s：貨車、露營車、載著長板的休旅車，前懸比後懸短，車軸在車子底下', (model) => {
+    const { lengthFt, widthFt, heightFt, wheelbaseFt, axleShiftFt = 0 } = CAR_MODEL_DIMS_FT[model];
+    expect(lengthFt).toBeGreaterThan(18);
+    expect(lengthFt).toBeLessThanOrEqual(20);
+    expect(widthFt).toBeGreaterThan(6.5);
+    expect(widthFt).toBeLessThanOrEqual(7);
+    expect(heightFt).toBeGreaterThan(6.6);
+    expect(heightFt).toBeLessThan(10);
+    expect(wheelbaseFt / lengthFt).toBeGreaterThan(0.5);
+    expect(axleShiftFt).toBeLessThan(0);
+    const [front, rear] = carModelDimsM(model).axlesZM.map(mToFt) as [number, number];
+    expect(rear - front).toBeCloseTo(wheelbaseFt, 9);
+    // 前懸 2.5–4 ft：平頭的貨車、短車頭的廂型車、老休旅車都在這裡面。
+    expect(front + lengthFt / 2).toBeGreaterThan(2.5);
+    expect(front + lengthFt / 2).toBeLessThan(4);
+  });
 
   // 家用房車（midsize）與轎車同樣的長寬，其餘的大車都比轎車長、寬。
   test.each(['suv', 'minivan', 'midsize', 'pickup'] as const)('%s：佔地不比轎車小', (model) => {

@@ -282,7 +282,7 @@ export function createMidsizeParts(detail: VehicleDetail): CarModelParts {
     add('paint', bothSides(box([0.03, 0.022, 0.17], [xM + 0.012, yM, zM])));
     add('trim', bothSides(createBand(flank, [[zM - 0.07, yM - 0.02], [zM + 0.05, yM - 0.02]], [[zM - 0.07, yM + 0.02], [zM + 0.05, yM + 0.02]], 0.001, 1)));
   }
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.004, 0.02, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.004, 0.02, detail));
 
   // 車尾：繞過車角的細長尾燈（行李廂蓋上再接一小段與倒車燈）、車牌上方的亮條、行李廂蓋後緣的小鴨尾、
   // 保險桿、黑色下擾流、反光片與排氣尾管。

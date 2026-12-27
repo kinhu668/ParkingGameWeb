@@ -49,11 +49,11 @@ const PLAN: readonly (readonly [
   readonly string[],
 ])[] = [
   ['w4_l01', 'open_lot', 'clear', 'exit', 4, 50, 130, 5, true, ['parked_car', 'cart_corral']],
-  ['w4_l02', 'open_lot', 'wet', 'exit', 3, 45, 130, 5, true, ['pallet', 'landscape_truck', 'flatbed_truck']],
-  ['w4_l03', 'open_lot', 'clear', 'exit', 4, 60, 160, 6, true, ['parked_car', 'surf_suv']],
-  ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'delivery_van', 'pallet', 'bollard']],
-  ['w4_l05', 'city_street', 'dusk', 'exit', 3, 55, 150, 5, false, ['parked_car', 'delivery_van']],
-  ['w4_l06', 'open_lot', 'night', 'exit', 4, 55, 150, 6, true, ['parked_car', 'campervan']],
+  ['w4_l02', 'open_lot', 'wet', 'exit', 3, 45, 130, 5, true, ['parked_car', 'pallet']],
+  ['w4_l03', 'open_lot', 'clear', 'exit', 4, 60, 160, 6, true, ['parked_car']],
+  ['w4_l04', 'warehouse_club', 'clear', 'park', 4, 60, 150, 5, false, ['parked_car', 'pallet', 'bollard']],
+  ['w4_l05', 'city_street', 'dusk', 'exit', 3, 55, 150, 5, false, ['parked_car']],
+  ['w4_l06', 'open_lot', 'night', 'exit', 4, 55, 150, 6, true, ['parked_car']],
   ['w4_l07', 'open_lot', 'rain', 'exit', 5, 70, 170, 6, false, ['parked_car', 'lamp_island']],
 ];
 
@@ -170,13 +170,13 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
       id: 'w4_l02',
       what: '走道上沒有棧板、旁邊沒有造景公司的貨車',
       change: () => ({}),
-      keep: ({ type }) => type !== 'pallet' && type !== 'landscape_truck',
+      keep: ({ type, model }) => type !== 'pallet' && model !== 'landscaper',
     },
     {
       id: 'w4_l03',
       what: '車頭朝外停、走道上沒有衝浪客的車',
       change: noseOut,
-      keep: ({ type }) => type !== 'surf_suv',
+      keep: ({ model }) => model !== 'surfer',
     },
     {
       id: 'w4_l04',
@@ -195,7 +195,7 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
       id: 'w4_l06',
       what: '車頭朝外停、對面沒有露營車',
       change: noseOut,
-      keep: ({ type }) => type !== 'campervan',
+      keep: ({ model }) => model !== 'camper',
     },
     {
       id: 'w4_l07',

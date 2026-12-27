@@ -520,13 +520,13 @@ describe('w4_l02：車後面有一根路燈時的近距離跟車鏡頭', () => {
   }
   const environment = createEnvironment(level.layout.spot, layout, QUALITY_PRESETS.ultra.props, true);
 
-  test('路燈、樹、背景車、建築塊都登記了', () => {
+  test('路燈、樹、背景車都登記了', () => {
     let count = 0;
     environment.traverse((object) => {
       count += occludersOf(object).length;
     });
     expect(count).toBeGreaterThanOrEqual(
-      layout.lot.lamps.length + layout.lot.trees.length + layout.lot.parkedCars.length + 1,
+      layout.lot.lamps.length + layout.lot.trees.length + layout.lot.parkedCars.length,
     );
   });
 

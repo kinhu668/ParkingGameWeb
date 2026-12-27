@@ -155,7 +155,7 @@ export function createRallyParts(detail: VehicleDetail): CarModelParts {
     }),
   );
   add('indicator', bothSides(createQuadPatch(side, [[-0.86, 0.7], [-0.78, 0.7], [-0.78, 0.73], [-0.86, 0.73]], 0.004)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.09, COWL_Z + 0.3);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);

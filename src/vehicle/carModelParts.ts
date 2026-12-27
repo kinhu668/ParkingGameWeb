@@ -6,9 +6,12 @@ import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import { BODY_LAYOUT } from './carBody';
+import { createCamperParts } from './carCamper';
 import { createCrossoverParts } from './carCrossover';
 import { createFastbackParts } from './carFastback';
+import { createFlatbedParts } from './carFlatbed';
 import { createHatchbackParts } from './carHatchback';
+import { createLandscaperParts } from './carLandscaper';
 import { createMidsizeParts } from './carMidsize';
 import { createMinivanParts } from './carMinivan';
 import { createPickupParts } from './carPickup';
@@ -21,14 +24,16 @@ import {
 } from './carWheel';
 import { createRallyParts } from './carRally';
 import { createRoadsterParts } from './carRoadster';
+import { createSurferParts } from './carSurfer';
 import { createSuvParts } from './carSuv';
+import { createVanParts } from './carVan';
 import { createWidebodyParts } from './carWidebody';
 import type { Point3 } from './facetBuilder';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /**
  * 停放車輛的材質分區。paint、accent 的顏色每台車各自決定（accent：條紋之類的第二個車色，沒有就不給）；
- * glass 不透明（看不進車艙）；upholstery 是敞篷車看得到的座椅與內裝。
+ * glass 不透明（看不進車艙）；upholstery 是敞篷車看得到的座椅與內裝；cargo 是車上載的東西，顏色在自己的頂點上（color 屬性）。
  */
 export const CAR_MODEL_PARTS = [
   'paint',
@@ -42,6 +47,7 @@ export const CAR_MODEL_PARTS = [
   'indicator',
   'plate',
   'upholstery',
+  'cargo',
 ] as const;
 
 export type CarModelPart = (typeof CAR_MODEL_PARTS)[number];
@@ -108,6 +114,11 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   pickup: createPickupParts,
   crossover: createCrossoverParts,
   hatchback: createHatchbackParts,
+  landscaper: createLandscaperParts,
+  flatbed: createFlatbedParts,
+  camper: createCamperParts,
+  van: createVanParts,
+  surfer: createSurferParts,
 };
 
 /**

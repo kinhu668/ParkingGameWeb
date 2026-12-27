@@ -298,7 +298,7 @@ export function createRoadsterParts(detail: VehicleDetail): CarModelParts {
   const handleY = beltAt(doorRearZ) - 0.12;
   add('paint', bothSides(box([0.02, 0.026, 0.12], [shell.sideXM(doorRearZ - 0.14, handleY), handleY, doorRearZ - 0.14])));
   add('indicator', bothSides(createQuadPatch(side, [[-0.8, 0.6], [-0.72, 0.6], [-0.72, 0.63], [-0.8, 0.63]], 0.004)));
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.006, 0.02, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.006, 0.02, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.2) + 0.07, COWL_Z + 0.2);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);

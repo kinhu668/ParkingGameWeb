@@ -35,7 +35,6 @@ import {
   obstacleInstances,
   type ObstacleSource,
 } from '../src/props/obstacleMeshes';
-import { createSurfSuvGeometry, createSurfSuvLampGeometry } from '../src/props/surfSuv';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../src/render/groundReflectionFlag';
 import { createCarModelParts } from '../src/vehicle/carModelParts';
@@ -49,7 +48,7 @@ const SOURCE: ObstacleSource = {
     { type: 'parked_car', centerXFt: 30, centerZFt: 4, headingDeg: 90, model: 'sedan', ...CAR },
     { type: 'parked_car', centerXFt: 40, centerZFt: 0, headingDeg: 180, model: 'rally', ...CAR },
     { type: 'delivery_van', centerXFt: -30, centerZFt: 12, headingDeg: 90, widthFt: 7, lengthFt: 20 },
-    { type: 'surf_suv', centerXFt: -30, centerZFt: 30, headingDeg: 0, widthFt: 6.5, lengthFt: 16 },
+    { type: 'parked_car', centerXFt: -30, centerZFt: 30, headingDeg: 0, model: 'camper', widthFt: 7, lengthFt: 20 },
     { type: 'ambulance', centerXFt: -50, centerZFt: 2.6, headingDeg: 90, widthFt: 7, lengthFt: 20 },
   ],
 };
@@ -84,10 +83,10 @@ function hit(state: AlarmState, ...indices: number[]): AlarmState {
   return stepAlarms(state, 0, indices, KINDS);
 }
 
-const CAR_OVERLAYS = ['parked_car:sedan', 'parked_car:rally', 'delivery_van', 'surf_suv'];
+const CAR_OVERLAYS = ['parked_car:sedan', 'parked_car:rally', 'parked_car:camper', 'delivery_van'];
 
 describe('警報燈的疊加層', () => {
-  test('每一款有車的車款、貨車、休旅車各一個，救護車三個；沒有車的車款不建', () => {
+  test('每一款有車的車款、貨車各一個，救護車三個；沒有車的車款不建', () => {
     const { root } = build();
     expect(root.children.map((child) => child.name).sort()).toEqual(
       [...CAR_OVERLAYS, 'ambulance:left', 'ambulance:right', 'ambulance:rear', 'glow']
@@ -147,12 +146,12 @@ describe('警報燈的疊加層', () => {
     expect(sedans.count).toBe(0);
   });
 
-  test('兩台同款都在響就兩個實例；貨車與休旅車各自亮', () => {
+  test('兩台同款都在響就兩個實例；貨車與露營車各自亮', () => {
     const { root, update } = build();
     update(hit(NO_ALARMS, 1, 2, 4, 5));
     expect(overlay(root, 'parked_car:sedan').count).toBe(2);
     expect(overlay(root, 'delivery_van').count).toBe(1);
-    expect(overlay(root, 'surf_suv').count).toBe(1);
+    expect(overlay(root, 'parked_car:camper').count).toBe(1);
     expect(overlay(root, 'parked_car:rally').count).toBe(0);
   });
 
@@ -426,7 +425,6 @@ describe('亮起來的鏡片的幾何', () => {
 
   test.each([
     ['delivery_van', createDeliveryVanGeometry, (): Box3 => bounds(createDeliveryVanLampGeometry())],
-    ['surf_suv', createSurfSuvGeometry, (): Box3 => bounds(createSurfSuvLampGeometry())],
     [
       'ambulance',
       createAmbulanceGeometry,

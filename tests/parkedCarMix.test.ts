@@ -69,11 +69,11 @@ describe('關卡 JSON 的停放車輛', () => {
     }
   });
 
-  test('隨機配得到的每一款車都出場，各關的組合不全相同', () => {
+  test('轎車（原型關玩家開的）以外的每一款車都出場，各關的組合不全相同', () => {
     const all = withCars.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
     );
-    expect(all).toEqual(expect.arrayContaining([...MIXED_CAR_MODEL_IDS]));
+    expect(CAR_MODEL_IDS.filter((model) => !all.includes(model))).toEqual(['sedan']);
     const firstTwo = new Set(
       withCars.map((level) =>
         level.obstaclesFt

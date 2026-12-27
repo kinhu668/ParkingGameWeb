@@ -95,8 +95,8 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
     test('輪子在軸距上、著地、沒有超出車寬；輪圈在輪胎裡', () => {
       const { wheel } = parts;
       const [front, rear] = wheel.centers;
-      expect(front[2]).toBeCloseTo(-dims.wheelbaseM / 2, 3);
-      expect(rear[2]).toBeCloseTo(dims.wheelbaseM / 2, 3);
+      expect(front[2]).toBeCloseTo(dims.axlesZM[0], 3);
+      expect(rear[2]).toBeCloseTo(dims.axlesZM[1], 3);
       for (const [xM, yM] of wheel.centers) {
         expect(yM).toBeCloseTo(wheel.radiusM, 6);
         expect(xM + wheel.widthM / 2).toBeLessThanOrEqual(dims.widthM / 2 + ENVELOPE_TOLERANCE_M);

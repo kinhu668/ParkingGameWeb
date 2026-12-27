@@ -158,8 +158,8 @@ export function createWidebodyParts(detail: VehicleDetail): CarModelParts {
   const skirtLengthM = 2 * (AXLE - shell.archRadiusM) - 0.06;
   add('trim', bothSides(box([0.07, 0.045, skirtLengthM], [HALF_WIDTH_M + 0.02, 0.125, 0])));
   // 輪拱：烤漆的外擴葉子板邊緣再壓一圈黑色的唇，讓外擴的那一階看得出來。
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.004, 0.045, detail));
-  add('trim', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.016, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.004, 0.045, detail));
+  add('trim', createShellArchLips(shell, WHEEL, 0.008, 0.016, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(COWL_Z + 0.3) + 0.09, COWL_Z + 0.3);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);

@@ -26,7 +26,7 @@
     { "type": "parked_car", "model": "hatchback", "pos": [59.635, 0, 15.2], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [80.635, 0, 15.2], "heading": 90 },
     { "type": "parked_car", "model": "crossover", "pos": [100.235, 0, 15.1], "heading": 90 },
-    { "type": "delivery_van", "pos": [20.365, 0, 5.9], "heading": 90 },
+    { "type": "parked_car", "model": "van", "pos": [20.365, 0, 5.9], "heading": 90 },
     { "type": "parked_car", "model": "midsize", "pos": [-66, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "pickup", "pos": [-44, 0, -15.1], "heading": 270 },
     { "type": "parked_car", "model": "crossover", "pos": [-22, 0, -15.1], "heading": 270 },

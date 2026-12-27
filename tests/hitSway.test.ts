@@ -76,13 +76,13 @@ describe('撞擊車速 → 晃幾成', () => {
 });
 
 describe('哪些東西會晃、晃多大', () => {
-  test('停著的車、休旅車、貨車、露營車、救護車、餐車會晃；柱、錐、推車、回收架這些不會', () => {
-    for (const type of ['parked_car', 'surf_suv', 'delivery_van', 'ambulance', 'food_truck', 'landscape_truck', 'flatbed_truck', 'campervan'] as const) {
+  test('停著的車、貨車、救護車、餐車會晃；柱、錐、推車、回收架這些不會', () => {
+    for (const type of ['parked_car', 'delivery_van', 'ambulance', 'food_truck'] as const) {
       expect(swaysWhenHit(type)).toBe(true);
     }
     const others = OBSTACLE_TYPES.filter((type) => !swaysWhenHit(type));
     expect(others).toEqual(expect.arrayContaining(['garage_column', 'cone', 'shopping_cart', 'cart_corral']));
-    expect(others).toHaveLength(OBSTACLE_TYPES.length - 8);
+    expect(others).toHaveLength(OBSTACLE_TYPES.length - 4);
   });
 
   test('比例：一般是 1；減少動態效果是 0.3；?fx=off 是 0（不論有沒有減少動態效果）', () => {

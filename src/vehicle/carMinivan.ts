@@ -178,7 +178,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     // 滑門下緣的滑軌：門檻上一道黑線，從 B 柱到滑門後緣。
     bothSides(box([0.012, 0.022, C_PILLAR_Z - B_PILLAR_Z], [shell.sideXM((B_PILLAR_Z + C_PILLAR_Z) / 2, 0.3) + 0.002, 0.3, (B_PILLAR_Z + C_PILLAR_Z) / 2])),
   );
-  add('paint', createShellArchLips(shell, WHEEL, DIMS.wheelbaseM, 0.008, 0.035, detail));
+  add('paint', createShellArchLips(shell, WHEEL, 0.008, 0.035, detail));
   const mirrors = createDoorMirrors(DIMS, beltAt(FRONT_DOOR_Z) + 0.09, FRONT_DOOR_Z - 0.02);
   add('paint', mirrors.shells);
   add('trim', mirrors.backs);
