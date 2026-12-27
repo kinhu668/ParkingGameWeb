@@ -68,6 +68,8 @@ export interface PropPlacement {
 /** 停放的一台車：擺放位置加上車款；sizeX、sizeY、sizeZ 是這款車的外框。 */
 export interface ParkedCar extends PropPlacement {
   readonly model: CarModelId;
+  /** 沿著路緣停的：停在坡上時，前輪打向或打離路緣（parkedCars.ts）。 */
+  readonly curbside?: boolean;
 }
 
 /** 整個場地的擺設。 */

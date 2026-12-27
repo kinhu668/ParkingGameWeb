@@ -12,6 +12,14 @@ function placed(at: PointFt, size: { readonly x: number; readonly y: number; rea
   return { x: ftToM(at.x), z: ftToM(at.z), y: 0, headingRad: degToRad(headingDeg), sizeX: size.x, sizeY: size.y, sizeZ: size.z, variant };
 }
 
+/** 車是不是沿著東西向的路緣停著（離路緣不到 4.6 ft）；車道上的、斜著或橫著停的都不算。座標是英尺。 */
+export function besideCurb({ blocks }: SitePlan, x: number, z: number, headingDeg: number): boolean {
+  return headingDeg % 180 === 90 && blocks.some(({ curbs }) => curbs.some(({ points }) => points.some((to, index) => {
+    const from = points[index - 1];
+    return from !== undefined && from.z === to.z && Math.abs(z - to.z) < 4.6 && (x - from.x) * (x - to.x) <= 0;
+  })));
+}
+
 export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): EnvironmentLayout {
   const lampSize = { x: 2 * LOT.lampPoleRadiusM, y: LOT.lampHeightM, z: 2 * LOT.lampPoleRadiusM };
   const lamps = plan.lamps.slice(0, props.lampHeads).map((lamp) => placed(lamp, lampSize, lamp.headingDeg));
@@ -19,7 +27,7 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): E
     lot: {
       parkedCars: plan.cars.slice(0, props.parkedCars).map((car) => {
         const { widthM, heightM, lengthM } = carModelDimsM(car.model);
-        return { ...placed(car, { x: widthM, y: heightM, z: lengthM }, car.headingDeg, car.variant), model: car.model };
+        return { ...placed(car, { x: widthM, y: heightM, z: lengthM }, car.headingDeg, car.variant), model: car.model, curbside: besideCurb(plan, car.x, car.z, car.headingDeg) };
       }),
       trees: plan.trees.filter(({ pit }, index) => pit === true || index < props.trees).map((tree, index) => ({
         ...placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),

@@ -55,6 +55,7 @@ import { createGarageParapetGeometry } from './garageRamp';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
+import { besideCurb } from './siteLayout';
 import { createUmbrellaTableGeometry } from './umbrellaTable';
 import { CART_COLORS, createWheeledCartGeometry } from './wheeledCart';
 
@@ -684,6 +685,7 @@ export function createObstacleMeshes(
           headingRad: degToRad(car.headingDeg),
           variant: ((index * 0.381966 + 0.07) % 1 + 1) % 1,
           model: car.model ?? 'sedan',
+          curbside: site !== undefined && besideCurb(site, car.centerXFt, car.centerZFt, car.headingDeg),
         };
       });
       const cars = createParkedCars(placements, detail, seat);

@@ -1,6 +1,6 @@
 // 停放的車（場地裡的背景車與關卡 JSON 的 parked_car）：每一款車的幾何來自 vehicle/carModelParts.ts，
 // 同一款的車整批用 InstancedMesh 畫：烤漆、第二車色各一個（每台車自己的顏色），其餘全部併成一個頂點著色的網格。
-// 靜態、純視覺：輪子不轉、沒有內裝（玻璃後面的車艙是著色器算的，materials/carFinish.ts）、車燈不亮；碰撞由關卡的碰撞盒負責。
+// 靜態、純視覺：輪子不滾（沿著路緣停在坡上的前輪打了方向）、沒有內裝（玻璃後面的車艙是著色器算的，materials/carFinish.ts）、車燈不亮；碰撞由關卡的碰撞盒負責。
 // 每台車的車牌號碼不同（固定種子）：全部車牌的字併成一個網格，只多一個 draw call。
 import {
   Box3,
@@ -23,6 +23,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { headingToRotationY } from '../core/heading';
 import { createRng } from '../core/rng';
+import { degToRad } from '../core/units';
 import { addPaintFinish, addPartsFinish, FINISH } from '../materials/carFinish';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
@@ -77,6 +78,9 @@ const TIRE_LOOK: RestLook = {
 const PAINTED_PARTS = ['paint', 'accent'] as const satisfies readonly CarModelPart[];
 
 const UNIT_SCALE = new Vector3(1, 1, 1);
+
+/** 沿著路緣停在坡上的車，前輪打多少。 */
+const CURBED_WHEEL_RAD = degToRad(28);
 
 /**
  * 這台車的車色與第二個車色（線性色彩）：依 variant 從這款車的配色表裡挑一組。
@@ -136,8 +140,9 @@ function instanced(
 /**
  * rest 的一塊：只留位置與法線（可以先擺到車上的某個位置），加上頂點顏色與 gloss（粗糙度、金屬度、FINISH）。
  * 一律帶索引，原本共用的頂點照樣共用。
+ * @param kingpin 前輪：輪心的 x、z，打方向時繞著它轉；其他部位是 0
  */
-function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4): BufferGeometry {
+function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kingpin: readonly [number, number] = [0, 0]): BufferGeometry {
   const piece = new BufferGeometry();
   const positions = source.getAttribute('position').clone();
   const normals = source.getAttribute('normal').clone();
@@ -152,20 +157,23 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4): Bu
   const color = new Color(look.color);
   const colors = new Float32Array(positions.count * 3);
   const gloss = new Float32Array(positions.count * 3);
+  const pins = new Float32Array(positions.count * 2);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
     color.toArray(colors, vertex * 3);
+    pins.set(kingpin, vertex * 2);
     gloss[vertex * 3] = look.roughness;
     gloss[vertex * 3 + 1] = look.metalness;
     gloss[vertex * 3 + 2] = look.finish ?? 0;
   }
   piece.setAttribute('color', new BufferAttribute(colors, 3));
   piece.setAttribute('gloss', new BufferAttribute(gloss, 3));
+  piece.setAttribute('kingpin', new BufferAttribute(pins, 2));
   return piece;
 }
 
 /**
  * 一款車烤漆以外的全部東西（玻璃、黑飾條、鍍鉻、燈殼、牌面、座椅、四個輪胎與輪圈）併成一個幾何：
- * 每多一款車只多一個 draw call，不是八個。輪子不轉，所以直接擺在輪心；幾何的外側面朝 +X，左側的轉半圈。
+ * 每多一款車只多一個 draw call，不是八個。輪子直接擺在輪心（前輪的方向由著色器打）；幾何的外側面朝 +X，左側的轉半圈。
  */
 function createRestGeometry(parts: CarModelParts): BufferGeometry {
   const pieces: BufferGeometry[] = [];
@@ -187,7 +195,8 @@ function createRestGeometry(parts: CarModelParts): BufferGeometry {
         new Quaternion().setFromEuler(new Euler(0, side < 0 ? Math.PI : 0, 0)),
         UNIT_SCALE,
       );
-      pieces.push(restPiece(wheel.tire, TIRE_LOOK, matrix), restPiece(wheel.rim, rimLook, matrix));
+      const kingpin = zM < 0 ? ([side * xM, zM] as const) : undefined;
+      pieces.push(restPiece(wheel.tire, TIRE_LOOK, matrix, kingpin), restPiece(wheel.rim, rimLook, matrix, kingpin));
     }
   }
   const rest = mergeGeometries(pieces);
@@ -224,7 +233,7 @@ function createRestMaterial(): MeshStandardMaterial {
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createParkedCars(
-  cars: readonly Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model'>[],
+  cars: readonly Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model' | 'curbside'>[],
   detail: VehicleDetail = 'high',
   seat?: Seat,
 ): Group {
@@ -299,8 +308,14 @@ export function createParkedCars(
         mesh.setColorAt(instance, parkedCarPaint(model, cars[car]?.variant ?? 0)[part]);
       });
     }
+    const rest = createRestGeometry(parts);
+    // 前輪的方向：車頭往下坡的打向路緣（右），往上坡的打離路緣，煞車鬆了都會被路緣擋住。平地與不靠路緣的不打。
+    rest.setAttribute('carSteer', new InstancedBufferAttribute(Float32Array.from(members, (index) => {
+      const climb = -(carMatrices[index]?.elements[9] ?? 0);
+      return cars[index]?.curbside === true && Math.abs(climb) > 0.01 ? -Math.sign(climb) * CURBED_WHEEL_RAD : 0;
+    }), 1));
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
-    add('rest', createRestGeometry(parts), restMaterial).userData.body = parts.body;
+    add('rest', rest, restMaterial).userData.body = parts.body;
     members.forEach((car) => {
       plateGeometries[car] = parts
         .plateText(plates[car] ?? '')

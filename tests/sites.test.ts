@@ -7,6 +7,7 @@ import { obbCorners, obbFromFt, obbsOverlap, type Obb, type ObbFt } from '../src
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
+import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import type { PropPlacement } from '../src/props/lotLayout';
 import { furnitureFootFt, raisedEdgesM, raisedRectsM } from '../src/props/site';
 import { treePits } from '../src/props/siteBlocks';
@@ -817,6 +818,20 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
           const ahead = east > 0 ? west - (x + half) : x - half - end;
           expect(ahead >= 20 || ahead <= west - end - 2 * half, `(${x}, ${z}) 離行人穿越道太近`).toBe(true);
         }
+      }
+    });
+
+    test('坡上的前輪：車頭往下坡的打向路緣，往上坡的打離路緣；車道上的、平的街上的不打', () => {
+      const { terrain } = level.layout;
+      const wheels = createObstacleMeshes(level, 'low', terrain).getObjectByName('parkedCars')?.children.filter(({ name }) => name.endsWith(':rest')) ?? [];
+      const steered = wheels.flatMap((mesh) =>
+        [...(mesh as Mesh).geometry.getAttribute('carSteer').array].map((steer, index) => ({ steer, car: level.obstaclesFt[(mesh.userData.obstacleIndices as number[])[index] ?? 0] })));
+      expect(steered.length).toBe(level.obstaclesFt.filter(({ type }) => type === 'parked_car').length);
+      for (const { steer, car } of steered) {
+        const spot = parked.find(({ x, z }) => x === car?.centerXFt && z === car.centerZFt);
+        // 往東升高的坡：車頭朝東的在上坡。右（路緣那一邊）是正的。
+        const uphill = (terrain?.gradientAt(0, 0).x ?? 0) * (spot?.east ?? 0);
+        expect(Math.sign(steer) + Math.sign(uphill), `(${car?.centerXFt}, ${car?.centerZFt})`).toBe(0);
       }
     });
   });

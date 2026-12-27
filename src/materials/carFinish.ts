@@ -362,7 +362,8 @@ void seeCabin( out vec3 inside, out float through ) {
 `;
 
 /**
- * 停放車輛烤漆以外的部分（頂點顏色＋gloss 屬性：粗糙度、金屬度、FINISH；cabin 屬性：車窗後面的車艙）。
+ * 停放車輛烤漆以外的部分（頂點顏色＋gloss 屬性：粗糙度、金屬度、FINISH；cabin 屬性：車窗後面的車艙；
+ * kingpin 屬性：前輪的輪心，與每台車一個值的 carSteer：前輪打多少）。
  */
 export function addPartsFinish(material: Material): void {
   extend(material, 'carParts', (shader) => {
@@ -370,8 +371,21 @@ export function addPartsFinish(material: Material): void {
     shader.vertexShader = patch(shader.vertexShader, [
       [
         'void main() {',
-        'attribute vec3 gloss;\nattribute vec4 cabin;\nvarying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\nvarying vec3 vFluteAxis;\nvoid main() {',
+        `attribute vec3 gloss;
+attribute vec4 cabin;
+attribute vec2 kingpin;
+attribute float carSteer;
+varying vec3 vGloss;
+varying vec4 vCabin;
+varying vec3 vCarRay;
+varying vec3 vFluteAxis;
+void main() {
+  // 前輪繞著自己的輪心打方向（kingpin：輪心的 x、z；其他部位是 0）。
+  float turn = kingpin.y < 0.0 ? carSteer : 0.0;
+  mat2 turning = mat2( cos( turn ), sin( turn ), - sin( turn ), cos( turn ) );`,
       ],
+      ['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal.xz = turning * objectNormal.xz;'],
+      ['#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz = kingpin + turning * ( transformed.xz - kingpin );'],
       [
         COMMON_VERTEX_MAIN,
         `${COMMON_VERTEX_MAIN}
