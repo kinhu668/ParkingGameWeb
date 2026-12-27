@@ -63,7 +63,7 @@ export const ROOFTOP: SitePlan = {
     // 比頂樓大一圈：算出來的光在邊緣 15 ft 之內淡掉。
     area: [WEST - 18, NORTH - 18, EAST + 18, SOUTH + 18],
     height: 28,
-    brightness: 1,
+    brightness: 1.6,
     // 剛從樓下上來的、正要開下去的。
     litCars: [
       { x: 14, z: 26, lights: 'driving' },
