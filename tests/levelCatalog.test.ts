@@ -116,6 +116,13 @@ describe('關卡目錄', () => {
     }
   });
 
+  test('每關：沒有兩個一模一樣的障礙物疊在同一個地方', () => {
+    for (const level of LEVELS) {
+      const boxes = level.obstaclesFt.map((obstacle) => JSON.stringify(obstacle));
+      expect(boxes.filter((box, index) => boxes.indexOf(box) !== index), level.id).toEqual([]);
+    }
+  });
+
   test('levelById：找得到回傳關卡，找不到回傳 undefined（不會誤中 toString）', () => {
     expect(levelById('w1_l03')?.id).toBe('w1_l03');
     expect(levelById('w1_l99')).toBeUndefined();
