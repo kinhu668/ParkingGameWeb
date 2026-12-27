@@ -106,10 +106,14 @@ export function beginShaftDepth(
   return true;
 }
 
-/** 主畫面畫完之後呼叫：之後用別的鏡頭畫這個場景（倒影、倒車小畫面）時光柱不讀深度。 */
+/**
+ * 主畫面畫完之後呼叫：之後用別的鏡頭畫這個場景（倒影、倒車小畫面）時光柱不讀深度。
+ * 貼圖也要放掉：視窗換了大小，倒影比後製鏈先畫，還拿著就會照舊的大小重建，之後環境光遮蔽畫不進去。
+ */
 export function endShaftDepth(scene: Scene): void {
   const depth = SCENE_SHAFT_DEPTH.get(scene);
   if (depth !== undefined) {
+    depth.texture.value = null;
     depth.on.value = 0;
   }
 }

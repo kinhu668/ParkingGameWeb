@@ -297,6 +297,7 @@ describe('讀場景深度的光柱（high、ultra）', () => {
 
     endShaftDepth(scene);
     expect(material.uniforms['sceneDepthOn']?.value).toBe(0);
+    expect(material.uniforms['sceneDepth']?.value).toBeNull();
   });
 });
 
