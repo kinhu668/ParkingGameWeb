@@ -46,29 +46,29 @@ import {
 } from './storefrontKit';
 import { SHRUB_FLOWERS, shrub } from './foliage';
 
-const CREAM = 0xf6efdc;
-const TEAL = 0x12706c;
-const ORANGE = 0xe8822a;
-const CONCRETE = 0xcdc0a6;
+export const CREAM = 0xf6efdc;
+export const TEAL = 0x12706c;
+export const ORANGE = 0xe8822a;
+export const CONCRETE = 0xcdc0a6;
 const PORTAL_CONCRETE = 0xe4dccb;
 const SIDING = 0x98948a;
-const BLOCKWORK = 0x74685a;
-const SILL = 0xaea38f;
-const STEEL = 0x353c3e;
+export const BLOCKWORK = 0x74685a;
+export const SILL = 0xaea38f;
+export const STEEL = 0x353c3e;
 const BRONZE = 0x3f3a35;
-const CAP = 0x57524a;
-const GALVANIZED = 0x9fa5a5;
-const YELLOW = 0xd9a21f;
-const TPO = 0xd9d8d0;
+export const CAP = 0x57524a;
+export const GALVANIZED = 0x9fa5a5;
+export const YELLOW = 0xd9a21f;
+export const TPO = 0xd9d8d0;
 
 /** 主牆的位置：正面、右側（朝 +X）與左側；屋頂與女兒牆的高度。 */
 const WALL_Z = -2.5;
 const [LEFT, RIGHT] = [-67.4, 66.7];
 const BACK = -80;
-const [TOP, DECK] = [30, 26.4];
+export const [TOP, DECK] = [30, 26.4];
 /** 牆由下往上：石塊牆腳、兩皮預鑄水泥板、波浪板；腰帶蓋在波浪板上。 */
 const COURSES = [4.3, 8.65, 13] as const;
-const BAND = { orange: 18.6, teal: 19.2, top: 24.4 } as const;
+export const BAND = { orange: 18.6, teal: 19.2, top: 24.4 } as const;
 
 const TIRES = { x0: -61, x1: -23, z: -0.9, top: 17.6 } as const;
 const PORTAL = { x0: 11, x1: 51, z: -0.45, top: 37.5 } as const;
@@ -83,7 +83,7 @@ const SHELTER = { x0: -19.6, x1: 2.9, high: 12.6, low: 11, z: 4.2 } as const;
 // ── 牆的零件（都朝 +Z；右側的牆做好再轉過去）────────────────────────────────────
 
 /** 四邊磨斜角的一片板：相鄰兩片之間自然是一道 V 形的縫（預鑄水泥板、鋁板）。 */
-function slab([x0, x1, y0, y1]: Opening, z: number, color: number, bevel = 0.09): BufferGeometry {
+export function slab([x0, x1, y0, y1]: Opening, z: number, color: number, bevel = 0.09): BufferGeometry {
   const [a, b, c, d] = [x0 + bevel, x1 - bevel, y0 + bevel, y1 - bevel];
   const at = (x: number, y: number, back = 0): Vector3 => new Vector3(x, y, z - back);
   return polygons(
@@ -130,7 +130,7 @@ function plinth(parts: Parts, [x0, x1, height]: readonly [number, number, number
 type Bay = readonly [x0: number, x1: number, head?: number];
 
 /** 石塊牆腳與兩皮預鑄水泥板；每一格深淺不同（分開灌的）。 */
-function masonry(parts: Parts, bays: readonly Bay[], z: number, detail: VehicleDetail, rng: Rng): void {
+export function masonry(parts: Parts, bays: readonly Bay[], z: number, detail: VehicleDetail, rng: Rng): void {
   for (const [x0, x1, head = 0] of bays) {
     const tone = shade(CONCRETE, 0.93 + 0.12 * rng());
     for (const [index, low] of COURSES.slice(0, -1).entries()) {
@@ -146,7 +146,7 @@ function masonry(parts: Parts, bays: readonly Bay[], z: number, detail: VehicleD
 }
 
 /** 水泥板上面的波浪板（腰帶上下各一段）、分界的泛水條。 */
-function siding(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail, low: number = COURSES[2]): void {
+export function siding(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail, low: number = COURSES[2]): void {
   parts.trim.push(
     ribbed(x0, x1, low, BAND.orange, z, detail),
     ribbed(x0, x1, BAND.top, TOP - 0.6, z, detail),
@@ -155,7 +155,7 @@ function siding(parts: Parts, x0: number, x1: number, z: number, detail: Vehicle
 }
 
 /** 腰帶：青綠的鋁板一片一片，下面一條橘色的線；從壁柱前面整條繞過去。 */
-function band(parts: Parts, x0: number, x1: number, z: number): void {
+export function band(parts: Parts, x0: number, x1: number, z: number): void {
   const count = Math.round((x1 - x0) / 8.2);
   const wide = (x1 - x0) / count;
   for (let index = 0; index < count; index += 1) {
@@ -169,7 +169,7 @@ function band(parts: Parts, x0: number, x1: number, z: number): void {
 }
 
 /** 預鑄的壁柱：從牆腳到女兒牆，腰帶從它前面過去。 */
-function pier(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail, rng: Rng): void {
+export function pier(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDetail, rng: Rng): void {
   parts.stucco.push(
     only(block(x0, x1, COURSES[0], TOP - 0.6, z, z + 0.42, PORTAL_CONCRETE), 'front', 'left', 'right'),
     ...[8.65, 13, 27].map((y) => joint(x0, x1, y - 0.05, y + 0.05, z + 0.43, PORTAL_CONCRETE)),
@@ -178,12 +178,12 @@ function pier(parts: Parts, x0: number, x1: number, z: number, detail: VehicleDe
 }
 
 /** 軸朝 +Z 的短圓柱：輪子、消防接頭、警鈴。 */
-function knob(x: number, y: number, z0: number, z1: number, radius: number, color: number, segments: number): BufferGeometry {
+export function knob(x: number, y: number, z0: number, z1: number, radius: number, color: number, segments: number): BufferGeometry {
   return tinted(new CylinderGeometry(radius, radius, z1 - z0, segments).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), color);
 }
 
 /** 牆上的投光燈：斜的燈罩、朝下的燈面與上面一根電線管。 */
-function wallPack(parts: Parts, x: number, y: number, z: number, conduitTop: number, lampsLit: boolean): void {
+export function wallPack(parts: Parts, x: number, y: number, z: number, conduitTop: number, lampsLit: boolean): void {
   const outline = [[0, 0], [0.12, 0], [0.66, 0.3], [0.5, 0.85], [0, 0.85]] as const;
   const at = (side: number, index: number): Vector3 => {
     const [out, up] = outline[index] ?? [0, 0];
@@ -226,7 +226,7 @@ function steelDoor(parts: Parts, x0: number, x1: number, head: number, z: number
 // ── 正面與右側的主牆 ───────────────────────────────────────────────────────────
 
 /** 正面的主牆：輪胎中心與門廊之外的部分。中間有一個掛著塑膠條的小門（推車從這裡推進去），右邊一扇安全門。 */
-function frontWall(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
+export function frontWall(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   const rng = createRng(0x4c1b);
   const z = WALL_Z;
   const [cart0, cart1, cartHead] = [3.4, 9.6, 8.2];
@@ -415,7 +415,7 @@ function roofLadder(parts: Parts, x: number, z: number, detail: VehicleDetail): 
 // ── 入口的門廊 ─────────────────────────────────────────────────────────────
 
 /** 門廊：高起來的一整塊，兩個大開口、上面一大片青綠的牌面與店名。 */
-function portal(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
+export function portal(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   const rng = createRng(0x90a7);
   const { x0, x1, z, top } = PORTAL;
   shell(parts, parts.stucco, {
@@ -527,7 +527,7 @@ function portal(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
 }
 
 /** 深的平雨遮：槽鋼的邊框、底下露出來的鋼樑與燈、立在水泥墩上的鋼柱；MEMBERS ENTRANCE 在左邊（進場）的開口上方。 */
-function canopy(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
+export function canopy(parts: Parts, lampsLit: boolean, detail: VehicleDetail): void {
   const { x0, x1, low, high, z } = CANOPY;
   const wallZ = PORTAL.z;
   const segments = detail === 'low' ? 8 : 18;

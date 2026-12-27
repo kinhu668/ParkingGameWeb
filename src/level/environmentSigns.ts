@@ -49,7 +49,22 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
   },
   warehouse_club: {
     main: 'BULKWORTH WHOLESALE CLUB',
-    secondary: ['MEMBERS ENTRANCE', 'TIRE CENTER', 'CART RETURN', 'BULKWORTH FUEL'],
+    secondary: [
+      'MEMBERS ENTRANCE',
+      'TIRE CENTER',
+      'CART RETURN',
+      'BULKWORTH FUEL',
+      'BULKWORTH',
+      'RECEIVING',
+      'RING BELL',
+      'NO PARKING',
+      'FIRE LANE',
+      'KEEP CLEAR',
+      'FIRE RISER',
+      'FIRE DEPT CONNECTION',
+      'DANGER',
+      'HIGH VOLTAGE',
+    ],
   },
   // 郵局前的大街（2-1）：兩排店面。
   post_office: {
