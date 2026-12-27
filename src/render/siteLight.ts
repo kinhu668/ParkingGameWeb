@@ -32,6 +32,8 @@ const FLOOR_TOP_FT = [0.75, 1.15] as const;
  * 粗糙的面（路緣的立面）每個像素的法線都不一樣，一刀切開會變成一顆一顆的雜點。
  */
 const FACING = 0.2;
+/** 查到的光連燈本身都算在內；鏡子與車漆映出來的多半是牆與車，只有這麼亮（沒有拍下四周的畫質才用得到）。 */
+const SEEN_IN_GLOSS = 0.3;
 /** 場地的邊緣淡到 0：外面沒有算。 */
 const EDGE_FT = 15;
 /** 房子裡面：牆的內側算裡面（往外多算這麼多）；開口外面多遠之內從裡面的光換成外面的。 */
@@ -227,9 +229,10 @@ const USE_LIGHT = /* glsl */ `
 				radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare * smoothstep( 0.25, 0.75, material.roughness ) );
 			#else
 				// 沒有照片：光滑的也查表，不然車頂會映出外面的天空。
-				radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare );
+				vec3 siteSheen = siteLit[ 1 ] * RECIPROCAL_PI;
+				radiance = mix( radiance, siteSheen * mix( ${glslFloat(SEEN_IN_GLOSS)}, 1.0, smoothstep( 0.1, 0.6, material.roughness ) ), siteShare );
 				#ifdef USE_CLEARCOAT
-					clearcoatRadiance = mix( clearcoatRadiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare );
+					clearcoatRadiance = mix( clearcoatRadiance, siteSheen * ${glslFloat(SEEN_IN_GLOSS)}, siteShare );
 				#endif
 			#endif
 		#endif
