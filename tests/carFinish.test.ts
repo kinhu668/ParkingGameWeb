@@ -41,6 +41,22 @@ function instancedPart(cars: Group, name: string): InstancedMesh {
   return mesh;
 }
 
+test('停放的車：前輪的每個頂點記著自己的輪心（打方向時繞著它轉），其他部位是 0', () => {
+  const { geometry } = instancedPart(parked('suv', 1, 'low'), 'parkedCars:suv:rest');
+  const [position, kingpin] = [geometry.getAttribute('position'), geometry.getAttribute('kingpin')];
+  const pins = new Set<string>();
+  for (let vertex = 0; vertex < kingpin.count; vertex += 1) {
+    const [x, z] = [kingpin.getX(vertex), kingpin.getY(vertex)];
+    if (x === 0 && z === 0) {
+      continue;
+    }
+    pins.add(`${x > 0 ? '右' : '左'}${z < 0 ? '前' : '後'}`);
+    // 輪胎的半徑不到 0.5 公尺。
+    expect(Math.hypot(position.getX(vertex) - x, position.getZ(vertex) - z)).toBeLessThan(0.5);
+  }
+  expect([...pins].sort()).toEqual(['右前', '左前'].sort());
+});
+
 describe('著色器', () => {
   test('找不到插入點就丟錯，不會悄悄變回沒改過的樣子', () => {
     expect(replaceOnce('a b', 'b', '$&c')).toBe('a $&c');
