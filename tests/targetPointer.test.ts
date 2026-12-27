@@ -111,13 +111,18 @@ describe('HUD 的車位方向指標', () => {
     expect(targetPointerReadout({ ...session, status: 'failed' }, 'forward', IN_VIEW, true)).toBeNull();
   });
 
-  test('原型關（車位在正前方 60 ft）：開場箭頭朝上、60 ft；開到 36 ft 以內、車位在畫面裡就收起', () => {
+  test('原型關（車位在正前方 60 ft）：開場箭頭朝上、60 ft；開到 31 ft 以內、車位在畫面裡就收起', () => {
     const session = startSession(PROTOTYPE_LEVEL.layout);
     const view: TargetView = { yawRad: session.vehicle.headingRad, spotScreen: { x: 0, y: 0.2 } };
     expect(targetPointerReadout(session, 'forward', view, false)).toEqual({ angleRad: 0, distanceFt: 60 });
     const { spot } = session.layout;
-    const near = { ...session, vehicle: { ...session.vehicle, z: spot.z + ftToM(35) } };
+    const near = { ...session, vehicle: { ...session.vehicle, z: spot.z + ftToM(30) } };
     expect(targetPointerReadout(near, 'forward', view, true)).toBeNull();
+  });
+
+  test('3-4 的車位只在 38.5 ft 外，但一開場被旁邊的皮卡擋住：開場就有箭頭', () => {
+    const session = startSession(levelById('w3_l06')!.layout);
+    expect(targetPointerReadout(session, 'forward', IN_VIEW, false)).toMatchObject({ distanceFt: 40 });
   });
 
   test('鏡頭狀態：俯視是北方朝上；其餘鏡頭的畫面上方就是鏡頭朝向（開場時 = 車頭方向）', () => {
