@@ -1094,12 +1094,13 @@ export function createGameScene(
         carSeat.matrixWorldNeedsUpdate = true;
       }
       raisedPool?.update(pose, reversingLit);
-      const groundM = terrain?.heightAt(pose.x, pose.z) ?? 0;
-      siteLight?.moveCar(pose, groundM, carOf(start).widthM, carOf(start).lengthM);
-      // 頭燈照到前面的車或牆為止。光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
-      const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
-      headlightReachM += (clearAheadM(headlightBlocks, pose, carOf(start), groundM) - headlightReachM) * follow;
-      headlights.setReach(headlightReachM);
+      siteLight?.moveCar(pose, terrain?.heightAt(pose.x, pose.z) ?? 0, carOf(start).widthM, carOf(start).lengthM);
+      if (preset.lampsOn) {
+        // 頭燈照到前面的車或牆為止。光慢一點點跟上，開過前車的車角時才不會一跳一跳；定格（0 秒）直接到位。
+        const follow = frameSeconds === 0 ? 1 : 1 - Math.exp(-frameSeconds / HEADLIGHT_CONFIG.reachSeconds);
+        headlightReachM += (clearAheadM(headlightBlocks, pose, carOf(start), terrain) - headlightReachM) * follow;
+        headlights.setReach(headlightReachM);
+      }
       effects.update(pose, frameSeconds);
       // 光柱裡的霧氣流動：`?fx=off` 不走時間（光柱照樣畫，只是靜止的）。
       if (ambientFx) {

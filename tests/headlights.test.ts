@@ -30,6 +30,7 @@ import {
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
 import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
+import { splitLevel } from '../src/level/terrain';
 import { beamBrightness, createCarHeadlights, type CarHeadlights } from '../src/vehicle/carHeadlights';
 import { clearAheadM } from '../src/vehicle/headlightReach';
 import { createLowBeamTexture, cutoffDeg, lowBeamBrightness } from '../src/vehicle/lowBeam';
@@ -341,10 +342,24 @@ describe('頭燈照到牆或前車為止', () => {
     expect(clearFt([{ ...wall, top: 1.5 }], 0)).toBe(full);
   });
 
-  test('在高一層的車庫裡：擋光的是那一層的牆，不是樓下的', () => {
-    const onDeck = (blocks: Parameters<typeof clearAheadM>[0]): number => mToFt(clearAheadM(blocks, { x: 0, z: 0, headingRad: 0 }, sedan, ftToM(5)));
-    expect(onDeck([{ ...wall, top: 5 }])).toBe(full);
-    expect(onDeck([{ ...wall, base: 5, top: 8.5 }])).toBeCloseTo(30 - nose, 6);
+  describe('錯層的車庫（上半層高 5 ft，坡道在 z = −18 到 18）', () => {
+    const garage = splitLevel(ftToM(5), 0, [{ minX: ftToM(-10), maxX: ftToM(10), minZ: ftToM(-18), maxZ: ftToM(18), easeM: ftToM(8) }]);
+    /** 車在 (0, zFt)，車頭朝上坡。 */
+    const reachAt = (zFt: number, blocks: Parameters<typeof clearAheadM>[0]): number =>
+      mToFt(clearAheadM(blocks, { x: 0, z: ftToM(zFt), headingRad: 0 }, sedan, garage));
+    const upperWall = wallBlock({ x0: -40, x1: 40, back: -71, front: -70, base: 5, top: 13.5 });
+
+    test('擋光的是那一層的牆，不是樓下的', () => {
+      expect(reachAt(-40, [{ ...upperWall, base: 0, top: 5 }])).toBe(full);
+      expect(reachAt(-40, [upperWall])).toBeCloseTo(30 - nose, 6);
+    });
+
+    test('開上坡道的時候，前面樓板的邊不擋光：不會突然暗一下', () => {
+      const slab = wallBlock({ x0: -40, x1: 40, back: -80, front: -18, base: 4, top: 4.95 });
+      for (let z = 24; z > -24; z -= 0.5) {
+        expect(reachAt(z, [slab]), String(z)).toBe(full);
+      }
+    });
   });
 
   test('斜斜地對著牆，光照得到旁邊：越斜越遠，沒有突然跳開', () => {

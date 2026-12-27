@@ -26,7 +26,7 @@ import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
 import { lightOf } from '../src/props/siteBuildings';
 import { createSiteGround } from '../src/props/siteGround';
-import { createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
+import { blocksOf, createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
 import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
@@ -81,13 +81,13 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
   it.runIf(entry.level.environment === 'parking_garage')('停在目標車位裡，車頭朝裡或朝外，頭燈的光都停在車庫裡面', () => {
     const { level, light } = entry;
     const { centerXFt, centerZFt, headingDeg } = level.spotFt;
-    const { blocks, floorFt } = inputOf(entry, 'high').input;
+    const { blocks } = inputOf(entry, 'high').input;
     const [x0, z0, x1, z1] = light.area;
     const car = carOf(level.layout.startState);
     for (const turned of [0, 180]) {
       const headingRad = degToRad(headingDeg + turned);
       const ahead = forward(headingRad);
-      const reachFt = mToFt(car.lengthM / 2 + clearAheadM(blocks, { x: ftToM(centerXFt), z: ftToM(centerZFt), headingRad }, car, ftToM(floorFt?.(centerXFt, centerZFt) ?? 0)));
+      const reachFt = mToFt(car.lengthM / 2 + clearAheadM(blocks, { x: ftToM(centerXFt), z: ftToM(centerZFt), headingRad }, car, level.layout.terrain));
       const [x, z] = [centerXFt + ahead.x * reachFt, centerZFt + ahead.z * reachFt];
       expect(x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1, `${String(turned)}°: ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
     }
@@ -115,6 +115,20 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
       expect(floorAt(baked, spotFt.centerXFt, spotFt.centerZFt)).toBeGreaterThan(floorAt(baked, startFt.xFt, startFt.zFt));
     }
   });
+});
+
+const SLOPES = LEVELS.filter(({ layout: { terrain } }) => terrain !== undefined && terrain.split === undefined);
+it.each(SLOPES.map((level) => [level.id, level] as const))('%s（坡街）：跟在每一台停著的車後面，頭燈的光都停在那台車上', (_, level) => {
+  const car = carOf(level.layout.startState);
+  const cars = standingObjects(createEnvironmentLayout(level, QUALITY_PRESETS.high.props)?.lot.parkedCars ?? [], level.obstaclesFt, undefined).filter(({ model }) => model !== undefined);
+  expect(cars.length).toBeGreaterThan(10);
+  const blocks = cars.flatMap(blocksOf);
+  for (const { x, z, headingDeg, length } of cars) {
+    const headingRad = degToRad(headingDeg);
+    const [ahead, behindFt] = [forward(headingRad), length / 2 + 6 + mToFt(car.lengthM) / 2];
+    const pose = { x: ftToM(x - ahead.x * behindFt), z: ftToM(z - ahead.z * behindFt), headingRad };
+    expect(mToFt(clearAheadM(blocks, pose, car, level.layout.terrain)), `${String(x)}, ${String(z)}`).toBeLessThan(7);
+  }
 });
 
 it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；電影院樓下一排一排的燈管沒有', () => {
