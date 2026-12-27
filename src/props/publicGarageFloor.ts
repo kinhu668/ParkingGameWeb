@@ -4,17 +4,17 @@ import type { BufferGeometry, Mesh } from 'three';
 import { createRng } from '../core/rng';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
-import { blot, film, type AlleyParts } from './alleyKit';
+import { blot, film, hump, trail, type AlleyParts } from './alleyKit';
 import { crack } from './cityGarageKit';
 import { block, only, shade, strip } from './partShapes';
 import { SLAB_LIFT_FT } from './paving';
 import { createBroomed } from './publicGarageConcrete';
-import { DOOR, FRONT, groundAt, NICHE, onGround, RAMP, RISE, UP_FOOT, UP_TOP } from './publicGarageKit';
+import { DOOR, FRONT, groundAt, NICHE, onGround, RAMP, RAMP_FOOT, RISE, UP_FOOT, UP_TOP, UP_WALL } from './publicGarageKit';
 import { assembleBuilding, createParts } from './storefrontKit';
 
 /** 地板：入口的平地與旁邊凹進去的一格、坡道、停車的那半層、往樓上的坡道看得到的一段。 */
 const FLOORS: readonly (readonly [x0: number, x1: number, points: readonly (readonly [number, number])[]])[] = [
-  [-DOOR, DOOR, [[FRONT, SLAB_LIFT_FT], [45.7, SLAB_LIFT_FT]]],
+  [-DOOR, DOOR, [[FRONT, SLAB_LIFT_FT], [RAMP_FOOT, SLAB_LIFT_FT]]],
   [NICHE.x0, NICHE.x1, [[NICHE.front, SLAB_LIFT_FT], [NICHE.back, SLAB_LIFT_FT]]],
   [-DOOR, DOOR, RAMP],
   [-31, 31, [[0, RISE], [-67, RISE]]],
@@ -38,26 +38,11 @@ export function createFloor(detail: VehicleDetail): Mesh {
 const FILM_Y = 0.042;
 type Spot = readonly [x: number, z: number];
 
-/** 順著 path 的一條帶子：中間 half 寬是 strength，再往外 soft 淡掉；fade 是沿路的濃淡（0–1）。跟著坡道走。 */
-function trail(path: readonly Spot[], half: number, soft: number, strength: number, fade: (t: number) => number): BufferGeometry {
-  const points = path.flatMap(([x, z], index) => {
-    const [[ax, az], [bx, bz]] = [path[index - 1] ?? [x, z], path[index + 1] ?? [x, z]];
-    const long = Math.hypot(bx - ax, bz - az);
-    const [outX, outZ] = [(bz - az) / long, (ax - bx) / long];
-    const dark = strength * fade(index / (path.length - 1));
-    return [-half - soft, -half, half, half + soft].map((out) => {
-      const [px, pz] = [x + outX * out, z + outZ * out];
-      return [px, groundAt(pz) + FILM_Y, pz, Math.abs(out) > half ? 0 : dark] as const;
-    });
-  });
-  const cells = path.slice(1).flatMap((_, row) => [0, 1, 2].map((column) => row * 4 + column));
-  return film(points, [0, 1, 0], cells.flatMap((at) => [at, at + 4, at + 5, at, at + 5, at + 1]));
-}
+/** 跟著坡道走的一條帶子。 */
+const track = (path: readonly Spot[], width: readonly [half: number, soft: number], strength: number, fade = hump): BufferGeometry => onGround(trail(path, FILM_Y, width, strength, fade));
 
 /** 直直的一段路，坡度變的地方要有點。 */
 const straight = (x: number, z0: number, z1: number): Spot[] => [z0, ...RAMP.map(([z]) => z).filter((z) => z < Math.max(z0, z1) && z > Math.min(z0, z1)).sort((a, b) => (z1 > z0 ? a - b : b - a)), z1].map((z) => [x, z]);
-/** 頭尾淡掉。 */
-const hump = (t: number): number => Math.sin(Math.PI * t);
 /** 只有頭尾的一小段淡掉。 */
 const steady = (t: number): number => Math.min(1, 9 * t, 9 * (1 - t));
 
@@ -72,7 +57,7 @@ function turnIn(side: 1 | -1, x: number, z: number, radius: number, strength: nu
       const angle = (Math.PI / 2) * (index / steps);
       return [x + side * (radius - reach * Math.cos(angle)), z + radius - reach * Math.sin(angle)];
     });
-    return trail(path, 0.2, 0.1, strength, hump);
+    return track(path, [0.2, 0.1], strength);
   });
 }
 
@@ -134,11 +119,11 @@ export function floorMarks(parts: AlleyParts, detail: VehicleDetail): void {
   parts.matte.push(...trench(46.7, low), ...trench(87.3, low), ...seals());
   parts.stains.push(
     // 進出兩條車道的輪跡：天天壓，比旁邊暗；下坡在出口的閘桿前面、上坡在坡頂最黑。
-    ...[7.5, -7.5].flatMap((lane) => [-WHEEL, WHEEL].map((wheel) => trail(straight(lane + wheel, lane > 0 ? 90 : -6, lane > 0 ? -7 : 89.9), 0.42, 0.5, 0.2, steady))),
+    ...[7.5, -7.5].flatMap((lane) => [-WHEEL, WHEEL].map((wheel) => track(straight(lane + wheel, lane > 0 ? 90 : -6, lane > 0 ? -7 : 89.9), [0.42, 0.5], 0.2, steady))),
     ...[7.5, -7.5].flatMap((lane) =>
       [-WHEEL, WHEEL].flatMap((wheel, index) => [
-        trail(straight(lane + wheel + 0.12 * (rng() - 0.5), 47.6 - index, 38), 0.24, 0.12, 0.34, hump),
-        trail(straight(lane + wheel + 0.16 * (rng() - 0.5), lane > 0 ? 14 - index : 60, lane > 0 ? -5 : 47), 0.22, 0.12, 0.36, hump),
+        track(straight(lane + wheel + 0.12 * (rng() - 0.5), 47.6 - index, 38), [0.24, 0.12], 0.34),
+        track(straight(lane + wheel + 0.16 * (rng() - 0.5), lane > 0 ? 14 - index : 60, lane > 0 ? -5 : 47), [0.22, 0.12], 0.36),
       ]),
     ),
     // 坡頂轉進兩邊車格的胎痕。
@@ -154,16 +139,16 @@ export function floorMarks(parts: AlleyParts, detail: VehicleDetail): void {
       .slice(0, low ? 3 : 18)
       .map(([x, z, radius, strength]) => onGround(blot(x, z, radius, FILM_Y, strength, rng))),
     // 牆腳。
-    dust([-DOOR, 88.4], [-DOOR, 45.7], [1, 0], 1.1, 0.42, cell, rng),
-    dust([-DOOR, 45.7], [-DOOR, 0], [1, 0], 0.9, 0.34, cell, rng),
-    dust([DOOR, 88.4], [DOOR, 45.7], [-1, 0], 1.1, 0.42, cell, rng),
-    dust([DOOR, 45.7], [DOOR, 0], [-1, 0], 0.9, 0.34, cell, rng),
+    dust([-DOOR, 88.4], [-DOOR, RAMP_FOOT], [1, 0], 1.1, 0.42, cell, rng),
+    dust([-DOOR, RAMP_FOOT], [-DOOR, 0], [1, 0], 0.9, 0.34, cell, rng),
+    dust([DOOR, 88.4], [DOOR, RAMP_FOOT], [-1, 0], 1.1, 0.42, cell, rng),
+    dust([DOOR, RAMP_FOOT], [DOOR, 0], [-1, 0], 0.9, 0.34, cell, rng),
     dust([-2, 84], [-2, 48], [-1, 0], 0.8, 0.4, cell, rng),
     dust([2, 84], [2, 48], [1, 0], 0.8, 0.4, cell, rng),
     dust([-59, -67], [31, -67], [0, 1], 1.8, 0.5, cell, rng),
     dust([31, 0], [31, -67], [-1, 0], 1.6, 0.44, cell, rng),
-    dust([-31, 0], [-31, -37], [1, 0], 1.6, 0.44, cell, rng),
-    dust([-31, -37], [-DOOR, -37], [0, 1], 1.3, 0.42, cell, rng),
+    dust([-31, 0], [-31, UP_WALL], [1, 0], 1.6, 0.44, cell, rng),
+    dust([-31, UP_WALL], [-DOOR, UP_WALL], [0, 1], 1.3, 0.42, cell, rng),
     dust([-31, 0], [-DOOR, 0], [0, -1], 1.3, 0.42, cell, rng),
     dust([DOOR, 0], [31, 0], [0, -1], 1.3, 0.34, cell, rng),
     dust([-31, UP_FOOT], [-DOOR, UP_FOOT], [0, -1], 1.3, 0.42, cell, rng),

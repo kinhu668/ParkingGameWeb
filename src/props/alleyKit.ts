@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, LatheGeometry, Mesh, Vector2, Vector3,
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rng } from '../core/rng';
 import { ftToM } from '../core/units';
-import { replaceOnce } from '../materials/shaderPatch';
+import { extend, replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import { createWoodMaterial } from './backyardHouses';
@@ -44,17 +44,13 @@ export function indoors(geometry: BufferGeometry): BufferGeometry {
 /** 院子的木頭（backyardHouses.ts），另外認得屋裡乾的木料。 */
 export function createAlleyWood(): MeshStandardMaterial {
   const material = createWoodMaterial();
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
   const tilt = 'varying vec2 vTilt;';
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+  extend(material, 'alleyWood', (shader) => {
     const vertex = replaceOnce(shader.vertexShader, tilt, `${tilt}\nvarying float vIndoors;`);
     shader.vertexShader = replaceOnce(vertex, 'vTilt = vec2(', 'vIndoors = uv.x < 0.0 ? 1.0 : 0.0;\nvTilt = vec2(');
     const fragment = replaceOnce(shader.fragmentShader, tilt, `${tilt}\nvarying float vIndoors;`);
     shader.fragmentShader = replaceOnce(fragment, 'float oWet =', 'float oWet = ( 1.0 - vIndoors ) *');
-  };
-  material.customProgramCacheKey = () => `alleyWood:${key.call(material)}`;
+  });
   return material;
 }
 
@@ -78,16 +74,12 @@ vec3 sBase =`;
  */
 function createRust(): MeshStandardMaterial {
   const material = createScenerySurface('galvanized', { color: 0xffffff, roughness: 0.55, metalness: 0.2, overlayTint: 0.35, parameters: { vertexColors: true } });
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
   const declared = '#include <common>\nvarying vec2 vRidge;';
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+  extend(material, 'alleySteel', (shader) => {
     const vertex = replaceOnce(shader.vertexShader, '#include <common>', declared);
     shader.vertexShader = replaceOnce(vertex, '#include <fog_vertex>', `#include <fog_vertex>\nvRidge = vec2( uv.x, step( ${RIDGED - 1}.0, uv.y ) );`);
     shader.fragmentShader = replaceOnce(replaceOnce(shader.fragmentShader, '#include <common>', declared), 'vec3 sBase =', RIDGE_FRAGMENT);
-  };
-  material.customProgramCacheKey = () => `alleySteel:${key.call(material)}`;
+  });
   return material;
 }
 const createSlab = (): Material =>
@@ -176,6 +168,22 @@ export function film(points: readonly (readonly [x: number, y: number, z: number
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(points.flatMap(([, , , strength]) => [1, 1, 1, strength])), 4));
   geometry.setIndex([...indices]);
   return geometry;
+}
+
+/** 頭尾淡掉。 */
+export const hump = (t: number): number => Math.sin(Math.PI * t);
+
+/** 順著 path（x、z）的一條帶子：胎痕、輪跡。中間 half 寬是 strength，再往外 soft 淡掉；fade 是沿路的濃淡（0–1）。 */
+export function trail(path: readonly (readonly [x: number, z: number])[], y: number, [half, soft]: readonly [number, number], strength: number, fade = hump): BufferGeometry {
+  const points = path.flatMap(([x, z], index) => {
+    const [[ax, az], [bx, bz]] = [path[index - 1] ?? [x, z], path[index + 1] ?? [x, z]];
+    const long = Math.hypot(bx - ax, bz - az);
+    const [outX, outZ] = [(bz - az) / long, (ax - bx) / long];
+    const dark = strength * fade(index / (path.length - 1));
+    return [-half - soft, -half, half, half + soft].map((out) => [x + outX * out, y, z + outZ * out, Math.abs(out) > half ? 0 : dark] as const);
+  });
+  const cells = path.slice(1).flatMap((_, row) => [0, 1, 2].map((column) => row * 4 + column));
+  return film(points, [0, 1, 0], cells.flatMap((at) => [at, at + 4, at + 5, at, at + 5, at + 1]));
 }
 
 /** 地上一片四邊淡掉的污漬：輪胎壓過的路、門口的泥。soft 是淡掉的寬度。 */

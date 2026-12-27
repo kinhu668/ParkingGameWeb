@@ -5,6 +5,7 @@
 // 照在牆上的光、遠近的霾都在這裡自己算。
 import { BufferAttribute, ShaderMaterial, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
+import type { Direction3 } from '../render/sky';
 import { glslFloat } from './shaderPatch';
 
 /** 牆面：抹平的（水泥、石材、金屬板），或一皮一皮的磚。 */
@@ -27,8 +28,9 @@ export interface Windows {
   readonly lit: number;
 }
 
-/** 照著城市的燈：紅色的霓虹招牌（左、右、下、上、它的 z、多亮）、車庫頂樓的燈柱（最西、最東的 x、多高、z）。 */
+/** 照著城市的燈：月亮在哪個方向、紅色的霓虹招牌（左、右、下、上、它的 z、多亮）、車庫頂樓的燈柱（最西、最東的 x、多高、z）。 */
 export interface CityLights {
+  readonly moon: Direction3;
   readonly neon: readonly (readonly [x0: number, x1: number, y0: number, y1: number, z: number, power: number])[];
   readonly deck: readonly [x0: number, x1: number, y: number, z: number];
   /** 街面多高：店面與街燈的光從那裡往上，越高越淡；街燈一盞一盞站在哪裡。 */
@@ -94,7 +96,7 @@ void main() {
 }
 `;
 
-const fragment = ({ neon, deck, street, lamps }: CityLights): string => /* glsl */ `
+const fragment = ({ moon, neon, deck, street, lamps }: CityLights): string => /* glsl */ `
 const vec4 NEON[ ${neon.length} ] = vec4[]( ${neon.map((sign) => `vec4( ${sign.slice(0, 4).map(glslFloat).join(', ')} )`).join(', ')} );
 const vec2 NEON_AT[ ${neon.length} ] = vec2[]( ${neon.map(([, , , , z, power]) => `vec2( ${glslFloat(z)}, ${glslFloat(power)} )`).join(', ')} );
 const vec2 LAMPS[ ${lamps.length} ] = vec2[]( ${lamps.map(([x, z]) => `vec2( ${glslFloat(x)}, ${glslFloat(z)} )`).join(', ')} );
@@ -132,7 +134,7 @@ float bars( float x, float pitch, float thin, float wide ) {
 vec3 nightLight( vec3 at, vec3 n ) {
   float above = max( at.y - ${glslFloat(street)}, 0.0 );
   vec3 light = vec3( 0.034, 0.046, 0.078 ) * ( 0.7 + 0.3 * n.y );
-  light += vec3( 0.10, 0.13, 0.22 ) * max( dot( n, vec3( 0.5065, 0.6157, - 0.6037 ) ), 0.0 );
+  light += vec3( 0.10, 0.13, 0.22 ) * max( dot( n, vec3( ${[moon.x, moon.y, moon.z].map(glslFloat).join(', ')} ) ), 0.0 );
   light += vec3( 0.52, 0.30, 0.14 ) * exp( - above / 22.0 ) * ( 0.8 - 0.4 * n.y );
   // 街燈在地上的光：只有路面與車子那麼低的東西才一盞一盞算。
   if ( above < 6.0 ) {

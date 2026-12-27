@@ -20,7 +20,7 @@ const [STRETCHER, COURSE] = [0.69991, 0.209974];
 // ── 牆上的痕跡 ───────────────────────────────────────────────────────────
 
 /** 保險桿、輪胎擦過的一片：一束長短不一、兩頭尖的橫線。 */
-export function scrapes(frame: Frame, u: number, y: number, [long, high]: readonly [number, number], color: number, rng: Rng, count: number): BufferGeometry {
+function scrapes(frame: Frame, u: number, y: number, [long, high]: readonly [number, number], color: number, rng: Rng, count: number): BufferGeometry {
   const slant = 0.06 * (rng() - 0.5);
   const faces: WallPoint[][] = [];
   const colors: number[] = [];

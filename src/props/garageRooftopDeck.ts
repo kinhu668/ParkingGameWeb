@@ -5,12 +5,11 @@ import { createRng, type Rng } from '../core/rng';
 import { DRAW_ORDER } from '../render/drawOrder';
 import { blot, smear } from './alleyKit';
 import { drain, tread } from './apartmentBasementFloor';
-import { resurface } from './apartmentBasementKit';
 import { crack } from './cityGarageKit';
 import { createDeckSurface } from './garageRooftopConcrete';
 import { BETWEEN, DOWNSTAIRS, EAST, NORTH, PROFILE, RAMP_END, rampY, RISE, SOUTH, WEST } from './garageRooftopKit';
 import { block, only, strip } from './partShapes';
-import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
+import { assembleBuilding, createParts, resurface, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 
 /** 樓板：x0、z0、x1、z1，北半層與南半層。坡道的地方是空的；樓梯間裡面有自己的地板，樓梯從那裡往下。 */
 const DECKS = [

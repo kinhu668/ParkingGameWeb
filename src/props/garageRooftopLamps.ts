@@ -9,7 +9,7 @@ import { bar, block, cylinder, only, polygons, shade } from './partShapes';
 import { panel, type BuildingOptions, type Parts } from './storefrontKit';
 import { pipe } from './tubes';
 
-const POLES_X = [-44, -9, 26] as const;
+export const POLES_X = [-44, -9, 26] as const;
 /** 燈片多高、燈頭離牆多遠；柱子的中心。 */
 const LAMP_Y = 25.6;
 const LAMP_Z = 4;

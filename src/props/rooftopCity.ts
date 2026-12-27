@@ -3,11 +3,15 @@
 import { Mesh, MeshNormalMaterial, NoBlending, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/rng';
-import { ftToM } from '../core/units';
+import { degToRad, ftToM } from '../core/units';
 import { createCityMaterial, CURB, shining, type Skin, type Windows } from '../materials/cityWindows';
 import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
+import { directionToSun } from '../render/sky';
+import { sunAzimuthDeg, WEATHER_PRESETS } from '../render/weatherPresets';
+import { EAST, NORTH, RISE, SOUTH, WEST } from './garageRooftopKit';
+import { POLES_X } from './garageRooftopLamps';
 import { glowing, pick } from './interiorKit';
 import { shade } from './partShapes';
 import { balcony, belt, cornice, fireEscape, windowUnits } from './rooftopCityFronts';
@@ -267,13 +271,14 @@ export function createCity({ detail }: BuildingOptions, hotelSign: string): Mesh
   });
   horizon(city);
   // 車庫自己的樓下四層，從外面看的樣子。
-  mass(city, { rect: [-79.5, -55.5, 36, 0], base: STREET, top: 0, paint: 0x8f8d87, sides: ['north', 'east', 'west'], windows: WINDOWS.decks, corner: 1.5, head: 3, seed: 501 });
-  mass(city, { rect: [-79.5, 0, 36, 55.5], base: STREET, top: -5, paint: 0x8f8d87, sides: ['south', 'east', 'west'], windows: WINDOWS.decks, corner: 1.5, head: 1, seed: 521 });
+  mass(city, { rect: [WEST - 1.5, NORTH - 1.5, EAST + 1.5, 0], base: STREET, top: RISE - 5, paint: 0x8f8d87, sides: ['north', 'east', 'west'], windows: WINDOWS.decks, corner: 1.5, head: 3, seed: 501 });
+  mass(city, { rect: [WEST - 1.5, 0, EAST + 1.5, SOUTH + 1.5], base: STREET, top: -5, paint: 0x8f8d87, sides: ['south', 'east', 'west'], windows: WINDOWS.decks, corner: 1.5, head: 1, seed: 521 });
 
   const scale = ftToM(1);
+  const moon = directionToSun(degToRad(sunAzimuthDeg('night', 'w3_l06')), degToRad(WEATHER_PRESETS.night.sun.elevationDeg));
   const mesh = new Mesh(
     mergeGeometries(city).scale(scale, scale, scale),
-    createCityMaterial(detail, { neon: HOTEL_NEON, deck: [-44, 26, 24, 0], street: STREET, lamps: LAMPS }),
+    createCityMaterial(detail, { moon, neon: HOTEL_NEON, deck: [POLES_X[0], POLES_X[2], 24, 0], street: STREET, lamps: LAMPS }),
   );
   mesh.name = 'rooftopCity:inside';
   // 每個像素都要算窗戶，很貴：被車與矮牆擋住的不要算。

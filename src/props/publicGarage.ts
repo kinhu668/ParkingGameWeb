@@ -5,7 +5,6 @@ import { Group } from 'three';
 import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
 import { assembleAlley, createAlleyParts } from './alleyKit';
-import { resurface } from './apartmentBasementKit';
 import { garageCeiling, LAMP_Y, LAMPS } from './publicGarageCeiling';
 import { createColumns } from './publicGarageColumns';
 import { createFormed, createStains } from './publicGarageConcrete';
@@ -16,13 +15,13 @@ import { createFloor, floorMarks } from './publicGarageFloor';
 import { garageFront } from './publicGarageFront';
 import { ticketIsland } from './publicGarageIsland';
 import {
-  BACK, BEAM, BEAMS, BLADE, BOOTH, CEILING, CEILINGS, CLEARANCE_BAR, COLUMNS, CUT, DOOR, FRONT, groundAt, HIGH_WALLS, LEFT, LINTEL_WALL, LOW_WALLS, NICHE, RIGHT, RISE, ROOMS,
-  STOREY, TOP, TOWER, UP_FOOT, UP_TOP, upAt, type Words,
+  BACK, BEAM, BEAMS, BLADE, BOOTH, CEILING, CEILINGS, CLEARANCE_BAR, COLUMNS, CUT, DOOR, FRONT, groundAt, HIGH_WALLS, LEFT, LINTEL_WALL, LOW_WALLS, NICHE, RAMP, RAMP_FOOT, RIGHT, RISE,
+  ROOMS, STOREY, TOP, TOWER, UP_FOOT, UP_TOP, upAt, type Words,
 } from './publicGarageKit';
 import { garagePassage, NICHE_LAMP } from './publicGaragePassage';
 import { streetTower } from './publicGarageTower';
 import { garageWalls } from './publicGarageWalls';
-import type { BuildingBlock, BuildingOptions } from './storefrontKit';
+import { resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 島上的取票機與驗票機。 */
 const MACHINES: readonly BuildingBlock[] = [
@@ -32,7 +31,7 @@ const MACHINES: readonly BuildingBlock[] = [
 
 /** 沿著坡道把一塊切開：每一段照那裡的地面多高放低（props/occluders.ts 的 lowerBoxes）。 */
 const alongRamp = (wall: BuildingBlock): BuildingBlock[] => {
-  const cuts = [wall.back, ...[0, 10, 22.85, 35.7, 45.7].filter((z) => z > wall.back && z < wall.front), wall.front];
+  const cuts = [wall.back, ...[...RAMP.map(([z]) => z), RAMP_FOOT / 2].filter((z) => z > wall.back && z < wall.front).sort((a, b) => a - b), wall.front];
   return cuts.slice(1).map((front, index) => ({ ...wall, back: cuts[index] ?? wall.back, front }));
 };
 
@@ -59,7 +58,7 @@ export const PUBLIC_GARAGE_SOLIDS: readonly BuildingBlock[] = [
   BOOTH,
   ...MACHINES,
   { x0: LEFT, x1: RIGHT, back: -67, front: 0, top: RISE - 0.05 },
-  ...under(-DOOR, DOOR, 0, 45.7, groundAt),
+  ...under(-DOOR, DOOR, 0, RAMP_FOOT, groundAt),
   ...under(-59, -33, UP_FOOT, UP_TOP[0], upAt),
   // 往樓上那條坡道的頂：再上一層的坡道。
   ...under(LEFT, -33, UP_FOOT, UP_TOP[0], (z) => upAt(z) + STOREY + 1).map((slab) => ({ ...slab, base: slab.top - 1 })),

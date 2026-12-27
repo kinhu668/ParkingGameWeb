@@ -8,12 +8,12 @@ import { basementCeiling, BEAMS, createCastSlab, SLAB, TUBE_Y, TUBES } from './a
 import { createBasementColumns } from './apartmentBasementColumns';
 import { basementFloor, createFloor } from './apartmentBasementFloor';
 import { rollUpGate } from './apartmentBasementGate';
-import { CEILING, COLUMN_ROWS_Z, COLUMN_X, CUT, resurface } from './apartmentBasementKit';
+import { CEILING, COLUMN_ROWS_Z, COLUMN_X, CUT } from './apartmentBasementKit';
 import { elevatorLobby } from './apartmentBasementLobby';
 import { basementThings } from './apartmentBasementThings';
 import { basementWalls, createBlockPaint } from './apartmentBasementWalls';
 import { block, only } from './partShapes';
-import { assembleBuilding, createParts, dimGlassAtNight, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { assembleBuilding, createParts, dimGlassAtNight, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 四面的牆、南邊的捲門、兩間鎖著的房間：機房與洗衣間。 */
 const WALLS: readonly BuildingBlock[] = [

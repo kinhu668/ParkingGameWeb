@@ -7,8 +7,8 @@ import {
   MeshStandardMaterial,
   type Material,
 } from 'three';
-import { addStreetReflection, extend } from '../../materials/carFinish';
-import { replaceOnce } from '../../materials/shaderPatch';
+import { addStreetReflection } from '../../materials/carFinish';
+import { extend, replaceOnce } from '../../materials/shaderPatch';
 import { createSurfaceMaterial } from '../../materials/surfaceMaterial';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
 import type { CarPaint } from '../carMesh';

@@ -3,7 +3,6 @@
 import { Group } from 'three';
 import { signText } from '../level/environmentSigns';
 import type { LightPanel } from '../render/lightBake';
-import { resurface } from './apartmentBasementKit';
 import { levelBelow, MOUTH_LIGHTS } from './garageRooftopBelow';
 import { createCastWall } from './garageRooftopConcrete';
 import { createDeck, deckMarks, SLABS } from './garageRooftopDeck';
@@ -13,7 +12,7 @@ import { smallThings } from './garageRooftopThings';
 import { createTowerPaint, stairTower, TOWER_LIGHTS } from './garageRooftopTower';
 import { rooftopWalls, SLOPED_WALLS, WALLS } from './garageRooftopWalls';
 import { createCity } from './rooftopCity';
-import { addParts, assembleBuilding, createParts, dimGlassAtNight, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { addParts, assembleBuilding, createParts, dimGlassAtNight, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 擋光的盒子：與畫出來的一樣大。 */
 export const GARAGE_ROOFTOP_SOLIDS: readonly BuildingBlock[] = [

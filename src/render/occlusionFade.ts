@@ -450,11 +450,10 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
       return target;
     },
     drawUnfaded(draw, fromAbove = false) {
-      const changes = groups
-        .map((group) => ({ group, opacity: group.opacity, during: fromAbove && group.occluder.roof === true ? 0 : 1 }))
-        .filter(({ opacity, during }) => opacity !== during);
-      for (const { group, during } of changes) {
-        applyOpacity(group, during);
+      const during = ({ occluder: { roof } }: FadeGroup): number => (fromAbove && roof === true ? 0 : 1);
+      const changes = groups.filter((group) => group.opacity !== during(group)).map((group) => ({ group, opacity: group.opacity }));
+      for (const { group } of changes) {
+        applyOpacity(group, during(group));
       }
       try {
         draw();

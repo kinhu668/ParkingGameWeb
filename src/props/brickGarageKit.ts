@@ -1,6 +1,6 @@
 // 3-2 磚造車庫共用的：舊磚牆的材質與牆面、磚拱、切面的暗色蓋子、把東西擺到牆上。單位是英尺，y = 0 是地面，北 = −Z。
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three';
-import { replaceOnce } from '../materials/shaderPatch';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Vector3, type MeshStandardMaterial } from 'three';
+import { extend, replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import { EAST, WEST, place, type AlleyParts } from './alleyKit';
@@ -25,8 +25,7 @@ export const roundel = (radius: number, x: number, y: number, z: number, color: 
 
 // ── 磚的材質 ─────────────────────────────────────────────────────────────
 
-/** 漆（貼圖座標 y 的整數部分）：白漆、招牌的深色底與字、換過的新磚；小數部分是多髒。 */
-export const WHITEWASH = 0;
+/** 漆（貼圖座標 y 的整數部分）：0 是白漆，再來是招牌的深色底與字、換過的新磚；小數部分是多髒。 */
 export const SIGN_GROUND = 1;
 export const SIGN_LETTERS = 2;
 export const REPAIRED = 3;
@@ -79,26 +78,13 @@ float sRough = roughnessFactor`;
 /** 舊磚牆。貼圖座標是漆：x = 還剩多少（0–1），y = 哪一種漆＋多髒。 */
 export function createOldBrick(): MeshStandardMaterial {
   const material = createScenerySurface('brick', { color: 0xffffff, overlayTint: 0.82, overlays: { dirt: 0.35, streaks: 0.4 }, parameters: { vertexColors: true, shadowSide: DoubleSide } });
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
   const declared = '#include <common>\nvarying vec2 vCoat;';
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+  extend(material, 'garageBrick', (shader) => {
     const vertex = replaceOnce(shader.vertexShader, '#include <common>', declared);
     shader.vertexShader = replaceOnce(vertex, '#include <fog_vertex>', '#include <fog_vertex>\nvCoat = uv;');
     shader.fragmentShader = replaceOnce(replaceOnce(shader.fragmentShader, '#include <common>', declared), 'float sRough = roughnessFactor', OLD_BRICK);
-  };
-  material.customProgramCacheKey = () => `garageBrick:${key.call(material)}`;
+  });
   return material;
-}
-
-/** 套件的磚換成舊磚。 */
-export function withOldBrick(building: Group): Group {
-  const walls = building.getObjectByName(`${building.name}:brick`) as Mesh | undefined;
-  if (walls !== undefined) {
-    walls.material = createOldBrick();
-  }
-  return building;
 }
 
 /** 舊木料：院子的木頭是漆過的，剝落的地方露出淺色的木頭；這裡沒有漆，露出來的跟旁邊一樣深。 */

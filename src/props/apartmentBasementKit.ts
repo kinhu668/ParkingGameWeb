@@ -1,5 +1,4 @@
 // 3-3 老公寓的地下停車場（apartmentBasement.ts）各個檔案共用的尺寸與顏色。用關卡的座標（英尺），y = 0 是地面，北是 −Z。
-import { Mesh, type Group, type Material } from 'three';
 
 export const CEILING = 8;
 /** 樑底：全場最低的地方。 */
@@ -18,12 +17,3 @@ export const PAINT_BANDS = [[0, 3.4, PAINT.green], [3.4, 3.62, PAINT.line], [3.6
 export const LOBBY_DOOR = { half: 3.4, high: 6.93 } as const;
 /** 電梯間左邊牆上嵌著的滅火器箱。 */
 export const FIRE_CABINET = { x0: -6.5, x1: -5.6, y0: 2.95, y1: 5.05 } as const;
-
-/** 把一組模型裡的一種料換成別的材質。 */
-export function resurface(group: Group, kind: string, material: Material): Group {
-  const mesh = group.getObjectByName(`${group.name}:${kind}`);
-  if (mesh instanceof Mesh) {
-    mesh.material = material;
-  }
-  return group;
-}

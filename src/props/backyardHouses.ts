@@ -2,6 +2,7 @@
 // 單位是英尺。座標照「從停車場看過去」：x 往右（西）、+Z 朝停車場、y = 0 是花圃的高度；backyards.ts 最後把整組轉 180 度擺進場景。
 import { LatheGeometry, SphereGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import { createRng, type Rng } from '../core/rng';
+import { extend, replaceOnce } from '../materials/shaderPatch';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
 import { face, glowing, item, lightRoom, plain, roomShell, type Rgb } from './interiorKit';
@@ -68,15 +69,11 @@ export function timber(
 /** 木頭的材質：庫裡的木紋是橫的（雨淋板用）；直立與斜著的木料，把取樣座標與凹凸的方向一起轉過去。 */
 export function createWoodMaterial(): MeshStandardMaterial {
   const material = createSurfaceMaterial('paintedWood', { color: 0xffffff, normalScale: 1.6, parameters: { vertexColors: true } });
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
   const declared = '#include <common>\nvarying vec2 vTilt;';
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', declared).replace('#include <fog_vertex>', WOOD_VERTEX);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', declared).replace('vec3 sBase =', WOOD_FRAGMENT);
-  };
-  material.customProgramCacheKey = () => `yardWood:${key.call(material)}`;
+  extend(material, 'yardWood', (shader) => {
+    shader.vertexShader = replaceOnce(replaceOnce(shader.vertexShader, '#include <common>', declared), '#include <fog_vertex>', WOOD_VERTEX);
+    shader.fragmentShader = replaceOnce(replaceOnce(shader.fragmentShader, '#include <common>', declared), 'vec3 sBase =', WOOD_FRAGMENT);
+  });
   return material;
 }
 

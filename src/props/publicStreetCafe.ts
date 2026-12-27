@@ -150,8 +150,7 @@ function roundSign({ parts, low }: Shop, x: number, y: number, z: number): void 
   place(parts, WEST, x - half, 0, face);
   place(parts, -WEST, x + half, 0, (side) => {
     // 另一面朝 +X：本地的 x 反過來，畫一張一樣的。
-    const drawn: AlleyParts = side;
-    face(drawn);
+    face(side);
     for (const piece of [...side.enamel, ...side.trim]) {
       piece.translate(-2 * z, 0, 0);
     }

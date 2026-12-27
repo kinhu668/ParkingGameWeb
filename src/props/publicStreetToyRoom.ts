@@ -169,5 +169,5 @@ export function toysRoom({ parts, options: { detail }, low }: Shop): void {
   parts.inside.push(...lightRoom([...solid, ...lamps.solid], [1.42, 1.2, 0.88], back), ...lamps.lights);
 }
 
-/** 櫃檯跟店面同一個顏色。 */
+/** 櫃檯：店面的藍綠色，亮一點。 */
 const TEAL_COUNTER = 0x4a6a74;

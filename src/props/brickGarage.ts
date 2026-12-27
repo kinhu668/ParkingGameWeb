@@ -8,7 +8,7 @@ import { directionToSun } from '../render/sky';
 import { WEATHER_PRESETS, sunAzimuthDeg } from '../render/weatherPresets';
 import { createAlleyParts, type AlleyParts } from './alleyKit';
 import { timberRoof } from './brickGarageCeiling';
-import { createTimber, withOldBrick } from './brickGarageKit';
+import { createOldBrick, createTimber } from './brickGarageKit';
 import { BACK, CEILING, DECK, FOOT, FRONT, GIRDER, GIRDER_TOP, GIRDERS, LINTELS, PENDANTS, POSTS, ROOF, SHOP, SHOP_POSTS, SKYLIGHT_TOP, SKYLIGHT_X, SKYLIGHT_Z, TYRE_RACK, WALLS, WINDOWS } from './brickGarageLayout';
 import { createShopCars } from './brickGarageCars';
 import { createFloor, floorMarks } from './brickGarageFloor';
@@ -22,7 +22,7 @@ import { DOOR_LAMP, southSide } from './brickGarageSouth';
 import { tuningInside } from './brickGarageTuning';
 import { eastWall } from './brickGarageWalls';
 import { westWall } from './brickGarageWest';
-import { assembleBuilding, type BuildingBlock, type BuildingOptions } from './storefrontKit';
+import { assembleBuilding, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 陽光從天窗斜斜照進來，每往下 1 ft 往東、往北走多少。 */
 const TO_SUN = directionToSun(degToRad(sunAzimuthDeg('clear', 'w3_l04')), degToRad(WEATHER_PRESETS.clear.sun.elevationDeg));
@@ -73,7 +73,7 @@ const INDOOR_GLASS = { high: { specularIntensity: 1.8, opacity: 0.14, roughness:
 function assemble(name: string, { wood, rust, slab, ...kit }: AlleyParts, options: Parameters<typeof assembleBuilding>[2]): Group {
   kit.metal.push(...rust);
   kit.stone.push(...slab);
-  const group = withOldBrick(assembleBuilding(name, kit, options));
+  const group = resurface(assembleBuilding(name, kit, options), 'brick', createOldBrick());
   const glass = group.getObjectByName(`${name}:glass`) as Mesh<BufferGeometry, MeshPhysicalMaterial> | undefined;
   glass?.material.setValues(INDOOR_GLASS[options.detail]);
   if (wood.length > 0) {
@@ -95,7 +95,7 @@ export function createBrickGarage(options: BuildingOptions): Group {
   eastWall(room, roof, options);
   westWall(room, roof, options);
   northWall(room, roof, options);
-  tuningShop(room, roof, options, GIRDER);
+  tuningShop(room, roof, options);
   tuningInside(room, options);
   southSide(room, roof, options);
   southRooms(room, options);

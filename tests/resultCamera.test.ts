@@ -1,6 +1,6 @@
 // 有基地資料的關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去（在車的另一邊就直接切），到位時車在說好的位置、
 // 整台在畫面裡，沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
@@ -77,6 +77,17 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       last = now;
     }
     expect(last.distanceTo(goal)).toBeLessThan(1e-9);
+  });
+
+  test.each([[90, '慢慢移'], [130, '慢慢移'], [140, '直接切'], [180, '直接切']] as const)('視線要轉 %d°：%s過去', (turnDeg, how) => {
+    const goal = createResultCamera(shot).update(gameCamera(16 / 9, spot, shot), true, spot, 1 / 60, true).clone();
+    const game = goal.clone();
+    game.position.y += 3;
+    game.quaternion.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), MathUtils.degToRad(turnDeg)));
+    const first = createResultCamera(shot).update(game, true, spot, 1 / 60, false);
+    const from = how === '直接切' ? goal : game;
+    expect(first.position.distanceTo(from.position)).toBeLessThan(0.01);
+    expect(first.quaternion.angleTo(from.quaternion)).toBeLessThan(0.01);
   });
 
   test.each([0, 180])('車頭轉 %d° 停，從跟車鏡頭移過去：一路上畫面都不歪', (turnDeg) => {

@@ -6,7 +6,7 @@ import { signText } from '../level/environmentSigns';
 import type { AlleyParts } from './alleyKit';
 import { timber } from './backyardHouses';
 import { at, BLACK_IRON, brickFace, CUT_FACE, hang, mottle, oldTone, ramp, SIDES, STONE, wallFaces, WOOD, type Frame, type Look } from './brickGarageKit';
-import { CUT, SHOP, SHOP_POSTS } from './brickGarageLayout';
+import { CUT, GIRDER, SHOP, SHOP_POSTS } from './brickGarageLayout';
 import { tyreRack } from './brickGarageTyres';
 import { marks } from './brickGarageWalls';
 import { glowing } from './interiorKit';
@@ -21,7 +21,7 @@ const WEST_FRONT: Frame = { plane: 'x', at: x0, side: -1 };
 const NORTH_FRONT: Frame = { plane: 'z', at: back, side: -1 };
 const SOUTH_FRONT: Frame = { plane: 'z', at: front, side: 1 };
 /** 捲門的門洞；南邊兩個角是實心的磚墩。 */
-export const ROLL_DOOR = { x0: 12.5, x1: 25.5, top: 8.6 } as const;
+const ROLL_DOOR = { x0: 12.5, x1: 25.5, top: 8.6 } as const;
 const PIER_Z = 27.6;
 /** 東面的店門：在 z = 9 那根柱子的北邊。 */
 const DOOR = { from: 5, to: 8.2, top: 7.4 } as const;
@@ -85,7 +85,8 @@ function sash(parts: AlleyParts, [left, right]: readonly [number, number], [low,
 }
 
 /** 一樘窗：4 排玻璃；open 是上半截的中懸窗推開幾度（下緣往外、上緣往裡）。 */
-function windowUnit(parts: AlleyParts, frame: Frame, from: number, to: number, open: number, { detail }: BuildingOptions, rng: Rng, head = top - HEAD): void {
+function windowUnit(parts: AlleyParts, frame: Frame, from: number, to: number, open: number, { detail }: BuildingOptions, rng: Rng): void {
+  const head = top - HEAD;
   hang(parts, frame, (from + to) / 2, (side) => {
     const half = (to - from) / 2;
     const middle = (sill + head) / 2;
@@ -165,7 +166,7 @@ function lowWall(parts: AlleyParts, frame: Frame, from: number, to: number, opti
 }
 
 /** 矮牆裡的木柱：底下是跟其他柱子一樣的水泥座，剛好夾在磚牆裡。 */
-function wallPost(room: AlleyParts, roof: AlleyParts, { x, z }: { readonly x: number; readonly z: number }, girder: number, rng: Rng): void {
+function wallPost(room: AlleyParts, roof: AlleyParts, { x, z }: { readonly x: number; readonly z: number }, rng: Rng): void {
   const east = x > 19;
   const [west, far] = east ? [x1 - 1.02, x1 + 0.02] : [x0 - 0.02, x0 + 1.02];
   const [north, south] = z < -27 ? [back - 0.02, back + 1.5] : [z - 0.85, z + 0.85];
@@ -177,7 +178,7 @@ function wallPost(room: AlleyParts, roof: AlleyParts, { x, z }: { readonly x: nu
   const [px0, px1, pz0, pz1] = [x - 0.55, x + 0.55, z - 0.55, z + 0.55];
   room.wood.push(timber([px0, px1], [sill, CUT], [pz0, pz1], WOOD, rng, ...SIDES));
   room.matte.push(at({ x0: px0, x1: px1, back: pz0, front: pz1, top: CUT }, CUT_FACE, 'up'));
-  roof.wood.push(timber([px0, px1], [CUT, girder], [pz0, pz1], WOOD, rng, ...SIDES));
+  roof.wood.push(timber([px0, px1], [CUT, GIRDER], [pz0, pz1], WOOD, rng, ...SIDES));
 }
 
 /** 南邊兩個實心的磚墩與捲門。 */
@@ -215,7 +216,7 @@ function southWall(parts: AlleyParts, options: BuildingOptions, rng: Rng): void 
 }
 
 /** 捲門：一片一片彎彎的鐵片、兩邊的導軌、底下一條橫桿。朝 +Z 與 −Z 都看得到。 */
-export function rollDoor(parts: AlleyParts, { x0: left, x1: right, top: high, z }: { readonly x0: number; readonly x1: number; readonly top: number; readonly z: number }, detail: BuildingOptions['detail'], rng: Rng): void {
+function rollDoor(parts: AlleyParts, { x0: left, x1: right, top: high, z }: { readonly x0: number; readonly x1: number; readonly top: number; readonly z: number }, detail: BuildingOptions['detail'], rng: Rng): void {
   const slats = detail === 'low' ? 9 : 28;
   const each = (high - 0.25) / slats;
   const faces: Vector3[][] = [];
@@ -320,7 +321,7 @@ function checkerFloor(parts: AlleyParts, low: boolean, rng: Rng): void {
   }
 }
 
-export function tuningShop(room: AlleyParts, roof: AlleyParts, options: BuildingOptions, girder: number): void {
+export function tuningShop(room: AlleyParts, roof: AlleyParts, options: BuildingOptions): void {
   const rng = createRng(0x3210);
   const bays = [[-26.5, -9.85], [-8.15, 8.15], [9.85, 26.15]] as const;
   // 東、西兩面：柱子之間一段矮牆、上面四樘窗。東面中間那一段讓出店門。
@@ -355,7 +356,7 @@ export function tuningShop(room: AlleyParts, roof: AlleyParts, options: Building
   }
   room.trim.push(at({ x0: 11.1, x1: 26.9, back: back + 0.3, front: back + 0.62, base: 6.4, top }, 0x2f3436, ...SIDES, 'up', 'down'));
   for (const post of SHOP_POSTS) {
-    wallPost(room, roof, post, girder, rng);
+    wallPost(room, roof, post, rng);
   }
   southWall(room, options, rng);
   cornerStripes(room);

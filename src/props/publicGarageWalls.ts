@@ -10,7 +10,7 @@ import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { block, only, polygons, shade } from './partShapes';
 import {
-  BEAM, BLUE, boxOf, CAP, CUT, DOOR, ELEVATOR, FRONT, groundAt, HIGH_WALLS, INSIDE, LOW_TOP, LOW_WALLS, NICHE, onWall, PAY_STATION, RAMP, RISE, ROOMS, SIDE_DOOR, UP_FOOT, UP_TOP, upAt,
+  BEAM, BLUE, boxOf, CAP, CUT, DOOR, ELEVATOR, FRONT, groundAt, HIGH_WALLS, INSIDE, LOW_TOP, LOW_WALLS, NICHE, onWall, PAY_STATION, RAMP, RISE, ROOMS, SIDE_DOOR, UP_FOOT, UP_TOP, UP_WALL, upAt,
 } from './publicGarageKit';
 import { lettering } from './signLetters';
 import { panel, type BuildingBlock, type BuildingOptions } from './storefrontKit';
@@ -182,7 +182,7 @@ function deckWalls(parts: AlleyParts, low: boolean): void {
     bumpers(wall, rng, [5.5, 14.5, 23.5, 32.5], low);
   });
   // 車位南邊那道厚牆：朝車位、朝北、朝走道的一頭。
-  place(parts, 0, 0, -37, (wall) => {
+  place(parts, 0, 0, UP_WALL, (wall) => {
     wall.stains.push(foot(rng, -31, -DOOR, 0.8, 0.4, low).translate(0, RISE, 0));
     scrape(wall, rng, -17.6, RISE + 1.7, 2.2, low);
   });

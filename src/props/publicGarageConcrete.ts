@@ -2,19 +2,16 @@
 // 牆與天花板是模板灌出來的（8 × 4 ft 的模板縫、螺桿孔），地面是掃把掃過的（分塊的縫、坡道上一道一道止滑的橫溝）。
 // 線都算一個像素裡佔幾成：遠到比像素細也只是淡掉，不會閃。最後面是鋪在它們上面的水痕與輪跡。
 import { DoubleSide, MeshStandardMaterial, type Material } from 'three';
-import { replaceOnce } from '../materials/shaderPatch';
+import { extend, glslFloat, replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { VehicleDetail } from '../render/quality';
+import { CEILING, DOOR, FRONT, LEFT, RAMP_FOOT, RIGHT, UP_FOOT } from './publicGarageKit';
 
 /** 在庫材質算底色之前插一段：sP 是世界座標（公尺）、sN 是法線、sG 會加到法線上。 */
 function drawn(material: MeshStandardMaterial, name: string, fragment: string): MeshStandardMaterial {
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+  extend(material, name, (shader) => {
     shader.fragmentShader = replaceOnce(shader.fragmentShader, 'vec3 sBase =', `${fragment}\nvec3 sBase =`);
-  };
-  material.customProgramCacheKey = () => `${name}:${key.call(material)}`;
+  });
   return material;
 }
 
@@ -28,7 +25,7 @@ const FORMED = /* glsl */ `
   vec2 fAt = fIsY ? fP.xz : vec2( fIsX ? fP.z : fP.x, fP.y );
   vec2 fPixel = max( fwidth( fAt ), vec2( 1e-4 ) );
   // 外牆的分割縫是自己畫的，只有停車場裡面看得到模板。
-  float fIn = step( fP.z, 89.95 ) * step( fP.y, 15.3 ) * step( - 60.9, fP.x ) * step( fP.x, 32.9 );
+  float fIn = step( fP.z, ${glslFloat(FRONT - 0.05)} ) * step( fP.y, ${glslFloat(CEILING + 0.1)} ) * step( ${glslFloat(LEFT + 0.1)}, fP.x ) * step( fP.x, ${glslFloat(RIGHT - 0.1)} );
   vec2 fSize = vec2( 8.0, 4.0 );
   vec2 fCell = floor( fAt / fSize + 0.5 );
   vec2 fOff = fAt - fCell * fSize;
@@ -68,13 +65,13 @@ const BROOMED = /* glsl */ `
   bool bPassage = bAt.y > 0.0;
   bool bUpper = bAt.x < - 33.0;
   // 分塊的縫：車道每 11.4 ft 一道；停車的那半層順著樑 18 ft、東西向 13 ft。
-  vec2 bSize = bPassage && ! bUpper ? vec2( 13.0, 11.425 ) : vec2( 13.0, 18.0 );
+  vec2 bSize = bPassage && ! bUpper ? vec2( 13.0, ${glslFloat(RAMP_FOOT / 4)} ) : vec2( 13.0, 18.0 );
   vec2 bFrom = bAt - vec2( 0.0, bPassage && ! bUpper ? 0.0 : - 1.0 );
   vec2 bOff = bFrom - floor( bFrom / bSize + 0.5 ) * bSize;
   vec2 bSeam = max( min( abs( bOff ) + 0.5 * bPixel, vec2( 0.022 ) ) - max( abs( bOff ) - 0.5 * bPixel, vec2( - 0.022 ) ), vec2( 0.0 ) ) / bPixel;
   float bTone = fract( sin( dot( floor( bFrom / bSize ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
   // 坡道的止滑溝：每 9 in 一道，離兩邊的牆 10 in。
-  float bRamp = bUpper ? step( bAt.x, - 33.9 ) * step( - 58.1, bAt.x ) * step( - 40.4, bAt.y ) : step( abs( bAt.x ), 12.15 ) * step( 0.6, bAt.y ) * step( bAt.y, 45.1 );
+  float bRamp = bUpper ? step( bAt.x, - 33.9 ) * step( - 58.1, bAt.x ) * step( ${glslFloat(UP_FOOT + 0.6)}, bAt.y ) : step( abs( bAt.x ), ${glslFloat(DOOR - 0.85)} ) * step( 0.6, bAt.y ) * step( bAt.y, ${glslFloat(RAMP_FOOT - 0.6)} );
   float bA = ( bAt.y + 0.5 * bPixel.y ) / 0.75;
   float bB = ( bAt.y - 0.5 * bPixel.y ) / 0.75;
   float bGroove = bRamp * ( floor( bA ) * 0.13 + min( fract( bA ), 0.13 ) - floor( bB ) * 0.13 - min( fract( bB ), 0.13 ) ) * 0.75 / bPixel.y;

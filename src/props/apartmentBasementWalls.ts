@@ -2,7 +2,7 @@
 // 每一面都照「牆面是 z = 0、朝 +Z、x 往看的人的右手邊」做好，再轉到定位。車開得到：6 ft 以下不能凸出牆面 0.05 ft 以上。
 import { DoubleSide, Vector3, type BufferGeometry, type Material } from 'three';
 import { createRng, type Rng } from '../core/rng';
-import { replaceOnce } from '../materials/shaderPatch';
+import { extend, replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { EAST, place, WEST, type AlleyParts } from './alleyKit';
 import { CEILING, FIRE_CABINET, LOBBY_DOOR, PAINT_BANDS } from './apartmentBasementKit';
@@ -48,13 +48,9 @@ export function createBlockPaint(): Material {
     overlays: { dirt: 0.45, streaks: 0.35, oil: 0, tireMarks: 0 },
     parameters: { vertexColors: true, shadowSide: DoubleSide },
   });
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+  extend(material, 'paintedBlock', (shader) => {
     shader.fragmentShader = replaceOnce(shader.fragmentShader, 'vec3 sBase =', BLOCK_FRAGMENT);
-  };
-  material.customProgramCacheKey = () => `paintedBlock:${key.call(material)}`;
+  });
   return material;
 }
 

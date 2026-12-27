@@ -16,8 +16,9 @@ export const [CUT, BEAM, CEILING, SLAB] = [9.6, 13.4, 15.2, 16] as const;
 export const LINTEL = 11.5;
 
 /** 坡道：從南往北的 z 與高度，頭尾各 10 ft 是一半的坡度。 */
+export const RAMP_FOOT = 45.7;
 export const RAMP = [
-  [45.7, 0],
+  [RAMP_FOOT, 0],
   [35.7, 0.7],
   [10, 4.3],
   [0, RISE],
@@ -28,8 +29,9 @@ export function groundAt(z: number): number {
   const [[z0, y0], [z1, y1]] = [RAMP[next - 1] ?? RAMP[0], RAMP[next] ?? RAMP[3]];
   return next === 0 ? 0 : next < 0 ? RISE : y0 + ((z0 - z) / (z0 - z1)) * (y1 - y0);
 }
-/** 往樓上的坡道：從停車的那半層往南再上一層半。 */
+/** 往樓上的坡道：從停車的那半層往南再上一層半。坡腳前面一道厚牆，朝車位的那一面在 UP_WALL。 */
 export const UP_FOOT = -41;
+export const UP_WALL = -37;
 export const UP_TOP = [42, 15.25] as const;
 export const upAt = (z: number): number => RISE + (Math.max(0, z - UP_FOOT) / (UP_TOP[0] - UP_FOOT)) * (UP_TOP[1] - RISE);
 
@@ -64,8 +66,8 @@ export const HIGH_WALLS: readonly BuildingBlock[] = [
 export const LOW_TOP = 8.6;
 export const LOW_WALLS: readonly BuildingBlock[] = [
   { x0: 31, x1: RIGHT, back: -67, front: 0, top: LOW_TOP },
-  { x0: -33, x1: -31, back: -37, front: 0, base: 4, top: LOW_TOP },
-  { x0: -33, x1: -DOOR, back: UP_FOOT, front: -37, base: 4, top: LOW_TOP },
+  { x0: -33, x1: -31, back: UP_WALL, front: 0, base: 4, top: LOW_TOP },
+  { x0: -33, x1: -DOOR, back: UP_FOOT, front: UP_WALL, base: 4, top: LOW_TOP },
 ];
 /** 柱子站在牆的那條線上，兩格一根；樑跨過整個停車層。 */
 export const COLUMN_Z = [-1, -19, -37, -55] as const;
@@ -139,7 +141,7 @@ export function onWall(parts: AlleyParts, side: 1 | -1, z: number, tilted: boole
 }
 
 /** 一塊招牌：中心的 x、底、面的 z，寬、高、箱子多厚；字的高度。 */
-export interface Board {
+interface Board {
   readonly x: number;
   readonly y: number;
   readonly z: number;

@@ -6,7 +6,7 @@ import { ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
-import { blot, film, smear, type AlleyParts } from './alleyKit';
+import { blot, film, smear, trail, type AlleyParts } from './alleyKit';
 import { COLUMN_ROWS_Z, COLUMN_X } from './apartmentBasementKit';
 import { tinge } from './backyardHouses';
 import { crack } from './cityGarageKit';
@@ -57,18 +57,8 @@ function unitNumber(text: string, x: number, z: number, detail: VehicleDetail): 
 const joint = ([x0, x1]: readonly [number, number], [z0, z1]: readonly [number, number]): BufferGeometry =>
   film([[x0, FILM_Y, z0, 0.8], [x1, FILM_Y, z0, 0.8], [x0, FILM_Y, z1, 0.8], [x1, FILM_Y, z1, 0.8]], [0, 1, 0], [0, 2, 3, 0, 3, 1]);
 
-/** 一道胎痕：沿著 path 的帶子，兩邊與頭尾淡掉。 */
-export function tread(path: readonly (readonly [x: number, z: number])[], strength: number): BufferGeometry {
-  const points = path.flatMap(([x, z], index) => {
-    const [[ax, az], [bx, bz]] = [path[index - 1] ?? [x, z], path[index + 1] ?? [x, z]];
-    const long = Math.hypot(bx - ax, bz - az);
-    const [outX, outZ] = [(bz - az) / long, (ax - bx) / long];
-    const dark = strength * Math.sin((Math.PI * index) / (path.length - 1));
-    return [-0.31, -0.22, 0.22, 0.31].map((out) => [x + outX * out, FILM_Y, z + outZ * out, Math.abs(out) > 0.3 ? 0 : dark] as const);
-  });
-  const cells = path.slice(1).flatMap((_, row) => [0, 1, 2].map((column) => row * 4 + column));
-  return film(points, [0, 1, 0], cells.flatMap((at) => [at, at + 4, at + 5, at, at + 5, at + 1]));
-}
+/** 一道胎痕。 */
+export const tread = (path: Parameters<typeof trail>[0], strength: number): BufferGeometry => trail(path, FILM_Y, [0.22, 0.09], strength);
 
 /** 從走道轉進車格的兩道後輪；side 1 是東邊的車格，way 1 從南邊來、−1 從北邊倒。 */
 function turnIn(side: 1 | -1, z: number, radius: number, way: 1 | -1, strength: number, steps: number): BufferGeometry[] {

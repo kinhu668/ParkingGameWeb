@@ -1,4 +1,5 @@
 // 改 three 內建著色器時共用的小工具。
+import type { Material } from 'three';
 
 /** 著色器原始碼（頂點＋片段）。 */
 export interface ShaderSource {
@@ -18,4 +19,15 @@ export function replaceOnce(source: string, anchor: string, replacement: string)
     throw new Error(`著色器：找不到插入點 ${anchor}`);
   }
   return source.replace(anchor, () => replacement);
+}
+
+/** 在材質原本的 onBeforeCompile 之後再接一段；key 是這一段的名字（同名 = 同一支著色器）。 */
+export function extend(material: Material, key: string, edit: (shader: ShaderSource) => void): void {
+  const compile = material.onBeforeCompile;
+  const cacheKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    compile.call(material, shader, renderer);
+    edit(shader);
+  };
+  material.customProgramCacheKey = () => `${cacheKey()}|${key}`;
 }

@@ -7,7 +7,7 @@ import { glslFloat } from '../src/materials/shaderPatch';
 
 const SASH: Windows = { kind: 'home', cell: [6.4, 10.4], pane: [3.2, 6], sill: 2.3, reveal: 0.55, split: [1, 2], room: 2, lit: 0.42 };
 const RIBBON: Windows = { kind: 'office', cell: [5, 12.2], pane: [5, 6], sill: 3, reveal: 0.35, split: [1, 1], room: 4, lit: 0.36 };
-const LIGHTS: CityLights = { neon: [[-4, 4, 10, 14, -20, 9]], deck: [-44, 26, 24, 0], street: -48, lamps: [[0, 0], [30, -12.5]] };
+const LIGHTS: CityLights = { moon: { x: 0.6, y: 0.8, z: 0 }, neon: [[-4, 4, 10, 14, -20, 9]], deck: [-44, 26, 24, 0], street: -48, lamps: [[0, 0], [30, -12.5]] };
 
 const facade = (windows: Windows, wide: number, high: number): BufferGeometry => windowed(new PlaneGeometry(wide, high), wide, high, windows, 'brick', 7);
 

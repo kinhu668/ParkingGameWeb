@@ -7,7 +7,7 @@
 // 高度與位置都是車子自己的座標（公尺，輪胎著地點 y = 0）。
 import { Color, MeshBasicMaterial, type Material } from 'three';
 import { CAR_VISUAL_CONFIG as VISUAL, LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
-import { replaceOnce, type ShaderSource } from './shaderPatch';
+import { extend, replaceOnce, type ShaderSource } from './shaderPatch';
 
 /** 停放的車併成一個網格時，每個頂點屬於哪一種東西（gloss 屬性的第三個數）。 */
 export const FINISH = { plain: 0, glass: 1, headlight: 2, lens: 3 } as const;
@@ -196,17 +196,6 @@ float flutes( float u ) {
   return sin( phase * 6.2831853 ) * ( 1.0 - smoothstep( 0.2, 0.6, fwidth( phase ) ) );
 }
 `;
-
-/** 在材質原本的 onBeforeCompile 之後再接一段；key 是這一段的名字（同名 = 同一支著色器）。 */
-export function extend(material: Material, key: string, edit: (shader: ShaderSource) => void): void {
-  const compile = material.onBeforeCompile;
-  const cacheKey = material.customProgramCacheKey.bind(material);
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
-    edit(shader);
-  };
-  material.customProgramCacheKey = () => `${cacheKey()}|${key}`;
-}
 
 /** 依序把每個 [插入點, 換成什麼] 套進著色器。 */
 function patch(source: string, edits: readonly (readonly [string, string])[]): string {

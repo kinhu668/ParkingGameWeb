@@ -801,3 +801,12 @@ export function assembleBuilding(
   }
   return group;
 }
+
+/** 把一組模型裡的一種料（assembleBuilding 的 `name:材質`）換成別的材質。 */
+export function resurface(group: Group, kind: string, material: Material): Group {
+  const mesh = group.getObjectByName(`${group.name}:${kind}`);
+  if (mesh instanceof Mesh) {
+    mesh.material = material;
+  }
+  return group;
+}
