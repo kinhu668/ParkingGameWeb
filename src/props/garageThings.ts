@@ -291,14 +291,17 @@ export function waterHeater(parts: AlleyParts, x: number, z: number, top: number
   parts.slab.push(lump([x - 0.62, x + 0.62], [0.04, 0.25], [z - 0.56, z + 0.62], 0x9a958a));
 }
 
-/** 嵌在立柱之間的滅火器：紅色的瓶身、黑色的把手與軟管、白色的標籤。中心在 (x, z)，底在 y。 */
+/** 掛在牆上的滅火器：紅色的瓶身、黑色的把手與軟管、白色的標籤、一圈鐵箍。中心在 (x, z)，底在 y，牆在 z − 0.2。 */
 export function extinguisher(parts: AlleyParts, x: number, y: number, z: number, detail: VehicleDetail): void {
   const sides = detail === 'low' ? 7 : 14;
   const red = 0xa3241c;
   parts.trim.push(
     turned([[0.17, 0], [0.18, 0.05], [0.18, 1.02], [0.12, 1.17], [0.05, 1.22], [0.05, 1.3]], x, y, z, red, sides),
-    only(block(x - 0.16, x + 0.12, y + 1.3, y + 1.36, z - 0.04, z + 0.04, DARK), 'front', 'left', 'right', 'up', 'down'),
-    only(block(x - 0.2, x + 0.1, y + 1.42, y + 1.47, z - 0.04, z + 0.04, DARK), 'front', 'left', 'right', 'up', 'down'),
+    only(block(x - 0.16, x + 0.02, y + 1.3, y + 1.36, z - 0.04, z + 0.04, DARK), 'front', 'left', 'up', 'down'),
+    only(block(x + 0.02, x + 0.12, y + 1.26, y + 1.47, z - 0.05, z + 0.05, DARK), 'front', 'left', 'right', 'up', 'down'),
+    only(block(x - 0.2, x + 0.02, y + 1.42, y + 1.47, z - 0.04, z + 0.04, DARK), 'front', 'left', 'up', 'down'),
+    tube(0.19, 0.19, 0.06, x, y + 0.92, z, STEEL, sides),
+    only(block(x - 0.05, x + 0.05, y + 0.6, y + 1.2, z - 0.2, z - 0.16, STEEL), 'front', 'left', 'right', 'up'),
     pipe([[x + 0.1, y + 1.3, z], [x + 0.24, y + 1.2, z], [x + 0.25, y + 0.5, z]], 0.032, DARK, detail === 'low' ? 4 : 6),
   );
   parts.matte.push(panel(x - 0.11, x + 0.11, y + 0.42, y + 0.82, z + 0.186, 0xcfcbbd));

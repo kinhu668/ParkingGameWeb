@@ -48,13 +48,13 @@ function curtain({ detail }: BuildingOptions): BufferGeometry {
   return polygons(faces, colors);
 }
 
-/** 紅綠燈：黑盒子、遮光罩；門關著，亮紅燈。在 x 的牆面上。 */
+/** 紅綠燈：黑盒子、遮光罩；門關著，亮紅燈。在 x 的牆面上，整個在捲筒的鐵罩下面。 */
 function signal(parts: Parts, x: number, low: boolean): void {
-  const [bottom, top, deep] = [6.1, 7.3, 0.36];
+  const [bottom, top, deep] = [6.02, 7.1, 0.36];
   parts.trim.push(only(block(x - 0.32, x + 0.32, bottom, top, 0.08, deep, 0x1c1f20), ...SIDES), only(block(x - 0.12, x + 0.12, bottom + 0.4, top - 0.4, 0, 0.08, DARK), ...SIDES));
   for (const [y, light] of [[top - 0.32, [0.95, 0.012, 0.006]], [bottom + 0.32, [0.01, 0.07, 0.03]]] as const) {
     parts.inside.push(glowing(new CylinderGeometry(0.21, 0.21, 0.04, low ? 8 : 16).rotateX(Math.PI / 2).translate(x, y, deep + 0.02), light));
-    parts.trim.push(tinted(new CylinderGeometry(0.25, 0.25, 0.26, low ? 6 : 12, 1, true, Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(x, y, deep + 0.13), 0x1c1f20));
+    parts.trim.push(tinted(new CylinderGeometry(0.25, 0.25, 0.26, low ? 6 : 12, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(x, y, deep + 0.13), 0x1c1f20));
   }
 }
 

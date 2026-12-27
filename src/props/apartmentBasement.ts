@@ -41,10 +41,20 @@ export const APARTMENT_BASEMENT_LIGHTS: readonly LightPanel[] = [
   { at: [0, 3.6, -29.7], facing: 180, size: [5.8, 6.6], color: 0xffd38a, strength: 1.6 },
 ];
 
-/** 牆與電梯間的頂面：天花板藏起來的時候，從上面看到的是暗的切面。電梯間在牆外面，另外三面也要擋住，才不會從旁邊看進去。 */
+/** 牆外面的土：天花板藏起來的時候也是切面，不然車燈會照在牆外的地上。 */
+const EARTH: readonly BuildingBlock[] = [
+  { x0: -74, x1: -29, back: -77, front: 111, top: CEILING },
+  { x0: 29, x1: 74, back: -77, front: 111, top: CEILING },
+  { x0: -29, x1: -5, back: -77, front: -32, top: CEILING },
+  { x0: 5, x1: 29, back: -77, front: -32, top: CEILING },
+  { x0: -5, x1: 5, back: -77, front: -39, top: CEILING },
+  { x0: -29, x1: 29, back: 66, front: 111, top: CEILING },
+];
+
+/** 牆、電梯間與四周的土的頂面：天花板藏起來的時候，從上面看到的是暗的切面。電梯間在牆外面，另外三面也要擋住，才不會從旁邊看進去。 */
 function caps(parts: AlleyParts): void {
   parts.trim.push(
-    ...WALLS.map(({ x0, x1, back, front, top }) => only(block(x0, x1, 0, top, back, front, CUT), 'up')),
+    ...[...WALLS, ...EARTH].map(({ x0, x1, back, front, top }) => only(block(x0, x1, 0, top, back, front, CUT), 'up')),
     only(block(-5, 5, 0, CEILING, -39, -32, CUT), 'up', 'left', 'right', 'back'),
   );
 }

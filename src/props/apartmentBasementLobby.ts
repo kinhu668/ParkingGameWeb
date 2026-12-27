@@ -176,6 +176,12 @@ function mailboxes(low: boolean): BufferGeometry[] {
   const brass = 0xb0934f;
   const rng = createRng(0x3a11);
   const [from, wide, high] = [1.6, 0.52, 0.62];
+  // 簡化版只畫門與門之間的縫。
+  const seam = shade(brass, 0.4);
+  const seams = [
+    ...Array.from({ length: low ? 7 : 0 }, (_, index) => panel(from + (index + 1) * wide - 0.025, from + (index + 1) * wide + 0.025, 3, 3 + 4 * high, 0.13, seam)),
+    ...Array.from({ length: low ? 3 : 0 }, (_, index) => panel(from, from + 8 * wide, 3 + (index + 1) * high - 0.025, 3 + (index + 1) * high + 0.025, 0.13, seam)),
+  ];
   const doors = Array.from({ length: low ? 0 : 32 }, (_, index) => {
     const [x, y] = [from + (index % 8) * wide, 3 + Math.floor(index / 8) * high];
     return [
@@ -183,7 +189,7 @@ function mailboxes(low: boolean): BufferGeometry[] {
       panel(x + 0.12, x + wide - 0.12, y + 0.44, y + 0.5, 0.14, 0x2a2118),
     ];
   });
-  return [lump(from - 0.12, from + 8 * wide + 0.12, 2.88, 3 + 4 * high + 0.12, 0, 0.12, shade(brass, 0.6)), ...doors.flat()].map((piece) => piece.rotateY(-Math.PI / 2).translate(ROOM.half, 0, ROOM.front - 7.5));
+  return [lump(from - 0.12, from + 8 * wide + 0.12, 2.88, 3 + 4 * high + 0.12, 0, 0.12, shade(brass, low ? 0.9 : 0.6)), ...seams, ...doors.flat()].map((piece) => piece.rotateY(-Math.PI / 2).translate(ROOM.half, 0, ROOM.front - 7.5));
 }
 
 function room(parts: Parts, options: BuildingOptions): void {

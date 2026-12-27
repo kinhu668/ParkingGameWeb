@@ -88,10 +88,10 @@ interface Line {
 const RED = 0x73241a;
 const LINES: readonly Line[] = [
   // 消防主管：溝槽接頭；北端封死，南端從機房過來。
-  { x: -7.6, radius: 0.22, color: RED, y: [7.55, 7.55], south: 52.2, north: -28.6, joint: { radius: 0.28, half: 0.11, at: [-28.5, -20.4, -11.2, -5, 6, 14.6, 24.6, 33.8, 43.6, 50.2] }, hung: [-26, -14.6, -3.4, 5, 18, 27.6, 37.2, 47] },
+  { x: -7.6, radius: 0.17, color: RED, y: [7.68, 7.68], south: 52.2, north: -28.6, joint: { radius: 0.225, half: 0.1, at: [-28.5, -20.4, -11.2, -5, 6, 14.6, 24.6, 33.8, 43.6, 50.2] }, hung: [-26, -14.6, -3.4, 5, 18, 27.6, 37.2, 47] },
   // 鑄鐵的污水管：每一節的承口比較粗。
-  { x: 7.4, radius: 0.27, color: 0xa9acad, y: [7.57, 7.52], south: 51.9, north: -30, joint: { radius: 0.34, half: 0.17, at: [-24.6, -13.2, -3.4, 7.4, 17.6, 26, 35.2, 46] }, hung: [-22.6, -11, -1, 9.6, 24, 33, 44] },
-  { x: 8.42, radius: 0.13, color: 0x4f7d5c, y: [7.58, 7.58], south: 50.6, north: -30, joint: { radius: 0.165, half: 0.09, at: [-19.4, 0.4, 19.4, 38.2] }, hung: [-24, -13, -3, 8, 16, 27, 36, 46] },
+  { x: 7.4, radius: 0.18, color: 0xa9acad, y: [7.69, 7.64], south: 51.9, north: -30, joint: { radius: 0.24, half: 0.15, at: [-24.6, -13.2, -3.4, 7.4, 17.6, 26, 35.2, 46] }, hung: [-22.6, -11, -1, 9.6, 24, 33, 44] },
+  { x: 8.42, radius: 0.1, color: 0x4f7d5c, y: [7.68, 7.68], south: 50.6, north: -30, joint: { radius: 0.13, half: 0.08, at: [-19.4, 0.4, 19.4, 38.2] }, hung: [-24, -13, -3, 8, 16, 27, 36, 46] },
 ];
 
 /** 朝南北的一小段圓管（接頭、套管、吊帶）。 */
@@ -108,9 +108,9 @@ function pipework(roof: Parts, low: boolean): void {
     for (const beam of COLUMN_ROWS_Z) {
       for (const side of [-1, 1]) {
         const z = beam + side * BEAM_HALF;
-        roof.metal.push(collar(x, heightAt(z), z, radius + 0.09, 0.035, 0x6d7072, sides));
+        roof.metal.push(collar(x, heightAt(z), z, radius + 0.08, 0.035, 0x6d7072, sides));
         if (!low) {
-          roof.trim.push(collar(x, heightAt(z), z + side * 0.02, radius + 0.055, 0.035, 0x8c3f2c, sides));
+          roof.trim.push(collar(x, heightAt(z), z + side * 0.02, radius + 0.05, 0.035, 0x8c3f2c, sides));
         }
       }
     }
@@ -132,17 +132,17 @@ function pipework(roof: Parts, low: boolean): void {
   for (const z of [-7.6, 29.4]) {
     const y = drain.y[1] + 0.03;
     roof.metal.push(
-      pipe(bent([[drain.x, CEILING, z + 1.1], [drain.x, CEILING - 0.14, z + 1.05], [drain.x, y, z]], 0.2, low ? 1 : 3), 0.19, shade(drain.color, 0.95), sides, 'open'),
-      collar(drain.x, y, z - 0.1, 0.32, 0.3, shade(drain.color, 0.86), sides),
+      pipe(bent([[drain.x, CEILING, z + 1.1], [drain.x, CEILING - 0.08, z + 1.05], [drain.x, y, z]], 0.2, low ? 1 : 3), 0.15, shade(drain.color, 0.95), sides, 'open'),
+      collar(drain.x, y, z - 0.1, 0.235, 0.26, shade(drain.color, 0.86), sides),
     );
   }
   // 清潔口：往走道斜出來的短管與黃銅的方頭塞子。
-  const at: Point = [drain.x - 0.42, 7.56, 13];
-  roof.metal.push(pipe([[drain.x, 7.55, 13.3], at], 0.18, shade(drain.color, 0.9), sides), pipe([at, [at[0] - 0.08, at[1], at[2] - 0.06]], 0.15, 0xa98a4a, low ? 5 : 8));
+  const at: Point = [drain.x - 0.34, 7.67, 13.05];
+  roof.metal.push(pipe([[drain.x, 7.66, 13.3], at], 0.13, shade(drain.color, 0.9), sides), pipe([at, [at[0] - 0.08, at[1], at[2] - 0.06]], 0.11, 0xa98a4a, low ? 5 : 8));
   // 給水管的閘閥：閥身與紅色的手輪。
   const [valveZ, wheel] = [-12, low ? 7 : 14];
   roof.metal.push(
-    collar(water.x, water.y[0], valveZ, 0.21, 0.2, 0xa98a4a, sides),
+    collar(water.x, water.y[0], valveZ, 0.16, 0.17, 0xa98a4a, sides),
     tinted(new CylinderGeometry(0.045, 0.045, 0.2, 6).translate(water.x, water.y[0] - 0.24, valveZ), 0xa98a4a),
     tinted(new CylinderGeometry(0.19, 0.19, 0.04, wheel).translate(water.x, water.y[0] - 0.34, valveZ), 0xa3241c),
   );

@@ -271,17 +271,17 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: -11,
   },
-  // 四面的牆與裡面；電梯間在北牆後面。
+  // 四面的牆與裡面；電梯間在北牆後面。四周的土只有頂面。
   apartmentBasement: {
     environment: 'parking_garage',
-    left: -29,
-    right: 29,
-    back: -40,
+    left: -74,
+    right: 74,
+    back: -77,
     top: 10,
     signs: ['ELECTRICAL ROOM', 'ELEVATOR', 'EXIT', 'LAUNDRY', 'RESIDENTS ONLY', 'TRASH'],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
-    front: 66,
+    front: 111,
   },
   brickGarage: {
     environment: 'parking_garage',
