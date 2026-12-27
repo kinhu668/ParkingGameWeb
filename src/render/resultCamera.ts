@@ -31,7 +31,7 @@ export interface ResultCamera {
    * 遊戲鏡頭這一幀擺好之後呼叫；回傳這一幀要用哪一台相機畫（還沒停妥就是遊戲鏡頭那一台）。
    * @param parked 這一局停妥了沒有；false 立刻回到遊戲鏡頭
    * @param car 停好的車的位置（公尺）
-   * @param cut 不移動，直接切過去：減少動態效果，或鏡頭本來在車上（慢慢移會穿過車身）。只看停妥的那一幀
+   * @param cut 不移動，直接切過去：減少動態效果，或本來不是跟車鏡頭（從車上移會穿過車身，從正上方移畫面會歪）。只看停妥的那一幀
    */
   update(
     game: PerspectiveCamera,

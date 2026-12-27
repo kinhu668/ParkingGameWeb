@@ -625,7 +625,7 @@ function runGame(
         session.status === 'parked',
         pose,
         frameSeconds,
-        reducedMotion || view === 'cockpit' || view === 'hood',
+        reducedMotion || !isChaseView(view),
       ) ??
       gameCamera.camera;
     const fromOutside = camera !== gameCamera.camera || isChaseView(view);
