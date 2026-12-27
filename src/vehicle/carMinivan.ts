@@ -122,7 +122,7 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     pieces.push(...geometries.map((geometry): [CarModelPart, BufferGeometry] => [part, geometry]));
   };
 
-  // 車頭：佔滿整個端面的直立大水箱罩（鍍鉻框、五道鍍鉻橫條、中間一塊空白的徽飾），兩側貼著引擎蓋邊的頭燈
+  // 車頭：佔滿整個端面的直立大水箱罩（鍍鉻框、五道鍍鉻橫條；不放徽飾，壓在橫條上會像真的廠徽），兩側貼著引擎蓋邊的頭燈
   // （包到車角）與燈下的方向燈；底下是矮的保險桿，上面一道寬的下進氣口與兩顆霧燈。
   add('chrome', createQuadPatch(nose, [[-0.5, 0.43], [0.5, 0.43], [0.5, 0.85], [-0.5, 0.85]], 0.004, 6, 3));
   add('trim', createQuadPatch(nose, [[-0.475, 0.455], [0.475, 0.455], [0.475, 0.825], [-0.475, 0.825]], 0.008, 6, 3));
@@ -131,7 +131,6 @@ export function createMinivanParts(detail: VehicleDetail): CarModelParts {
     ...[0.5, 0.57, 0.64, 0.71, 0.78].map((yM) =>
       createQuadPatch(nose, [[-0.46, yM - 0.014], [0.46, yM - 0.014], [0.46, yM + 0.014], [-0.46, yM + 0.014]], 0.013, 6),
     ),
-    createQuadPatch(nose, [[-0.08, 0.675], [0.08, 0.675], [0.08, 0.745], [-0.08, 0.745]], 0.018),
   );
   add('headlight', bothSides(createQuadPatch(nose, [[0.53, 0.74], [0.84, 0.755], [0.84, 0.855], [0.53, 0.85]], 0.008, 4)));
   add('indicator', bothSides(createQuadPatch(nose, [[0.53, 0.695], [0.84, 0.71], [0.84, 0.74], [0.53, 0.725]], 0.008, 4)));

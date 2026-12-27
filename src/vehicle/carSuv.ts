@@ -1,5 +1,5 @@
 // 全尺寸休旅車（停放用，只由關卡指定）：離地高、高而平的車側、直立的車艙（每側三片側窗、粗柱子）、幾乎垂直的尾門、
-// 又長又平的車頂（一片深色的全景天窗）與一對車頂行李架、外緣方正的黑色輪拱飾板、直立的大水箱罩（中間一塊空白的徽飾）、
+// 又長又平的車頂（一片深色的全景天窗）與一對車頂行李架、外緣方正的黑色輪拱飾板、直立的大水箱罩、
 // 方頭燈、沿 D 柱一路往上的直立尾燈、側踏板、卡車尺寸的後視鏡、深色多輻大輪圈。
 // 車殼由 carShell.ts 放樣，配件用 carModelKit.ts 貼上去。
 import type { BufferGeometry } from 'three';
@@ -128,7 +128,7 @@ export function createSuvParts(detail: VehicleDetail): CarModelParts {
     pieces.push(...geometries.map((geometry): [CarModelPart, BufferGeometry] => [part, geometry]));
   };
 
-  // 車頭：鍍鉻框的直立大水箱罩（三條橫飾條、中間一塊空白的徽飾）、兩側的方頭燈與底下的方向燈、
+  // 車頭：鍍鉻框的直立大水箱罩（三條橫飾條；不放徽飾，壓在橫條上會像真的廠徽）、兩側的方頭燈與底下的方向燈、
   // 保險桿（兩顆橫的霧燈）；保險桿底下只有中間一塊窄的黑色護板，兩邊露出輪胎。
   add('chrome', createQuadPatch(nose, [[-0.54, 0.8], [0.54, 0.8], [0.54, 1.15], [-0.54, 1.15]], 0.004, 6, 2));
   add('trim', createQuadPatch(nose, [[-0.52, 0.82], [0.52, 0.82], [0.52, 1.13], [-0.52, 1.13]], 0.008, 6, 2));
@@ -137,7 +137,6 @@ export function createSuvParts(detail: VehicleDetail): CarModelParts {
     ...[0.89, 0.975, 1.06].map((yM) =>
       createQuadPatch(nose, [[-0.5, yM - 0.011], [0.5, yM - 0.011], [0.5, yM + 0.011], [-0.5, yM + 0.011]], 0.012, 6),
     ),
-    createQuadPatch(nose, [[-0.07, 0.945], [0.07, 0.945], [0.07, 1.005], [-0.07, 1.005]], 0.016),
   );
   add('trim', bothSides(createQuadPatch(nose, [[0.56, 0.84], [0.89, 0.84], [0.89, 1.14], [0.56, 1.14]], 0.004, 3, 2)));
   add('headlight', bothSides(createQuadPatch(nose, [[0.58, 0.96], [0.87, 0.96], [0.87, 1.12], [0.58, 1.12]], 0.01, 3)));
