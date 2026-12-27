@@ -27,7 +27,10 @@ import type { BakedLight, LightGrid, LightOpening, LightTexels, Vec3 } from './l
 const STAND_OFF_FT = 1.2;
 /** 地面圖用在這麼高以下、朝上的面（路緣、人行道、花圃都算）；再高一點就淡成格子裡的光。 */
 const FLOOR_TOP_FT = [0.75, 1.15] as const;
-/** 法線在一個軸上的分量比這個小，就不算朝那個軸：牆面不查地面圖，不然牆腳會一點一點地閃。 */
+/**
+ * 法線在一個軸上的分量比這個小，就不算朝那個軸。地面圖從 0 到這裡慢慢換上去：牆面不查，不然牆腳會一點一點地閃；
+ * 粗糙的面（路緣的立面）每個像素的法線都不一樣，一刀切開會變成一顆一顆的雜點。
+ */
 const FACING = 0.2;
 /** 場地的邊緣淡到 0：外面沒有算。 */
 const EDGE_FT = 15;
@@ -151,7 +154,7 @@ ${rooms
   .join('\n')}
 	floorAt = ( floorAt - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
 	vec4 ground = textureLod( siteFloor, floorAt, 0.0 );
-	float onFloor = normal.y > ${glslFloat(FACING)} ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, abs( at.y - ground.a ) ) : 0.0;
+	float onFloor = smoothstep( 0.0, ${glslFloat(FACING)}, normal.y ) * ( 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, abs( at.y - ground.a ) ) );
 	vec3 floorLight = ground.rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
 	mat2x3 rear = siteRearLight( at, normal, ray );
