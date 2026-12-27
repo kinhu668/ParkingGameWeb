@@ -4,6 +4,7 @@ import { Mesh, PlaneGeometry, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
+import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 import { blot, film, smear, type AlleyParts } from './alleyKit';
 import { COLUMN_ROWS_Z, COLUMN_X } from './apartmentBasementKit';
@@ -33,6 +34,7 @@ export function createFloor(detail: VehicleDetail): Mesh {
   floor.name = 'basementFloor';
   floor.castShadow = true;
   floor.receiveShadow = true;
+  floor.renderOrder = DRAW_ORDER.paving;
   return floor;
 }
 

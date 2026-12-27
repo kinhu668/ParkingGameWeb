@@ -2,6 +2,7 @@
 // 車開得到的地方，地上的東西都不能高過 0.05 ft；關卡畫的白線在 0.02 ft。
 import type { BufferGeometry, Mesh } from 'three';
 import { createRng, type Rng } from '../core/rng';
+import { DRAW_ORDER } from '../render/drawOrder';
 import { blot, smear } from './alleyKit';
 import { drain, tread } from './apartmentBasementFloor';
 import { resurface } from './apartmentBasementKit';
@@ -38,6 +39,7 @@ export function createDeck(): Mesh {
   const deck = resurface(assembleBuilding('rooftopFloor', parts, { detail: 'low', lampsLit: false, blocks: [] }), 'stone', createDeckSurface()).children[0] as Mesh;
   deck.removeFromParent();
   deck.name = 'rooftopFloor';
+  deck.renderOrder = DRAW_ORDER.paving;
   return deck;
 }
 

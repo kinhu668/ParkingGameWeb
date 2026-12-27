@@ -4,6 +4,7 @@ import { Mesh, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { createScenerySurface } from '../materials/surfaceMaterial';
+import { DRAW_ORDER } from '../render/drawOrder';
 import { blot, film, type AlleyParts } from './alleyKit';
 import { mottle } from './brickGarageKit';
 import { BACK, FRONT, LEFT, RIGHT, SHOP } from './brickGarageLayout';
@@ -85,6 +86,7 @@ export function createFloor({ detail }: BuildingOptions): Mesh {
   floor.name = 'garageFloor';
   floor.castShadow = true;
   floor.receiveShadow = true;
+  floor.renderOrder = DRAW_ORDER.paving;
   return floor;
 }
 

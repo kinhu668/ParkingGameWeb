@@ -2,6 +2,7 @@
 // 車開得到的地方，地上的東西不能高過 0.05 ft；場地畫的白線在 0.02 ft，這裡的都疊在它上面。
 import type { BufferGeometry, Mesh } from 'three';
 import { createRng } from '../core/rng';
+import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 import { blot, film, type AlleyParts } from './alleyKit';
 import { crack } from './cityGarageKit';
@@ -28,6 +29,7 @@ export function createFloor(detail: VehicleDetail): Mesh {
   floor.material = createBroomed(detail);
   floor.removeFromParent();
   floor.name = 'publicGarageFloor';
+  floor.renderOrder = DRAW_ORDER.paving;
   return floor;
 }
 

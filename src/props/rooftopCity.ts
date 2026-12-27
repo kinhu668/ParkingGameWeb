@@ -6,6 +6,7 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { createCityMaterial, CURB, shining, type Skin, type Windows } from '../materials/cityWindows';
 import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
+import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 import { glowing, pick } from './interiorKit';
 import { shade } from './partShapes';
@@ -275,6 +276,8 @@ export function createCity({ detail }: BuildingOptions, hotelSign: string): Mesh
     createCityMaterial(detail, { neon: HOTEL_NEON, deck: [-44, 26, 24, 0], street: STREET, lamps: LAMPS }),
   );
   mesh.name = 'rooftopCity:inside';
+  // 每個像素都要算窗戶，很貴：被車與矮牆擋住的不要算。
+  mesh.renderOrder = DRAW_ORDER.backdrop;
   // 自己算光，不吃環境光遮蔽；深度照寫，景深才對。
   mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = new MeshNormalMaterial({ opacity: 0, blending: NoBlending, allowOverride: false });
   return mesh;

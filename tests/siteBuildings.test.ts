@@ -7,6 +7,7 @@ import { signText, signTextsFor } from '../src/level/environmentSigns';
 import type { LevelEnvironment } from '../src/level/levelSchema';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
 import { SITE_BUILDING_IDS, createSiteBuilding, lightOf, type SiteBuildingId } from '../src/props/siteBuildings';
+import { DRAW_ORDER } from '../src/render/drawOrder';
 import type { VehicleDetail } from '../src/render/quality';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -473,6 +474,15 @@ test.each(ON_HILLS)('$id，細節 $detail：照那一關的坡度做，左右、
   }
   expect(meshesOf(building).length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
   expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
+});
+
+test('車庫的地坪排在車與牆之後畫，頂樓四周的城市再更後面：被擋住的像素不用算', () => {
+  const orderOf = (id: SiteBuildingId, name: string): number | undefined => meshesOf(build(id, 'low')).find((mesh) => mesh.name === name)?.renderOrder;
+  expect(orderOf('publicGarage', 'publicGarageFloor')).toBe(DRAW_ORDER.paving);
+  expect(orderOf('brickGarage', 'garageFloor')).toBe(DRAW_ORDER.paving);
+  expect(orderOf('apartmentBasement', 'basementFloor')).toBe(DRAW_ORDER.paving);
+  expect(orderOf('garageRooftop', 'rooftopFloor')).toBe(DRAW_ORDER.paving);
+  expect(orderOf('garageRooftop', 'rooftopCity:inside')).toBe(DRAW_ORDER.backdrop);
 });
 
 describe('晚上的燈', () => {

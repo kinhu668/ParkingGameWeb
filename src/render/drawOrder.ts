@@ -8,7 +8,7 @@ export const DRAW_ORDER = {
   trees: 2,
   /** 路面上的洞口（streetFurniture.ts）：只寫深度，排在洞裡的東西之後、所有鋪面之前。 */
   openings: 2.5,
-  /** 人行道、花圃這些鋪在地上的。 */
+  /** 人行道、花圃、車庫的地坪這些鋪在地上的。 */
   paving: 3,
   /** 遠處的建築與樹林。 */
   backdrop: 4,
