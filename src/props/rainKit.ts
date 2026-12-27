@@ -263,9 +263,10 @@ const upright = (x0: number, x1: number, y0: number, y1: number, z: number): Slo
 /** 看得進去的房間：天花板、後牆、兩側的牆、吊燈與牆上的畫。街上是往上看的，天花板最重要。左右不超出這一面牆（within）。 */
 function room(parts: RainParts, [x0, x1, y0, y1]: Opening, within: Spot, depth: number, hue: Rgb, power: number, books: boolean, { detail, rng }: Look): void {
   const low = detail === 'low';
-  const [left, right] = [Math.max(within[0] + 0.1, x0 - 1 - 2 * rng()), Math.min(within[1] - 0.1, x1 + 1.5 + 2 * rng())];
+  const [more, wider] = [rng(), rng()];
+  const [left, right] = [Math.max(within[0] + 0.1, x0 - 1 - 2 * more), Math.min(within[1] - 0.1, x1 + 1.5 + 2 * wider)];
   // 相鄰的房間會疊在一起：天花板的高度各差一點點，才不會互相閃。
-  const [ceiling, back, front] = [y1 + 0.55 + 0.06 * ((x0 * 0.37) % 1), -Math.min(depth, 7 + 3 * rng()), -0.3];
+  const [ceiling, back, front] = [y1 + 0.55 + 0.1 * more, -Math.min(depth, 7 + 3 * rng()), -0.3];
   const bottom = y0 - 0.4;
   const lamp = new Vector3(lerp(x0, x1, 0.3 + 0.4 * rng()), ceiling - 1.45, back * 0.5);
   const paint = pick(rng, WALLPAPERS, TUNGSTEN);

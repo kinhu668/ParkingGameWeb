@@ -96,7 +96,7 @@ export function romeoHouse(house: House): void {
   // 中間的陽台：拱口、退後的門、欄杆與花箱。
   for (const [index, [x0, x1, y0, y1]] of loggias.entries()) {
     const inner: Opening = [x0 + 1.2, x1 - 1.2, y0, y1 - 1];
-    parts.trim.push(...archFill(arc(x0, x1, y1 - 2, 1.9, detail === 'low' ? 5 : 12), y1, 0.09, 0.4, WHITE), slab(x0 - 0.3, x1 + 0.3, y0 - 0.5, y0, -3.6, 0.7, WHITE));
+    parts.trim.push(...archFill(arc(x0, x1, y1 - 2, 1.9, detail === 'low' ? 5 : 12), y1, 0.09, 0.4, WHITE), slab(x0 - 0.3, x1 + 0.3, y0 - 0.5, y0 + 0.02, -3.6, 0.7, WHITE));
     niche(house, [x0, x1, y0, y1], -3.6, soft, [inner]);
     frontDoor(house, inner, -3.6, { color: WHITE, trim: WHITE, glass: 1.4 });
     railing(parts.metal, [x0, y0, 0.45], [x1, y0, 0.45], 2.9, 0.4, 0.06, iron, detail);

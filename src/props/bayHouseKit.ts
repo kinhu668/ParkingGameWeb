@@ -384,9 +384,9 @@ export function plinth({ parts, wide, foot, detail }: House, top: number, color:
   }
 }
 
-/** 正面兩邊的牆角板。 */
+/** 正面兩邊的牆角板；比牆腳的石板往裡一點點，兩片的側面才不會互相閃。 */
 export function cornerBoards({ parts, wide }: House, y0: number, y1: number, color: number, width = 0.5): void {
-  parts.trim.push(...[0, wide - width].map((x) => post(x, x + width, y0, y1, 0, 0.17, color)));
+  parts.trim.push(...[0.02, wide - width - 0.02].map((x) => post(x, x + width, y0, y1, 0, 0.17, color)));
 }
 
 // ── 線腳與簷口 ───────────────────────────────────────────────────────────
@@ -495,7 +495,7 @@ export function hipRoof({ parts, detail, rng }: House, [x0, x1, z0, z1]: Opening
 }
 
 /** 平屋頂：女兒牆、防水層與背後、兩側的牆。 */
-export function flatRoof(house: House, { color, top, tone, cap, front = 0 }: { readonly color: number; readonly top: number; readonly tone: number; readonly cap: number; readonly front?: number }): void {
+export function flatRoof(house: House, { color, top, tone, cap, front = -0.5 }: { readonly color: number; readonly top: number; readonly tone: number; readonly cap: number; readonly front?: number }): void {
   const { parts, wide, detail } = house;
   const deck = top - 2;
   shell(parts, parts.trim, { x0: 0, x1: wide, back: -DEEP, front, base: deck, top, deck, color: shade(color, 0.9), cap: { height: 0.2, out: 0, color: cap } });

@@ -103,7 +103,9 @@ function flank(parts: RainParts, x: number, back: number, front: number, face: F
 /** 門廊的地板：幾塊矩形的木板，正面是凸出來的板頭與底下的封邊（edge）。燈照得到的地方比較亮。 */
 function deck(parts: RainParts, rects: readonly (readonly [x0: number, x1: number, z0: number, z1: number])[], color: number, edge: number, pools: readonly Pool[], { detail }: Look): void {
   const tone = linear(color);
-  for (const [x0, x1, z0, z1] of rects) {
+  for (const [left, right, z0, z1] of rects) {
+    // 比底下的基礎寬一點點，兩片才不會互相閃。
+    const [x0, x1] = [left - 0.02, right + 0.02];
     const cells: Spot = detail === 'low' ? [2, 2] : [Math.ceil((x1 - x0) / 1.6), Math.ceil((z1 - z0) / 1.6)];
     parts.trim.push(
       warmed(grid([at(x0, 0, z1), at(x1, 0, z1), at(x1, 0, z0), at(x0, 0, z0)], cells, () => tone), pools),
@@ -546,9 +548,11 @@ function tudor(parts: RainParts, { ground }: Site, look: Look): void {
     facade(parts, a, b, { y: [0.9, 8.6], skin: stucco, trim, windows: [window] }, look);
   }
   const lid = oriel.map(([x, z]): Spot => [x + (x < 9.7 ? -0.25 : 0.25), z + (z > -1 ? 0.35 : 0)]);
+  // 披簷的上緣貼著牆：靠牆的兩端直接收到牆上，只有外面的兩個角有上緣的點。
+  const ridge = ([x, z]: Spot): Vector3[] => (z > -1 ? [at(lerp(x, 9.7, 0.35), 9.7, -2)] : []);
   parts.metal.push(
     polygons(
-      [...edges(lid).map(([[ax, az], [bx, bz]]) => [at(ax, 8.6, az), at(bx, 8.6, bz), at(lerp(bx, 9.7, 0.35), 9.7, -2), at(lerp(ax, 9.7, 0.35), 9.7, -2)]), lid.map(([x, z]) => at(x, 8.58, z)).reverse()],
+      [...edges(lid).map(([a, b]) => [at(a[0], 8.6, a[1]), at(b[0], 8.6, b[1]), ...ridge(b), ...ridge(a)]), lid.map(([x, z]) => at(x, 8.58, z)).reverse()],
       0x4c6b5f,
     ),
   );

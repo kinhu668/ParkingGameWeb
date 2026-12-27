@@ -164,7 +164,7 @@ export function queenAnneHouse(house: House): void {
   parts.stone.push(loft([[bay, foot], [bay, 2.6]], 0xa8a08f));
   bayStorey(house, { path: bay, wall: [2.6, 14.2], glass: [5.8, 12.2], body, inset: deep, look });
   bayStorey(house, { path: bay, wall: [16.4, eave], glass: [18, 24.4], body, look });
-  facets(house, bay, (side) => fishScales(side, [14.2, 16.5], () => [0, side.wide], 0, [deep, rust]));
+  facets(house, bay, (side) => fishScales(side, [14.2, 16.4], () => [0, side.wide], 0, [deep, rust]));
   band(house, bay, BELT, 2.4, WHITE);
   band(house, bay, BELT, 13.9, WHITE);
   // 山牆：底面、底邊的線腳、魚鱗瓦、一座小窗、旭日、斜簷板。

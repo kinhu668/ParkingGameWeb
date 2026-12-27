@@ -122,7 +122,8 @@ function brickWall(parts: RainParts, [x0, x1]: Spot, sill: Sill, clinkers: boole
     parts.brick.push(
       // 切成小格：旁邊的燈才照得出漸層。
       tinge(tinted(grid([at(a, foot(a), 0), at(b, foot(b), 0), at(b, top - 0.36, 0), at(a, top - 0.36, 0)], low ? [3, 2] : [8, 5], () => [1, 1, 1]), color), (x, y) => 0.62 + 0.38 * Math.min(1, (y - sill(x)) / 1.4)),
-      only(block(a, b, top - 2.2, top - 0.36, -THICK_FT, 0, color), 'left'),
+      // 比前一段高出來的端面；第一段的端面是磚墩。
+      ...(a > x0 ? [only(block(a, b, top - 2.2, top - 0.36, -THICK_FT, 0, color), 'left')] : []),
     );
     const count = low ? Math.round((b - a) / 3) : Math.round((b - a) / 0.31);
     for (const x of spread(a, b, count).slice(0, -1)) {
@@ -309,7 +310,7 @@ function cornerWalls(parts: RainParts, sill: Sill, look: Look): void {
     }
     wallDoor(side, door, () => sill(east), flat);
   });
-  parts.rock.push(only(block(west, west + THICK_FT, sill(west) - 0.15, sill(west) + WALL_FT, -46, 0, 0x777166), 'left', 'up'), only(block(west - 0.12, west + THICK_FT, sill(west) + WALL_FT - 0.3, sill(west) + WALL_FT + 0.02, -46, 0.12, 0x857f73), 'left', 'up', 'down', 'front'));
+  parts.rock.push(only(block(west, west + THICK_FT, sill(west) - 0.15, sill(west) + WALL_FT, -46, -THICK_FT, 0x777166), 'left', 'up'), only(block(west - 0.12, west + THICK_FT, sill(west) + WALL_FT - 0.3, sill(west) + WALL_FT + 0.02, -46, 0.12, 0x857f73), 'left', 'up', 'down', 'front'));
 }
 
 /** 兩戶中間的窄巷：木板門，後面是暗的。 */
@@ -377,8 +378,10 @@ function stairway(parts: RainParts, { x, number, kind }: (typeof STAIRS)[number]
   const edge = kind === 'concrete' || kind === 'boards' ? 0x74716a : kind === 'brick' ? 0x74443a : 0x67625a;
   for (const [px, facing] of [[x0, 1], [x1, -1]] as const) {
     const wallTop = sill(px) + WALL_FT + 0.02;
+    // 比擋土牆的端面往裡一點點，兩片才不會互相閃。
+    const inner = px + facing * 0.02;
     const side = (z0: number, z1: number, top: number): Vector3[] => {
-      const corners = [at(px, sill(px) - 0.15, z0), at(px, sill(px) - 0.15, z1), at(px, top, z1), at(px, top, z0)];
+      const corners = [at(inner, sill(px) - 0.15, z0), at(inner, sill(px) - 0.15, z1), at(inner, top, z1), at(inner, top, z0)];
       return facing > 0 ? corners.reverse() : corners;
     };
     // 朝上坡、朝下坡的兩面各切成幾格，燈光的漸層才畫得出來。
@@ -416,7 +419,7 @@ function stairway(parts: RainParts, { x, number, kind }: (typeof STAIRS)[number]
     wallLamp(side, lampX, 5.1, 0.55, look);
     mailbox(side, lampX + 1.5, 3.4, kind === 'boards' ? 0x2c3d33 : 0x1f2326, look);
     // 亂石牆的石頭會凸出來：門牌釘在石頭的前面。
-    addressPlate(side, number, lampX + 1.5, 4.68, kind === 'stone' ? 0.12 : 0);
+    addressPlate(side, number, lampX + 1.9, 4.68, kind === 'stone' ? 0.12 : 0);
   });
   parts.matte.push(fallenLeaves(Array.from({ length: low ? 6 : 22 }, (): Spot => [lerp(x0 + 0.3, x1 - 0.3, rng() ** 0.6), -0.1 - 1.2 * rng()]), (px) => sill(px), 0.3, rng));
 }

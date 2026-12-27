@@ -99,8 +99,10 @@ export const farHouse = ({ colors: [body, trim, accent], bays, square = false, r
   if (roof === 'gable' || roof === 'half') {
     const [span, eave] = roof === 'gable' ? [[0, wide], line] as const : [[0, (bays[0]?.[1] ?? wide) + 1], top - 3.4] as const;
     const [middle, ridge] = [(span[0] + span[1]) / 2, roof === 'gable' ? top + 1 : top + 2.6];
-    parts.trim.push(polygons([[new Vector3(span[0], eave, OUT_FT), new Vector3(span[1], eave, OUT_FT), new Vector3(middle, ridge, OUT_FT)]], shade(body, 0.93)), only(block(span[0], span[1], eave - 0.2, eave, 0, OUT_FT, trim), 'down', 'front', 'left', 'right'));
-    facet(house, [span[0], OUT_FT], [span[1], OUT_FT], (side) => window(side, [side.wide / 2 - 1, side.wide / 2 + 1, eave + 1.1, eave + (ridge - eave) * 0.55]));
+    // 比凸窗的正面多一點點，兩片才不會互相閃。
+    const face = OUT_FT + 0.03;
+    parts.trim.push(polygons([[new Vector3(span[0], eave, face), new Vector3(span[1], eave, face), new Vector3(middle, ridge, face)]], shade(body, 0.93)), only(block(span[0], span[1], eave - 0.2, eave, 0, face, trim), 'down', 'front', 'left', 'right'));
+    facet(house, [span[0], face], [span[1], face], (side) => window(side, [side.wide / 2 - 1, side.wide / 2 + 1, eave + 1.1, eave + (ridge - eave) * 0.55]));
     bargeBoard(far, [span[0], eave], [middle, ridge], OUT_FT + 0.6, 0.7, trim);
     bargeBoard(far, [middle, ridge], [span[1], eave], OUT_FT + 0.6, 0.7, trim);
     gableRoof(far, { span, depth: [roof === 'gable' ? -DEEP : -24, OUT_FT + 0.6], eave, ridge, tiles, under: body });
@@ -121,8 +123,8 @@ export const farHouse = ({ colors: [body, trim, accent], bays, square = false, r
     }
   }
   if (detail === 'low') {
-    // 側牆與屋頂只有一個盒子；路口那一面在下面。
-    parts.trim.push(only(block(0, wide, foot, line, -DEEP, 0, shade(body, 0.92)), 'back', 'up', ...(['left', 'right'] as const).filter((side) => side !== corner)));
+    // 側牆與屋頂只有一個盒子，頂比簷口的蓋板低一點點；路口那一面在下面。
+    parts.trim.push(only(block(0, wide, foot, line - 0.02, -DEEP, 0, shade(body, 0.92)), 'back', 'up', ...(['left', 'right'] as const).filter((side) => side !== corner)));
   } else {
     if (roof === 'cornice' || roof === 'half') {
       flatRoof(far, { color: body, top: top - 1, tone: 0x908c86, cap: trim });
