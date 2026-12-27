@@ -186,9 +186,10 @@ export interface OcclusionFade {
   /**
    * 用「沒有淡出」的場景跑 draw：淡掉的擺設暫時放回不透明的原樣，draw 跑完（或丟例外）再恢復成淡出的樣子。
    * 淡入淡出的進度不受影響。給不是跟車鏡頭的畫面用（倒車輔助層的四個小畫面）。
-   * 沒有東西淡掉時直接跑 draw，什麼都不動。
+   * 沒有東西要換時直接跑 draw，什麼都不動。
+   * @param fromAbove 從正上方往下看（鳥瞰的小畫面）：屋頂看穿，其他照樣不透明
    */
-  drawUnfaded(draw: () => void): void;
+  drawUnfaded(draw: () => void, fromAbove?: boolean): void;
   /**
    * 把某個實例擺到 matrix（被撞的車晃動用）。實例的矩陣一律經過這裡改：正淡著的實例是藏起來的，動的是它的替身；
    * 之後淡出、恢復、drawUnfaded 都以這個位置為準。
@@ -448,16 +449,18 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
       part.mesh.getMatrixAt(part.index, target);
       return target;
     },
-    drawUnfaded(draw) {
-      const faded = groups.filter((group) => group.opacity < 1);
-      for (const group of faded) {
-        swapStandIns(group, false);
+    drawUnfaded(draw, fromAbove = false) {
+      const changes = groups
+        .map((group) => ({ group, opacity: group.opacity, during: fromAbove && group.occluder.roof === true ? 0 : 1 }))
+        .filter(({ opacity, during }) => opacity !== during);
+      for (const { group, during } of changes) {
+        applyOpacity(group, during);
       }
       try {
         draw();
       } finally {
-        for (const group of faded) {
-          swapStandIns(group, true);
+        for (const { group, opacity } of changes) {
+          applyOpacity(group, opacity);
         }
       }
     },

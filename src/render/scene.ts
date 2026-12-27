@@ -197,8 +197,9 @@ export interface GameScene {
    * - 沒有目標車位的發光標記：後視鏡、倒後鏡頭與鳥瞰是看路與看標線用的，不蓋一層光（見 SpotGlow.drawHidden）。
    * - 濕地的倒影退回只映天空：倒影貼圖是照主鏡頭畫的，別的鏡頭取不到對的位置（見 GroundReflection.drawWithout）。
    * 倒車燈與車尾的光斑照常畫。
+   * @param fromAbove 鳥瞰：屋頂看穿，才看得到底下的車
    */
-  drawAssistViews(draw: () => void): void;
+  drawAssistViews(draw: () => void, fromAbove: boolean): void;
   /**
    * 定格截圖用：把天氣的時間（閃電的時間表）直接擺到 timeSeconds。只能往前；`?cam=…&t=2` 的雷雨因此正好是第一道閃電
    * （閃光＋電弧）。雨絲、落葉、光柱裡的霧氣不受影響（定格時停在時間 0）。沒有閃電的天氣什麼都不做。
@@ -1106,7 +1107,7 @@ export function createGameScene(
         fromAbove,
       );
     },
-    drawAssistViews(draw) {
+    drawAssistViews(draw, fromAbove) {
       // 小畫面用的是別的鏡頭：地面不取主鏡頭的倒影貼圖（退回只映天空）。
       const drawViews = (): void => {
         if (reflection === undefined) {
@@ -1117,7 +1118,7 @@ export function createGameScene(
       };
       glow.drawHidden(() => {
         effects.drawWithoutDust(() => {
-          occlusion.drawUnfaded(drawViews);
+          occlusion.drawUnfaded(drawViews, fromAbove);
         });
       });
     },

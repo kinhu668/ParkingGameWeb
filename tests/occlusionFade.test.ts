@@ -672,6 +672,20 @@ describe('車開得到它底下的屋頂', () => {
     expect(drawnMaterial(roof)).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
   });
 
+  test('鳥瞰的小畫面一直看穿屋頂，擋住車的招牌照樣不透明；畫完恢復成主畫面的樣子', () => {
+    const { root, roof, sign } = scene();
+    const fade = createOcclusionFade(root);
+    settle(fade, CAMERA, true);
+    const [roofBefore, signBefore] = [drawnMaterial(roof), drawnMaterial(sign).opacity];
+    expect([roofBefore, signBefore]).toEqual([roof.material, OCCLUSION_FADE_CONFIG.opacity]);
+    let during: { roof: number; sign: unknown } | undefined;
+    fade.drawUnfaded(() => {
+      during = { roof: drawnMaterial(roof).opacity, sign: drawnMaterial(sign) };
+    }, true);
+    expect(during).toEqual({ roof: 0, sign: sign.material });
+    expect([drawnMaterial(roof), drawnMaterial(sign).opacity]).toEqual([roofBefore, signBefore]);
+  });
+
   test('遊戲裡的兩個屋頂（1-5 的車庫、1-6 的影廳）：車停在車位上時蓋在車上面，不擋跟車鏡頭', () => {
     for (const id of ['w1_l08', 'w1_l10']) {
       const level = levelById(id);

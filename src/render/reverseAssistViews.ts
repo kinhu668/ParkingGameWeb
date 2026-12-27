@@ -3,7 +3,7 @@
 // - 緩衝區存的是場景線性亮度；貼到畫面上時才做色調映射與色域轉換，顏色與主畫面是同一套。
 // - 後視鏡與倒後鏡頭左右鏡像（鏡子與真車的倒車顯影都是這樣）：畫面左邊就是車的左邊。
 // - 陰影貼圖沿用主畫面這一幀剛畫好的，不重畫。
-// - 跟車鏡頭的遮擋半透明不套用在這裡：畫這四個畫面時擺設都是不透明的（drawScene，見 occlusionFade.ts）。
+// - 跟車鏡頭的遮擋半透明不套用在這裡：畫這四個畫面時擺設都是不透明的，只有鳥瞰看穿屋頂（drawScene，見 occlusionFade.ts）。
 // - 車輪揚起的灰塵也不畫（同一個 drawScene，見 SceneEffects.drawWithoutDust）：它就在後視鏡的視線上，會把畫面蓋成白霧。
 // 引導線與文字不在這裡：那是疊在上面的 SVG／DOM（ui/reverseAssist.ts），這裡只提供投影。
 import {
@@ -235,8 +235,8 @@ export interface ReverseAssistViews {
   render(scene: Scene, pose: VehiclePose, layout: AssistLayout, opacity: number): void;
 }
 
-/** 把場景畫進小畫面的那一段包在這裡面跑：給場景一個機會先換成「小畫面該看到的樣子」，畫完再換回來。 */
-export type AssistSceneGuard = (draw: () => void) => void;
+/** 把場景畫進小畫面的那一段包在這裡面跑：給場景一個機會先換成「小畫面該看到的樣子」（fromAbove = 鳥瞰），畫完再換回來。 */
+export type AssistSceneGuard = (draw: () => void, fromAbove: boolean) => void;
 
 /** 不抬亮（白天、黃昏；沒有指定天氣時用這個）。 */
 export const NO_ASSIST_LIFT: AssistViewPreset = { darkGain: 1, kneeLuma: 0.3 };
@@ -353,12 +353,17 @@ export function createReverseAssistViews(
       // 陰影貼圖沿用主畫面這一幀的：光與場景都沒變，不必再畫一遍。
       const shadowAutoUpdate = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;
-      drawScene(() => {
-        for (const id of redraw) {
-          renderer.setRenderTarget(targets[id]);
-          renderer.render(scene, cameras[id]);
+      for (const fromAbove of [true, false]) {
+        const ids = [...redraw].filter((id) => (id === 'bird') === fromAbove);
+        if (ids.length > 0) {
+          drawScene(() => {
+            for (const id of ids) {
+              renderer.setRenderTarget(targets[id]);
+              renderer.render(scene, cameras[id]);
+            }
+          }, fromAbove);
         }
-      });
+      }
       renderer.setRenderTarget(null);
       renderer.shadowMap.autoUpdate = shadowAutoUpdate;
 
