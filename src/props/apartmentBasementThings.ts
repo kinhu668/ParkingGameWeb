@@ -33,7 +33,7 @@ function fireCabinet(wall: AlleyParts, detail: VehicleDetail): void {
 }
 
 /** 死角的凸面鏡：圓頂映著整個車庫，灰色的背殼、紅邊，一支架子鎖在轉角。朝 +Z，中心在原點。 */
-function convexMirror(detail: VehicleDetail): { readonly glass: BufferGeometry; readonly shell: readonly BufferGeometry[] } {
+export function convexMirror(detail: VehicleDetail): { readonly glass: BufferGeometry; readonly shell: readonly BufferGeometry[] } {
   const segments = detail === 'low' ? 12 : 28;
   const [radius, bulge] = [0.54, 0.17];
   const ball = (radius ** 2 + bulge ** 2) / (2 * bulge);
