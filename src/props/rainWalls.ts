@@ -561,18 +561,21 @@ function garage(parts: RainParts, { x, open }: (typeof GARAGES)[number], sill: S
   );
   parts.stains.push(stain((x0 + x1) / 2, 9, roof - 0.34, low ? 5 : 14, 2.6, 0, Math.round(1e5 * rng())), stain(x0 + 0.35, 0.3, lintel, 3, 5, 0, 61), stain(x1 - 0.35, 0.3, lintel, 3, 5, 0, 62));
   const z = GARAGE.door;
-  const door: Spot = [floor + 0.04, lintel];
+  const middle = (left + right) / 2;
   if (open) {
-    const middle = (left + right) / 2;
+    const door: Spot = [floor + 0.04, lintel];
     // 吊軌的兩扇門：西邊那一扇推到東邊那一扇的前面，左半邊看得進去。
     boardDoor(parts, [middle - 0.1, right], door, z - 0.22, 0x5e6a5c, 3, look);
     boardDoor(parts, [middle + 0.35, right + 0.02], door, z + 0.04, 0x64705f, 3, look);
     parts.metal.push(only(block(left, right, lintel - 0.34, lintel - 0.16, z + 0.12, z + 0.26, 0x4a3a30), 'front', 'down'), ...[middle + 1, right - 0.7].map((px) => only(block(px - 0.12, px + 0.12, lintel - 0.75, lintel - 0.1, z + 0.1, z + 0.3, 0x3b3633), 'front', 'left', 'right')));
     garageRoom(parts, [left, right], floor, look);
   } else {
-    boardDoor(parts, [left, (left + right) / 2 - 0.02], door, z, 0x4b2f27, 4, look);
-    boardDoor(parts, [(left + right) / 2 + 0.02, right], door, z, 0x4b2f27, 4, look);
-    parts.metal.push(...[-0.35, 0.25].map((dx) => only(block((left + right) / 2 + dx, (left + right) / 2 + dx + 0.1, floor + 3.2, floor + 4.1, z + 0.09, z + 0.2, 0x26221f), 'front', 'left', 'right')));
+    // 門底到地面、兩扇中間的壓條都不留縫，不然會透出後面的天光。
+    const door: Spot = [floor - 0.05, lintel];
+    boardDoor(parts, [left, middle - 0.02], door, z, 0x4b2f27, 4, look);
+    boardDoor(parts, [middle + 0.02, right], door, z, 0x4b2f27, 4, look);
+    parts.wood.push(only(block(middle - 0.1, middle + 0.1, ...door, z, z + 0.13, 0x4b2f27), 'front', 'left', 'right'));
+    parts.metal.push(...[-0.35, 0.25].map((dx) => only(block(middle + dx, middle + dx + 0.1, floor + 3.2, floor + 4.1, z + 0.09, z + 0.2, 0x26221f), 'front', 'left', 'right')));
   }
   wallLamp(parts, garageLamp({ x, open }), lintel - 1.3, 0.5, look);
   // 平台的欄杆與花盆。

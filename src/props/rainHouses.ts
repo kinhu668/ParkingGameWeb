@@ -385,7 +385,7 @@ function craftsman(parts: RainParts, { ground, terrace, landing }: Site, look: L
   facade(parts, [1.5, -2], [18, -2], { y: [0, 9.9], skin: shakes, trim, windows: [{ at: [4.6, 2.6, 10.6, 5.3], sashes: 4, lights, life: 'books' }] }, look);
   flank(parts, 1.5, -40, -2, { y: [0, 9.9], skin: shakes, trim, windows: [{ at: [6.4, 3, 2.6, 3.4], lights, life: 'lace' }] }, look);
   flank(parts, 1.5, -40, -4, { y: [9.9, 22], skin: shakes, trim, windows: [{ at: [3.6, 11.8, 5, 4.8], sashes: 2, lights, life: 'drapes' }] }, look);
-  facade(parts, [32.5, -4], [32.5, -40], { y: [0, 22], skin: shakes, trim }, { ...look, detail: 'low' });
+  facade(parts, [32.5, -4], [32.5, -40], { y: [0, 22], skin: shakes, trim, corners: 'both' }, { ...look, detail: 'low' });
   const wall = -10;
   const { pools, lamps } = poolsAt(20.2, 6.5, wall, lampsLit);
   facade(parts, [18, wall], [32.5, wall], { y: [0, 9.9], skin: shakes, trim, lamps, holes: [[3.2, 6.9, 0, 7.2]], windows: [{ at: [8.6, 2.6, 4.6, 5], sashes: 2, lights, life: 'room' }] }, look);
@@ -783,8 +783,8 @@ function shingled(parts: RainParts, { ground }: Site, { lampsLit, rng }: Look): 
     }
     side.trim.push(beam(1.2, 32.8, 10.2, 10.7, 0, 0.3, trim.color));
   });
-  facade(parts, [1.2, -38], [1.2, face], { y: [0, 10.6], skin: shakes, trim }, look);
-  facade(parts, [32.8, face], [32.8, -38], { y: [0, 10.6], skin: shakes, trim }, { ...look, detail: 'low' });
+  facade(parts, [1.2, -38], [1.2, face], { y: [0, 10.6], skin: shakes, trim, corners: 'right' }, look);
+  facade(parts, [32.8, face], [32.8, -38], { y: [0, 10.6], skin: shakes, trim, corners: 'both' }, look);
   // 方的凸窗。
   for (const [a, b, wide] of [[[4, face], [4, 0.2], 0], [[4, 0.2], [11.6, 0.2], 6], [[11.6, 0.2], [11.6, face], 0]] as const) {
     facade(parts, a, b, { y: [0.8, 8.6], skin: shakes, trim, windows: wide > 0 ? [{ at: [0.8, 2.8, wide, 4.6], sashes: 3, lights, life: 'lace' }] : [] }, look);
