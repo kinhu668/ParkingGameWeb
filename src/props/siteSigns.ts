@@ -1,4 +1,4 @@
-// 基地的標示：出口的停車再開（地面字與八角牌）、無障礙車格的圖案與立牌、入口的店名矮牌。地面字的畫法與別關相同
+// 基地的標示：出口的停車再開（地面字與八角牌）、禁止進入、無障礙車格的圖案與立牌、入口的店名矮牌。地面字的畫法與別關相同
 // （groundMarkings.ts），招牌用同一張文字表。位置來自基地資料（src/sites/），單位是英尺。
 import {
   BoxGeometry,
@@ -94,6 +94,23 @@ function stopTexture(): Texture | undefined {
   });
 }
 
+/** 白底、紅圓、中間一條白槓，槓的上下各一行字。 */
+function doNotEnterTexture(): Texture | undefined {
+  return plateTexture(256, 256, (context) => {
+    context.fillStyle = WHITE;
+    context.fillRect(0, 0, 256, 256);
+    context.fillStyle = STOP_RED;
+    context.beginPath();
+    context.arc(128, 128, 120, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = WHITE;
+    context.fillRect(32, 108, 192, 40);
+    const words = PROP_SIGNS.doNotEnter.split(' ');
+    drawRoadText(context, words.slice(0, 2).join(' '), 128, 92, 138, 42);
+    drawRoadText(context, words.slice(2).join(' '), 128, 206, 128, 42);
+  });
+}
+
 /** 藍底白圖案的立牌，下面是罰款；廂型車格多一行字。 */
 function accessTexture(van: boolean): Texture | undefined {
   return plateTexture(192, 384, (context) => {
@@ -137,6 +154,7 @@ function postSigns(posts: readonly SignPost[]): Mesh[] {
   const accessFace = new PlaneGeometry(ftToM(1.2), ftToM(2.4));
   const plates = {
     stop: { face: new CircleGeometry(ftToM(1.35), 8, Math.PI / 8), draw: stopTexture, color: STOP_RED, topFt: 8.4, halfFt: 1.35 },
+    doNotEnter: { face: new PlaneGeometry(ftToM(2.5), ftToM(2.5)), draw: doNotEnterTexture, color: STOP_RED, topFt: 8.4, halfFt: 1.25 },
     access: { face: accessFace, draw: () => accessTexture(false), color: ACCESS_BLUE, topFt: 7.6, halfFt: 1.2 },
     vanAccess: { face: accessFace, draw: () => accessTexture(true), color: ACCESS_BLUE, topFt: 7.6, halfFt: 1.2 },
   };

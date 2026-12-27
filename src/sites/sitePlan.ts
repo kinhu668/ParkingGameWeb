@@ -159,7 +159,7 @@ export interface GroundMark extends PointFt {
 
 /** 立牌；headingDeg 是牌面朝的方向。vanAccess：無障礙的廂型車格，通道要在乘客那一側。 */
 export interface SignPost extends PointFt {
-  readonly kind: 'stop' | 'access' | 'vanAccess';
+  readonly kind: 'stop' | 'doNotEnter' | 'access' | 'vanAccess';
   readonly headingDeg: number;
 }
 

@@ -130,8 +130,9 @@ export const PROP_SIGNS = {
   compact: 'COMPACT',
   fireLane: 'FIRE LANE',
   noParking: 'NO PARKING',
-  /** 停車場的交通標示（通用字）：出口的停車再開、無障礙車格的立牌。 */
+  /** 停車場的交通標示（通用字）：出口的停車再開、只出不進的車道口、無障礙車格的立牌。 */
   stop: 'STOP',
+  doNotEnter: 'DO NOT ENTER',
   vanAccessible: 'VAN ACCESSIBLE',
   minimumFine: 'MINIMUM FINE $250',
   /** 施工牌（roadSigns.ts），三行。 */

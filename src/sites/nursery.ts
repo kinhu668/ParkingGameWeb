@@ -91,7 +91,12 @@ export const NURSERY: SitePlan = {
     { kind: 'arrow', x: -18, z: -8, headingDeg: 270 },
     { kind: 'arrow', x: 32, z: -8, headingDeg: 270 },
   ],
-  posts: [{ kind: 'stop', x: -57.8, z: -18.6, headingDeg: 90 }],
+  posts: [
+    { kind: 'stop', x: -57.8, z: -18.6, headingDeg: 90 },
+    // 這個車道口只出不進：給街上的人看的，左右各一面。
+    { kind: 'doNotEnter', x: -57.8, z: -21.4, headingDeg: 270 },
+    { kind: 'doNotEnter', x: -57.8, z: 2.6, headingDeg: 270 },
+  ],
   monument: {
     x: -47,
     z: -34,
