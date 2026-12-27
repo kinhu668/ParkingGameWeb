@@ -67,7 +67,7 @@ describe('e2e 的鍵盤路線', () => {
     ['w1_l01 車頭入庫', 'w1_l01', W1_L01_HEAD_IN, 'head_in'],
     ['w1_l01 倒車入庫', 'w1_l01', W1_L01_BACK_IN, 'back_in'],
     ['w1_l03 倒車出庫再倒車入庫', 'w1_l03', W1_L03_BACK_OUT_AND_IN, 'back_in'],
-    ['w3_l01 車頭入庫（室內車庫，20 ft 走道）', 'w3_l01', W3_L01_HEAD_IN, 'head_in'],
+    ['w3_l01 車頭入庫（從街上開進車庫、上坡道）', 'w3_l01', W3_L01_HEAD_IN, 'head_in'],
   ];
   // 60、30、15（由測試推進畫面幀的 e2e 的節拍）、10、6、4 FPS。
   const framesSteps = [1, 2, 4, 6, 10, 15] as const;

@@ -63,15 +63,21 @@ export function streetCar(street: StreetPlan, along: number, lane: Lane, model: 
   return { ...onStreet(street, along, street.curb + sectionOf(street).lanes[lane]), headingDeg, model, variant };
 }
 
-/** 可以開的範圍在街上的兩頭（沿街的座標 from、to）：各一台等紅燈的車與一台路邊停的車，保險桿離界線 0.3 ft。每一級畫質都有。 */
-export function boundaryCars(street: StreetPlan, from: number, to: number): SiteCar[] {
-  const beside = (side: 1 | -1, lane: 'near' | 'curbside', model: CarModelId, variant: number): SiteCar =>
-    streetCar(street, (side === 1 ? to : from) + side * (0.3 + mToFt(carModelDimsM(model).lengthM) / 2), lane, model, variant);
+/**
+ * 可以開的範圍在街上的兩頭（沿街的座標 from、to）：各一台等紅燈的車與一台路邊停的車，保險桿離界線 0.3 ft。每一級畫質都有。
+ * wholeStreet：開得到對向車道的街，對向也一樣堵起來。
+ */
+export function boundaryCars(street: StreetPlan, from: number, to: number, wholeStreet = false): SiteCar[] {
+  const beside = (side: 1 | -1, lane: Lane, model: CarModelId, variant: number): SiteCar =>
+    ({ ...streetCar(street, (side === 1 ? to : from) + side * (0.3 + mToFt(carModelDimsM(model).lengthM) / 2), lane, model, variant), always: true });
   return [
     beside(-1, 'near', 'midsize', 0.12),
     beside(1, 'near', 'crossover', 0.5),
     beside(-1, 'curbside', 'pickup', 0.25),
     beside(1, 'curbside', 'hatchback', 0.8),
+    ...(wholeStreet
+      ? [beside(-1, 'far', 'crossover', 0.66), beside(1, 'far', 'midsize', 0.3), beside(-1, 'farCurbside', 'hatchback', 0.42), beside(1, 'farCurbside', 'suv', 0.94)]
+      : []),
   ];
 }
 

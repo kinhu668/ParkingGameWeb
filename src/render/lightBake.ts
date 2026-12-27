@@ -53,6 +53,8 @@ export const wallBlock = ({ x0, x1, back, front, base = 0, top }: BuildingBlock)
 export interface LightOpening {
   readonly line: readonly [x0: number, z0: number, x1: number, z1: number];
   readonly out: readonly [x: number, z: number];
+  /** 白天從這裡照進來的天光：開口從多高到多高，光多強（同 LightPanel）。 */
+  readonly sky?: { readonly base: number; readonly top: number; readonly strength: number };
 }
 
 export interface LightBakeInput {

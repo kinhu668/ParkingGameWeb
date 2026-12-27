@@ -291,6 +291,18 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 69,
   },
+  // 防火巷對面那棟的後半段也是它畫的。
+  publicGarage: {
+    environment: 'parking_garage',
+    left: -61.1,
+    right: 110,
+    back: -75,
+    top: 62,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 98,
+  },
   // 頂樓看得到的城市也算在裡面：街面在下面 48 ft。
   garageRooftop: {
     environment: 'parking_garage',

@@ -4,7 +4,7 @@ import { Group, Mesh, Vector3, type BufferGeometry } from 'three';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { LightPanel } from '../render/lightBake';
 import { glowing } from './interiorKit';
-import { block, only, polygons, type BoxFace } from './partShapes';
+import { block, only, polygons, strip, type BoxFace } from './partShapes';
 import { cityBuildings } from './rooftopCity';
 import { assembleBuilding, createParts, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 
@@ -104,16 +104,6 @@ export const GARAGE_ROOFTOP_LIGHTS: readonly LightPanel[] = [
 
 const at = ({ x0, x1, back, front, base = 0, top }: BuildingBlock, color: number, ...faces: readonly BoxFace[]): BufferGeometry =>
   only(block(x0, x1, base, top, back, front, color), ...faces);
-
-/** 朝上的一片，沿著南北向的折線；points 是 z 與高度，從南往北。 */
-const strip = (x0: number, x1: number, points: readonly (readonly [number, number])[], color: number): BufferGeometry =>
-  polygons(
-    points.slice(1).map(([z, y], index) => {
-      const [southZ, southY] = points[index] ?? [z, y];
-      return [new Vector3(x0, southY, southZ), new Vector3(x1, southY, southZ), new Vector3(x1, y, z), new Vector3(x0, y, z)];
-    }),
-    color,
-  );
 
 /** 兩個半層與四條坡道的地面，一個網格。 */
 function createFloor(): Mesh {

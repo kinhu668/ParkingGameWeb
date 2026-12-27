@@ -189,6 +189,8 @@ export interface SiteCar extends PointFt {
   readonly headingDeg: number;
   readonly model: CarModelId;
   readonly variant: number;
+  /** 堵住街的車：畫質低、車少的時候也在。 */
+  readonly always?: true;
 }
 
 /** 一排灌木：沿著直線，每隔 step 一叢，每叢大約 size 寬。 */
@@ -217,6 +219,8 @@ export interface BackdropPlan extends PointFt {
   readonly accent: number;
   /** 晚上：樓上與兩側有窗，有幾扇（與打烊的櫥窗）亮著燈。 */
   readonly lit?: true;
+  /** 白天：樓上正面有窗。 */
+  readonly windows?: true;
 }
 
 /** 街上的設備（props/streetFurniture.ts）；headingDeg 是正面朝的方向。電線桿照順序一根接一根掛上電線。 */

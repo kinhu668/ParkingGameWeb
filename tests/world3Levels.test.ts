@@ -15,7 +15,7 @@ import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 /** 關卡表：id、目標時間、時間上限、碰撞上限、天氣、這一關少不了的障礙物類型。環境一律是 parking_garage、目標是停進去。 */
 const PLAN: readonly (readonly [string, number, number, number, string, readonly string[]])[] = [
-  ['w3_l01', 30, 100, 5, 'garage', ['clearance_post', 'surf_suv', 'garage_column', 'wall', 'parked_car']],
+  ['w3_l01', 40, 120, 5, 'clear', ['wall', 'parked_car']],
   ['w3_l04', 50, 150, 5, 'clear', ['garage_column', 'wall', 'parked_car']],
   ['w3_l03', 60, 180, 5, 'garage', ['garage_column', 'wall', 'parked_car']],
   ['w3_l06', 50, 150, 5, 'night', ['wall', 'parked_car']],

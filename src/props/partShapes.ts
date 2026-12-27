@@ -196,6 +196,17 @@ export function polygons(
   return geometry;
 }
 
+/** 朝上的一片地面，跟著南北向的折線起伏；points 是 z 與高度，從南往北。 */
+export function strip(x0: number, x1: number, points: readonly (readonly [z: number, y: number])[], color: number): BufferGeometry {
+  return polygons(
+    points.slice(1).map(([z, y], index) => {
+      const [southZ, southY] = points[index] ?? [z, y];
+      return [new Vector3(x0, southY, southZ), new Vector3(x1, southY, southZ), new Vector3(x1, y, z), new Vector3(x0, y, z)];
+    }),
+    color,
+  );
+}
+
 /**
  * 從 y 往下流的幾道水痕：牆面座標（−Z 朝外），上緣最深、往下淡掉。長短與位置由 seed 決定。
  * @param out 離牆面多遠（要在雨淋板的下緣外面）

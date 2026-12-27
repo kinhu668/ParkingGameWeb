@@ -37,20 +37,22 @@ export const ROOF = { rise: 5, ease: 8, inner: 18, west: -78, east: 34.5, down: 
 export const SITES = {
   up: {
     level: { ...base, id: 'up', name_key: 'level.w3_l01.name', vehicle: 'softtop', paint: 'red', time_limit: 120, target_time: 40, head_in_heading: 270,
-      bounds: { min: [-100, -72], max: [100, 142] }, start: { pos: [50, 0, 115.5], heading: 270 }, target: { pos: [-22, 0, UP.west(1)], heading: 270, size: [9, 18] },
+      bounds: { min: [-91, -72], max: [90, 142] }, start: { pos: [50, 0, 115.5], heading: 270 }, target: { pos: [-22, 0, UP.west(1)], heading: 270, size: [9, 18] },
       obstacles: [
         // 街：南邊的人行道、北邊的人行道（中間是 26 ft 的車道口，兩邊各 2 ft 斜翼）
         isl(-102, 140, 102, 150), isl(-102, 90, -13, 99), isl(13, 90, 102, 99), isl(-102, 99, -15, 102), isl(15, 99, 102, 102),
         // 樓的前半：車道兩邊是實心的（西：機房、廁所；東：大廳、電梯、樓梯）；中間的票亭島
         wall(-33, 0, -13, 90), wall(13, 0, 33, 90), isl(-2, 48, 2, 84),
         // 停車的那半層：兩邊的外牆、北牆；西北角是往樓上的坡道（樓上客滿，鐵鍊拉起來）
-        wall(-33, -37, -31, 0), wall(-33, -41, -13, -37), wall(-33, -69, 33, UP.north), wall(31, -67, 33, 0), box('barrier', -33, -67, -31, -41, 'chain'),
+        wall(-33, -37, -31, 0), wall(-33, -41, -13, -37), wall(-33, -69, 33, UP.north), wall(31, -67, 33, 0), wall(-33, -67, -31, -41, 'chain'),
+        // 出口的閘桿放下來；樓的東西兩邊（隔壁的房子、往樓上的坡道、防火巷）
+        wall(-11.5, 54, -2, 54.5, 'arm'), wall(-102, -74, -33, 90), wall(33, -74, 102, 90),
         ...[['crossover', 0], ['midsize', 2, true], ['pickup', 3]].map(([m, k, b]) => nose(m, UP.west(k), -UP.wall, 1, 'x', b)),
         ...[['minivan', 0], ['midsize', 1], ['suv', 2, true], ['hatchback', 3], ['crossover', 4], ['midsize', 5]].map(([m, k, b]) => nose(m, UP.east(k), UP.wall, -1, 'x', b)),
         // 正要出去的車（停在停止線）；街上的車
-        car('midsize', -7.5, 82, 180), car('crossover', 74, 115.5, 270), car('suv', -44, 115.5, 270), car('midsize', -62, 126.5, 90), car('hatchback', 82, 126.5, 90),
-        ...[['midsize', 34], ['pickup', 54.5], ['hatchback', 76], ['crossover', -35], ['midsize', -57], ['suv', -79]].map(([m, x]) => car(m, x, 106, 270)),
-        ...[['crossover', -84], ['midsize', -62], ['minivan', -40], ['hatchback', -18], ['midsize', 6], ['suv', 28], ['midsize', 50], ['crossover', 72]].map(([m, x]) => car(m, x, 136, 90)),
+        car('midsize', -7.5, 80.5, 180), car('crossover', 78, 115.5, 270), car('suv', -44, 115.5, 270), car('midsize', -62, 126.5, 90), car('hatchback', 62, 126.5, 90),
+        ...[['midsize', 35.6], ['pickup', 58], ['hatchback', 77.4], ['crossover', -38], ['midsize', -59], ['suv', -80.5]].map(([m, x]) => car(m, x, 106, 270)),
+        ...[['crossover', -80], ['midsize', -57.5], ['minivan', -36], ['hatchback', -13], ['midsize', 8.4], ['suv', 30], ['midsize', 53], ['crossover', 74.5]].map(([m, x]) => car(m, x, 136, 90)),
       ] },
     terrain: decks({ rise: UP.rise, edge: 0, ramps: [{ x0: -13, x1: 13, top: 0, bottom: UP.ramp, ease: UP.ease }] }),
     route: (p) => ({ level: 'up', segments: [{ type: 'path', gear: 'forward', speed_mph: 8, points: fillet([[56, 115.5], [p.x0, 115.5, p.r], [p.x0, 60], [p.x1, 20, 40], [p.x1, UP.west(1), p.R], [p.xe, UP.west(1)]]) }] }),

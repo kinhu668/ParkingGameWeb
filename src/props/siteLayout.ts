@@ -25,7 +25,7 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): E
   const lamps = plan.lamps.slice(0, props.lampHeads).map((lamp) => placed(lamp, lampSize, lamp.headingDeg));
   return {
     lot: {
-      parkedCars: plan.cars.slice(0, props.parkedCars).map((car) => {
+      parkedCars: plan.cars.filter(({ always }, index) => always === true || index < props.parkedCars).map((car) => {
         const { widthM, heightM, lengthM } = carModelDimsM(car.model);
         return { ...placed(car, { x: widthM, y: heightM, z: lengthM }, car.headingDeg, car.variant), model: car.model, curbside: besideCurb(plan, car.x, car.z, car.headingDeg) };
       }),

@@ -35,9 +35,9 @@ export const centerLines = (x0: number, x1: number, z = 0): StripePlan[] => [-0.
 /** 行人穿越道：一條一條 2 ft 寬的白漆，順著車的方向；zs 是每一條的中心。 */
 export const crosswalk = (x0: number, x1: number, zs: readonly number[]): StripePlan[] => zs.map((z) => stripe([x0, z, x1, z], 'white', 2));
 
-/** 路邊停車格的 T 形標線：離路緣 8 ft 的一橫、往路緣的一直。 */
-export function parkingTees(curb: number, xs: readonly number[]): StripePlan[] {
-  const [edge, stem] = [8, 4.6].map((out) => curb - Math.sign(curb) * out) as [number, number];
+/** 路邊停車格的 T 形標線：離路緣 8 ft 的一橫、往路緣的一直。road：路在路緣的哪一邊（1 = 南）；不給 = 原點那一邊。 */
+export function parkingTees(curb: number, xs: readonly number[], road = -Math.sign(curb)): StripePlan[] {
+  const [edge, stem] = [8, 4.6].map((out) => curb + road * out) as [number, number];
   return xs.flatMap((x) => [stripe([x, edge, x, stem]), stripe([x - 1.2, edge, x + 1.2, edge])]);
 }
 

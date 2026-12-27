@@ -11,6 +11,7 @@ import { HOME_ALLEY } from './homeAlley';
 import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
 import { PLAZA } from './plaza';
+import { PUBLIC_GARAGE } from './publicGarage';
 import { RAIN_HILL } from './rainHill';
 import { ROOFTOP } from './rooftop';
 import type { SitePlan } from './sitePlan';
@@ -27,6 +28,7 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w2_l01: BAY_HILL,
   w2_l03: DUSK_HILL,
   w2_l04: RAIN_HILL,
+  w3_l01: PUBLIC_GARAGE,
   w3_l03: BASEMENT,
   w3_l04: BRICK_GARAGE,
   w3_l06: ROOFTOP,

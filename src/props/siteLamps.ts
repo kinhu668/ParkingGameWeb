@@ -2,7 +2,7 @@
 import { Mesh } from 'three';
 import { ftToM, mToFt, radToDeg } from '../core/units';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
-import { carBlock, wallBlock, type LightBakeInput, type LightBlock, type LightPanel } from '../render/lightBake';
+import { carBlock, wallBlock, type LightBakeInput, type LightBlock, type LightOpening, type LightPanel } from '../render/lightBake';
 import { createShaftGeometry, createShaftMaterial, type ShaftSetup } from '../render/lightShaft';
 import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import type { LitCar, LightPlan, SitePlan } from '../sites/sitePlan';
@@ -17,6 +17,8 @@ const LAMP: Pick<LightPanel, 'facing' | 'size' | 'color' | 'strength'> = { facin
 /** 近光燈、尾燈（踩煞車時亮得多）。 */
 const HEADLIGHT = { color: 0xfff0dc, strength: 5, focus: 14, lowBeam: true };
 const TAILLIGHT = { color: 0xff1c10, driving: 0.12, braking: 0.7 };
+/** 白天的天空。 */
+const SKY_COLOR = 0xdfe9ff;
 /** 不是車款表裡的車、又高得會擋光的東西。 */
 const OBSTACLE_HEIGHT_FT: Partial<Record<ObstacleSource['obstaclesFt'][number]['type'], number>> = { delivery_van: 9, dumpster: 4.6, trash_bin: 3.6 };
 
@@ -114,6 +116,23 @@ export function createWallLampCones(
   });
 }
 
+/** 開口外面的天空：開口裡面一點點，一片往屋裡照的光。 */
+function skyPanels({ line: [x0, z0, x1, z1], out, sky }: LightOpening): LightPanel[] {
+  if (sky === undefined) {
+    return [];
+  }
+  const { base, top, strength } = sky;
+  return [
+    {
+      at: [(x0 + x1) / 2 - out[0] * 0.2, (base + top) / 2, (z0 + z1) / 2 - out[1] * 0.2],
+      facing: radToDeg(Math.atan2(-out[0], out[1])),
+      size: [Math.hypot(x1 - x0, z1 - z0), top - base],
+      color: SKY_COLOR,
+      strength,
+    },
+  ];
+}
+
 export function siteLightInput(
   { buildings }: SitePlan,
   { area, height, brightness, litCars, indoor }: LightPlan,
@@ -125,6 +144,7 @@ export function siteLightInput(
   const buildingLights = buildings.flatMap((building) => lightOf(building) ?? []);
   const lights: readonly LightPanel[] = [
     ...buildingLights.flatMap(({ lights }) => lights),
+    ...(indoor?.openings ?? []).flatMap(skyPanels),
     ...lamps.map(lampHeadPosition).map((head) => {
       const [x, y, z] = [mToFt(head.x), mToFt(head.y), mToFt(head.z)];
       return { ...LAMP, at: [x, y + (floorFt?.(x, z) ?? 0), z] as const };

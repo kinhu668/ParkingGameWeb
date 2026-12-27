@@ -399,13 +399,16 @@ export const W3_L06_RAMP_MOUTH: readonly RouteLeg[] = [
 ];
 
 /**
- * w3_l01（src/levels/w3_l01.json，室內車庫）：起點 (−5.75, 56) ft 朝北，車位中心 (19, −6.5) ft 在東側那一排、車位口朝西，走道只有 20 ft。
- * 車是 softtop（R = 11.24 ft，車身中心在後軸前方 3.74 ft）。車頭入庫：往北開到車身中心 z = 1.05（後軸在 z ≈ −6.5 + R），右打到底轉 90°，直線開進去。
+ * w3_l01（src/levels/w3_l01.json，市區停車場）：起點在街上 (50, 115.5) ft 朝西，車位中心 (−22, −14.5) ft 在上面那半層的西側、車位口朝東。
+ * 車是 softtop（R = 11.24 ft，車身中心在後軸前方 3.74 ft）。開到車道口右打到底轉朝北，過柵欄、上 14% 的坡道，
+ * 到車身中心 z = −7（後軸在 z ≈ −14.5 + R）左打到底轉 90°，直線開進去。
  */
 export const W3_L01_HEAD_IN: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 1.05 },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
-  { kind: 'straight', axis: 'x', stopAtFt: 19 },
+  { kind: 'straight', axis: 'x', stopAtFt: 15 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 0 },
+  { kind: 'straight', axis: 'z', stopAtFt: -7 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 270 },
+  { kind: 'straight', axis: 'x', stopAtFt: -22 },
 ];
 
 /**

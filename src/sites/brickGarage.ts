@@ -56,7 +56,7 @@ export const BRICK_GARAGE: SitePlan = {
   monument: null,
   bollards: [],
   furniture: [
-    { kind: 'hydrant', x: -46, z: 82, headingDeg: 180 },
+    { kind: 'hydrant', x: 10, z: 82, headingDeg: 180 },
     { kind: 'litterBin', x: 22, z: 81.6, headingDeg: 180 },
   ],
   trees: [
