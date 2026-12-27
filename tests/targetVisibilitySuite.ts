@@ -18,6 +18,7 @@ import { LEVELS, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import type { ParkingSpot } from '../src/level/parkingJudge';
+import type { Terrain } from '../src/level/terrain';
 import { startSession, stepSession } from '../src/level/session';
 import { collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera, targetView, type GameCamera } from '../src/render/gameCamera';
@@ -26,7 +27,7 @@ import type { SightBox } from '../src/render/occlusionFade';
 import { QUALITY_PRESETS, SPOT_GLOW_CONFIG } from '../src/render/renderConfig';
 import { spotHintVisible, targetPointerReadout } from '../src/ui/hud';
 import type { Gear } from '../src/vehicle/gearbox';
-import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
+import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, decksOf, roofMeshes, solidMeshes } from './levelWorld';
 
 const ASPECTS = [
   ['橫式 16:9', 16 / 9],
@@ -66,13 +67,13 @@ interface Glow {
   readonly wall: Vector3[];
   /** 光幕：牆頂以上、比車頂高的那一段（5.5 ft 與 8 ft 高）。 */
   readonly veil: Vector3[];
+  /** 車位的地面多高。 */
+  readonly floorM: number;
 }
 
-function glowOf(spot: ParkingSpot): Glow {
-  return {
-    wall: [...outlinePoints(spot, ftToM(0.5)), ...outlinePoints(spot, ftToM(1.5))],
-    veil: [...outlinePoints(spot, ftToM(5.5)), ...outlinePoints(spot, ftToM(8))],
-  };
+function glowOf(spot: ParkingSpot, floorM: number): Glow {
+  const at = (...heightsFt: number[]): Vector3[] => heightsFt.flatMap((height) => outlinePoints(spot, floorM + ftToM(height)));
+  return { wall: at(0.5, 1.5), veil: at(5.5, 8), floorM };
 }
 
 /** points 裡有幾個在畫面裡、而且鏡頭到它之間沒有實心的東西。 */
@@ -97,11 +98,11 @@ function seenCount(camera: PerspectiveCamera, points: Vector3[], meshes: Mesh[])
  * 光幕對這台鏡頭有沒有至少一半的濃度：鏡頭夠低（高的鏡頭不畫光幕）、離車位夠遠（近了光幕自己消失）。
  * 門檻取 renderConfig 裡兩段漸變的中點。
  */
-function veilActive(camera: PerspectiveCamera, spot: ParkingSpot): boolean {
+function veilActive(camera: PerspectiveCamera, spot: ParkingSpot, floorM: number): boolean {
   const { veil } = SPOT_GLOW_CONFIG;
   const distanceM = Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z);
   return (
-    camera.position.y <= (veil.cameraLowM + veil.cameraHighM) / 2 &&
+    camera.position.y - floorM <= (veil.cameraLowM + veil.cameraHighM) / 2 &&
     distanceM >= (veil.fadeNearM + veil.fadeFarM) / 2
   );
 }
@@ -114,7 +115,7 @@ function glowSeen(camera: PerspectiveCamera, spot: ParkingSpot, glow: Glow, mesh
   if (wall >= MIN_SAMPLES) {
     return true;
   }
-  return veilActive(camera, spot) && wall + seenCount(camera, glow.veil, meshes) >= MIN_SAMPLES;
+  return veilActive(camera, spot, glow.floorM) && wall + seenCount(camera, glow.veil, meshes) >= MIN_SAMPLES;
 }
 
 interface World {
@@ -122,6 +123,7 @@ interface World {
   readonly hardMeshes: (view: GameCameraView) => Mesh[];
   readonly blockers: readonly SightBox[];
   readonly glow: Glow;
+  readonly decks: Terrain | undefined;
 }
 
 function worldOf(level: LevelDefinition): World {
@@ -129,10 +131,13 @@ function worldOf(level: LevelDefinition): World {
   const hard = solidMeshes(root).filter((mesh) => !PASSABLE_MESHES.has(mesh.name));
   const roofs = roofMeshes(root);
   const underRoofs = hard.filter((mesh) => !roofs.has(mesh));
+  const { spot } = level.layout;
+  const decks = decksOf(level);
   return {
     hardMeshes: (view) => (view === 'top' ? underRoofs : hard),
     blockers: collectCameraBlockers(root),
-    glow: glowOf(level.layout.spot),
+    glow: glowOf(spot, decks?.heightAt(spot.x, spot.z) ?? 0),
+    decks,
   };
 }
 
@@ -142,7 +147,7 @@ function cameraAtStart(
   world: World,
   aspect: number,
 ): GameCamera {
-  const game = createGameCamera(view, level.layout.startState, world.blockers, undefined, chaseFarFor(level));
+  const game = createGameCamera(view, level.layout.startState, world.blockers, world.decks, chaseFarFor(level));
   game.camera.aspect = aspect;
   game.camera.updateProjectionMatrix();
   game.snapTo(level.layout.startState);

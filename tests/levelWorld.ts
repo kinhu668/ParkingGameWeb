@@ -4,6 +4,7 @@
 import { Group, Mesh, Raycaster, type Material, type Object3D, type Vector3 } from 'three';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import type { LevelDefinition } from '../src/level/levelSchema';
+import type { Terrain } from '../src/level/terrain';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createEnvironment } from '../src/props/environments';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
@@ -14,6 +15,11 @@ import { occludersOf, type Occluder } from '../src/props/occluders';
 import { createSite } from '../src/props/site';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 import { sitePlanOf } from '../src/sites';
+
+/** 錯層的車庫：建築照真的高度做，鏡頭與車要站到自己那一層上。其餘的關，場景是照平地組的（下面），當成平地測。 */
+export function decksOf({ layout: { terrain } }: LevelDefinition): Terrain | undefined {
+  return terrain?.split === undefined ? undefined : terrain;
+}
 
 /** 這一關的擺設、環境、障礙物與邊界（世界矩陣已更新）。斜坡關是還沒搬到坡面上的樣子（鏡頭的避讓在平地上算）。 */
 export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings): Group {

@@ -14,6 +14,7 @@ import { ftToM, radToDeg } from '../src/core/units';
 import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
+import type { Terrain } from '../src/level/terrain';
 import { startSession, stepSession } from '../src/level/session';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
@@ -21,12 +22,13 @@ import { chaseFarFor } from '../src/render/siteCamera';
 import { pointInBox, sightTargets, type SightBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { viewHeightAt } from '../src/render/terrainView';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { createCarMesh, type CarMesh } from '../src/vehicle/carMesh';
 import { carOf, type PlayerCarId } from '../src/vehicle/playerCars';
 import { FLAT_LEVELS } from './flatLevels';
-import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
+import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, decksOf, roofMeshes, solidMeshes } from './levelWorld';
 
 /** 橫式（e2e 與桌面）與直式手機（使用者回報用的視窗）。 */
 const ASPECTS = [
@@ -34,8 +36,8 @@ const ASPECTS = [
   ['直式 412×892', 412 / 892],
 ] as const;
 
-/** 車的包圍盒表面與內部的取樣點（世界座標）：每個方向 5 格。 */
-function carBoxPoints(pose: VehiclePose): Vector3[] {
+/** 車的包圍盒表面與內部的取樣點（世界座標）：每個方向 5 格。車站在 floorM 高的地上（下面幾個函式也是）。 */
+function carBoxPoints(pose: VehiclePose, floorM: number): Vector3[] {
   const ahead = forward(pose.headingRad);
   const side = right(pose.headingRad);
   const { lengthM, widthM, heightM } = carOf(pose);
@@ -47,7 +49,7 @@ function carBoxPoints(pose: VehiclePose): Vector3[] {
         points.push(
           new Vector3(
             pose.x + (ahead.x * along * lengthM + side.x * across * widthM) / 2,
-            up * heightM,
+            floorM + up * heightM,
             pose.z + (ahead.z * along * lengthM + side.z * across * widthM) / 2,
           ),
         );
@@ -69,10 +71,10 @@ interface CarOnScreen {
 }
 
 /** 把車的包圍盒投影到畫面上。 */
-function carOnScreen(camera: PerspectiveCamera, pose: VehiclePose): CarOnScreen {
+function carOnScreen(camera: PerspectiveCamera, pose: VehiclePose, floorM: number): CarOnScreen {
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
-  const points = carBoxPoints(pose);
+  const points = carBoxPoints(pose, floorM);
   let visible = 0;
   let minX = 1;
   let maxX = -1;
@@ -127,9 +129,9 @@ function noseHeightM(level: LevelDefinition): number {
 }
 
 /** 鏡頭看車身上 9 個點，各被什麼擋住（沒被擋的不列）。 */
-function sightBlockers(camera: PerspectiveCamera, pose: VehiclePose, meshes: Mesh[]): string[] {
+function sightBlockers(camera: PerspectiveCamera, pose: VehiclePose, meshes: Mesh[], floorM: number): string[] {
   return sightTargets(pose)
-    .map((target) => blockedBetween(camera.position, new Vector3(target.x, target.y, target.z), meshes))
+    .map((target) => blockedBetween(camera.position, new Vector3(target.x, target.y + floorM, target.z), meshes))
     .filter((name): name is string => name !== undefined);
 }
 
@@ -141,7 +143,7 @@ function pitchDownDeg(camera: PerspectiveCamera): number {
 /**
  * 畫面上緣正中央的視線打到地面的地方，在車身中心前方多遠（公尺，沿車頭方向）；看得到地平線是 Infinity。
  */
-function groundSeenAheadM(camera: PerspectiveCamera, pose: VehiclePose): number {
+function groundSeenAheadM(camera: PerspectiveCamera, pose: VehiclePose, floorM: number): number {
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   const origin = camera.position;
@@ -149,7 +151,7 @@ function groundSeenAheadM(camera: PerspectiveCamera, pose: VehiclePose): number 
   if (direction.y >= -1e-6) {
     return Infinity;
   }
-  const reach = origin.y / -direction.y;
+  const reach = (origin.y - floorM) / -direction.y;
   const ahead = forward(pose.headingRad);
   return (
     (origin.x + direction.x * reach - pose.x) * ahead.x +
@@ -169,6 +171,7 @@ interface World {
   /** 不含路燈與樹（它們只淡不擋）。 */
   readonly hardMeshes: Mesh[];
   readonly blockers: readonly SightBox[];
+  readonly decks: Terrain | undefined;
 }
 
 function worldOf(level: LevelDefinition, quality: (typeof QUALITY_LEVELS)[number]): World {
@@ -180,6 +183,7 @@ function worldOf(level: LevelDefinition, quality: (typeof QUALITY_LEVELS)[number
     meshes,
     hardMeshes: meshes.filter((mesh) => !PASSABLE_MESHES.has(mesh.name)),
     blockers: collectCameraBlockers(root),
+    decks: decksOf(level),
   };
 }
 
@@ -189,7 +193,7 @@ function openingCamera(
   world: World,
   aspect: number,
 ): PerspectiveCamera {
-  const game = createGameCamera(view, level.layout.startState, world.blockers, undefined, chaseFarFor(level));
+  const game = createGameCamera(view, level.layout.startState, world.blockers, world.decks, chaseFarFor(level));
   // 與 main.ts 相同：先設好長寬比再就位。
   game.camera.aspect = aspect;
   game.camera.updateProjectionMatrix();
@@ -214,23 +218,27 @@ export function openingViews(levels: readonly LevelDefinition[]): void {
     const world = worldOf(level, quality);
     const pose = level.layout.startState;
     const halfLengthM = carOf(pose).lengthM / 2;
+    const floorM = world.decks?.heightAt(pose.x, pose.z) ?? 0;
 
     describe.each(ASPECTS)('%s', (_label, aspect) => {
       test.each(GAME_CAMERA_VIEWS)('%s：鏡頭不在實心的東西裡面，也沒有隔著場景看車', (view) => {
         const camera = openingCamera(view, level, world, aspect);
-        expect(camera.position.y).toBeGreaterThan(ftToM(1.5));
-        expect(world.blockers.filter((blocker) => pointInBox(camera.position, blocker))).toEqual([]);
+        const { x, y, z } = camera.position;
+        expect(y).toBeGreaterThan(floorM + ftToM(1.5));
+        // 避讓是在平地上算的：把鏡頭放回平地。
+        const onFlat = { x, y: y - (world.decks === undefined ? 0 : viewHeightAt(world.decks, x, z)), z };
+        expect(world.blockers.filter((blocker) => pointInBox(onFlat, blocker))).toEqual([]);
         // 樓、牆、車、障礙物一條視線都不能擋。
-        expect(sightBlockers(camera, pose, world.hardMeshes)).toEqual([]);
+        expect(sightBlockers(camera, pose, world.hardMeshes, floorM)).toEqual([]);
         // 連細燈桿與樹都算進來，最多擋掉左中右其中一排（3 條）：車大半看得到，而且那根桿子會被淡掉。
-        expect(sightBlockers(camera, pose, world.meshes).length).toBeLessThanOrEqual(3);
+        expect(sightBlockers(camera, pose, world.meshes, floorM).length).toBeLessThanOrEqual(3);
       });
 
       test.each(['chase_near', 'chase_far'] as const)(
         '%s：整台車大半在畫面裡、在畫面中間，不是一小點也沒有塞滿畫面；看得到車頭前面的場地',
         (view) => {
           const camera = openingCamera(view, level, world, aspect);
-          const car = carOnScreen(camera, pose);
+          const car = carOnScreen(camera, pose, floorM);
           expect(car.visibleFraction).toBeGreaterThanOrEqual(0.7);
           expect(Math.abs(car.centerX)).toBeLessThan(0.05);
           expect(Math.abs(car.centerY)).toBeLessThan(0.75);
@@ -240,7 +248,7 @@ export function openingViews(levels: readonly LevelDefinition[]): void {
           // 橫式畫面車寬不到一半；直式畫面本來就窄，近距離跟車沒被擋時車尾幾乎與畫面同寬（原本的擺位）。
           expect(car.widthFraction).toBeLessThan(aspect > 1 ? 0.5 : 1.01);
           // 畫面上緣看到的地面在車頭前面至少 15 ft（或看得到地平線）：不是只盯著車腳邊的地。
-          expect(groundSeenAheadM(camera, pose)).toBeGreaterThan(halfLengthM + ftToM(15));
+          expect(groundSeenAheadM(camera, pose, floorM)).toBeGreaterThan(halfLengthM + ftToM(15));
           // 往下看的角度有上限：不是垂直往下。
           expect(pitchDownDeg(camera)).toBeLessThanOrEqual(
             radToDeg(GAME_CAMERA_CONFIG.avoidance.maxElevationRad) + 1e-6,
@@ -250,7 +258,7 @@ export function openingViews(levels: readonly LevelDefinition[]): void {
 
       test('top：車在畫面正中央，四周的場地都看得到', () => {
         const camera = openingCamera('top', level, world, aspect);
-        const car = carOnScreen(camera, pose);
+        const car = carOnScreen(camera, pose, floorM);
         expect(car.visibleFraction).toBe(1);
         expect(Math.abs(car.centerX)).toBeLessThan(0.01);
         expect(Math.abs(car.centerY)).toBeLessThan(0.01);
@@ -267,7 +275,7 @@ export function openingViews(levels: readonly LevelDefinition[]): void {
           const ahead = forward(pose.headingRad);
           const nose = new Vector3(
             pose.x + ahead.x * halfLengthM,
-            noseHeightM(level),
+            floorM + noseHeightM(level),
             pose.z + ahead.z * halfLengthM,
           ).project(camera);
           expect(Math.abs(nose.x)).toBeLessThan(1);

@@ -14,7 +14,7 @@ import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { chaseFarFor } from '../src/render/siteCamera';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { carOf } from '../src/vehicle/playerCars';
-import { blockedBetween, buildLevelWorld, fadingMeshes, solidMeshes } from './levelWorld';
+import { blockedBetween, buildLevelWorld, decksOf, fadingMeshes, solidMeshes } from './levelWorld';
 import { reachOf } from './reach';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -61,8 +61,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   });
   const poses = posesOf(level);
   // 斜坡的關照平地算；錯層的車庫，建築照真的高度做，連地形一起算。
-  const { terrain } = level.layout;
-  const decks = terrain?.split === undefined ? undefined : terrain;
+  const decks = decksOf(level);
 
   /** 鏡頭與 point 之間有沒有建築。近平面以內的不會畫出來；範圍碰不到這條視線的不必細算。 */
   const covered = ({ position, near }: PerspectiveCamera, point: Vector3): boolean => {

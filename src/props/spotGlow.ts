@@ -147,7 +147,7 @@ export function glowVeilCameraFade(distanceM: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** 鏡頭在離地 cameraYM 的高度時光幕還剩多少（0–1）：貼近地面的鏡頭是 1，高處的鏡頭（遠距跟車、俯視）是 0。 */
+/** 鏡頭比車位的地面高 cameraYM 時光幕還剩多少（0–1）：貼近地面的鏡頭是 1，高處的鏡頭（遠距跟車、俯視）是 0。 */
 export function glowVeilHeightFade(cameraYM: number): number {
   const t = Math.min(
     Math.max((cameraYM - CONFIG.veil.cameraLowM) / (CONFIG.veil.cameraHighM - CONFIG.veil.cameraLowM), 0),
@@ -241,11 +241,14 @@ const VEIL_VERTEX_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vAlong;
   varying float vDistance;
+  varying float vCameraHeight;
   varying vec3 vView;
   varying vec3 vNormal;
   void main() {
     vAlpha = alpha;
     vAlong = along;
+    // 鏡頭比車位的地面高多少：斜坡與錯層的車庫，車位不在高度 0。
+    vCameraHeight = cameraPosition.y - modelMatrix[ 3 ].y;
     vec4 view = modelViewMatrix * vec4( position, 1.0 );
     vView = view.xyz;
     vDistance = length( view.xyz );
@@ -265,13 +268,14 @@ const VEIL_FRAGMENT_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vAlong;
   varying float vDistance;
+  varying float vCameraHeight;
   varying vec3 vView;
   varying vec3 vNormal;
   void main() {
     // 貼近鏡頭的部分不畫：鏡頭在光幕的範圍裡時，眼前沒有東西。
     float nearFade = smoothstep( fadeNear, fadeFar, vDistance );
     // 高處的鏡頭（遠距跟車、俯視）不畫：它們看得到整個車位，光幕只會蓋住旁邊的東西。
-    float heightFade = 1.0 - smoothstep( cameraLow, cameraHigh, cameraPosition.y );
+    float heightFade = 1.0 - smoothstep( cameraLow, cameraHigh, vCameraHeight );
     // 每一面的左右兩端淡掉：夜晚從正面看時不是一塊矩形色板。
     float sideFade = smoothstep( 0.0, edgeFade, vAlong ) * smoothstep( 0.0, edgeFade, 1.0 - vAlong );
     // 幾乎側對鏡頭的面淡掉：否則引擎蓋視角會看到左右兩面豎起來的硬邊，整塊還是一個方盒。
