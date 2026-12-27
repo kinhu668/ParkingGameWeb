@@ -14,8 +14,8 @@ describe('哪一首', () => {
       ['night', 'night'],
       ['rain_night', 'night'],
     ]);
-    // 室內車庫（日光燈）：沒有白天黑夜，播白天的。
-    expect(musicTrackFor('garage')).toBe('day');
+    // 地下室：看不到天空，播晚上的。
+    expect(musicTrackFor('garage')).toBe('night');
     expect(MENU_TRACK).toBe('day');
   });
 

@@ -104,10 +104,10 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
     main: 'TIN ROBIN MARKET',
     secondary: ['MARKET', 'DELI', 'OPEN LATE', 'DELIVERIES ONLY', 'NO PARKING'],
   },
-  // 室內車庫：全部是通用字（限高、小車位、出口、樓層、慢行），沒有店名或單位名。
+  // 室內車庫：全部是通用字（限高、小車位、出口、樓層、慢行；公寓地下室的電梯間與各個房間的門），沒有店名或單位名。
   parking_garage: {
     main: null,
-    secondary: ['CLEARANCE 6 FT 8 IN', 'COMPACT', 'EXIT', 'LEVEL P1', 'SLOW'],
+    secondary: ['CLEARANCE 6 FT 8 IN', 'COMPACT', 'EXIT', 'LEVEL P1', 'SLOW', 'ELEVATOR', 'TRASH', 'LAUNDRY', 'ELECTRICAL ROOM', 'RESIDENTS ONLY'],
   },
 };
 

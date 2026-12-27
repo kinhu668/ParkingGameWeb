@@ -22,7 +22,7 @@ const PLAN: readonly (readonly [string, number, number, number, readonly string[
   ['w3_l05', 40, 130, 5, ['garage_column', 'garage_parapet', 'parked_car']],
   ['w3_l04', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
   ['w3_l02', 50, 150, 5, ['garage_column', 'parked_car']],
-  ['w3_l03', 60, 180, 5, ['garage_column', 'parked_car']],
+  ['w3_l03', 60, 180, 5, ['garage_column', 'wall', 'parked_car']],
   ['w3_l06', 50, 150, 5, ['garage_column', 'garage_parapet', 'parked_car']],
 ];
 

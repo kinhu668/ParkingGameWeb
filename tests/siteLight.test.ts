@@ -46,8 +46,8 @@ function inputOf({ level, site, light }: LitLevel, quality: (typeof QUALITY_LEVE
   const objects = standingObjects(lot?.parkedCars ?? [], level.obstaclesFt, floorFt);
   return { objects, input: siteLightInput(site, light, objects, lot?.lamps ?? [], floorFt, siteLight) };
 }
-const DRY = { raining: false, indoorMap: false };
-const RAINING = { raining: true, indoorMap: false };
+const DRY = { raining: false };
+const RAINING = { raining: true };
 function floorAt({ floor, floorLow: [x0, z0], floorTexelFt }: BakedLight, x: number, z: number): number {
   return floor.data[4 * (Math.floor((x - x0) / floorTexelFt) + floor.size[0] * Math.floor((z - z0) / floorTexelFt))] ?? NaN;
 }
@@ -233,11 +233,12 @@ describe('著色器', () => {
       cellFt: 2,
       floorTexelFt: 1,
     });
-    const light = installSiteLight(baked, { raining: false, indoorMap: true });
+    const light = installSiteLight(baked, { raining: false, indoorMapAt: [0, 5, 10] });
     const { lights_pars_begin: lookup, lights_fragment_maps: use } = ShaderChunk;
     expect(lookup).toContain('#define SITE_INDOOR\n');
     expect(lookup).toContain('clamp( at.xz, vec2( -6.0000000, 30.000000 ), vec2( 6.0000000, 30.000000 ) )');
     expect(lookup).toContain('uniform samplerCube siteIndoorMap;');
+    expect(lookup).toContain('- vec3( 0.0000000, 5.0000000, 10.000000 );');
     expect(use).toContain('irradiance *= 1.0 - siteShare;');
     const own = UniformsUtils.clone(ShaderLib.physical.uniforms).siteIndoorMap?.value as Texture;
     expect(own).toBe(light.uniforms.siteIndoorMap?.value);

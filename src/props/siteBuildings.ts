@@ -8,6 +8,7 @@ import type { LightPanel } from '../render/lightBake';
 import type { SiteBuilding } from '../sites/sitePlan';
 import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, HOME_GARAGE_ROOM, createAlleyHomes } from './alleyHomes';
 import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWest';
+import { APARTMENT_BASEMENT_LIGHTS, APARTMENT_BASEMENT_SOLIDS, createApartmentBasement } from './apartmentBasement';
 import { createBackyards } from './backyards';
 import { createBayNorth, createBaySouth } from './bayHomes';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
@@ -67,6 +68,7 @@ const BUILDERS = {
   rainNorth: { create: createRainNorth, baseFt: CURB_HEIGHT_FT },
   rainPark: { create: createRainPark, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, light: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
+  apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;

@@ -21,7 +21,7 @@ import {
 import { mToFt } from '../core/units';
 import { glslFloat, replaceOnce } from '../materials/shaderPatch';
 import type { CarLights } from '../vehicle/carMesh';
-import type { BakedLight, LightGrid, LightOpening, LightTexels } from './lightBake';
+import type { BakedLight, LightGrid, LightOpening, LightTexels, Vec3 } from './lightBake';
 
 /** 從表面往外移這麼遠再查（英尺）：查到的是表面前面那一格，不是牆裡面的。 */
 const STAND_OFF_FT = 1.2;
@@ -53,11 +53,25 @@ const highOf = ({ low, cells, cellFt }: LightGrid): number[] => low.map((start, 
 const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
   `siteFaces( from, normal, ray, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
 
-/** 房子裡面：這一點有多少光是算好的。開口外面只換地面與旁邊的東西，朝外的牆面不換。 */
-function indoorGlsl(site: LightGrid, openings: readonly LightOpening[]): string {
+/**
+ * 房子裡面：這一點有多少光是算好的。開口外面只換地面與旁邊的東西，朝外的牆面不換。
+ * @param mapAt 四周的照片是站在哪裡拍的；不給 = 這個畫質沒有照片
+ */
+function indoorGlsl(site: LightGrid, openings: readonly LightOpening[], mapAt: Vec3 | undefined): string {
   const [low, high] = [site.low.map((edge) => edge - WALL_FT), highOf(site).map((edge) => edge + WALL_FT)];
   return /* glsl */ `
 #define SITE_INDOOR
+${
+  mapAt === undefined
+    ? ''
+    : `#define SITE_INDOOR_MAP
+uniform samplerCube siteIndoorMap;
+// 從 at 往 ray 看過去，先碰到房間的哪一面：照片裡就看那一點。燈管映在地上與車身上的位置才對，車開過去也跟著動。
+vec3 siteReflected( vec3 at, vec3 ray ) {
+	vec3 far = max( ( ${vec(site.low)} - at ) / ray, ( ${vec(highOf(site))} - at ) / ray );
+	return at + ray * max( min( min( far.x, far.y ), far.z ), 0.0 ) - ${vec(mapAt)};
+}`
+}
 float siteInside( vec3 at, vec3 normal ) {
 	if ( all( greaterThan( at, ${vec(low)} ) ) && all( lessThan( at, ${vec(high)} ) ) ) {
 		return 1.0;
@@ -75,7 +89,7 @@ ${openings
 }
 
 /** 查表的函式；座標與法線是世界的（英尺）。 */
-function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indoor }: BakedLight): string {
+function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indoor }: BakedLight, indoorMapAt?: Vec3): string {
   if (site === undefined) {
     return '';
   }
@@ -85,7 +99,7 @@ function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indo
 uniform highp sampler3D siteCells;
 uniform sampler2D siteFloor;
 uniform float siteCar[ 10 ];
-${indoor === undefined ? '' : indoorGlsl(site, indoor)}
+${indoor === undefined ? '' : indoorGlsl(site, indoor, indoorMapAt)}
 vec3 siteTexel( vec3 cell, float row ) {
 	return textureLod( siteCells, vec3( cell.x, row + cell.y, cell.z ) / ${vec(texels.size)}, 0.0 ).rgb;
 }
@@ -201,13 +215,19 @@ const USE_LIGHT = /* glsl */ `
 		iblIrradiance = mix( iblIrradiance, siteLit[ 0 ], siteShare );
 		#if defined( RE_IndirectSpecular )
 			#if defined( SITE_INDOOR_MAP ) && defined( ENVMAP_TYPE_PMREM )
-				radiance = mix( radiance, textureLod( siteIndoorMap, siteRay, roughnessToMip( material.roughness ) ).rgb, siteShare );
+				radiance = mix( radiance, textureLod( siteIndoorMap, siteReflected( siteAt, siteRay ), roughnessToMip( material.roughness ) ).rgb, siteShare );
 				#ifdef USE_CLEARCOAT
 					vec3 siteCoatRay = transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix );
-					clearcoatRadiance = mix( clearcoatRadiance, textureLod( siteIndoorMap, siteCoatRay, roughnessToMip( material.clearcoatRoughness ) ).rgb, siteShare );
+					clearcoatRadiance = mix( clearcoatRadiance, textureLod( siteIndoorMap, siteReflected( siteAt, siteCoatRay ), roughnessToMip( material.clearcoatRoughness ) ).rgb, siteShare );
+				#endif
+				radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare * smoothstep( 0.25, 0.75, material.roughness ) );
+			#else
+				// 沒有照片：光滑的也查表，不然車頂會映出外面的天空。
+				radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare );
+				#ifdef USE_CLEARCOAT
+					clearcoatRadiance = mix( clearcoatRadiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare );
 				#endif
 			#endif
-			radiance = mix( radiance, siteLit[ 1 ] * RECIPROCAL_PI, siteShare * smoothstep( 0.25, 0.75, material.roughness ) );
 		#endif
 	#else
 		iblIrradiance = siteLit[ 0 ];
@@ -254,8 +274,8 @@ export interface SiteLight {
 export interface SiteLightOptions {
   /** 下著雨：車漆與車窗上有水珠（materials/carFinish.ts）。 */
   readonly raining: boolean;
-  /** 房子裡面另外拍一張四周，拍好之後交給 showIndoors。 */
-  readonly indoorMap: boolean;
+  /** 站在房子裡面的哪裡另外拍一張四周（英尺），拍好之後交給 showIndoors；不給 = 不拍。 */
+  readonly indoorMapAt?: Vec3 | undefined;
 }
 
 /**
@@ -264,7 +284,7 @@ export interface SiteLightOptions {
  */
 export function installSiteLight(baked: BakedLight, options: SiteLightOptions): SiteLight;
 export function installSiteLight(baked: BakedLight | undefined, options: SiteLightOptions): SiteLight | undefined;
-export function installSiteLight(baked: BakedLight | undefined, { raining, indoorMap }: SiteLightOptions): SiteLight | undefined {
+export function installSiteLight(baked: BakedLight | undefined, { raining, indoorMapAt }: SiteLightOptions): SiteLight | undefined {
   if (baked === undefined) {
     Object.assign(ShaderChunk, STOCK_CHUNKS);
     return undefined;
@@ -272,8 +292,7 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, indoo
   ShaderChunk.lights_pars_begin =
     STOCK_CHUNKS.lights_pars_begin +
     (raining ? '\n#define SITE_RAIN\n' : '') +
-    (indoorMap ? '\n#define SITE_INDOOR_MAP\nuniform samplerCube siteIndoorMap;\n' : '') +
-    lookupGlsl(baked);
+    lookupGlsl(baked, indoorMapAt);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
   const car = new Float32Array(10);
@@ -287,7 +306,7 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, indoo
     siteCells: { value: cells },
     siteFloor: { value: ground },
     siteCar: { value: car },
-    ...(indoorMap ? { siteIndoorMap: { value: indoors } } : {}),
+    ...(indoorMapAt === undefined ? {} : { siteIndoorMap: { value: indoors } }),
   };
   for (const shader of LIT_SHADERS) {
     Object.assign(shader.uniforms, uniforms);

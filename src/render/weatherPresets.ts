@@ -495,20 +495,12 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     spotGlow: 0.6,
     surroundings: { skyTint: [1, 1, 1], fill: 0.7 },
   },
-  // 室內車庫：沒有天空。穹頂與環境貼圖整片是深灰（overcast 1 = 整片都是霧色），車漆不會映出藍天；
-  // 主光代替天花板上的一排排日光燈：幾乎從正上方往下、偏冷的白、比白天的太陽弱很多（天花板不投影）；
-  // 補光是天花板與地坪的反光；短霧做出深度。不下雨、沒有閃電；燈一直亮著（招牌自發光）。
+  // 地下室：四面都是牆，沒有天空（整片都是霧色：黑的）也沒有太陽。燈光只有自己的日光燈，是算出來的（render/siteLight.ts）。
   garage: {
-    sky: {
-      ...SKY_CONFIG,
-      sunDiscIntensity: 0,
-      intensity: 0.2,
-      environmentIntensity: 0.45,
-      overcast: 1,
-    },
-    sun: { color: 0xe6f0ff, intensity: 0.95, azimuthDeg: 30, elevationDeg: 78 },
-    fog: { color: 0x1b1d20, nearM: ftToM(80), farM: ftToM(300), groundColor: 0x2c2d2e },
-    hemisphere: { skyColor: 0xdfe6ea, groundColor: 0x55585a, intensity: 0.38 },
+    sky: { ...SKY_CONFIG, sunDiscIntensity: 0, intensity: 1, environmentIntensity: 1, overcast: 1 },
+    sun: { color: 0xffffff, intensity: 0, azimuthDeg: 0, elevationDeg: 80 },
+    fog: { color: 0x000000, nearM: ftToM(120), farM: ftToM(500), groundColor: 0x000000 },
+    hemisphere: { skyColor: 0xffffff, groundColor: 0xffffff, intensity: 0 },
     ground: DRY_GROUND,
     rain: 0,
     lightning: false,
@@ -525,8 +517,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
       contrast: 1.08,
       contrastPivot: TONE_LOOK_CONFIG.contrastPivot,
     },
-    spotGlow: 1,
-    surroundings: null,
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1, 1, 1], fill: 0 },
   },
 };
 

@@ -42,7 +42,8 @@ export function createSite(
   terrain?: Terrain,
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
-  const options = { detail, lampsLit: lampsOn };
+  // 車庫裡面的燈白天也亮著。
+  const options = { detail, lampsLit: lampsOn || plan.light?.indoor !== undefined };
   const split = terrain?.split;
   const slope = split === undefined ? terrain : undefined;
   const furniture = (onTheRoad: boolean): Object3D[] => {
@@ -67,7 +68,7 @@ export function createSite(
   }
   return [
     ground,
-    createSitePlanting(plan, detail, keepClear),
+    ...(plan.outdoors === false ? [] : [createSitePlanting(plan, detail, keepClear)]),
     signs,
     ...furniture(true),
     ...(slope === undefined ? standing : [uprightGroup(slope, standing)]),

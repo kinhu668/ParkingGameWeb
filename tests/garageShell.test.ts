@@ -10,6 +10,7 @@ import { roller } from '../src/props/partShapes';
 import { BOUNDS_STYLES } from '../src/props/obstacleMeshes';
 import { qualitySettings } from '../src/render/quality';
 import { GARAGE_CONFIG } from '../src/render/renderConfig';
+import { sitePlanOf } from '../src/sites';
 
 const obstacle = (type: 'garage_column' | 'wall', centerXFt: number, centerZFt: number, widthFt = 2, lengthFt = 2) => ({
   type,
@@ -52,7 +53,7 @@ function boxFt(mesh: Mesh): { min: number[]; max: number[] } {
 
 describe('第 3 世界每一關的外殼', () => {
   // 柱子不在規則柱網上的關（w3_l04 的轉角）：樑照最寬的柱距排，起點與車位頭上都還有燈。
-  test.each(worldLevels(3).map((level) => [level.id, level] as const))('%s：起點與目標車位 10 ft 內都有一盞燈', (_id, level) => {
+  test.each(worldLevels(3).filter((level) => sitePlanOf(level) === undefined).map((level) => [level.id, level] as const))('%s：起點與目標車位 10 ft 內都有一盞燈', (_id, level) => {
     if (level.boundsFt === undefined) {
       throw new Error('室內關一定有邊界');
     }
@@ -79,7 +80,7 @@ describe('第 3 世界每一關的外殼', () => {
 });
 
 describe('第 3 世界每一關的吊牌', () => {
-  const LEVELS = worldLevels(3).map((level) => [level.id, level] as const);
+  const LEVELS = worldLevels(3).filter((level) => sitePlanOf(level) === undefined).map((level) => [level.id, level] as const);
   /** 每一片字：位置（英尺）與字朝的方向。 */
   const signFaces = (level: (typeof LEVELS)[number][1], quality: 'low' | 'high', folded = true) => {
     if (level.boundsFt === undefined) {

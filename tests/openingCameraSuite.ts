@@ -26,7 +26,7 @@ import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { createCarMesh, type CarMesh } from '../src/vehicle/carMesh';
 import { carOf, type PlayerCarId } from '../src/vehicle/playerCars';
 import { FLAT_LEVELS } from './flatLevels';
-import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, solidMeshes } from './levelWorld';
+import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
 
 /** 橫式（e2e 與桌面）與直式手機（使用者回報用的視窗）。 */
 const ASPECTS = [
@@ -173,7 +173,9 @@ interface World {
 
 function worldOf(level: LevelDefinition, quality: (typeof QUALITY_LEVELS)[number]): World {
   const root = buildLevelWorld(level, QUALITY_PRESETS[quality]);
-  const meshes = solidMeshes(root);
+  // 屋頂擋到車就看穿（車庫的天花板）。
+  const roofs = roofMeshes(root);
+  const meshes = solidMeshes(root).filter((mesh) => !roofs.has(mesh));
   return {
     meshes,
     hardMeshes: meshes.filter((mesh) => !PASSABLE_MESHES.has(mesh.name)),

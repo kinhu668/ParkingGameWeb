@@ -232,14 +232,18 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
-/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門、電影院的樓下、停車場大樓的入口比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11 };
+/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口比較低。 */
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l03: 7 };
+/** 掛在車頭上方牆上的儲物櫃：停進去的車頭在它底下。範圍與離地多高。 */
+const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
+  w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
+};
 
-test('有基地資料的關：第 1 世界每一關，與第 2 世界的街道', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04']);
+test('有基地資料的關：第 1 世界每一關、第 2 世界的街道、第 3 世界的車庫', () => {
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l03']);
   // 街道本身就是能開的地方：街廓只有這種關有。
-  for (const { id, plan } of SITE_LEVELS) {
-    expect(plan.blocks.length > 0, id).toBe(plan.street === null);
+  for (const { id, level, plan } of SITE_LEVELS) {
+    expect(plan.blocks.length > 0, id).toBe(plan.street === null && level.environment !== 'parking_garage');
   }
 });
 
@@ -520,12 +524,13 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       expect(lowest.y, `${lowest.name} (${lowest.x}, ${lowest.z})`).toBeGreaterThanOrEqual(-0.06);
       // 建築、標示：夠高的（雨棚、樓上）碰不到車。
       const headroomFt = HEADROOM_FT[level.id] ?? 14;
+      const overHood = OVER_HOOD[level.id];
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
         for (const { name, x, y, z } of verticesOf(root)) {
           // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
-          if (y > (fenced(x, z) ? 0.1 : 0.05) && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3)) {
+          if (y > (fenced(x, z) ? 0.1 : 0.05) && y < headroomFt && openFt(x, z) > (y > 6 ? 1 : 0.05) && !dressed.some(({ depth }) => depth(x, z) > -0.3) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
             expect.fail(`${name} (${x}, ${y}, ${z})`);
           }
         }
@@ -551,7 +556,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       expect(outside).toBe(0);
     });
 
-    test('車燈照在花圃與人行道上的光，不會被它們自己蓋住', () => {
+    test.runIf(plan.raised.length > 0)('車燈照在花圃與人行道上的光，不會被它們自己蓋住', () => {
       const rects = raisedRectsM(plan);
       let inside = 0;
       for (const { name, x, y, z } of verticesOf(ground)) {
@@ -590,7 +595,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       }
     });
 
-    test('人行道的頂面與路緣同高，最高的鋪面就是 6 吋', () => {
+    test.runIf(plan.raised.length > 0)('人行道的頂面與路緣同高，最高的鋪面就是 6 吋', () => {
       const pavement = meshesOf(ground).find((mesh) => mesh.name === 'sitePavement');
       const box = new Box3().setFromObject(pavement ?? ground);
       // 街邊的花圃與樹穴有一圈矮邊，高 0.2 ft。

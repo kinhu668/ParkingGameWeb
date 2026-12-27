@@ -70,7 +70,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   };
 
   test.each(['chase_near', 'chase_far'] as const)('%s：開得到的地方，車都沒有被建築擋住', (view) => {
-    expect(poses.length).toBeGreaterThan(500);
+    // 地下室的走道很短，也有三百多個。
+    expect(poses.length).toBeGreaterThan(300);
     const hidden = poses.flatMap((pose) => {
       const game = createGameCamera(view, pose, blockers, undefined, chaseFarFor(level));
       game.camera.aspect = LANDSCAPE;

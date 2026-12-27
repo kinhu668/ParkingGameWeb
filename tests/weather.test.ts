@@ -106,7 +106,7 @@ describe('天氣預設值', () => {
     expect(Object.keys(WEATHER_PRESETS).sort()).toEqual([...LEVEL_WEATHERS].sort());
   });
 
-  test('室內車庫：不下雨、沒有閃電、地是乾的、燈亮著；沒有天空（整片是霧色）、主光幾乎從正上方來、霧比戶外的白天近', () => {
+  test('地下室：不下雨、沒有閃電、地是乾的、燈亮著；沒有天空（整片是黑的霧色）也沒有太陽', () => {
     const garage = weatherPreset('garage');
     expect(garage.rain).toBe(0);
     expect(garage.lightning).toBe(false);
@@ -116,10 +116,9 @@ describe('天氣預設值', () => {
     expect(garage.sky.overcast).toBe(1);
     expect(garage.sky.sunDiscIntensity).toBe(0);
     expect(garage.post.sunFlare).toBe(0);
-    expect(garage.sun.elevationDeg).toBeGreaterThan(70);
-    expect(garage.sun.elevationDeg).toBeLessThan(90);
-    expect(garage.sun.intensity).toBeLessThan(weatherPreset('clear').sun.intensity);
-    expect(garage.fog.farM).toBeLessThan(weatherPreset('clear').fog.farM);
+    expect(garage.fog.color).toBe(0x000000);
+    expect(garage.sun.intensity).toBe(0);
+    expect(garage.hemisphere.intensity).toBe(0);
   });
 
   test('黃昏：太陽很低而暖、影子長；乾地上沒有倒影；路燈亮著；太陽從原型關的樓讓開的方位來', () => {
@@ -136,9 +135,9 @@ describe('天氣預設值', () => {
     expect(dusk.lampsOn).toBe(true);
   });
 
-  test('照 1-1 調過的是晴天、黃昏、雨天、雨後與兩種晚上：拍四周當環境光、車位標記淡一點、後製收斂；其餘的天氣照級別原本的', () => {
+  test('照 1-1 調過的是晴天、黃昏、雨天、雨後、兩種晚上與地下室：拍四周當環境光、車位標記淡一點、後製收斂；其餘的天氣照級別原本的', () => {
     const { high, low } = QUALITY_PRESETS;
-    for (const weather of ['clear', 'dusk', 'rain', 'wet', 'night', 'rain_night'] as const) {
+    for (const weather of ['clear', 'dusk', 'rain', 'wet', 'night', 'rain_night', 'garage'] as const) {
       expect(weatherPreset(weather).surroundings?.fill, weather).toBeLessThan(isNight(weather) ? 1 : 0.5);
       expect(weatherPreset(weather).spotGlow, weather).toBeLessThan(1);
       const calm = weatherQuality(high, weather);
@@ -149,11 +148,9 @@ describe('天氣預設值', () => {
       // 沒有後製的級別不會多出後製。
       expect(weatherQuality(low, weather)).toMatchObject({ lens: null, ambientOcclusion: null });
     }
-    for (const weather of ['storm', 'garage'] as const) {
-      expect(weatherPreset(weather).surroundings, weather).toBeNull();
-      expect(weatherPreset(weather).spotGlow, weather).toBe(1);
-      expect(weatherQuality(high, weather), weather).toBe(high);
-    }
+    expect(weatherPreset('storm').surroundings).toBeNull();
+    expect(weatherPreset('storm').spotGlow).toBe(1);
+    expect(weatherQuality(high, 'storm')).toBe(high);
   });
 
   test('沒有陰天雲層時，霾的不透明度與原本相同；有雲層時整片天空至少那麼厚', () => {
@@ -171,7 +168,7 @@ describe('天氣預設值', () => {
       expect(preset.sky.environmentIntensity, weather).toBeGreaterThan(0);
       expect(preset.sky.overcast, weather).toBeGreaterThanOrEqual(0);
       expect(preset.sky.overcast, weather).toBeLessThanOrEqual(1);
-      expect(preset.sun.intensity, weather).toBeGreaterThan(0);
+      expect(preset.sun.intensity, weather).toBeGreaterThanOrEqual(0);
       // 主光在地平線以上（陰影相機才有意義）。
       expect(preset.sun.elevationDeg, weather).toBeGreaterThan(5);
       expect(preset.sun.elevationDeg, weather).toBeLessThan(85);

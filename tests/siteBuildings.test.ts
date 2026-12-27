@@ -220,7 +220,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 16_000, high: 55_000 },
     reach: { ground: 3, letters: 6, above: 6 },
   },
-  // 下面四個用關卡的座標（一整片基地的牆，不是一棟店面）。
+  // 下面的用關卡的座標（一整片基地的牆，不是一棟店面）。
   alleyWest: {
     environment: 'narrow_alley',
     left: -70.5,
@@ -265,6 +265,18 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 12_000, high: 45_000 },
     reach: null,
     front: -11,
+  },
+  // 四面的牆與裡面；電梯間在北牆後面。
+  apartmentBasement: {
+    environment: 'parking_garage',
+    left: -29,
+    right: 29,
+    back: -40,
+    top: 10,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 66,
   },
   cinemaFront: {
     environment: 'open_lot',

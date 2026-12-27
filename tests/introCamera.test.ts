@@ -15,7 +15,7 @@ import { pointInBox, type SightBox } from '../src/render/occlusionFade';
 import { INTRO_FLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { chaseFarFor } from '../src/render/siteCamera';
 import { viewHeightAt } from '../src/render/terrainView';
-import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, roofMeshes, solidMeshes } from './levelWorld';
+import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, fadingMeshes, roofMeshes, solidMeshes } from './levelWorld';
 
 /** 桌面與直拿的手機，各用它們平常的畫質；平常用近距離跟車的人，飛行的終點不同。 */
 const SCREENS = [
@@ -64,12 +64,12 @@ function nearestWireFt(world: Object3D, shots: readonly IntroShot[]): number {
   return mToFt(Math.min(...shots.map(({ camera: { position } }) => Math.min(...faces.map((face) => face.closestPointToPoint(position, nearest).distanceTo(position))))));
 }
 
-/** 車位上的九個點（四個角、每邊的中點、正中央），貼近地面。 */
+/** 車位上的九個點（四個角、每邊的中點、正中央），貼近地面；往裡面縮一點點，緊貼著牆的邊才不會算進牆裡。 */
 function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot): Vector3[] {
   const ahead = forward(headingRad);
   const side = right(headingRad);
-  return [-0.5, 0, 0.5].flatMap((along) =>
-    [-0.5, 0, 0.5].map(
+  return [-0.49, 0, 0.49].flatMap((along) =>
+    [-0.49, 0, 0.49].map(
       (across) =>
         new Vector3(
           x + ahead.x * along * lengthM + side.x * across * widthM,
@@ -87,10 +87,10 @@ describe.each(LEVELS)('$id', (level) => {
   describe.each(SCREENS)('$screen', (screen) => {
     const world = buildLevelWorld(flat, QUALITY_PRESETS[screen.quality]);
     const blockers = collectCameraBlockers(world);
-    // 燈桿、樹與屋頂擋到時會變透明，可以穿過去。
-    const roofs = roofMeshes(world);
+    // 燈桿、樹、柱子與屋頂擋到時會變透明，可以穿過去。
+    const [roofs, fading] = [roofMeshes(world), fadingMeshes(world)];
     const solid = solidMeshes(world).filter(
-      (mesh) => !PASSABLE_MESHES.has(mesh.name) && !roofs.has(mesh),
+      (mesh) => !PASSABLE_MESHES.has(mesh.name) && !roofs.has(mesh) && !fading.has(mesh),
     );
     const stage = setUp(flat, blockers, screen);
     const shots = film(stage);

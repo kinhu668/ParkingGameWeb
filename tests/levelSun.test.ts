@@ -13,8 +13,8 @@ import {
 } from '../src/render/weatherPresets';
 import { SITE_LEVELS } from './siteLevels';
 
-/** 有基地資料、而且有太陽的關；晚上的（1-5、1-6）是月光，照天氣的預設。 */
-const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => level.weather !== 'night' && level.weather !== 'rain_night');
+/** 有基地資料、而且有太陽的關；晚上的（1-5、1-6）是月光，照天氣的預設，地下室什麼都沒有。 */
+const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => !['night', 'rain_night', 'garage'].includes(level.weather));
 
 /** bounds 的某一邊往場地裡面的方向（世界座標 x、z）。 */
 const INWARD = {

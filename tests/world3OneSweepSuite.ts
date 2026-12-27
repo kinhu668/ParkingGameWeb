@@ -33,8 +33,8 @@ export function oneSweepNeverParks(ids: readonly string[]): void {
     /** w3_l02：轉得進去的直走距離只有 1 ft 多寬，每 1 ft 掃一次。 */
     const SIDE_BAY_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => index);
 
-    /** w3_l03 的目標在起點前方 50 ft 的死路盡頭：直走的距離要掃到那裡。 */
-    const DEAD_END_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 20 + index);
+    /** w3_l03 的目標在起點前方 58 ft 的死路盡頭：直走的距離要掃到那裡。 */
+    const DEAD_END_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 28 + index);
 
     /** w3_l04 的目標在起點前方 38 ft 的轉角。 */
     const CORNER_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => 10 + index);
@@ -45,10 +45,10 @@ export function oneSweepNeverParks(ids: readonly string[]): void {
     /** w3_l06 的目標在起點前方 16 ft，正對坡道口。 */
     const RAMP_MOUTH_STRAIGHTS_FT = Array.from({ length: 31 }, (_, index) => index);
 
-    /** w3_l03 從走道左側（離目標最遠的一側）進場。 */
+    /** w3_l03 從走道左側（離目標最遠的一側，快要貼著停好的車）進場。 */
     const wideApproach = (raw: RawLevel): RawLevel => ({
       ...raw,
-      start: { ...raw.start, pos: [-raw.start.pos[0], raw.start.pos[1], raw.start.pos[2]] },
+      start: { ...raw.start, pos: [-5.5, raw.start.pos[1], raw.start.pos[2]] },
     });
 
     /** 每一關的對照組改掉什麼：改掉之後同一套掃描找得到零碰撞的一把（掃描本身沒有把解漏掉）。 */
@@ -60,12 +60,12 @@ export function oneSweepNeverParks(ids: readonly string[]): void {
         (raw) => ({ ...raw, obstacles: raw.obstacles.filter((obstacle) => obstacle.model !== 'suv') }),
         SIDE_BAY_STRAIGHTS_FT,
       ],
-      // 死路盡頭貼著底牆的車位：車頭一把轉進去，外側的車頭角會多甩出去幾英尺，一定掃到底牆。
-      // 對照組從走道的另一側進場（轉彎的空間最大），底牆再往後退 6 ft。
+      // 死路盡頭緊貼著牆的車位：車頭一把轉進去，外側的車頭角會多甩出去幾英尺，一定掃到車位旁邊那道厚牆。
+      // 對照組從走道的另一側進場（轉彎的空間最大），再拿掉那道牆。
       [
         'w3_l03',
-        '從走道左側進場、底牆往後退 6 ft',
-        (raw) => ({ ...wideApproach(raw), bounds: { ...raw.bounds, min: [raw.bounds.min[0], raw.bounds.min[1] - 6] } }),
+        '從走道左側進場、拿掉車位旁邊的牆',
+        (raw) => ({ ...wideApproach(raw), obstacles: raw.obstacles.filter(({ pos: [x, , z] }) => !(x === 18.5 && z === -28.25)) }),
         DEAD_END_STRAIGHTS_FT,
       ],
       // 轉角的車位：車頭一把轉進去，外側的車頭角一定掃到立在入口外側那一角的柱子。

@@ -315,6 +315,6 @@ export interface SitePlan {
   readonly light?: LightPlan;
   /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */
   readonly hill?: HillPlan;
-  /** false = 基地底下沒有那一大片柏油（地下室的四周是土，頂樓的四周是半空中）。 */
-  readonly asphalt?: false;
+  /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
+  readonly outdoors?: false;
 }

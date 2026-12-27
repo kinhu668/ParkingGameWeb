@@ -21,19 +21,22 @@ export function stallLines(
   return at.map((edge) => stripe(facing === 'eastWest' ? [near, edge, head, edge] : [edge, near, edge, head], color));
 }
 
-/** 無障礙通道：45 度的藍斜線，每 3 ft 一條，再加靠走道那一邊的框。 */
-export function accessAisle([x0, z0, x1, z1]: RectFt, laneEdge: LineFt): StripePlan[] {
-  const lines = [stripe(laneEdge, 'blue')];
+/** 不能停車的地方：45 度的斜線，每 3 ft 一條。 */
+export function hatching([x0, z0, x1, z1]: RectFt, color: StripePlan['color']): StripePlan[] {
+  const lines: StripePlan[] = [];
   const depth = z1 - z0;
   for (let start = x0 - depth; start < x1; start += 3) {
     const from = Math.max(start, x0);
     const to = Math.min(start + depth, x1);
     if (to - from > 0.5) {
-      lines.push(stripe([from, z1 - (from - start), to, z1 - (to - start)], 'blue'));
+      lines.push(stripe([from, z1 - (from - start), to, z1 - (to - start)], color));
     }
   }
   return lines;
 }
+
+/** 無障礙通道：藍斜線，再加靠走道那一邊的框。 */
+export const accessAisle = (rect: RectFt, laneEdge: LineFt): StripePlan[] => [stripe(laneEdge, 'blue'), ...hatching(rect, 'blue')];
 
 /** 沿街的座標（沿著街、離原點多遠）換成世界座標：街在南邊的樣子整組轉到街在的那一邊。 */
 const onStreet = ({ side }: StreetPlan, along: number, out: number): PointFt =>

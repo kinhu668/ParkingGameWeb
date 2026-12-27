@@ -82,6 +82,7 @@ import { createHillVista, hillEnds } from '../props/hillVista';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotMarkings } from '../props/spotMarkings';
 import { sitePlanOf } from '../sites';
+import type { PointFt } from '../sites/sitePlan';
 import type { VehiclePlacement, VehiclePose } from '../vehicle/bicycleModel';
 import { createCarHeadlights } from '../vehicle/carHeadlights';
 import {
@@ -122,7 +123,7 @@ import { SKIP_GROUND_REFLECTION } from './groundReflectionFlag';
 import { installHeightFog } from './heightFog';
 import { installToneLook } from './renderer';
 import { setSceneLamps, setSceneSun } from './lensFlare';
-import { bakeLight, layOutLight } from './lightBake';
+import { bakeLight, layOutLight, type Vec3 } from './lightBake';
 import { createShaftDepth, setSceneShaftDepth, type ShaftSetup } from './lightShaft';
 import { captureLocalReflection } from './localReflection';
 import { collectCameraBlockers } from './cameraBlockers';
@@ -286,6 +287,8 @@ export function shadowNormalBias(widthM: number, mapSizePx: number): number {
 
 function createSun(keyLight: KeyLight, shadowMapSize: number, box: ShadowBox): DirectionalLight {
   const sun = new DirectionalLight(keyLight.color, keyLight.intensity);
+  // 地下室沒有太陽：影子也不用畫。
+  sun.visible = keyLight.intensity > 0;
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   sun.shadow.camera.left = box.left;
@@ -707,8 +710,11 @@ export function createGameScene(
   const baked = lightInput === undefined ? undefined : layOutLight(lightInput);
   // 四周要拍一張當環境光的畫質；車庫裡面另外一張。
   const capturesSurroundings = preset.surroundings !== null && usesHdrChain(quality);
-  const indoorsAt = capturesSurroundings ? site?.light?.indoor?.reflectionAt : undefined;
-  const siteLight = installSiteLight(baked, { raining: preset.rain > 0, indoorMap: indoorsAt !== undefined });
+  /** 站在 (x, z) 拍四周的位置（英尺）：離地 1.5 m。 */
+  const eyeAt = ({ x, z }: PointFt): Vec3 => [x, mToFt((terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0) + 1.5), z];
+  const indoors = capturesSurroundings ? site?.light?.indoor?.reflectionAt : undefined;
+  const indoorMapAt = indoors === undefined ? undefined : eyeAt(indoors);
+  const siteLight = installSiteLight(baked, { raining: preset.rain > 0, indoorMapAt });
   if (lightInput !== undefined) {
     doWhileCompiling(scene, () => {
       bakeLight(lightInput, baked);
@@ -758,7 +764,7 @@ export function createGameScene(
     scene.add(garage.root);
     cutRoofAboveCeiling(scene, garage.roof, terrain);
   }
-  const ground = garage !== undefined || site?.asphalt === false ? undefined : createGround(
+  const ground = garage !== undefined || site?.outdoors === false ? undefined : createGround(
     DEFAULT_SEED,
     quality.ground,
     renderer.capabilities.getMaxAnisotropy(),
@@ -1073,13 +1079,13 @@ export function createGameScene(
     tintSkyDome(skyDome, preset.surroundings.skyTint);
     // 閃的燈（救護車、警報）不拍：剛好亮著的那一瞬間會變成一直都在的紅光。
     const passing = [car.root, targetDeck, effects.root, ...(beacons === undefined ? [] : [beacons.root])];
-    const captureAt = (x: number, z: number): Texture =>
-      captureLocalReflection(renderer, scene, { x, y: (terrain?.heightAt(x, z) ?? 0) + 1.5, z }, passing);
-    const at = site?.light?.reflectionAt;
-    scene.environment = at === undefined ? captureAt((start.x + spot.x) / 2, (start.z + spot.z) / 2) : captureAt(ftToM(at.x), ftToM(at.z));
+    const captureAt = ([x, y, z]: Vec3): Texture =>
+      captureLocalReflection(renderer, scene, { x: ftToM(x), y: ftToM(y), z: ftToM(z) }, passing);
+    const middle = { x: mToFt((start.x + spot.x) / 2), z: mToFt((start.z + spot.z) / 2) };
+    scene.environment = captureAt(eyeAt(site?.light?.reflectionAt ?? middle));
     scene.environmentIntensity = 1;
-    if (indoorsAt !== undefined) {
-      siteLight?.showIndoors(renderer, captureAt(ftToM(indoorsAt.x), ftToM(indoorsAt.z)));
+    if (indoorMapAt !== undefined) {
+      siteLight?.showIndoors(renderer, captureAt(indoorMapAt));
     }
     // 拍的時候目標那一層（出口標誌）藏著，存下來的靜物影子裡沒有它：重存一次。
     staticShadow.redraw();
