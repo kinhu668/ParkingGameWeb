@@ -23,6 +23,7 @@ import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
+import { lightOf } from '../src/props/siteBuildings';
 import { createSiteGround } from '../src/props/siteGround';
 import { createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
 import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
@@ -89,6 +90,20 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
       const [x, z] = [centerXFt + ahead.x * reachFt, centerZFt + ahead.z * reachFt];
       expect(x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1, `${String(turned)}°: ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
     }
+  });
+
+  it.runIf(entry.light.indoor !== undefined)('室內的光只到牆的裡面：四面外牆的外側都在範圍外面，照的是外面的光', () => {
+    const [x0, z0, x1, z1] = entry.light.area;
+    const walls = entry.site.buildings
+      .flatMap((building) => lightOf(building)?.solids ?? [])
+      .filter((wall) => wall.x0 <= x1 && wall.x1 >= x0 && wall.back <= z1 && wall.front >= z0);
+    const beyond = [
+      x0 - Math.min(...walls.map((wall) => wall.x0)),
+      Math.max(...walls.map((wall) => wall.x1)) - x1,
+      z0 - Math.min(...walls.map((wall) => wall.back)),
+      Math.max(...walls.map((wall) => wall.front)) - z1,
+    ];
+    expect(Math.min(...beyond), beyond.join(', ')).toBeGreaterThanOrEqual(0.5);
   });
 
   it.runIf(entry.light.indoor === undefined)('目標車位亮著，比起點前面的路亮', () => {

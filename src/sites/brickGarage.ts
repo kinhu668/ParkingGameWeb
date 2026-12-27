@@ -104,7 +104,8 @@ export const BRICK_GARAGE: SitePlan = {
     portrait: { carX: 0, carY: 0.3, fovDeg: 62 },
   },
   light: {
-    area: [-48, -66.5, 43, FACE_Z],
+    // 南邊停在牆的裡面：街上的那一面照外面的光。
+    area: [-48, -66.5, 43, FACE_Z - 1],
     height: 19.5,
     brightness: 1.7,
     litCars: [],

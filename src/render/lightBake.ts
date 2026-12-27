@@ -74,9 +74,13 @@ export interface LightBakeInput {
   readonly floorTexelFt: number;
 }
 
-/** 一塊格子：最低的角、每一邊幾格、一格多大；六個方向一個接一個疊在貼圖的 Y 上，從第 firstRow 列開始。 */
+/**
+ * 一塊格子：最低與最高的角、每一邊幾格、一格多大；六個方向一個接一個疊在貼圖的 Y 上，從第 firstRow 列開始。
+ * 不是整數格的時候，最後一格會超出最高的角。
+ */
 export interface LightGrid {
   readonly low: Vec3;
+  readonly high: Vec3;
   readonly cells: Vec3;
   readonly cellFt: number;
   readonly firstRow: number;
@@ -493,7 +497,7 @@ function bounceEmitters({ data, size: [columns, rows] }: LightTexels, [lowX, low
 /** 房間裡的牆來回反射：平均的照度乘上一個比例，加到每一格的每個方向與地面。 */
 function fillRoom(
   { data, size }: LightTexels,
-  { low, cells, cellFt, firstRow }: LightGrid,
+  { low, high, cells, firstRow }: LightGrid,
   floor: LightTexels,
   floorLow: BakedLight['floorLow'],
   texelFt: number,
@@ -512,7 +516,7 @@ function fillRoom(
   const texel = (at: number, start: number): number => Math.round((at - start) / texelFt);
   eachCell(
     [texel(low[0], floorLow[0]), 0, texel(low[2], floorLow[1])],
-    [texel(low[0] + cells[0] * cellFt, floorLow[0]), 1, texel(low[2] + cells[2] * cellFt, floorLow[1])],
+    [texel(high[0], floorLow[0]), 1, texel(high[2], floorLow[1])],
     (x, _, z) => {
       add(floor.data, CHANNELS * (x + floor.size[0] * z), fill, 1);
     },
@@ -524,11 +528,11 @@ const blank = (size: Vec3): LightTexels => ({ data: new Float32Array(size[0] * s
 /** 排好整個場地的格子與地面圖；光都還是 0，由 bakeLight 填。 */
 export function layOutLight({ rooms, area: [x0, z0, x1, z1], height, indoor, floorFt, cellFt, floorTexelFt }: LightBakeInput): BakedLight {
   const siteCells: Vec3 = [Math.ceil((x1 - x0) / cellFt), Math.ceil(height / cellFt), Math.ceil((z1 - z0) / cellFt)];
-  const grids: LightGrid[] = [{ low: [x0, 0, z0], cells: siteCells, cellFt, firstRow: 0 }];
+  const grids: LightGrid[] = [{ low: [x0, 0, z0], high: [x1, height, z1], cells: siteCells, cellFt, firstRow: 0 }];
   let rows = FACES * siteCells[1];
   for (const room of rooms) {
     const cells: Vec3 = [Math.round((room.x1 - room.x0) / ROOM_CELL_FT), Math.round(room.top / ROOM_CELL_FT), Math.round((room.front - room.back) / ROOM_CELL_FT)];
-    grids.push({ low: [room.x0, 0, room.back], cells, cellFt: ROOM_CELL_FT, firstRow: rows });
+    grids.push({ low: [room.x0, 0, room.back], high: [room.x1, room.top, room.front], cells, cellFt: ROOM_CELL_FT, firstRow: rows });
     rows += FACES * cells[1];
   }
   const floor = blank([Math.ceil((x1 - x0) / floorTexelFt), Math.ceil((z1 - z0) / floorTexelFt), 1]);

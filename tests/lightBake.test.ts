@@ -177,3 +177,10 @@ it('場地就是房子的裡面：光在牆之間來回反射，燈照不到的�
   expect(dark(undefined)).toBe(0);
   expect(dark([])).toBeGreaterThan(0.002);
 });
+
+it('場地不是整數格：範圍還是給的那麼大，來回反射的光在地面上每一點只加一次', () => {
+  const baked = bake({ lights: [{ ...LAMP, at: [0.5, 10, 0] }], area: [-39, -40, 40, 40], cellFt: 3, floorTexelFt: 1, indoor: [] });
+  expect(baked.grids[0]?.high).toEqual([40, 20, 40]);
+  // 燈在正中間，兩頭一樣亮。
+  expect(floorAt(baked, -38.5, 0.5)).toBeCloseTo(floorAt(baked, 39.5, 0.5), 6);
+});

@@ -49,7 +49,6 @@ const STOCK_CHUNKS = {
 const LIT_SHADERS = [ShaderLib.physical, ShaderLib.lambert];
 
 const vec = (values: readonly number[]): string => `vec${String(values.length)}( ${values.map(glslFloat).join(', ')} )`;
-const highOf = ({ low, cells, cellFt }: LightGrid): number[] => low.map((start, axis) => start + (cells[axis] ?? 0) * cellFt);
 const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
   `siteFaces( from, normal, ray, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
 
@@ -58,7 +57,7 @@ const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
  * @param mapAt 四周的照片是站在哪裡拍的；不給 = 這個畫質沒有照片
  */
 function indoorGlsl(site: LightGrid, openings: readonly LightOpening[], mapAt: Vec3 | undefined): string {
-  const [low, high] = [site.low.map((edge) => edge - WALL_FT), highOf(site).map((edge) => edge + WALL_FT)];
+  const [low, high] = [site.low.map((edge) => edge - WALL_FT), site.high.map((edge) => edge + WALL_FT)];
   return /* glsl */ `
 #define SITE_INDOOR
 ${
@@ -68,7 +67,7 @@ ${
 uniform samplerCube siteIndoorMap;
 // 從 at 往 ray 看過去，先碰到房間的哪一面：照片裡就看那一點。燈管映在地上與車身上的位置才對，車開過去也跟著動。
 vec3 siteReflected( vec3 at, vec3 ray ) {
-	vec3 far = max( ( ${vec(site.low)} - at ) / ray, ( ${vec(highOf(site))} - at ) / ray );
+	vec3 far = max( ( ${vec(site.low)} - at ) / ray, ( ${vec(site.high)} - at ) / ray );
 	return at + ray * max( min( min( far.x, far.y ), far.z ), 0.0 ) - ${vec(mapAt)};
 }`
 }
@@ -94,7 +93,7 @@ function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indo
     return '';
   }
   const [lowX, , lowZ] = site.low;
-  const [highX = 0, , highZ = 0] = highOf(site);
+  const [highX, , highZ] = site.high;
   return /* glsl */ `
 uniform highp sampler3D siteCells;
 uniform sampler2D siteFloor;
@@ -139,7 +138,7 @@ mat2x3 siteLight( vec3 at, vec3 normal, vec3 ray ) {
 	float gap;
 ${rooms
   .map((room) => {
-    const [[x0, , z0], [x1 = 0, , z1 = 0]] = [room.low, highOf(room)];
+    const [[x0, , z0], [x1, , z1]] = [room.low, room.high];
     return `	off = at.xz - ${vec([(x0 + x1) / 2, (z0 + z1) / 2])};
 	beyond = abs( off ) - ${vec([(x1 - x0) / 2, (z1 - z0) / 2])};
 	gap = max( beyond.x, beyond.y );
@@ -157,7 +156,7 @@ ${rooms
 	// 自己與往外站一步的位置都在房間裡，才查房間的格子：外牆腳下斜斜的土坡不會借到裡面的光。
 	vec3 beside = vec3( at.x, from.y, at.z );
 ${rooms
-  .map((room) => `	if ( all( greaterThan( min( from, beside ), ${vec(room.low)} ) ) && all( lessThan( max( from, beside ), ${vec(highOf(room))} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
+  .map((room) => `	if ( all( greaterThan( min( from, beside ), ${vec(room.low)} ) ) && all( lessThan( max( from, beside ), ${vec(room.high)} ) ) ) {\n		return rear + ${facesOf(room)};\n	}`)
   .join('\n')}
 ${
   indoor === undefined
@@ -182,7 +181,7 @@ vec3 siteLamp( vec3 at, out vec3 way ) {
 // 一滴雨吃到的光：六個方向平均，再加上自己的車燈（在烘好的光之外）。車庫裡沒有雨。
 vec3 siteRainLight( vec3 at ) {
 ${rooms
-  .map((room) => `	if ( all( greaterThan( at, ${vec(room.low)} ) ) && all( lessThan( at, ${vec(highOf(room))} ) ) ) {\n		return vec3( 0.0 );\n	}`)
+  .map((room) => `	if ( all( greaterThan( at, ${vec(room.low)} ) ) && all( lessThan( at, ${vec(room.high)} ) ) ) {\n		return vec3( 0.0 );\n	}`)
   .join('\n')}
 	vec3 way;
 	vec2 off = at.xz - vec2( siteCar[ 0 ], siteCar[ 1 ] );
