@@ -313,8 +313,10 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     left: -119,
     right: 112.1,
     back: -75,
-    top: 62,
-    signs: [],
+    top: 58,
+    // 防火巷的地面比人行道低半英尺。
+    bottom: -0.5,
+    signs: ['SEVEN PENCILS ART SUPPLY', 'THE LEFT SOCK', 'TIN ACORN TOYS', 'WOBBLY TABLE CAFE'],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
     front: 200,
