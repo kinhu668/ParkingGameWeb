@@ -1478,7 +1478,7 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
 };
 
 /**
- * 玩家車頭燈照地（carHeadlights.ts）：地上的光斑（加色混合的貼地面片）與不投影的真光源。
+ * 玩家車頭燈照地（carHeadlights.ts）：地上的光斑（貼地的半透明面片）與不投影的真光源。
  * 用哪幾樣跟著畫質級別走（QUALITY_PRESETS 的 headlights）。位置都是車的本地座標：車頭朝 −Z、右側 +X。
  */
 export const HEADLIGHT_CONFIG = {
@@ -1502,10 +1502,10 @@ export const HEADLIGHT_CONFIG = {
     falloffExponent: 1.4,
   },
   /**
-   * 光斑最亮處的亮度（加色混合）。走後製鏈的級別加在色調映射之前（場景亮度），直接畫到畫面上的級別加在
+   * 光斑最亮處的亮度（怎麼加上去見 carHeadlights.ts 的 poolBlending）。走後製鏈的級別加在色調映射之前（場景亮度），直接畫到畫面上的級別加在
    * 色調映射之後（顯示亮度，同樣的數值看起來亮得多），所以兩邊各有自己的亮度。
    */
-  poolBrightness: { hdr: 0.55, direct: 0.17 },
+  poolBrightness: { hdr: 0.55, direct: 0.2 },
   /** 有真光源時光斑只是補一點形狀，亮度乘上這個比例。 */
   poolWithLightScale: 0.5,
 
@@ -1520,7 +1520,7 @@ export const HEADLIGHT_CONFIG = {
     falloffExponent: 1.5,
   },
   reverseColor: 0xe9efff,
-  reverseBrightness: { hdr: 0.16, direct: 0.05 },
+  reverseBrightness: { hdr: 0.16, direct: 0.06 },
 
   /**
    * 真光源（SpotLight，不投影）：全部加起來的強度（燭光；兩盞時各一半）、照射距離、光錐的半角（包得住配光就好）、

@@ -1,4 +1,4 @@
-// 玩家車頭燈照地：車頭前方地上的光斑（加色混合的貼地面片）、不投影的真光源（SpotLight），
+// 玩家車頭燈照地：車頭前方地上的光斑（貼地的半透明面片）、不投影的真光源（SpotLight），
 // 以及倒車時車尾後方的一小片冷白光。用哪幾樣跟著畫質級別走（QUALITY_PRESETS 的 headlights）。
 // 全部用車的本地座標（車頭朝 −Z、右側 +X、地面 y = 0），掛在車的根節點底下，所以跟著車走、跟著車頭轉。
 // 純視覺：沒有碰撞、不投影。只有遊戲場景掛上；展示台（?show=）的車沒有這些。
@@ -6,13 +6,17 @@ import {
   AdditiveBlending,
   BufferAttribute,
   Color,
+  CustomBlending,
   Group,
   Mesh,
   MeshBasicMaterial,
+  OneFactor,
+  OneMinusDstColorFactor,
   PlaneGeometry,
   SpotLight,
   type BufferGeometry,
   type IUniform,
+  type MeshBasicMaterialParameters,
 } from 'three';
 import { replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
@@ -100,8 +104,15 @@ function createBeamGeometry(shape: BeamShape): BufferGeometry {
   return geometry;
 }
 
-/** 一片貼地的光：加色混合、不寫深度、不投影不收影、不參與環境光遮蔽。 */
-function createPool(name: string, shape: BeamShape, color: number, brightness: number): Mesh<BufferGeometry, MeshBasicMaterial> {
+/**
+ * 光怎麼加到地上：走後製鏈的是場景亮度，照實相加；直接畫到畫面上的是顯示亮度，底下越亮加得越少（色調映射會做的事），
+ * 不然白天的路面會照成一片沙色。
+ */
+export const poolBlending = (hdr: boolean): MeshBasicMaterialParameters =>
+  hdr ? { blending: AdditiveBlending } : { blending: CustomBlending, blendSrc: OneMinusDstColorFactor, blendDst: OneFactor };
+
+/** 一片貼地的光：不寫深度、不投影不收影、不參與環境光遮蔽。 */
+function createPool(name: string, shape: BeamShape, color: number, brightness: number, hdr: boolean): Mesh<BufferGeometry, MeshBasicMaterial> {
   const pool = new Mesh(
     createBeamGeometry(shape),
     // 不做色調映射：直接畫到畫面上時，色調映射會把「沒有光」的邊緣也抬成一圈看得見的顏色。
@@ -109,7 +120,7 @@ function createPool(name: string, shape: BeamShape, color: number, brightness: n
       color: new Color(color).multiplyScalar(brightness),
       vertexColors: true,
       transparent: true,
-      blending: AdditiveBlending,
+      ...poolBlending(hdr),
       depthWrite: false,
       fog: false,
       toneMapped: false,
@@ -213,6 +224,7 @@ export function createCarHeadlights(
         CONFIG.frontPool,
         CONFIG.color,
         spotLights > 0 ? front * CONFIG.poolWithLightScale : front,
+        hdr,
       );
       stopPoolAt(headlightPool.material, reach);
       headlightPool.position.set(0, CONFIG.poolLiftM, -car.lengthM / 2);
@@ -225,6 +237,7 @@ export function createCarHeadlights(
       CONFIG.reversePool,
       CONFIG.reverseColor,
       hdr ? CONFIG.reverseBrightness.hdr : CONFIG.reverseBrightness.direct,
+      hdr,
     );
     reversePool.position.set(0, CONFIG.poolLiftM, car.lengthM / 2);
     reversePool.rotation.y = Math.PI;

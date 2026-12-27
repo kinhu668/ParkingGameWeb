@@ -2,6 +2,9 @@
 // 不開 WebGL：只檢查物件、材質與幾何。
 import {
   AdditiveBlending,
+  CustomBlending,
+  OneFactor,
+  OneMinusDstColorFactor,
   Box3,
   DataUtils,
   Mesh,
@@ -185,7 +188,13 @@ describe('頭燈元件 createCarHeadlights', () => {
     expect(bounds.max.y - bounds.min.y).toBeLessThan(1e-6);
   });
 
-  test('光斑是加色混合、不寫深度、不做色調映射、不投影不收影、不參與環境光遮蔽', () => {
+  test('光斑：走後製鏈的相加，直接畫到畫面上的底下越亮加得越少（白天的路面不會照成一片沙色）', () => {
+    const [high, medium] = (['high', 'medium'] as const).map((level) => poolOf(headlightsFor(level).root, 'headlightPool')?.material as MeshBasicMaterial);
+    expect(high?.blending).toBe(AdditiveBlending);
+    expect([medium?.blending, medium?.blendSrc, medium?.blendDst]).toEqual([CustomBlending, OneMinusDstColorFactor, OneFactor]);
+  });
+
+  test('光斑不寫深度、不做色調映射、不投影不收影、不參與環境光遮蔽', () => {
     const { root } = headlightsFor('high');
     for (const name of ['headlightPool', 'reversePool']) {
       const pool = poolOf(root, name);
@@ -194,7 +203,6 @@ describe('頭燈元件 createCarHeadlights', () => {
       }
       const material = pool.material as MeshBasicMaterial;
       expect(material).toBeInstanceOf(MeshBasicMaterial);
-      expect(material.blending).toBe(AdditiveBlending);
       expect(material.transparent).toBe(true);
       expect(material.depthWrite).toBe(false);
       expect(material.toneMapped).toBe(false);
@@ -249,7 +257,7 @@ describe('頭燈元件 createCarHeadlights', () => {
         ? LOT_PROPS_CONFIG.lampPoolBrightness.hdr
         : LOT_PROPS_CONFIG.lampPoolBrightness.direct;
       expect(peakBrightness(front)).toBeGreaterThan(0);
-      expect(peakBrightness(front)).toBeLessThanOrEqual(2 * lampPool);
+      expect(peakBrightness(front)).toBeLessThan(2.5 * lampPool);
     }
     // 倒車的光比（沒有真光源時的）頭燈光斑淡一半以上。
     const { poolBrightness, reverseBrightness } = HEADLIGHT_CONFIG;

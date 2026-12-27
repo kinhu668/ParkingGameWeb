@@ -4,7 +4,6 @@
 // 不關深度測試：光仍然被車、牆、其他東西擋住，只是不再被路緣自己切掉。
 // 一個網格、一個 draw call；頂點每幀依車的位置重填（車沒動就不重算）。純視覺。
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -19,7 +18,7 @@ import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { HeadlightQualitySettings } from '../render/quality';
 import { HEADLIGHT_CONFIG as CONFIG } from '../render/renderConfig';
 import type { VehiclePlacement } from './bicycleModel';
-import { beamBrightness } from './carHeadlights';
+import { beamBrightness, poolBlending } from './carHeadlights';
 import { carOf } from './playerCars';
 
 const RAISED = CONFIG.raisedSurfaces;
@@ -343,7 +342,7 @@ export function createRaisedPoolLight(
       color: 0xffffff,
       vertexColors: true,
       transparent: true,
-      blending: AdditiveBlending,
+      ...poolBlending(hdr),
       depthWrite: false,
       fog: false,
       toneMapped: false,

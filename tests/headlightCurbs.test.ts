@@ -1,6 +1,6 @@
 // 頭燈（與倒車燈）的光斑打在路緣上（vehicle/headlightCurbs.ts）：路緣石、車擋、人行道比貼地的光斑高，
 // 在它們的頂面與朝著車的立面補上同樣亮度的貼片。不開 WebGL：只檢查幾何與純函式。
-import { AdditiveBlending, Mesh, MeshBasicMaterial } from 'three';
+import { CustomBlending, Mesh, MeshBasicMaterial, OneMinusDstColorFactor } from 'three';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM } from '../src/core/units';
@@ -280,7 +280,7 @@ describe('貼片的網格', () => {
     expect(createRaisedPoolLight([], QUALITY_PRESETS.high.headlights, true)).toBeUndefined();
   });
 
-  test('加色混合、保留深度測試（不穿透東西）、不寫深度、不進環境光遮蔽；一個網格', () => {
+  test('與貼地的光斑同一種混合、保留深度測試（不穿透東西）、不寫深度、不進環境光遮蔽；一個網格', () => {
     const quality = QUALITY_PRESETS.medium;
     const light = createRaisedPoolLight([CURB_AHEAD], quality.headlights, false);
     if (light === undefined) {
@@ -291,7 +291,7 @@ describe('貼片的網格', () => {
     if (!(material instanceof MeshBasicMaterial)) {
       throw new Error('材質應該是 MeshBasicMaterial');
     }
-    expect(material.blending).toBe(AdditiveBlending);
+    expect([material.blending, material.blendSrc]).toEqual([CustomBlending, OneMinusDstColorFactor]);
     expect(material.depthTest).toBe(true);
     expect(material.depthWrite).toBe(false);
     expect(material.toneMapped).toBe(false);
