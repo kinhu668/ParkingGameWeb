@@ -176,8 +176,6 @@ function room(parts: Parts): void {
   for (const y of [6.5, 7.7]) {
     parts.trim.push(at({ x0: -32.06, x1: -31.94, back: -66, front: -42, base: y, top: y + 0.12 }, YELLOW, ...SIDES, 'up', 'down'));
   }
-  // 防火巷對面：後半段很低，早上的太陽才照得進來。
-  parts.brick.push(at({ x0: 56, x1: 110, back: -75, front: 45, top: 20 }, 0xa0644e, ...SIDES, 'up'));
 }
 
 /** 柱子一根一根淡掉，不擋著看車。 */

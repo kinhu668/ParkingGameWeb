@@ -35,14 +35,12 @@ const METERS: readonly FurnitureItem[] = [
 const WEST_LINES_Z = [-1, -10, -19, -28, -37];
 const EAST_LINES_Z = [-26, -35, -44, -53, -62];
 
-/** 兩邊與後面的樓，樓上都有窗。 */
+/** 街的兩頭與後面的樓，樓上都有窗；中間的那幾棟是 props/publicStreet.ts。 */
 const BACKDROPS = [
-  // 這一側：西邊兩棟、防火巷東邊的一棟，再過去兩頭各一長排。
-  { x: -90, z: FACE_Z, facingX: 0, facingZ: 1, width: 57.8, depth: 80, height: 44, wall: 0xb98462, accent: 0x2f4a63 },
+  // 這一側。
   { x: -155, z: FACE_Z, facingX: 0, facingZ: 1, width: 71, depth: 80, height: 58, wall: 0xc8b795, accent: 0x7d3a2f },
   { x: -246, z: FACE_Z, facingX: 0, facingZ: 1, width: 110, depth: 80, height: 36, wall: 0x9d8f80, accent: 0x35584f },
   { x: -362, z: FACE_Z, facingX: 0, facingZ: 1, width: 120, depth: 80, height: 50, wall: 0xb06a52, accent: 0x3b4650 },
-  { x: 83, z: FACE_Z, facingX: 0, facingZ: 1, width: 54, depth: 45, height: 38, wall: 0x9c5f49, accent: 0x35584f },
   { x: 146, z: FACE_Z, facingX: 0, facingZ: 1, width: 70, depth: 80, height: 62, wall: 0xb9b3a4, accent: 0x7c3b30 },
   { x: 240, z: FACE_Z, facingX: 0, facingZ: 1, width: 116, depth: 80, height: 34, wall: 0xa87b5e, accent: 0x2f4a63 },
   { x: 360, z: FACE_Z, facingX: 0, facingZ: 1, width: 122, depth: 80, height: 48, wall: 0xc4b59a, accent: 0x7d3a2f },
@@ -50,11 +48,8 @@ const BACKDROPS = [
   ...[
     [-364, 118, 40, 0x8f7f73, 0x7c3b30],
     [-248, 112, 30, 0xc4b595, 0x35584f],
-    [-150, 82, 46, 0x9a6a55, 0x3b4650],
-    [-70, 76, 28, 0xb6a58a, 0x7d3a2f],
-    [2, 66, 40, 0xa89a88, 0x2f4a63],
-    [72, 72, 24, 0x9d6b52, 0x35584f],
-    [150, 82, 34, 0xb9ad98, 0x7d3a2f],
+    [-152, 79, 34, 0x9a6a55, 0x3b4650],
+    [152, 79, 34, 0xb9ad98, 0x7d3a2f],
     [250, 116, 32, 0x8f6a55, 0x2f4a63],
     [366, 114, 44, 0xb3a48c, 0x3b4650],
   ].map(([x = 0, width = 0, height = 0, wall = 0, accent = 0]) => ({ x, z: FAR_CURB_Z + 6.7, facingX: 0, facingZ: -1, width, depth: 60, height, wall, accent })),
@@ -133,7 +128,10 @@ export const PUBLIC_GARAGE: SitePlan = {
     streetCar(STREET, -178, 'far', 'midsize', 0.86),
   ],
   hedges: [],
-  buildings: [{ id: 'publicGarage', x: 0, z: 0 }],
+  buildings: [
+    { id: 'publicGarage', x: 0, z: 0 },
+    { id: 'publicStreet', x: 0, z: 0 },
+  ],
   treeLines: [],
   backdrops: BACKDROPS,
   groundCover: [],

@@ -27,6 +27,7 @@ import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nigh
 import { NIGHT_SOUTH_LIGHTS, NIGHT_SOUTH_SOLIDS, createNightSouth } from './nightSouth';
 import { createPlazaRow } from './plazaStores';
 import { PUBLIC_GARAGE_LIGHTS, PUBLIC_GARAGE_SOLIDS, createPublicGarage } from './publicGarage';
+import { createPublicStreet } from './publicStreet';
 import { createRainNorth, createRainPark } from './rainHomes';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
@@ -72,6 +73,7 @@ const BUILDERS = {
   rainPark: { create: createRainPark, baseFt: CURB_HEIGHT_FT },
   cinemaFront: { create: createCinemaFront, baseFt: 0, light: { lights: CINEMA_FRONT_LIGHTS, solids: CINEMA_FRONT_SOLIDS } },
   publicGarage: { create: createPublicGarage, baseFt: 0, light: { lights: PUBLIC_GARAGE_LIGHTS, solids: PUBLIC_GARAGE_SOLIDS } },
+  publicStreet: { create: createPublicStreet, baseFt: CURB_HEIGHT_FT },
   brickGarage: { create: createBrickGarage, baseFt: 0, light: { lights: BRICK_GARAGE_LIGHTS, solids: BRICK_GARAGE_SOLIDS } },
   apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
   garageRooftop: { create: createGarageRooftop, baseFt: 0, light: { lights: GARAGE_ROOFTOP_LIGHTS, solids: GARAGE_ROOFTOP_SOLIDS } },

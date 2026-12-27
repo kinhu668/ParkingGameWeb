@@ -291,17 +291,28 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 69,
   },
-  // 防火巷對面那棟的後半段也是它畫的。
   publicGarage: {
     environment: 'parking_garage',
     left: -61.1,
-    right: 110,
-    back: -75,
+    right: 34.1,
+    back: -69.1,
     top: 62,
     signs: [],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
     front: 98,
+  },
+  // 街的兩側一起：對面的正面在 z = 146.7，同一側的在 z = 90。
+  publicStreet: {
+    environment: 'parking_garage',
+    left: -119,
+    right: 112.1,
+    back: -75,
+    top: 62,
+    signs: [],
+    triangles: { low: 14_000, high: 50_000 },
+    reach: null,
+    front: 200,
   },
   // 頂樓看得到的城市也算在裡面：街面在下面 48 ft。
   garageRooftop: {
