@@ -8,10 +8,8 @@ import {
   STEPPED_FRAME_MS,
   W4_L06_EXIT,
 } from './driving';
-import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
+import { challengeIdsInState, expect, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
-/** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
-const SAVE_KEY = 'parkinggame.save.v1';
 /** w4_l06 的 max_moves 與 max_collisions（src/levels/w4_l06.json）。 */
 const TARGET_MOVES = 4;
 const MAX_COLLISIONS = 6;

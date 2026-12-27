@@ -8,10 +8,8 @@ import {
   STEPPED_FRAME_MS,
   W3_L01_HEAD_IN,
 } from './driving';
-import { canvasStats, expect, MAX_DOMINANT_FRACTION, MIN_DISTINCT_COLORS, OUTPUT_DIR, test } from './fixtures';
+import { canvasStats, expect, MAX_DOMINANT_FRACTION, MIN_DISTINCT_COLORS, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
-/** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
-const SAVE_KEY = 'parkinggame.save.v1';
 const URL = '/?level=w3_l01&lang=zh-TW&touch=off&quality=low&weather=rain';
 
 test('w3_l01 往上開：畫得出來，照路線開進停車場、上坡、車頭入庫，3 顆星、零碰撞，存檔記下來', async ({ page }) => {

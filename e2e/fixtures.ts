@@ -3,6 +3,12 @@
 // 每個 spec 都從這裡 import `test`／`expect`，不必各自重複掛監聽。
 import { expect, test as base, type Page } from '@playwright/test';
 
+type SaveModule = typeof import('../src/core/save');
+
+/** 存檔在 localStorage 的鍵，與現在的關卡版次。規格檔不能把語系 JSON 帶進來，只拿得到型別：跟遊戲裡的不一樣，typecheck 就不會過。 */
+export const SAVE_KEY: SaveModule['SAVE_STORAGE_KEY'] = 'parkinggame.save.v1';
+export const LEVELS_REVISION: SaveModule['LEVELS_REVISION'] = 7;
+
 /** 測試自己存的截圖放這裡（已在 .gitignore）。 */
 export const OUTPUT_DIR = 'e2e/output';
 

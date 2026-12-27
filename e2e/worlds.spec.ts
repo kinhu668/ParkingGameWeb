@@ -7,12 +7,8 @@
 // 這裡沒有任何牆上時鐘的期限：全部用 expect 的輪詢等畫面。
 import type { Locator, Page } from '@playwright/test';
 import { LEVEL_ORDER } from '../src/level/levelOrder';
-import { expect, OUTPUT_DIR, test } from './fixtures';
+import { expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
-/** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
-const SAVE_KEY = 'parkinggame.save.v1';
-/** 現在的關卡版次（src/core/save.ts 的 LEVELS_REVISION）。 */
-const LEVELS_REVISION = 5;
 /** 世界分頁，依顯示順序（src/level/levelCatalog.ts 的 WORLDS）。 */
 const WORLDS = [1, 2, 3, 4] as const;
 /** 交付用 JPG 的品質：這個畫面大半是壓暗的背景，80 只有 73／88 KB；92 才落在要求的 100–250 KB。 */

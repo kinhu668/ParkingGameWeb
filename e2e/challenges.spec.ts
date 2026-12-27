@@ -13,12 +13,8 @@ import {
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
 } from './driving';
-import { challengeIdsInState, expect, OUTPUT_DIR, test } from './fixtures';
+import { challengeIdsInState, expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
-/** 存檔在 localStorage 的鍵（src/core/save.ts 的 SAVE_STORAGE_KEY）。 */
-const SAVE_KEY = 'parkinggame.save.v1';
-/** 現在的關卡版次（src/core/save.ts 的 LEVELS_REVISION）。 */
-const LEVELS_REVISION = 6;
 /** 一般車位的五項挑戰，依顯示順序。 */
 const BAY_CHALLENGES = ['time', 'no_collisions', 'centered', 'head_in', 'back_in'];
 

@@ -8,10 +8,9 @@ import type { SensorSnapshot } from '../src/audio/soundDirector';
 import type { AlarmSnapshot } from '../src/level/alarm';
 import type { SwaySnapshot } from '../src/level/hitSway';
 import type { SessionSnapshot } from '../src/level/session';
-import { expect, OUTPUT_DIR, test } from './fixtures';
+import { expect, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
 const SHOT_READY = 'body[data-shot-ready="true"]';
-const SAVE_KEY = 'parkinggame.save.v1';
 /** 等一個條件的真實時間上限；軟體算圖幀率低也夠。 */
 const DEADLINE_MS = 90_000;
 /** 倒車雷達的設定（VOICE_SETTINGS.beep）：farFt 以外是慢節奏，往 nearFt 線性縮短，不到 nearFt 是長音。 */
