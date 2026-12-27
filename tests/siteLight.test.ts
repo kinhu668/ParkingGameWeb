@@ -1,6 +1,7 @@
 // 燈光算出來的場地（props/siteLamps.ts、render/siteLight.ts）：亮著燈的車對得到真的車、算得出來、著色器裝得上也拆得掉。
 import {
   Box3,
+  Color,
   type DataTexture,
   Group,
   LineBasicMaterial,
@@ -29,7 +30,7 @@ import { createWallLampCones, litObject, siteLightInput, standingObjects } from 
 import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { QUALITY_PRESETS } from '../src/render/renderConfig';
+import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { installSiteLight } from '../src/render/siteLight';
 import { sitePlanOf } from '../src/sites';
 import type { CarLights } from '../src/vehicle/carMesh';
@@ -127,6 +128,20 @@ it('後巷牆上與電線桿上的小燈各有一個光錐，從燈到地面；�
     expect(cone.position.y).toBeGreaterThan(2);
   }
   expect(conesOf('w1_l10')).toHaveLength(0);
+});
+
+it('直接加到畫面上的光錐：頂樓的燈跟停車場的路燈一樣橘；後巷倉庫那盞偏綠的照自己的顏色', () => {
+  const tints = (id: string) =>
+    LIT_LEVELS.filter(({ level }) => level.id === id)
+      .flatMap(({ site }) => createWallLampCones(site, false, DEFAULT_SHAFT_SETUP, undefined))
+      .map((cone) => (cone.material as ShaderMaterial).uniforms['shaftColor']?.value as Color);
+  const orange = new Color(LOT_PROPS_CONFIG.lampConeDirectColor);
+  const rooftop = tints('w3_l06');
+  expect(rooftop.length).toBeGreaterThanOrEqual(6);
+  for (const { r, g } of rooftop) {
+    expect(g / r).toBeCloseTo(orange.g / orange.r, 5);
+  }
+  expect(tints('w1_l08').some(({ r, g }) => g > r)).toBe(true);
 });
 
 it('水溝裡的水：每條溝一條，比溝窄、只浮在水泥上面一點點；倒影是地面的那一張', () => {

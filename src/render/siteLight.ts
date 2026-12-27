@@ -27,6 +27,8 @@ import type { BakedLight, LightGrid, LightOpening, LightTexels, Vec3 } from './l
 const STAND_OFF_FT = 1.2;
 /** 地面圖用在這麼高以下、朝上的面（路緣、人行道、花圃都算）；再高一點就淡成格子裡的光。 */
 const FLOOR_TOP_FT = [0.75, 1.15] as const;
+/** 法線在一個軸上的分量比這個小，就不算朝那個軸：牆面不查地面圖，不然牆腳會一點一點地閃。 */
+const FACING = 0.2;
 /** 場地的邊緣淡到 0：外面沒有算。 */
 const EDGE_FT = 15;
 /** 房子裡面：牆的內側算裡面（往外多算這麼多）；開口外面多遠之內從裡面的光換成外面的。 */
@@ -106,7 +108,7 @@ vec3 siteTexel( vec3 cell, float row ) {
 // 每個軸挑法線朝的那邊；法線幾乎不朝那個軸，漫射用不到它，就挑反射的那邊。
 mat2x3 siteFaces( vec3 at, vec3 normal, vec3 ray, vec3 low, vec3 cells, float cellFt, float firstRow, float onFloor, vec3 floorLight ) {
 	vec3 cell = clamp( ( at - low ) / cellFt, vec3( 0.5 ), cells - 0.5 );
-	vec3 rows = firstRow + cells.y * ( vec3( 0.0, 2.0, 4.0 ) + step( mix( ray, normal, step( 0.2, abs( normal ) ) ), vec3( 0.0 ) ) );
+	vec3 rows = firstRow + cells.y * ( vec3( 0.0, 2.0, 4.0 ) + step( mix( ray, normal, step( ${glslFloat(FACING)}, abs( normal ) ) ), vec3( 0.0 ) ) );
 	mat3 faces = mat3( siteTexel( cell, rows.x ), mix( siteTexel( cell, rows.y ), floorLight, onFloor ), siteTexel( cell, rows.z ) );
 	return mat2x3( faces * abs( normal ), faces * abs( ray ) );
 }
@@ -149,7 +151,7 @@ ${rooms
   .join('\n')}
 	floorAt = ( floorAt - ${vec([lowX, lowZ])} ) / ${vec([floor.size[0] * floorTexelFt, floor.size[1] * floorTexelFt])};
 	vec4 ground = textureLod( siteFloor, floorAt, 0.0 );
-	float onFloor = normal.y > 0.0 ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, abs( at.y - ground.a ) ) : 0.0;
+	float onFloor = normal.y > ${glslFloat(FACING)} ? 1.0 - smoothstep( ${glslFloat(FLOOR_TOP_FT[0])}, ${glslFloat(FLOOR_TOP_FT[1])}, abs( at.y - ground.a ) ) : 0.0;
 	vec3 floorLight = ground.rgb * siteCarShade( at.xz );
 	vec3 from = at + normal * ${glslFloat(STAND_OFF_FT)};
 	mat2x3 rear = siteRearLight( at, normal, ray );

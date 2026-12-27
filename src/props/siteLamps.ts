@@ -90,6 +90,9 @@ function carLights({ x, z, ground, headingDeg, width, length }: StandingObject, 
 export const litObject = (objects: readonly StandingObject[], { x, z }: LitCar): StandingObject | undefined =>
   objects.find((object) => Math.hypot(object.x - x, object.z - z) < 0.5);
 
+/** 直接加到畫面上的光錐：暖色的燈（紅色是滿的）跟停車場的路燈一樣要更橘，不然疊在藍色的夜空上會變成冷色。 */
+const directConeColor = (color: number): number => (color >= 0xff0000 ? LOT.lampConeDirectColor : color);
+
 /** 建築的牆上、桿子上一小盞往下照的燈，在空氣裡打出的光錐（一整排的燈管、招牌底下那種一大片的沒有）。 */
 export function createWallLampCones(
   { buildings }: SitePlan,
@@ -107,7 +110,9 @@ export function createWallLampCones(
     const shape = { nearRadiusM: ftToM(0.4), farRadiusM, lengthM, ...LOT.lampCone };
     const cone = new Mesh(
       createShaftGeometry(shape, quality.radialSegments),
-      createShaftMaterial(shape, color, hdr ? LOT.lampConeBrightness.hdr : LOT.lampConeBrightness.direct, air, quality, depth),
+      hdr
+        ? createShaftMaterial(shape, color, LOT.lampConeBrightness.hdr, air, quality, depth)
+        : createShaftMaterial(shape, directConeColor(color), LOT.lampConeBrightness.direct, air, quality, depth),
     );
     cone.name = 'wallLampCone';
     cone.position.set(ftToM(x), ftToM(y), ftToM(z));
