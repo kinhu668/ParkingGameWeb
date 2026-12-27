@@ -5,16 +5,12 @@ import {
   Fog,
   Group,
   HemisphereLight,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
   Scene,
   Vector3,
   type Object3D,
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import type { GroundVector } from '../core/heading';
 import { degToRad } from '../core/units';
@@ -28,9 +24,9 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
-import { INDOOR_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
+import { GARAGE_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
-import type { PiecewiseSurface, Terrain } from '../level/terrain';
+import type { Terrain } from '../level/terrain';
 import {
   configureSurfaceLibrary,
   prepareSurfaceLibrary,
@@ -67,7 +63,6 @@ import {
   type EnvironmentSource,
 } from '../props/environmentLayout';
 import { createEnvironment } from '../props/environments';
-import { createGarageShell } from '../props/garageShell';
 import {
   BOUNDS_STYLES,
   boundsVisualBoxesFt,
@@ -93,7 +88,6 @@ import {
 } from '../vehicle/headlightCurbs';
 import {
   createCarMesh,
-  setCarIndoorGlass,
   setCarHoodView,
   setCarInteriorView,
   setCarLights,
@@ -105,7 +99,6 @@ import { carOf } from '../vehicle/playerCars';
 import { usesHdrChain, type QualitySettings } from './quality';
 import {
   CURB_CONFIG,
-  GARAGE_CONFIG,
   HEADLIGHT_CONFIG,
   HEMISPHERE_LIGHT_CONFIG,
   LOT_PROPS_CONFIG,
@@ -140,7 +133,7 @@ import {
   tintSkyDome,
   type Direction3,
 } from './sky';
-import { drape, liftInstances } from './drape';
+import { liftInstances } from './drape';
 import { seatOn, seatVehicle, shearMatrix, standUpright, uprightGroup, viewHeightAt } from './terrainView';
 import {
   LIGHTNING_CONFIG,
@@ -573,44 +566,6 @@ export function addLights(
   };
 }
 
-const drawingCamera = new Vector3();
-
-/** 車庫四周的牆（實例化的方塊）合成一個網格，沿著 surface 抬高。 */
-function drapedWalls(walls: InstancedMesh, surface: PiecewiseSurface): Mesh {
-  const matrix = new Matrix4();
-  const color = new Color();
-  const parts = Array.from({ length: walls.count }, (_, index) => {
-    walls.getMatrixAt(index, matrix);
-    walls.getColorAt(index, color);
-    const part = walls.geometry.clone().applyMatrix4(matrix);
-    const tint = part.getAttribute('color');
-    for (let vertex = 0; vertex < tint.count; vertex += 1) {
-      tint.setXYZ(vertex, color.r, color.g, color.b);
-    }
-    return drape(part, surface);
-  });
-  const mesh = new Mesh(mergeGeometries(parts), walls.material);
-  mesh.name = walls.name;
-  mesh.castShadow = walls.castShadow;
-  mesh.receiveShadow = walls.receiveShadow;
-  return mesh;
-}
-
-/**
- * 室內車庫的天花板（roof：天花板與吊在上面的樑、燈管、管線）跟著「正在畫的那個鏡頭」：鏡頭在天花板底下才畫
- * （近距離跟車、引擎蓋、駕駛座、後視鏡與倒後鏡頭的小畫面），高過天花板的看到的是剖面（遠距離跟車、俯視、
- * 倒車輔助的鳥瞰小畫面、定格的俯視鏡頭；跟車鏡頭被避障抬過牆頭時也是）。柱子與牆永遠畫。
- * 每一次 render 之前由場景自己決定，所以同一幀裡的主畫面與小畫面各看各的。
- * @param terrain 錯層的車庫：天花板跟著抬高；不給 = 平的
- */
-export function cutRoofAboveCeiling(scene: Scene, roof: Object3D, terrain?: Terrain): void {
-  const ceilingM = ftToM(GARAGE_CONFIG.ceilingFt);
-  scene.onBeforeRender = (_renderer, _scene, camera) => {
-    const { x, y, z } = drawingCamera.setFromMatrixPosition(camera.matrixWorld);
-    roof.visible = y < ceilingM + (terrain === undefined ? 0 : viewHeightAt(terrain, x, z));
-  };
-}
-
 /**
  * @param renderer 用來烘天空貼圖，並查這張顯示卡支援的各向異性過濾等級
  * @param quality 畫質設定
@@ -756,16 +711,8 @@ export function createGameScene(
       : undefined;
   // 雨滴打在積水上的漣漪：正在下雨而且會動的環境效果開著才有；時間每幀往前走（定格截圖停在 0）。
   const rippleTime = { value: 0 };
-  // 室內車庫：沒有戶外那一大片柏油，地坪、天花板、樑與燈管是車庫的外殼（props/garageShell.ts）。
-  const garage =
-    level?.environment === INDOOR_ENVIRONMENT && bounds !== undefined && site === undefined
-      ? createGarageShell({ ...level, boundsFt: bounds }, quality.props, usesHdrChain(quality))
-      : undefined;
-  if (garage !== undefined) {
-    scene.add(garage.root);
-    cutRoofAboveCeiling(scene, garage.roof, terrain);
-  }
-  const ground = garage !== undefined || site?.outdoors === false ? undefined : createGround(
+  // 整關都在屋裡的（公寓地下室）沒有戶外那一大片柏油。
+  const ground = site?.outdoors === false ? undefined : createGround(
     DEFAULT_SEED,
     quality.ground,
     renderer.capabilities.getMaxAnisotropy(),
@@ -909,12 +856,8 @@ export function createGameScene(
     beacons.update(NO_ALARMS, 'frozen');
     scene.add(obstacles, beacons.root);
     // 邊界的路緣是整條街長的方塊，跟街景一起剪切才會貼著坡面。
-    // 錯層的車庫：四周的牆跟著天花板抬高（牆腳由車庫的外殼補）。
     const boundsMesh = obstacles.getObjectByName('bounds');
-    if (split !== undefined && boundsMesh instanceof InstancedMesh) {
-      obstacles.remove(boundsMesh);
-      obstacles.add(drapedWalls(boundsMesh, split.overhead));
-    } else if (terrain !== undefined && boundsMesh !== undefined) {
+    if (terrain !== undefined && boundsMesh !== undefined) {
       onGround.add(boundsMesh);
     }
   }
@@ -938,7 +881,6 @@ export function createGameScene(
     quality.vehicleDetail,
     level && { paint: level.paint, lampsOn: preset.lampsOn },
   );
-  setCarIndoorGlass(car, garage !== undefined);
   // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
   const carSeat = terrain === undefined ? undefined : new Group();
   if (carSeat === undefined) {
@@ -949,12 +891,11 @@ export function createGameScene(
   }
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
   // 晴天與雨後的白天不開大燈，車頭前方沒有光。
-  const headlightPoolScale = !preset.lampsOn ? 0 : garage === undefined ? 1 : GARAGE_CONFIG.headlightPoolScale;
   const headlights = createCarHeadlights(
     quality.headlights,
     usesHdrChain(quality),
     shaftAir(preset.air.headlightShaft),
-    headlightPoolScale,
+    preset.lampsOn,
     carOf(start),
   );
   car.root.add(headlights.root);
@@ -973,7 +914,7 @@ export function createGameScene(
           raisedBoxesOf(spot, lotLayout, environmentLayout, level),
           quality.headlights,
           usesHdrChain(quality),
-          headlightPoolScale,
+          preset.lampsOn,
           site === undefined ? undefined : raisedEdgesM(site, mToFt(HEADLIGHT_CONFIG.raisedSurfaces.cellM)),
         )
       : undefined;
@@ -983,8 +924,8 @@ export function createGameScene(
   let reversingLit = false;
 
   // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
-  // 室內車庫的環氧地坪上也沒有灰塵與落葉。
-  const dusty = preset.rain === 0 && level?.environment !== INDOOR_ENVIRONMENT;
+  // 車庫的水泥地坪上也沒有灰塵與落葉。
+  const dusty = preset.rain === 0 && level?.environment !== GARAGE_ENVIRONMENT;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
     // 只在光裡看得到的雨，大半是看不見的：多下幾倍，燈下才夠密。
     rainStreaks: ambientFx ? RAIN_CONFIG.maxStreaks[quality.level] * preset.rain * (siteLight === undefined ? 1 : 4) : 0,

@@ -1,6 +1,6 @@
-// 第 3 世界（室內車庫）的 e2e：w3_l01 進場。用鍵盤照 e2e/driving.ts 的 W3_L01_HEAD_IN 車頭入庫，
+// 第 3 世界的 e2e：w3_l01 往上開。用鍵盤照 e2e/driving.ts 的 W3_L01_HEAD_IN 從街上開進停車場、上坡、車頭入庫，
 // 遊戲的時間由測試一幀一幀推進（每幀剛好 4 步物理，見 STEPPED_FRAME_MS；tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍）。
-// 室內不吃 ?weather=：網址帶 rain 照樣是車庫。過關後 3 顆星、零碰撞，紀錄寫進存檔（存檔版本沒有變）。
+// 車庫不吃 ?weather=：網址帶 rain 照樣是晴天。過關後 3 顆星、零碰撞，紀錄寫進存檔（存檔版本沒有變）。
 import {
   driveSteppedRoute,
   installSteppedFrames,
@@ -14,7 +14,7 @@ import { canvasStats, expect, MAX_DOMINANT_FRACTION, MIN_DISTINCT_COLORS, OUTPUT
 const SAVE_KEY = 'parkinggame.save.v1';
 const URL = '/?level=w3_l01&lang=zh-TW&touch=off&quality=low&weather=rain';
 
-test('w3_l01 進場：室內車庫畫得出來，照路線車頭入庫，3 顆星、零碰撞，存檔記下來', async ({ page }) => {
+test('w3_l01 往上開：畫得出來，照路線開進停車場、上坡、車頭入庫，3 顆星、零碰撞，存檔記下來', async ({ page }) => {
   test.slow();
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(URL);

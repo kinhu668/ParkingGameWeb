@@ -44,11 +44,6 @@ export const SIGN_STYLES = {
   parcel: { background: '#1f4e8c', color: '#f4f1e6', border: '#e8862e' },
   /** 救護車車身的字樣：青綠字直接漆在白色車身上。 */
   ambulance: { background: '#f2f1ea', color: '#0f6f6a', painted: true },
-  /** 巷子牆上的噴漆牌：黃底黑字。 */
-  alley: { background: '#e2c33b', color: '#1b1b1a', border: '#1b1b1a' },
-  /** 室內車庫的吊牌：出口是綠底白字，樓層是藍底白字。 */
-  garageExit: { background: '#1f7a3d', color: '#ffffff', border: '#ffffff' },
-  garageInfo: { background: '#1d4f8f', color: '#ffffff', border: '#ffffff' },
 } as const satisfies Readonly<Record<string, SignStyle>>;
 
 export type SignStyleId = keyof typeof SIGN_STYLES;

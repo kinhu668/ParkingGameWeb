@@ -295,13 +295,14 @@ const PATCH_RENDER_ORDER = 2;
  * 建立「光斑打在路緣上」的貼片。這個畫質級別沒有貼地光斑（low）或場景裡沒有矮東西就回傳 undefined。
  * @param boxes 場景裡的路緣石、車擋、人行道（世界座標）
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定亮度，與貼地光斑相同）
+ * @param lit 大燈開著；沒開只有倒車燈的光
  * @param edges 有基地資料的關卡才給：路緣實際的路線
  */
 export function createRaisedPoolLight(
   boxes: readonly RaisedBox[],
   settings: HeadlightQualitySettings,
   hdr: boolean,
-  poolScale = 1,
+  lit = true,
   edges?: RaisedEdges,
 ): RaisedPoolLight | undefined {
   if (!settings.groundPool || boxes.length === 0) {
@@ -326,11 +327,11 @@ export function createRaisedPoolLight(
   geometry.setIndex(new BufferAttribute(indices, 1));
   geometry.setDrawRange(0, 0);
 
-  // 亮度與貼地的光斑相同（poolScale 也是同一個倍率）：有真光源時只補一點形狀。
-  const frontScale =
-    (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) *
-    (settings.spotLights > 0 ? CONFIG.poolWithLightScale : 1) *
-    poolScale;
+  // 亮度與貼地的光斑相同：有真光源時只補一點形狀。
+  const frontScale = !lit
+    ? 0
+    : (hdr ? CONFIG.poolBrightness.hdr : CONFIG.poolBrightness.direct) *
+      (settings.spotLights > 0 ? CONFIG.poolWithLightScale : 1);
   const frontColor = new Color(CONFIG.color).multiplyScalar(frontScale);
   const reverseColor = new Color(CONFIG.reverseColor).multiplyScalar(
     hdr ? CONFIG.reverseBrightness.hdr : CONFIG.reverseBrightness.direct,

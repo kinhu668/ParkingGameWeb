@@ -20,7 +20,7 @@ import { degToRad, ftToM } from '../core/units';
 import type { BoundsFt, ObbFt } from '../level/collision';
 import type { CarModelId } from '../vehicle/carModels';
 import { PROP_SIGNS, signText } from '../level/environmentSigns';
-import { INDOOR_ENVIRONMENT, type LevelEnvironment } from '../level/levelSchema';
+import type { LevelEnvironment } from '../level/levelSchema';
 import type { Terrain } from '../level/terrain';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
@@ -31,7 +31,7 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import { SURFACE_SPECS, type SurfaceId } from '../materials/surfaces';
 import type { VehicleDetail } from '../render/quality';
 import { seatOn, standOn } from '../render/terrainView';
-import { OCCLUSION_FADE_CONFIG as FADE, GARAGE_CONFIG } from '../render/renderConfig';
+import { OCCLUSION_FADE_CONFIG as FADE } from '../render/renderConfig';
 import { sitePlanOf } from '../sites';
 import { createTrafficConeGeometry, tinted } from './lotProps';
 import {
@@ -49,9 +49,6 @@ import { createDumpsterGeometry } from './dumpster';
 import { createFireHydrantGeometry } from './fireHydrant';
 import { createFlatRoofs, openTop } from './flatRoofs';
 import { createFoodTruckGeometry } from './foodTruck';
-import { createClearanceBarGeometry, createClearancePostGeometry } from './clearanceBar';
-import { createGarageColumnGeometry } from './garageColumn';
-import { createGarageParapetGeometry } from './garageRamp';
 import { createPineappleStandeeGeometry } from './pineappleStandee';
 import { createSurfSuvGeometry } from './surfSuv';
 import { createSignMesh, type SignStyleId } from './signs';
@@ -84,8 +81,8 @@ export interface BoundsStyle {
 const CURB_BOUNDS: BoundsStyle = { heightFt: 0.6, depthFt: 4, color: 0xb9b4a8 };
 
 /**
- * 各環境的邊界。街道是人行道的路緣；巷子的邊界就是兩旁的建築（很厚的一整塊，
- * 鏡頭跑到牆後面時在方塊裡面，背面不畫，所以看得穿）；室內車庫的邊界是頂到天花板的水泥牆。
+ * 各環境的邊界（有基地資料的關不畫：郵局前的大街、四座車庫…）。街道是人行道的路緣；巷子的邊界就是兩旁的建築
+ * （很厚的一整塊，鏡頭跑到牆後面時在方塊裡面，背面不畫，所以看得穿）。
  */
 export const BOUNDS_STYLES: Readonly<Record<LevelEnvironment, BoundsStyle>> = {
   open_lot: CURB_BOUNDS,
@@ -93,17 +90,17 @@ export const BOUNDS_STYLES: Readonly<Record<LevelEnvironment, BoundsStyle>> = {
   post_office: CURB_BOUNDS,
   city_street: { heightFt: 0.5, depthFt: 4, color: 0xb3afa4 },
   narrow_alley: { heightFt: 22, depthFt: 45, color: 0x70503f },
-  parking_garage: { heightFt: GARAGE_CONFIG.ceilingFt, depthFt: 3, color: 0xa9a8a2 },
+  parking_garage: CURB_BOUNDS,
 };
 
-/** 牆（JSON 的 wall）的高度與顏色。 */
+/** 牆（JSON 的 wall）的高度與顏色；有基地資料的關由建築的模型畫。 */
 export const WALL_STYLES: Readonly<Record<LevelEnvironment, { heightFt: number; color: number }>> = {
   open_lot: { heightFt: 7, color: 0x9a8b7d },
   warehouse_club: { heightFt: 7, color: 0x9a8b7d },
   post_office: { heightFt: 7, color: 0x8e5a48 },
   city_street: { heightFt: 7, color: 0x9a8b7d },
   narrow_alley: { heightFt: 22, color: 0x82584a },
-  parking_garage: { heightFt: GARAGE_CONFIG.ceilingFt, color: 0xa9a8a2 },
+  parking_garage: { heightFt: 7, color: 0x9a8b7d },
 };
 
 // ── 各種障礙物的零件（本地 X = 橫向、−Z = 前方，與車的模型相同）─────────────
@@ -294,8 +291,8 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 畫成實例化模型的類型（停放車輛另外走 createParkedCars，安全島是基地的一部分：siteGround.ts）。 */
-export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island'>;
+/** 畫成實例化模型的類型（停放車輛另外走 createParkedCars；安全島是基地的一部分：siteGround.ts；停車樓的柱子是建築的一部分：siteBuildings.ts）。 */
+export type ModelObstacleType = Exclude<ObstacleType, 'parked_car' | 'lamp_island' | 'garage_column'>;
 
 /** 每一種的幾何（公尺）。牆是單位方塊（底面在 y = 0），高度與顏色由實例決定。 */
 export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry {
@@ -336,12 +333,6 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return createFireHydrantGeometry();
     case 'railing':
       return assemble(railingParts());
-    case 'garage_column':
-      return createGarageColumnGeometry();
-    case 'clearance_post':
-      return createClearancePostGeometry();
-    case 'garage_parapet':
-      return createGarageParapetGeometry();
     case 'wall':
       return tinted(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff);
   }
@@ -374,9 +365,6 @@ export const OBSTACLE_SURFACES: Readonly<Record<Exclude<ModelObstacleType, 'wall
   umbrella_table: 'plastic',
   fire_hydrant: 'paintedMetal',
   railing: 'galvanized',
-  garage_column: 'concrete',
-  clearance_post: 'paintedMetal',
-  garage_parapet: 'concrete',
 };
 
 /** 牆（JSON 的 wall 與巷子的邊界）在各環境是什麼表面：郵局與巷子是磚，其餘是水泥。 */
@@ -523,97 +511,12 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
   return [];
 }
 
-/** 限高桿：兩根立柱的中心相距不超過這麼多英尺，中間就架一根橫桿（一個車道 10–20 ft）。 */
-const CLEARANCE_BAR_MAX_SPAN_FT = 22;
-/** 限高牌（橫桿兩面各一塊）：最寬多寬、多高（英尺）。 */
-const CLEARANCE_SIGN_FT = { maxWidth: 9, height: 0.8 } as const;
-
-/** 一對限高桿立柱之間的跨距：長度（英尺，取到 0.01）、正中間的位置（英尺）與兩根的連線方向。 */
-interface PostSpan {
-  readonly spanFt: number;
-  readonly centerXFt: number;
-  readonly centerZFt: number;
-  readonly dxFt: number;
-  readonly dzFt: number;
-}
-
-/** 每一對近到要架一根橫桿的立柱。 */
-function clearanceSpans(posts: readonly ObbFt[]): PostSpan[] {
-  const spans: PostSpan[] = [];
-  posts.forEach((from, index) => {
-    for (const to of posts.slice(index + 1)) {
-      const dxFt = to.centerXFt - from.centerXFt;
-      const dzFt = to.centerZFt - from.centerZFt;
-      const spanFt = Math.round(Math.hypot(dxFt, dzFt) * 100) / 100;
-      if (spanFt <= CLEARANCE_BAR_MAX_SPAN_FT) {
-        spans.push({
-          spanFt,
-          centerXFt: (from.centerXFt + to.centerXFt) / 2,
-          centerZFt: (from.centerZFt + to.centerZFt) / 2,
-          dxFt,
-          dzFt,
-        });
-      }
-    }
-  });
-  return spans;
-}
-
-/**
- * 限高桿的橫桿：模型的本地 Z 對準兩根立柱的連線，原點在正中間、樑底的高度。
- * 只是裝飾，不是障礙物：車從下面過。同一種跨距共用一個 InstancedMesh。
- */
-function clearanceBars(spans: readonly PostSpan[], material: MeshStandardMaterial): InstancedMesh[] {
-  const matricesBySpan = new Map<number, Matrix4[]>();
-  for (const span of spans) {
-    const matrix = new Matrix4().compose(
-      new Vector3(ftToM(span.centerXFt), ftToM(GARAGE_CONFIG.beamClearFt), ftToM(span.centerZFt)),
-      new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(span.dxFt, span.dzFt)),
-      new Vector3(1, 1, 1),
-    );
-    matricesBySpan.set(span.spanFt, [...(matricesBySpan.get(span.spanFt) ?? []), matrix]);
-  }
-  return [...matricesBySpan].map(([spanFt, matrices]) => {
-    const mesh = new InstancedMesh(createClearanceBarGeometry(spanFt), material, matrices.length);
-    matrices.forEach((matrix, instance) => mesh.setMatrixAt(instance, matrix));
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.name = 'clearanceBars';
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
-  });
-}
-
-/** 限高牌：每一根橫桿的兩面各一塊，寫樑底的高度。牌子的下緣與橫桿的底面齊平。 */
-function clearanceSigns(spans: readonly PostSpan[]): Mesh[] {
-  return spans.flatMap((span) => {
-    // 牌面朝橫桿的兩側（與兩根立柱的連線垂直）。
-    const facingRad = Math.atan2(-span.dzFt, -span.dxFt);
-    return [0, Math.PI].map((turnRad) => {
-      const ahead = forward(facingRad + turnRad);
-      const outFt = 0.23;
-      return createSignMesh({
-        text: signText('parking_garage', 'CLEARANCE 6 FT 8 IN'),
-        style: 'alley',
-        x: ftToM(span.centerXFt + ahead.x * outFt),
-        y: ftToM(GARAGE_CONFIG.beamClearFt + CLEARANCE_SIGN_FT.height / 2),
-        z: ftToM(span.centerZFt + ahead.z * outFt),
-        facingRad: facingRad + turnRad,
-        widthM: ftToM(Math.min(CLEARANCE_SIGN_FT.maxWidth, span.spanFt - 3)),
-        heightM: ftToM(CLEARANCE_SIGN_FT.height),
-        glow: 0,
-      });
-    });
-  });
-}
-
 /**
  * 建立障礙物與邊界的模型。
  * 子物件：每種障礙物一個 InstancedMesh（`obstacle:<type>`，userData.obstacleIndices 是各實例在 JSON 裡的索引）、
- * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）、
- * 限高桿的橫桿（`clearanceBars`）。
+ * 停放車輛的群組（`parkedCars`，同樣有 obstacleIndices）、邊界（`bounds`）、貼在障礙物上的字（`sign`）。
  * @param detail 停放車輛輪圈的細分（跟著畫質級別）
- * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界與限高桿的橫桿不動；
+ * @param terrain 斜坡關：車與會倒的東西坐到坡面上，UPRIGHT_OBSTACLES 直立（邊界不動；
  *   擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  */
 export function createObstacleMeshes(
@@ -670,8 +573,8 @@ export function createObstacleMeshes(
 
   for (const type of OBSTACLE_TYPES) {
     const indices = indicesByType.get(type);
-    // 有基地資料的關：牆與柱子在建築的模型裡（siteBuildings.ts）。
-    if (indices === undefined || type === 'lamp_island' || (site !== undefined && (type === 'wall' || type === 'garage_column'))) {
+    // 有基地資料的關：牆也在建築的模型裡（siteBuildings.ts）。
+    if (indices === undefined || type === 'lamp_island' || type === 'garage_column' || (type === 'wall' && site !== undefined)) {
       continue;
     }
     if (type === 'parked_car') {
@@ -714,9 +617,6 @@ export function createObstacleMeshes(
     // 夠高、擋得住跟車鏡頭的才登記（牆、子母車、疊高的棧板、回收架…）；交通錐、推車這些矮的不淡。
     const heightM = (geometry.boundingBox?.max.y ?? 0) * (type === 'wall' ? ftToM(wall.heightFt) : 1);
     const occluders: Occluder[] = [];
-    // 車庫裡的牆和四周的牆一樣只擋鏡頭、不淡：牆面的漆、防撞條、轉角的鏡子與牆頂的蓋板都在外殼裡（garageShell.ts），
-    // 牆淡掉時它們會留在半空中。
-    const blockers: Matrix4[] = [];
     indices.forEach((index, instance) => {
       const obstacle = obstacleAt(index);
       const x = ftToM(obstacle.centerXFt);
@@ -745,20 +645,16 @@ export function createObstacleMeshes(
           { x: ftToM(obstacle.widthFt), y: heightM, z: ftToM(obstacle.lengthFt) },
           headingToRotationY(degToRad(obstacle.headingDeg)),
         );
-        if (type === 'wall' && environment === INDOOR_ENVIRONMENT) {
-          blockers.push(space);
-        } else {
-          occluders.push({
-            boxes: [space],
-            parts: [{ mesh, index: instance }],
-            ...(labels.length > 0 ? { meshes: labels } : {}),
-          });
-          if (type === 'wall' && roofed) {
-            // 屋頂佔的是同一塊方塊，和牆一起淡；擋鏡頭的是牆。
-            const roof = createFlatRoofs([space]);
-            group.add(roof);
-            occluders.push({ boxes: [space], parts: [], meshes: [roof], passable: true });
-          }
+        occluders.push({
+          boxes: [space],
+          parts: [{ mesh, index: instance }],
+          ...(labels.length > 0 ? { meshes: labels } : {}),
+        });
+        if (type === 'wall' && roofed) {
+          // 屋頂佔的是同一塊方塊，和牆一起淡；擋鏡頭的是牆。
+          const roof = createFlatRoofs([space]);
+          group.add(roof);
+          occluders.push({ boxes: [space], parts: [], meshes: [roof], passable: true });
         }
       }
       if (type === 'wall') {
@@ -775,13 +671,6 @@ export function createObstacleMeshes(
     mesh.receiveShadow = true;
     group.add(mesh);
     registerOccluders(group, occluders);
-    registerCameraBlockers(group, blockers);
-    if (type === 'clearance_post') {
-      const spans = clearanceSpans(indices.map(obstacleAt));
-      for (const part of [...clearanceBars(spans, materialFor(OBSTACLE_SURFACES.clearance_post)), ...clearanceSigns(spans)]) {
-        group.add(part);
-      }
-    }
   }
 
   if (source.boundsFt !== undefined && site === undefined) {
@@ -794,7 +683,7 @@ export function createObstacleMeshes(
     // 矮路緣是水泥；巷子的邊界是兩旁建築的牆，與 JSON 的牆同一種表面。
     const tall = style.heightFt > 10;
     const mesh = new InstancedMesh(geometry, materialFor(tall ? wallSurface : 'concrete'), boxes.length);
-    // 只有巷子的建築四面高矮、明暗不同；路緣與車庫的牆四面一樣高（車庫的牆上面要接天花板）。
+    // 只有巷子的建築四面高矮、明暗不同；路緣四面一樣高。
     const variations = boxes.map((_, instance) => (tall ? BOUNDS_SIDE_VARIATION[instance] : undefined));
     boxes.forEach((wallBox, instance) => {
       const variation = variations[instance];
@@ -808,7 +697,7 @@ export function createObstacleMeshes(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
-    // 巷子兩旁的建築、車庫四周的牆：跟車鏡頭不能跑進去或跑到屋頂上（從屋頂往下看只看得到屋頂）。不登記成會淡的東西：
+    // 巷子兩旁的建築：跟車鏡頭不能跑進去或跑到屋頂上（從屋頂往下看只看得到屋頂）。不登記成會淡的東西：
     // 車貼著牆開時整棟樓忽明忽暗比被擋住更糟。矮路緣擋不到鏡頭，不登記。
     if (ftToM(style.heightFt) >= FADE.minHeightM) {
       const spaces = boxes.map((wallBox, instance) => {

@@ -2,16 +2,16 @@
 // 每種天氣長什麼樣子（天空、太陽、霧、地面、雨、閃電、路燈）在 render/weatherPresets.ts。
 import {
   DEFAULT_LEVEL_WEATHER,
-  INDOOR_ENVIRONMENT,
+  GARAGE_ENVIRONMENT,
   OUTDOOR_WEATHERS,
   type LevelDefinition,
   type LevelWeather,
 } from '../level/levelSchema';
 
-/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的七種，加上室內車庫的 garage）。 */
+/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的七種，加上地下車庫的 garage）。 */
 export type WeatherId = LevelWeather;
 
-/** 戶外的七種天氣（clear、dusk、rain、wet、storm、night、rain_night）：`?weather=` 選得到的就是這幾種。室內的 garage 不在裡面。 */
+/** 戶外的七種天氣（clear、dusk、rain、wet、storm、night、rain_night）：`?weather=` 選得到的就是這幾種。地下車庫的 garage 不在裡面。 */
 export const WEATHER_IDS: readonly WeatherId[] = OUTDOOR_WEATHERS;
 
 const WEATHER_PARAM = 'weather';
@@ -36,7 +36,7 @@ export function parseWeatherParam(urlSearch: string): WeatherId | undefined {
  * 車庫的燈與日光照自己的天氣算好：`?weather=` 不作用。
  */
 export function resolveWeather(urlSearch: string, level?: Pick<LevelDefinition, 'environment' | 'weather'>): WeatherId {
-  if (level?.environment === INDOOR_ENVIRONMENT) {
+  if (level?.environment === GARAGE_ENVIRONMENT) {
     return level.weather;
   }
   return parseWeatherParam(urlSearch) ?? level?.weather ?? DEFAULT_LEVEL_WEATHER;

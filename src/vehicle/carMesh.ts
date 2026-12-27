@@ -48,8 +48,6 @@ export interface CarMesh {
   readonly paint: CarPaint;
   /** 前擋、側窗、後擋玻璃。駕駛座視角藏起來，視線不隔著一層深色玻璃。 */
   readonly glass: Mesh;
-  /** 玻璃在戶外的粗糙度（室內比較霧，見 setCarIndoorGlass）。 */
-  readonly glassRoughness: number;
   /** 尾燈與倒車燈的材質；亮度由 setCarLights 設定。 */
   readonly taillightMaterial: MeshStandardMaterial;
   readonly reverseLightMaterial: MeshStandardMaterial;
@@ -92,17 +90,6 @@ export function createCarMesh(id: PlayerCarId, detail: VehicleDetail = 'high', l
  */
 export function setCarInteriorView(car: CarMesh, enabled: boolean): void {
   car.glass.visible = !enabled;
-}
-
-/** 室內的玻璃：主光是代替整片日光燈的一盞平行光，照在光滑的後擋上會變成一顆刺眼的白點；霧一點、反光弱一點就只剩一片柔光。 */
-const INDOOR_GLASS_ROUGHNESS = 0.4;
-
-/** 室內（車庫）開關：開啟時玻璃換成較粗的 INDOOR_GLASS_ROUGHNESS（頂燈不會在後窗上打出一顆亮斑），關閉就恢復戶外的光滑玻璃。只改數值，不必重新編譯著色器。 */
-export function setCarIndoorGlass(car: CarMesh, enabled: boolean): void {
-  const glass = car.glass.material;
-  if (glass instanceof MeshStandardMaterial) {
-    glass.roughness = enabled ? INDOOR_GLASS_ROUGHNESS : car.glassRoughness;
-  }
 }
 
 /**

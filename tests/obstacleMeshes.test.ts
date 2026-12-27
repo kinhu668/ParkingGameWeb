@@ -1,6 +1,6 @@
 // 障礙物模型：每個碰撞盒都有一個模型，模型外框的底面就是碰撞盒（看到的就是會撞到的）；
 // 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
-import { Box3, Color, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
+import { Box3, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, type Obb } from '../src/level/collision';
@@ -10,17 +10,13 @@ import type { LevelDefinition } from '../src/level/levelSchema';
 import { OBSTACLE_DEFAULT_SIZE_FT, OBSTACLE_TYPES } from '../src/level/obstacleTypes';
 import {
   BOUNDS_STYLES,
-  WALL_STYLES,
   boundsVisualBoxesFt,
   createObstacleGeometry,
   createObstacleMeshes,
   createObstacleShowcase,
   type ModelObstacleType,
 } from '../src/props/obstacleMeshes';
-import { CLEARANCE_POST_TOP_FT } from '../src/props/clearanceBar';
-import { GARAGE_CUT } from '../src/props/garageColumn';
 import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
-import { GARAGE_CONFIG } from '../src/render/renderConfig';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
 import { sitePlanOf } from '../src/sites';
 import { CAR_MODEL_DIMS_FT } from '../src/vehicle/carModels';
@@ -57,11 +53,12 @@ function expectFootprintMatches(corners: readonly Vector3[], box: Obb): void {
   });
 }
 
-const MODEL_TYPES = OBSTACLE_TYPES.filter((type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island');
+const MODEL_TYPES = OBSTACLE_TYPES.filter(
+  (type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island' && type !== 'garage_column',
+);
 
-/** 比人高的大型障礙物（車庫柱、餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
+/** 比人高的大型障礙物（餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
 const TALL_TYPES: readonly ModelObstacleType[] = [
-  'garage_column',
   'food_truck',
   'delivery_van',
   'ambulance',
@@ -352,130 +349,12 @@ describe('貼在模型上的字', () => {
   });
 });
 
-describe('室內車庫的柱子與限高桿', () => {
-  const heightFt = (type: 'garage_column' | 'clearance_post'): number => {
-    const geometry = createObstacleGeometry(type);
-    geometry.computeBoundingBox();
-    return mToFt(geometry.boundingBox?.max.y ?? 0);
-  };
-  const post = OBSTACLE_DEFAULT_SIZE_FT.clearance_post;
-  const postAt = (centerXFt: number, centerZFt: number) => ({
-    type: 'clearance_post' as const,
-    centerXFt,
-    centerZFt,
-    widthFt: post.widthFt,
-    lengthFt: post.lengthFt,
-    headingDeg: 0,
-  });
-  /** 每一根橫桿：兩端的位置（英尺）與橫桿底面的高度；以及限高牌。 */
-  function barsOf(posts: readonly ReturnType<typeof postAt>[]) {
-    const group = createObstacleMeshes({ obstaclesFt: posts, environment: 'parking_garage' }, 'low');
-    const bars: { ends: string[]; bottomFt: number }[] = [];
-    for (const child of group.children) {
-      if (!(child instanceof InstancedMesh) || child.name !== 'clearanceBars') {
-        continue;
-      }
-      child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox ?? new Box3();
-      for (let instance = 0; instance < child.count; instance += 1) {
-        const matrix = new Matrix4();
-        child.getMatrixAt(instance, matrix);
-        const ends = [box.min.z, box.max.z].map((z) => {
-          const end = new Vector3(0, 0, z).applyMatrix4(matrix);
-          return `${mToFt(end.x).toFixed(1)},${mToFt(end.z).toFixed(1)}`;
-        });
-        // 橫桿的底面（幾何的最低點）就是樑底的高度。
-        bars.push({ ends: ends.sort(), bottomFt: mToFt(new Vector3(0, box.min.y, 0).applyMatrix4(matrix).y) });
-      }
-    }
-    const signs = group.children
-      .filter((child) => child.name === 'sign')
-      .map((sign) => ({
-        text: sign.userData.signText as string,
-        xFt: mToFt(sign.position.x),
-        yFt: mToFt(sign.position.y),
-        zFt: mToFt(sign.position.z),
-        facing: new Vector3(0, 0, 1).applyQuaternion(sign.quaternion),
-      }));
-    return { bars, signs };
-  }
-
-  test('車庫柱剛好頂到天花板（8.2 ft）', () => {
-    expect(GARAGE_CONFIG.ceilingFt).toBe(8.2);
-    expect(GARAGE_CONFIG.beamClearFt).toBe(6.8);
-    expect(heightFt('garage_column')).toBeCloseTo(GARAGE_CONFIG.ceilingFt, 4);
-  });
-
-  test('柱頂最上面一片是剖面的深色（做在柱子的模型裡，柱子淡掉時跟著淡）', () => {
-    const geometry = createObstacleGeometry('garage_column');
-    const position = geometry.getAttribute('position');
-    const color = geometry.getAttribute('color');
-    const cut = new Color(GARAGE_CUT.color);
-    const topM = ftToM(GARAGE_CONFIG.ceilingFt);
-    let atTop = 0;
-    for (let index = 0; index < position.count; index += 1) {
-      if (position.getY(index) > topM - 1e-6) {
-        atTop += 1;
-        expect([color.getX(index), color.getY(index), color.getZ(index)]).toEqual([cut.r, cut.g, cut.b].map(Math.fround));
-      }
-    }
-    // 一個盒子的頂面 4 個頂點，加上四個側面的上緣各 2 個。
-    expect(atTop).toBe(12);
-  });
-
-  test('車庫裡的牆只擋鏡頭、不會淡（牆面的漆與牆頂的蓋板在外殼裡，不會跟著淡）；柱子與別的環境的牆照樣會淡', () => {
-    const wall = { type: 'wall' as const, centerXFt: 0, centerZFt: 0, widthFt: 17, lengthFt: 44, headingDeg: 0 };
-    const column = {
-      type: 'garage_column' as const,
-      centerXFt: 20,
-      centerZFt: 0,
-      ...OBSTACLE_DEFAULT_SIZE_FT.garage_column,
-      headingDeg: 0,
-    };
-    const fading = (group: Group): (string | undefined)[] =>
-      occludersOf(group).map(({ parts, meshes }) => (parts[0]?.mesh ?? meshes?.[0])?.name);
-    const garage = createObstacleMeshes({ obstaclesFt: [wall, column], environment: 'parking_garage' }, 'low');
-    expect(fading(garage)).toEqual(['obstacle:garage_column']);
-    // 擋塊就是整面牆：17 × 44 ft，從地坪到天花板。
-    const blockers = cameraBlockerBoxesOf(garage);
-    expect(blockers).toHaveLength(1);
-    const size = new Vector3().setFromMatrixScale(blockers[0] ?? new Matrix4());
-    expect(size.toArray().map(mToFt)).toEqual([17, GARAGE_CONFIG.ceilingFt, 44].map((value) => expect.closeTo(value, 5)));
-    const alley = createObstacleMeshes({ obstaclesFt: [wall], environment: 'narrow_alley' }, 'low');
-    expect(fading(alley)).toEqual(['obstacle:wall', 'flatRoofs']);
-    expect(cameraBlockerBoxesOf(alley)).toHaveLength(0);
-  });
-
-  test('限高桿的立柱比樑底高、比天花板矮', () => {
-    expect(heightFt('clearance_post')).toBeGreaterThan(GARAGE_CONFIG.beamClearFt);
-    expect(heightFt('clearance_post')).toBeLessThan(GARAGE_CONFIG.ceilingFt);
-    expect(heightFt('clearance_post')).toBeCloseTo(CLEARANCE_POST_TOP_FT, 4);
-  });
-
-  test('兩根立柱之間一根橫桿：底面在樑底的高度（6.8 ft），比最高的休旅車（6.2 ft）高；兩面各一塊限高牌', () => {
-    const { bars, signs } = barsOf([postAt(-7, 30), postAt(7, 30)]);
-    expect(bars).toHaveLength(1);
-    expect(bars[0]?.bottomFt).toBeCloseTo(GARAGE_CONFIG.beamClearFt, 2);
-    expect(bars[0]?.bottomFt).toBeGreaterThan(Math.max(...Object.values(CAR_MODEL_DIMS_FT).map((dims) => dims.heightFt)));
-    // 橫樑的兩端蓋住兩根立柱。
-    expect(bars[0]?.ends).toEqual(['-7.2,30.0', '7.2,30.0']);
-    expect(signs.map((sign) => sign.text)).toEqual(['CLEARANCE 6 FT 8 IN', 'CLEARANCE 6 FT 8 IN']);
-    // 牌面朝橫桿的兩側（這裡橫桿沿 X，牌面朝 ±Z），下緣與橫桿的底面齊平。
-    expect(signs.map((sign) => Math.round(sign.facing.z)).sort()).toEqual([-1, 1]);
-    for (const sign of signs) {
-      expect(Math.abs(sign.facing.x)).toBeLessThan(1e-6);
-      expect(sign.xFt).toBeCloseTo(0, 4);
-      expect(Math.abs(sign.zFt - 30)).toBeLessThan(0.3);
-      expect(sign.yFt).toBeGreaterThan(GARAGE_CONFIG.beamClearFt);
-    }
-  });
-
-  test('並排兩個車道共用中間那根立柱：兩根橫桿；隔太遠（超過 22 ft）或只有一根立柱：沒有橫桿', () => {
-    expect(barsOf([postAt(0, 0), postAt(12, 0), postAt(24, 0)]).bars).toHaveLength(2);
-    expect(barsOf([postAt(0, 0), postAt(23, 0)]).bars).toEqual([]);
-    expect(barsOf([postAt(0, 0)]).bars).toEqual([]);
-    expect(barsOf([postAt(0, 0)]).signs).toEqual([]);
-  });
+test('巷子裡的牆擋住車時會淡，屋頂跟著它一起；牆自己不另外擋鏡頭', () => {
+  const wall = { type: 'wall' as const, centerXFt: 0, centerZFt: 0, widthFt: 17, lengthFt: 44, headingDeg: 0 };
+  const alley = createObstacleMeshes({ obstaclesFt: [wall], environment: 'narrow_alley' }, 'low');
+  const fading = occludersOf(alley).map(({ parts, meshes }) => (parts[0]?.mesh ?? meshes?.[0])?.name);
+  expect(fading).toEqual(['obstacle:wall', 'flatRoofs']);
+  expect(cameraBlockerBoxesOf(alley)).toHaveLength(0);
 });
 
 describe('邊界的樣子', () => {
@@ -485,25 +364,6 @@ describe('邊界的樣子', () => {
     }
     expect(BOUNDS_STYLES.narrow_alley.heightFt).toBeGreaterThan(15);
     expect(BOUNDS_STYLES.narrow_alley.depthFt).toBeGreaterThan(30);
-  });
-
-  test('室內車庫的邊界與場內的牆都頂到天花板，四面一樣高', () => {
-    expect(BOUNDS_STYLES.parking_garage.heightFt).toBe(GARAGE_CONFIG.ceilingFt);
-    expect(WALL_STYLES.parking_garage.heightFt).toBe(GARAGE_CONFIG.ceilingFt);
-    const bounds = createObstacleMeshes(
-      { obstaclesFt: [], boundsFt: { minXFt: -30, maxXFt: 30, minZFt: -40, maxZFt: 40 }, environment: 'parking_garage' },
-      'low',
-    ).getObjectByName('bounds');
-    expect(bounds).toBeInstanceOf(InstancedMesh);
-    if (bounds instanceof InstancedMesh) {
-      bounds.geometry.computeBoundingBox();
-      const topM = bounds.geometry.boundingBox?.max.y ?? 0;
-      for (let instance = 0; instance < bounds.count; instance += 1) {
-        const matrix = new Matrix4();
-        bounds.getMatrixAt(instance, matrix);
-        expect(mToFt(new Vector3(0, topM, 0).applyMatrix4(matrix).y), `第 ${instance} 面`).toBeCloseTo(GARAGE_CONFIG.ceilingFt, 4);
-      }
-    }
   });
 
   test('四面視覺方塊不伸進可行駛範圍', () => {

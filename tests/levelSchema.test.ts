@@ -4,7 +4,7 @@ import { PARKING_RULES } from '../src/core/gameConfig';
 import { degToRad, ftToM } from '../src/core/units';
 import {
   DEFAULT_LEVEL_WEATHER,
-  INDOOR_ENVIRONMENT,
+  GARAGE_ENVIRONMENT,
   INDOOR_WEATHER,
   LEVEL_ENVIRONMENTS,
   LEVEL_WEATHERS,
@@ -220,11 +220,11 @@ describe('parseLevel：合法關卡', () => {
   });
 
   test.each(LEVEL_WEATHERS)('weather %s 認得', (weather) => {
-    const environment = weather === INDOOR_WEATHER ? INDOOR_ENVIRONMENT : 'warehouse_club';
+    const environment = weather === INDOOR_WEATHER ? GARAGE_ENVIRONMENT : 'warehouse_club';
     expect(parseLevel(sampleWith({ environment, weather }), SOURCE).weather).toBe(weather);
   });
 
-  test('環境與天氣的清單就是計畫第 2 節那幾個，加上雨夜、室內車庫與它的日光燈', () => {
+  test('環境與天氣的清單就是計畫第 2 節那幾個，加上雨夜、車庫與它的日光燈', () => {
     expect(LEVEL_ENVIRONMENTS).toEqual([
       'open_lot',
       'warehouse_club',
@@ -235,11 +235,11 @@ describe('parseLevel：合法關卡', () => {
     ]);
     expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night']);
     expect(LEVEL_WEATHERS).toEqual([...OUTDOOR_WEATHERS, 'garage']);
-    expect(INDOOR_ENVIRONMENT).toBe('parking_garage');
+    expect(GARAGE_ENVIRONMENT).toBe('parking_garage');
     expect(INDOOR_WEATHER).toBe('garage');
   });
 
-  test('室內車庫一定要有 bounds：四周的牆與天花板的範圍就是它', () => {
+  test('車庫一定要有 bounds：外面就是牆或落差', () => {
     const garage = { environment: 'parking_garage' };
     expect(parseLevel(sampleWith(garage), SOURCE).boundsFt).toBeDefined();
     expect(errorOf(sampleWith({ ...garage, bounds: undefined }))).toBe(
@@ -248,7 +248,7 @@ describe('parseLevel：合法關卡', () => {
   });
 
   test('戶外的環境不能配 garage 的日光燈', () => {
-    for (const environment of LEVEL_ENVIRONMENTS.filter((id) => id !== INDOOR_ENVIRONMENT)) {
+    for (const environment of LEVEL_ENVIRONMENTS.filter((id) => id !== GARAGE_ENVIRONMENT)) {
       expect(errorOf(sampleWith({ environment, weather: 'garage' }))).toBe(
         `${SOURCE}: weather garage 只能用在 parking_garage，environment 是 ${environment}`,
       );
@@ -530,8 +530,6 @@ describe('障礙物類型表', () => {
       'fire_hydrant',
       'railing',
       'garage_column',
-      'clearance_post',
-      'garage_parapet',
       'wall',
     ]);
   });

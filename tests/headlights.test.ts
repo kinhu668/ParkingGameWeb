@@ -24,7 +24,6 @@ import { carBlock, wallBlock } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS, usesHdrChain } from '../src/render/quality';
 import {
-  GARAGE_CONFIG,
   HEADLIGHT_CONFIG,
   LOT_PROPS_CONFIG,
   QUALITY_PRESETS,
@@ -268,38 +267,13 @@ describe('頭燈元件 createCarHeadlights', () => {
     expect(HEADLIGHT_CONFIG.poolBrightness.hdr).toBeLessThan(1);
   });
 
-  test('沒開大燈（倍率 0）：車頭前方沒有光斑，也沒有真光源；倒車的光還在', () => {
+  test('沒開大燈：車頭前方沒有光斑，也沒有真光源；倒車的光還在', () => {
     for (const level of ['medium', 'high', 'ultra'] as const) {
       const quality = QUALITY_PRESETS[level];
-      const { root } = createCarHeadlights(quality.headlights, usesHdrChain(quality), undefined, 0);
+      const { root } = createCarHeadlights(quality.headlights, usesHdrChain(quality), undefined, false);
       expect(poolOf(root, 'headlightPool')).toBeUndefined();
       expect(spotLightsOf(root)).toEqual([]);
       expect(poolOf(root, 'reversePool')).toBeDefined();
-    }
-  });
-
-  test('室內車庫的倍率只把車頭前方的光斑調淡，倒車的光不變', () => {
-    expect(GARAGE_CONFIG.headlightPoolScale).toBeGreaterThan(0);
-    expect(GARAGE_CONFIG.headlightPoolScale).toBeLessThan(1);
-    for (const level of ['medium', 'high', 'ultra'] as const) {
-      const quality = QUALITY_PRESETS[level];
-      const outdoor = headlightsFor(level).root;
-      const indoor = createCarHeadlights(
-        quality.headlights,
-        usesHdrChain(quality),
-        undefined,
-        GARAGE_CONFIG.headlightPoolScale,
-      ).root;
-      const [outdoorFront, indoorFront] = [outdoor, indoor].map((root) => poolOf(root, 'headlightPool'));
-      const [outdoorReverse, indoorReverse] = [outdoor, indoor].map((root) => poolOf(root, 'reversePool'));
-      if (!outdoorFront || !indoorFront || !outdoorReverse || !indoorReverse) {
-        throw new Error(`${level} 應該有光斑`);
-      }
-      expect(peakBrightness(indoorFront)).toBeCloseTo(
-        peakBrightness(outdoorFront) * GARAGE_CONFIG.headlightPoolScale,
-        6,
-      );
-      expect(peakBrightness(indoorReverse)).toBeCloseTo(peakBrightness(outdoorReverse), 6);
     }
   });
 });

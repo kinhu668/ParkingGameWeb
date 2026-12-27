@@ -128,8 +128,8 @@ const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D>
   ...SURFACE_IDS.map(
     (id) => [`material_${id}`, (): Object3D => createSurfaceSample(id)] as const,
   ),
-  // 關卡的障礙物：`obstacle_cone`、`obstacle_shopping_cart`…每種一筆。
-  ...OBSTACLE_TYPES.filter((type) => type !== 'lamp_island').map(
+  // 關卡的障礙物：`obstacle_cone`、`obstacle_shopping_cart`…每種一筆（只有碰撞盒的沒有）。
+  ...OBSTACLE_TYPES.filter((type) => type !== 'lamp_island' && type !== 'garage_column').map(
     (type) =>
       [
         `obstacle_${type}`,

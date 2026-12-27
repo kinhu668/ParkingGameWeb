@@ -398,14 +398,7 @@ test('第 3 世界的關回到選關畫面：開在第 3 個分頁，卡片照�
   const first = page.locator('.level-card[data-level="w3_l01"]');
   await expect(first).toHaveAttribute('data-state', 'unlocked');
   await expect(first).toBeEnabled();
-  await expect(page.locator('.level-card-name')).toHaveText([
-    '進場',
-    '上半層',
-    '柱子後面',
-    '小車位',
-    '死路',
-    '坡道口',
-  ]);
+  await expect(page.locator('.level-card-name')).toHaveText(['往上開', '柱子後面', '死路', '坡道口']);
   await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(levelIds(3).length - 1);
 
   // 直接開第 3 世界的關（網址沒有 world）再按 HUD 的「關卡選擇」回來。

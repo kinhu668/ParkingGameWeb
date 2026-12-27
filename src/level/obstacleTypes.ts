@@ -45,15 +45,8 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
    * 很長的一道欄杆用幾節頭尾相接（一節拉太長，立柱與直桿會跟著變粗）。
    */
   railing: { widthFt: 8, lengthFt: 0.5 },
-  /** 結構柱：方形水泥柱。室內車庫的頂到天花板；有基地資料的關由建築的模型畫（電影院樓下）。 */
+  /** 停車樓的柱子：只有碰撞盒，畫面是建築的一部分（siteBuildings.ts）。 */
   garage_column: { widthFt: 2, lengthFt: 2 },
-  /**
-   * 限高桿的立柱。兩根立柱（中心相距不超過 22 ft）之間自動架一根橫樑、吊一根橫桿與限高牌；
-   * 橫桿只是佈景，車從下面過（碰撞是 2D 的，只有立柱會撞到）。
-   */
-  clearance_post: { widthFt: 0.8, lengthFt: 0.8 },
-  /** 車庫坡道兩側與上半層邊緣的矮牆：擋住高低落差。長度由關卡的 `size` 給。 */
-  garage_parapet: { widthFt: 0.7, lengthFt: 10 },
   wall: null,
 } as const satisfies Readonly<Record<string, ObstacleSizeFt | null>>;
 

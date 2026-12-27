@@ -10,7 +10,7 @@ export type AmbienceKind = 'rain' | 'storm' | 'drips';
 
 const AMBIENCE_OF: Partial<Record<WeatherId, AmbienceKind>> = { rain: 'rain', rain_night: 'rain', storm: 'storm', wet: 'drips' };
 
-/** 這種天氣的環境聲；晴天、黃昏、乾的夜晚（以及室內車庫）沒有。 */
+/** 這種天氣的環境聲；晴天、黃昏、乾的夜晚（以及車庫）沒有。 */
 export function ambienceFor(weather: WeatherId): AmbienceKind | null {
   return AMBIENCE_OF[weather] ?? null;
 }

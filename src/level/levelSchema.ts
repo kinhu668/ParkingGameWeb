@@ -37,7 +37,7 @@ export const LEVEL_ENVIRONMENTS = [
 export type LevelEnvironment = (typeof LEVEL_ENVIRONMENTS)[number];
 
 /** 車庫：燈與日光照關卡自己的天氣算好，網址換不掉；只有它有上下兩層（split）。 */
-export const INDOOR_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
+export const GARAGE_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
 
 /** 戶外的七種天氣。 */
 export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night'] as const;
@@ -654,7 +654,7 @@ function openLedge(
 ): GroundVector | undefined {
   const seamM = ftToM(LEDGE.seam);
   const walls = obstacles
-    .filter(({ type }) => type === 'wall' || type === 'garage_parapet')
+    .filter(({ type }) => type === 'wall')
     .map(obbFromFt)
     .map((box) => ({ ...box, halfWidthM: box.halfWidthM + seamM, halfLengthM: box.halfLengthM + seamM }));
   /** 沿一條線一點一點看：兩邊（across 的前後）差超過一點點的才是落差。 */
@@ -712,7 +712,7 @@ function checkSplitLevel(
   }
   const standing = [
     ...stallsFt,
-    ...obstaclesFt.filter(({ type }) => type !== 'wall' && type !== 'garage_parapet'),
+    ...obstaclesFt.filter(({ type }) => type !== 'wall'),
   ];
   const tilted = standing.find((box) => !onFlatDeck(obbFromFt(box), split));
   if (tilted !== undefined) {
@@ -1006,22 +1006,22 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     weather === undefined
       ? DEFAULT_LEVEL_WEATHER
       : readOneOf(weather.value, weather.at, LEVEL_WEATHERS);
-  if (weather !== undefined && weatherId === INDOOR_WEATHER && environmentId !== INDOOR_ENVIRONMENT) {
-    fail(weather.at, `${INDOOR_WEATHER} 只能用在 ${INDOOR_ENVIRONMENT}，environment 是 ${environmentId}`);
+  if (weather !== undefined && weatherId === INDOOR_WEATHER && environmentId !== GARAGE_ENVIRONMENT) {
+    fail(weather.at, `${INDOOR_WEATHER} 只能用在 ${GARAGE_ENVIRONMENT}，environment 是 ${environmentId}`);
   }
-  // 車庫四周的牆與天花板的範圍就是 bounds。
-  if (environmentId === INDOOR_ENVIRONMENT && boundsFt === undefined) {
-    fail({ source, path: 'bounds' }, `在 ${INDOOR_ENVIRONMENT} 是必填欄位`);
+  // 車庫一定有開得到的範圍：外面就是牆或落差。
+  if (environmentId === GARAGE_ENVIRONMENT && boundsFt === undefined) {
+    fail({ source, path: 'bounds' }, `在 ${GARAGE_ENVIRONMENT} 是必填欄位`);
   }
 
   // 整片斜面（grade）用在戶外，錯層（split）用在車庫。
-  if (grade !== undefined && environmentId === INDOOR_ENVIRONMENT) {
-    fail(grade.at, `不能用在 ${INDOOR_ENVIRONMENT}`);
+  if (grade !== undefined && environmentId === GARAGE_ENVIRONMENT) {
+    fail(grade.at, `不能用在 ${GARAGE_ENVIRONMENT}`);
   }
   let terrain = grade === undefined ? undefined : readGrade(grade.value, grade.at);
   if (splitField !== undefined) {
-    if (environmentId !== INDOOR_ENVIRONMENT || boundsFt === undefined) {
-      return fail(splitField.at, `只能用在 ${INDOOR_ENVIRONMENT}`);
+    if (environmentId !== GARAGE_ENVIRONMENT || boundsFt === undefined) {
+      return fail(splitField.at, `只能用在 ${GARAGE_ENVIRONMENT}`);
     }
     if (markings !== undefined) {
       fail(markings.at, '還不能和 split 一起用');

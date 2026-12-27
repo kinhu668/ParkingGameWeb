@@ -1338,10 +1338,8 @@ export function createEnvironmentLayout(
       addNarrowAlley(builder, source, bounds, rng);
       break;
     case 'post_office':
-      // 郵局前的大街整條是基地資料（sites/mainStreet.ts）。
-      break;
     case 'parking_garage':
-      // 室內車庫：牆外沒有東西可看。天花板、樑、燈管與牆上的佈景是 garageShell.ts 畫的。
+      // 郵局前的大街與四座車庫整個是基地資料（src/sites/）。
       break;
   }
   addRowStallLines(builder, source);

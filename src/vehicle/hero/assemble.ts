@@ -6,7 +6,7 @@ import type { CarMesh, CarPaint } from '../carMesh';
 import type { PlayerCar } from '../playerCars';
 import { Buckets, type Point } from './bucket';
 import { createCabin, type CabinShape, type CabinStyle } from './cabin';
-import { GLOSS_ROUGHNESS, type HeroMaterials, type HeroPart } from './finish';
+import type { HeroMaterials, HeroPart } from './finish';
 import { shadowMesh } from './partMesh';
 import { createHeroWheels, type RimStyleId } from './wheels';
 
@@ -65,7 +65,6 @@ export function assembleHero(
     body: painted,
     paint,
     glass,
-    glassRoughness: GLOSS_ROUGHNESS,
     taillightMaterial: materials.taillight,
     tailGlow: materials.taillight.emissiveIntensity,
     reverseLightMaterial: materials.reverseLight,
