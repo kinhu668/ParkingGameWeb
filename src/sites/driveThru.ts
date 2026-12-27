@@ -133,8 +133,8 @@ export const DRIVE_THRU: SitePlan = {
     stripe([-42.6, 93, -42.6, 121], 'yellow'),
   ],
   marks: [
-    { kind: 'arrow', x: 7.5, z: 63, headingDeg: 0 },
-    { kind: 'arrow', x: -7.5, z: 63, headingDeg: 0 },
+    { kind: 'arrow', x: 7.5, z: 65, headingDeg: 0 },
+    { kind: 'arrow', x: -7.5, z: 65, headingDeg: 0 },
     { kind: 'arrow', x: -52, z: -27, headingDeg: 270 },
     { kind: 'stop', x: -49.6, z: 113, headingDeg: 180 },
     { kind: 'access', x: -12.5, z: 93.6, headingDeg: 180 },

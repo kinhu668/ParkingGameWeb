@@ -32,6 +32,9 @@ interface Rect {
   readonly maxZ: number;
 }
 
+/** 地面字與箭頭的寬、長（英尺；props/siteSigns.ts、props/paving.ts）。 */
+const MARK_SIZE_FT = { stop: [6, 8], access: [4, 4], noParking: [7, 3.4], arrow: [2.6, 7] } as const;
+
 /** 點在矩形裡多深（負的 = 在外面多遠）。 */
 const depthIn = (rect: Rect, x: number, z: number): number =>
   Math.min(x - rect.minX, rect.maxX - x, z - rect.minZ, rect.maxZ - z);
@@ -726,6 +729,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       for (const inlet of plan.inlets) {
         expect(Math.min(...ends.map(({ x, z }) => Math.hypot(x - inlet.x, z - inlet.z))), `(${inlet.x}, ${inlet.z})`).toBeLessThan(0.5);
       }
+    }
+  });
+
+  test.runIf(level.goal === 'exit')('出口上除了 EXIT 沒有別的地面字，也沒有別的箭頭', () => {
+    const band = obbFromFt({ ...level.spotFt, headingDeg: level.spotFt.headingDeg ?? 0 });
+    for (const { kind, x, z, headingDeg } of plan.marks) {
+      const [widthFt, lengthFt] = MARK_SIZE_FT[kind];
+      expect(obbsOverlap(band, obbFromFt({ centerXFt: x, centerZFt: z, widthFt, lengthFt, headingDeg })), `${kind} (${x}, ${z})`).toBe(false);
     }
   });
 
