@@ -88,6 +88,8 @@ export interface StreetPlan {
   readonly driveways: readonly (readonly [number, number])[];
   /** 停車場這一側的路緣漆紅的幾段（沿著街）。 */
   readonly redCurbs?: readonly (readonly [number, number])[];
+  /** 街到這裡為止（沿著街，東或南的那一頭）；不給 = 一路到天邊。 */
+  readonly end?: number;
 }
 
 export const sectionOf = ({ section }: StreetPlan): StreetSection => STREET_SECTIONS[section];
@@ -321,6 +323,8 @@ export interface SitePlan {
   readonly light?: LightPlan;
   /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */
   readonly hill?: HillPlan;
+  /** 天邊的樹林空出哪一邊：那裡是海、是跑道。不給 = 繞一圈。 */
+  readonly openHorizon?: 'north' | 'south';
   /** 霾比這種天氣原本的退遠幾倍：從坡上才看得到坡底的海灣，從頂樓才看得到四周的樓。不填 = 1。 */
   readonly hazeScale?: number;
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */

@@ -24,15 +24,17 @@ function frontageHeight({ driveways }: StreetPlan, along: number): number {
   return Math.min(CURB_HEIGHT_FT, Math.max(CURB_FLUSH_FT, (out / DIP_RUN_FT) * CURB_HEIGHT_FT));
 }
 
-/** 街道的一條路緣，沿 x 走（direction：往東或往西，高的那一側在左手邊）。turns 是高度轉折的 x；range 是從哪裡畫到哪裡。 */
+/** 街道的一條路緣，沿 x 走（direction：往東或往西，高的那一側在左手邊）。range 是從哪個 x 畫到哪個 x；turns 是高度轉折的 x。 */
 function curbLine(
   z: number,
   direction: 1 | -1,
   strips: readonly (readonly ProfilePoint[])[],
+  range: readonly [number, number],
   heightAt: (x: number) => number = () => CURB_HEIGHT_FT,
   turns: readonly number[] = [],
-  [from, to]: readonly [number, number] = [-HALF_FT, HALF_FT],
 ): BufferGeometry[] {
+  // 往西走的，座標反過來。
+  const [from, to] = direction === 1 ? range : [-range[1], -range[0]];
   const line = (xs: readonly number[], options?: TraceOptions): BufferGeometry =>
     sweepProfile(traceCurb(xs.map((x) => ({ x: direction * x, z, height: heightAt(direction * x) })), options), strips);
   const ends = [from, ...[-JOINTS_TO_FT, JOINTS_TO_FT].filter((x) => x > from && x < to), to];
@@ -76,7 +78,9 @@ export function createStreetParts(
   const farCurb = near + section.farCurb;
   const median = section.median?.map((out) => near + out);
   const [medianNear = 0, medianFar = 0] = median ?? [];
-  const across = (z0: number, z1: number) => [-HALF_FT, z0, HALF_FT, z1] as const;
+  const { end = HALF_FT } = street;
+  const whole = [-HALF_FT, end] as const;
+  const across = (z0: number, z1: number) => [-HALF_FT, z0, end, z1] as const;
   const dips = street.driveways.flatMap(([from, to]) => [from - DIP_RUN_FT, from, to, to + DIP_RUN_FT]);
   const height = (along: number): number => frontageHeight(street, along);
   const curb = curbProfile(CONCRETE);
@@ -85,20 +89,20 @@ export function createStreetParts(
     outs.map((out) => paintStripe(across(near + out, near + out), 0.33, PAINT_COLORS[color]));
   // 這一側的路緣：漆紅的幾段，與中間沒漆的。
   const painted = [...(street.redCurbs ?? [])].sort((a, b) => a[0] - b[0]);
-  const plain = [...painted, [HALF_FT, HALF_FT] as const].map(([to], index) => [painted[index - 1]?.[1] ?? -HALF_FT, to] as const);
+  const plain = [...painted, [end, end] as const].map(([to], index) => [painted[index - 1]?.[1] ?? -HALF_FT, to] as const);
   const nearCurb = (strips: readonly (readonly ProfilePoint[])[], ranges: readonly (readonly [number, number])[]): BufferGeometry[] =>
-    ranges.flatMap((range) => curbLine(near, 1, strips, height, dips, range));
+    ranges.flatMap((range) => curbLine(near, 1, strips, range, height, dips));
   const parts: GroundParts = {
     concrete: [
       ...nearCurb([STREET_GUTTER, ...curb], plain),
       ...nearCurb([STREET_GUTTER], painted),
       pave(across(near - section.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true, holes: treeWells }),
-      ...curbLine(farCurb, -1, [STREET_GUTTER, ...curb]),
+      ...curbLine(farCurb, -1, [STREET_GUTTER, ...curb], whole),
       pave(across(farCurb + 0.5, farCurb + 0.5 + section.farWalk), { jointX: 5 }),
     ],
     paintedCurbs: [
       ...nearCurb(red, painted),
-      ...(median === undefined ? [] : [...curbLine(medianNear, -1, red), ...curbLine(medianFar, 1, red)]),
+      ...(median === undefined ? [] : [...curbLine(medianNear, -1, red, whole), ...curbLine(medianFar, 1, red, whole)]),
     ],
     mulch: [
       ...(median === undefined ? [] : [across(medianNear + 0.4, medianFar - 0.4)]),
