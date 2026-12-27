@@ -135,6 +135,7 @@ export const BEACH: SitePlan = {
     [WALK_BACK_X, STALL_HEAD_Z, 37.5, BOARDWALK.frontZ],
     [52.5, STALL_HEAD_Z, BOARDWALK.eastX, BOARDWALK.frontZ],
   ],
+  sea: { shoreZ: BOARDWALK.frontZ + 62 },
   openHorizon: 'south',
   shadow: { minXFt: -96, maxXFt: 96, minZFt: -80, maxZFt: 70 },
   resultShot: { eyeFt: [-30, 10, 30], landscape: { carX: 0, carY: 0, fovDeg: 50 }, portrait: { carX: 0, carY: 0, fovDeg: 60 } },

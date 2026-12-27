@@ -72,6 +72,7 @@ import {
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createGutterWater } from '../props/gutterWater';
+import { createSea } from '../props/sea';
 import { blocksOf, createWallLampCones, siteLightInput, standingObjects } from '../props/siteLamps';
 import { createHillVista, hillEnds } from '../props/hillVista';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
@@ -709,7 +710,7 @@ export function createGameScene(
     groundMirror === 'planar' && quality.ground.reflection !== null
       ? createGroundReflection(renderer, quality.ground.reflection, terrain?.gradientAt(0, 0))
       : undefined;
-  // 雨滴打在積水上的漣漪：正在下雨而且會動的環境效果開著才有；時間每幀往前走（定格截圖停在 0）。
+  // 雨滴打在積水上的漣漪（正在下雨而且會動的環境效果開著才有）與海浪：時間每幀往前走（定格截圖停在 0）。
   const rippleTime = { value: 0 };
   // 整關都在屋裡的（公寓地下室）沒有戶外那一大片柏油。
   const ground = site?.outdoors === false ? undefined : createGround(
@@ -744,6 +745,9 @@ export function createGameScene(
   const streams = [...(site?.gutters ?? []), ...(site?.runoff ?? [])];
   if (streams.length > 0 && reflection !== undefined && preset.rain > 0) {
     onGround.add(createGutterWater(streams, reflection.uniforms, rippleTime, terrain !== undefined));
+  }
+  if (site?.sea !== undefined) {
+    onGround.add(createSea(site.sea.shoreZ, quality.props.meshDetail, rippleTime));
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
   const top = terrain === undefined || site?.hill === undefined ? undefined : hillEnds(site.hill, terrain).top;

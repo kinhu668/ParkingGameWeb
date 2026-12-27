@@ -323,6 +323,8 @@ export interface SitePlan {
   readonly light?: LightPlan;
   /** 斜坡上的街才有。上面全部的座標都照平地寫，蓋好之後才搬到坡面上。 */
   readonly hill?: HillPlan;
+  /** 海在南邊：水邊的 z（props/sea.ts）。 */
+  readonly sea?: { readonly shoreZ: number };
   /** 天邊的樹林空出哪一邊：那裡是海、是跑道。不給 = 繞一圈。 */
   readonly openHorizon?: 'north' | 'south';
   /** 霾比這種天氣原本的退遠幾倍：從坡上才看得到坡底的海灣，從頂樓才看得到四周的樓。不填 = 1。 */

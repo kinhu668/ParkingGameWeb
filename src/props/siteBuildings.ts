@@ -6,18 +6,26 @@ import { ftToM } from '../core/units';
 import type { Terrain } from '../level/terrain';
 import type { LightPanel } from '../render/lightBake';
 import type { SiteBuilding } from '../sites/sitePlan';
+import { AIRFIELD_LIGHTS, AIRFIELD_SOLIDS, createAirfield } from './airfield';
+import { AIRPORT_BOOTH_LIGHTS, AIRPORT_BOOTH_SOLIDS, createAirportBooth } from './airportBooth';
 import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, HOME_GARAGE_ROOM, createAlleyHomes } from './alleyHomes';
 import { ALLEY_WEST_LIGHTS, ALLEY_WEST_SOLIDS, createAlleyWest } from './alleyWest';
 import { APARTMENT_BASEMENT_LIGHTS, APARTMENT_BASEMENT_SOLIDS, createApartmentBasement } from './apartmentBasement';
 import { createBackyards } from './backyards';
 import { createBayNorth, createBaySouth } from './bayHomes';
+import { createBeachBluff } from './beachBluff';
+import { createBeachShore } from './beachShore';
 import { BRICK_GARAGE_LIGHTS, BRICK_GARAGE_SOLIDS, createBrickGarage } from './brickGarage';
 import { CINEMA_FRONT_LIGHTS, CINEMA_FRONT_SOLIDS, createCinemaFront } from './cinemaFront';
 import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cinemaHall';
 import { CITY_GARAGE_LIGHTS, CITY_GARAGE_ROOM, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
 import { createClubFront } from './clubFront';
+import { createClubSide } from './clubSide';
 import { CURB_HEIGHT_FT } from './curbs';
 import { createDiner } from './diner';
+import { DINING_NORTH_LIGHTS, DINING_NORTH_SOLIDS, createDiningNorth } from './diningNorth';
+import { DINING_PARKLET_LIGHTS, DINING_PARKLET_SOLIDS, createDiningParklet } from './diningParklet';
+import { DINING_SOUTH_LIGHTS, DINING_SOUTH_SOLIDS, createDiningSouth } from './diningSouth';
 import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
@@ -25,13 +33,17 @@ import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
 import { NIGHT_SOUTH_LIGHTS, NIGHT_SOUTH_SOLIDS, createNightSouth } from './nightSouth';
+import { createNurseryYard } from './nurseryYard';
+import { ORDER_ISLAND_LIGHTS, ORDER_ISLAND_SOLIDS, createOrderIsland } from './orderIsland';
+import { createOtterbyMarket } from './otterbyMarket';
+import { PICKLE_ROCKET_LIGHTS, PICKLE_ROCKET_SOLIDS, createPickleRocket } from './pickleRocket';
 import { createPlazaRow } from './plazaStores';
 import { PUBLIC_GARAGE_LIGHTS, PUBLIC_GARAGE_SOLIDS, createPublicGarage } from './publicGarage';
 import { createPublicStreet } from './publicStreet';
 import { createRainNorth, createRainPark } from './rainHomes';
+import { SHUTTLE_BUS_LIGHTS, SHUTTLE_BUS_SOLIDS, createShuttleBus } from './shuttleBus';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
-import { HOUSES } from './world4Draft';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
@@ -78,19 +90,19 @@ const BUILDERS = {
   brickGarage: { create: createBrickGarage, baseFt: 0, light: { lights: BRICK_GARAGE_LIGHTS, solids: BRICK_GARAGE_SOLIDS } },
   apartmentBasement: { create: createApartmentBasement, baseFt: 0, light: { lights: APARTMENT_BASEMENT_LIGHTS, solids: APARTMENT_BASEMENT_SOLIDS } },
   garageRooftop: { create: createGarageRooftop, baseFt: 0, light: { lights: GARAGE_ROOFTOP_LIGHTS, solids: GARAGE_ROOFTOP_SOLIDS } },
-  otterbyMarket: HOUSES.otterby,
-  nurseryYard: HOUSES.dapplefern,
-  beachBluff: HOUSES.bluff,
-  beachShore: HOUSES.shore,
-  clubSide: HOUSES.bulkSide,
-  diningNorth: HOUSES.dineNorth,
-  diningSouth: HOUSES.dineSouth,
-  diningParklet: HOUSES.parklet,
-  airfield: HOUSES.airfield,
-  airportBooth: HOUSES.booth,
-  shuttleBus: HOUSES.shuttle,
-  pickleRocket: HOUSES.pickle,
-  orderIsland: HOUSES.orderIsland,
+  otterbyMarket: { create: createOtterbyMarket, baseFt: CURB_HEIGHT_FT },
+  nurseryYard: { create: createNurseryYard, baseFt: CURB_HEIGHT_FT },
+  beachBluff: { create: createBeachBluff, baseFt: CURB_HEIGHT_FT },
+  beachShore: { create: createBeachShore, baseFt: CURB_HEIGHT_FT },
+  clubSide: { create: createClubSide, baseFt: 0 },
+  diningNorth: { create: createDiningNorth, baseFt: CURB_HEIGHT_FT, light: { lights: DINING_NORTH_LIGHTS, solids: DINING_NORTH_SOLIDS } },
+  diningSouth: { create: createDiningSouth, baseFt: CURB_HEIGHT_FT, light: { lights: DINING_SOUTH_LIGHTS, solids: DINING_SOUTH_SOLIDS } },
+  diningParklet: { create: createDiningParklet, baseFt: 0, light: { lights: DINING_PARKLET_LIGHTS, solids: DINING_PARKLET_SOLIDS } },
+  airfield: { create: createAirfield, baseFt: CURB_HEIGHT_FT, light: { lights: AIRFIELD_LIGHTS, solids: AIRFIELD_SOLIDS } },
+  airportBooth: { create: createAirportBooth, baseFt: CURB_HEIGHT_FT, light: { lights: AIRPORT_BOOTH_LIGHTS, solids: AIRPORT_BOOTH_SOLIDS } },
+  shuttleBus: { create: createShuttleBus, baseFt: 0, light: { lights: SHUTTLE_BUS_LIGHTS, solids: SHUTTLE_BUS_SOLIDS } },
+  pickleRocket: { create: createPickleRocket, baseFt: CURB_HEIGHT_FT, light: { lights: PICKLE_ROCKET_LIGHTS, solids: PICKLE_ROCKET_SOLIDS } },
+  orderIsland: { create: createOrderIsland, baseFt: CURB_HEIGHT_FT, light: { lights: ORDER_ISLAND_LIGHTS, solids: ORDER_ISLAND_SOLIDS } },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;
