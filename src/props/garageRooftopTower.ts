@@ -113,8 +113,8 @@ function wallPack(parts: Parts, x: number, lampsLit: boolean): void {
     // 電管沿著牆往上，穿進屋簷。
     only(block(x - 0.05, x + 0.05, y + 0.55, EAVE, 0, 0.1, 0x8b8c88), 'front', 'left', 'right'),
   );
-  // 燈片凸出來 1.7 in：太薄的話，遠遠看過去時有時無，光暈會一閃一閃。
-  parts.inside.push(glowing(only(block(x - 0.5, x + 0.5, y - 0.14, y, out - 0.2, out + 0.2, 0), 'down', 'front', 'left', 'right'), lampsLit ? [3, 2.5, 1.7] : [0.5, 0.5, 0.48]));
+  // 燈片凸出來 1.7 in，亮度是光暈門檻的三倍：遠遠看過去只有兩三個像素高，太薄、太暗的話光暈會一閃一閃。
+  parts.inside.push(glowing(only(block(x - 0.5, x + 0.5, y - 0.14, y, out - 0.2, out + 0.2, 0), 'down', 'front', 'left', 'right'), lampsLit ? [6.6, 5.5, 3.7] : [0.5, 0.5, 0.48]));
 }
 
 /** 朝南：門左邊的牆是紫色的，嵌著消防箱；右邊開著窗；門口上面是燈箱。 */
@@ -161,7 +161,7 @@ function doorway(parts: Parts, { lampsLit }: BuildingOptions): void {
   });
   parts.stucco.push(only(block(x0, x1, soffit, soffit + 0.1, z, -36, CREAM), 'down'));
   parts.trim.push(only(block(9.35, 13.65, soffit - 0.06, soffit, -38.15, -36.85, 0xb9b7ae), ...SIDES, 'back'));
-  parts.inside.push(glowing(only(block(9.5, 13.5, soffit - 0.18, soffit - 0.06, -38, -37, 0), 'down', 'front', 'back', 'left', 'right'), lampsLit ? [2.9, 2.45, 1.7] : [0.5, 0.5, 0.48]));
+  parts.inside.push(glowing(only(block(9.5, 13.5, soffit - 0.18, soffit - 0.06, -38, -37, 0), 'down', 'front', 'back', 'left', 'right'), lampsLit ? [6.4, 5.4, 3.7] : [0.5, 0.5, 0.48]));
 }
 
 /** 東牆外面沒有車開得到的地方：落水管、電箱。北牆是大樓的邊。 */

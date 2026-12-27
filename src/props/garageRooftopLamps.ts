@@ -65,7 +65,7 @@ function head(parts: Parts, x: number, side: 1 | -1, { detail, lampsLit }: Build
   parts.inside.push(glowing(only(block(x - 0.94, x + 0.94, under - 0.01, under, z - 0.57, z + 0.57, 0), 'down'), [1.15 * on, 0.95 * on, 0.68 * on]));
   for (const column of [-0.68, -0.23, 0.23, 0.68]) {
     for (const row of [-0.28, 0.28]) {
-      parts.inside.push(glowing(only(block(x + column - 0.17, x + column + 0.17, LAMP_Y, under, z + row - 0.19, z + row + 0.19, 0), 'down', 'front', 'back', 'left', 'right'), [3.6 * on, 3 * on, 2.2 * on]));
+      parts.inside.push(glowing(only(block(x + column - 0.17, x + column + 0.17, LAMP_Y, under, z + row - 0.19, z + row + 0.19, 0), 'down', 'front', 'back', 'left', 'right'), [7.2 * on, 6 * on, 4.4 * on]));
     }
   }
   parts.matte.push(...[-0.72, -0.36, 0, 0.36, 0.72].map((fin) => only(block(x + fin - 0.03, x + fin + 0.03, under + 0.24, under + 0.4, z - 0.5, z + 0.5, shade(BRONZE, 0.85)), 'up', 'front', 'back', 'left', 'right')));
