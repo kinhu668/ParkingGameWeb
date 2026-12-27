@@ -1,24 +1,27 @@
-// 有基地資料的關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去，到位時車在說好的位置、整台在畫面裡，
-// 沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
-import { PerspectiveCamera, Vector3 } from 'three';
+// 有基地資料的關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去（在車的另一邊就直接切），到位時車在說好的位置、
+// 整台在畫面裡，沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import type { ParkingSpot } from '../src/level/parkingJudge';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
+import { createGameCamera } from '../src/render/gameCamera';
 import { createOcclusionFade, pointInBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
-import { createResultCamera } from '../src/render/resultCamera';
+import { createResultCamera, type ResultShot } from '../src/render/resultCamera';
 import { chaseFarFor } from '../src/render/siteCamera';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
-import { buildLevelWorld } from './levelWorld';
+import { buildLevelWorld, decksOf } from './levelWorld';
 import { SITE_LEVELS } from './siteLevels';
 
-function gameCamera(aspect: number, spot: ParkingSpot): PerspectiveCamera {
+/** 跟過關鏡頭在車的同一邊、比較遠也比較高的遊戲鏡頭。 */
+function gameCamera(aspect: number, spot: ParkingSpot, { eyeFt }: ResultShot): PerspectiveCamera {
   const camera = new PerspectiveCamera(42, aspect, 0.5, 400);
-  camera.position.set(0, 4, 10);
+  const [x, , z] = eyeFt.map(ftToM) as [number, number, number];
+  camera.position.set(spot.x + (x - spot.x) * 1.5, 7, spot.z + (z - spot.z) * 1.5);
   camera.lookAt(spot.x, 1, spot.z);
   return camera;
 }
@@ -50,7 +53,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   });
 
   test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
-    const game = gameCamera(16 / 9, spot);
+    const game = gameCamera(16 / 9, spot, shot);
     const before = game.clone();
     const result = createResultCamera(shot);
     expect(result.update(game, false, spot, 1, false)).toBe(game);
@@ -62,7 +65,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   });
 
   test('慢慢移過去：一開始離遊戲鏡頭很近，每一幀都不跳；減少動態效果、鏡頭本來在車上時直接到位', () => {
-    const game = gameCamera(16 / 9, spot);
+    const game = gameCamera(16 / 9, spot, shot);
     const goal = createResultCamera(shot).update(game, true, spot, 1 / 60, true).position.clone();
     expect(goal.distanceTo(new Vector3(...shot.eyeFt.map(ftToM)))).toBeLessThan(1e-9);
     const result = createResultCamera(shot);
@@ -76,6 +79,23 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     expect(last.distanceTo(goal)).toBeLessThan(1e-9);
   });
 
+  test.each([0, 180])('車頭轉 %d° 停，從跟車鏡頭移過去：一路上畫面都不歪', (turnDeg) => {
+    const decks = decksOf(level);
+    const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS.low));
+    const pose = { ...level.layout.startState, x: spot.x, z: spot.z, headingRad: spot.headingRad + MathUtils.degToRad(turnDeg) };
+    for (const view of ['chase_near', 'chase_far'] as const) {
+      const game = createGameCamera(view, pose, blockers, decks, chaseFarFor(level));
+      game.camera.aspect = 16 / 9;
+      game.snapTo(pose);
+      const result = createResultCamera(shot, level.layout.terrain);
+      for (let frame = 0; frame < 100; frame += 1) {
+        const { quaternion } = result.update(game.camera, true, spot, 1 / 60, false);
+        // 鏡頭的右邊有多不水平。擺位本身把車轉到畫面旁邊，歪 5° 上下。
+        expect(Math.abs(MathUtils.radToDeg(Math.asin(new Vector3(1, 0, 0).applyQuaternion(quaternion).y)))).toBeLessThan(12);
+      }
+    }
+  });
+
   describe.each([
     ['橫式', 16 / 9, shot.landscape],
     ['寬螢幕 21:9', 21 / 9, shot.landscape],
@@ -86,7 +106,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
       const { terrain } = level.layout;
       const ground = (x: number, z: number): number => terrain?.heightAt(x, z) ?? 0;
-      const camera = createResultCamera(shot, terrain).update(gameCamera(aspect, spot), true, spot, 1, true);
+      const camera = createResultCamera(shot, terrain).update(gameCamera(aspect, spot, shot), true, spot, 1, true);
       camera.updateMatrixWorld(true);
       const middle = new Vector3(spot.x, 0.7 + ground(spot.x, spot.z), spot.z).project(camera);
       expect(middle.x).toBeCloseTo(framing.carX, 1);

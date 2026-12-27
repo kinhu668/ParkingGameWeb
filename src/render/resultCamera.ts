@@ -21,6 +21,8 @@ export interface ResultShot {
 
 /** 移過去要多久（秒）。 */
 const MOVE_SECONDS = 1.6;
+/** 要轉超過這麼多就直接切：遊戲鏡頭在車的另一邊（倒車停好的時候），慢慢轉的話畫面會歪向一邊，車也不在畫面裡。 */
+const MAX_TURN_RAD = degToRad(135);
 /** 看向車身這個高度（公尺）。 */
 const CAR_CENTER_M = 0.7;
 
@@ -29,7 +31,7 @@ export interface ResultCamera {
    * 遊戲鏡頭這一幀擺好之後呼叫；回傳這一幀要用哪一台相機畫（還沒停妥就是遊戲鏡頭那一台）。
    * @param parked 這一局停妥了沒有；false 立刻回到遊戲鏡頭
    * @param car 停好的車的位置（公尺）
-   * @param cut 不移動，直接切過去：減少動態效果，或鏡頭本來在車上（慢慢移會穿過車身）
+   * @param cut 不移動，直接切過去：減少動態效果，或鏡頭本來在車上（慢慢移會穿過車身）。只看停妥的那一幀
    */
   update(
     game: PerspectiveCamera,
@@ -47,12 +49,10 @@ export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultC
 
   return {
     update(game, parked, car, dtSeconds, cut) {
-      elapsed = parked ? elapsed + dtSeconds : 0;
-      if (elapsed === 0) {
+      if (!parked) {
+        elapsed = 0;
         return game;
       }
-      const along = cut ? 1 : Math.min(elapsed / MOVE_SECONDS, 1);
-      const eased = along * along * (3 - 2 * along);
       const { carX, carY, fovDeg } = game.aspect < 1 ? shot.portrait : shot.landscape;
       const [x, y, z] = shot.eyeFt;
       camera.position.set(ftToM(x), ftToM(y), ftToM(z));
@@ -64,6 +64,12 @@ export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultC
       if (terrain !== undefined) {
         shearCamera(camera, terrain, Math.hypot(car.x - camera.position.x, car.z - camera.position.z));
       }
+      if (elapsed === 0 && (cut || camera.quaternion.angleTo(game.quaternion) > MAX_TURN_RAD)) {
+        elapsed = MOVE_SECONDS;
+      }
+      elapsed += dtSeconds;
+      const along = Math.min(elapsed / MOVE_SECONDS, 1);
+      const eased = along * along * (3 - 2 * along);
       camera.position.lerp(game.position, 1 - eased);
       camera.quaternion.slerp(game.quaternion, 1 - eased);
       camera.fov = game.fov + (fovDeg - game.fov) * eased;
