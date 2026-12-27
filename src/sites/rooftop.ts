@@ -57,7 +57,8 @@ export const ROOFTOP: SitePlan = {
   resultShot: {
     eyeFt: [-2, 6.6, -21],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 44 },
-    portrait: { carX: 0.08, carY: 0.1, fovDeg: 66 },
+    // 直式的視角寬一點：後面 HOTEL 的招牌整塊在畫面裡。
+    portrait: { carX: 0.08, carY: 0.21, fovDeg: 80 },
   },
   light: {
     // 比頂樓大一圈：算出來的光在邊緣 15 ft 之內淡掉。
