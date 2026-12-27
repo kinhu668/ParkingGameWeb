@@ -22,11 +22,10 @@ import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS } from '../level/alarm';
 import { parkingSpotFromFt } from '../level/parkingJudge';
 import { PROTOTYPE_LAYOUT_FT } from '../level/prototypeLayout';
-import { OBSTACLE_TYPES } from '../level/obstacleTypes';
 import { prepareSurfaceLibrary, surfaceChecksum } from '../materials/surfaceLibrary';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import { SURFACE_IDS, type SurfaceId } from '../materials/surfaces';
-import { createObstacleShowcase } from '../props/obstacleMeshes';
+import { DRAWN_OBSTACLE_TYPES, createObstacleShowcase } from '../props/obstacleMeshes';
 import { createParkedCars } from '../props/parkedCars';
 import { SITE_BUILDING_IDS, createSiteBuilding } from '../props/siteBuildings';
 import { FURNITURE_KINDS, createStreetFurniture } from '../props/streetFurniture';
@@ -129,7 +128,7 @@ const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D>
     (id) => [`material_${id}`, (): Object3D => createSurfaceSample(id)] as const,
   ),
   // 關卡的障礙物：`obstacle_cone`、`obstacle_shopping_cart`…每種一筆（只有碰撞盒的沒有）。
-  ...OBSTACLE_TYPES.filter((type) => type !== 'lamp_island' && type !== 'garage_column' && type !== 'pallet').map(
+  ...DRAWN_OBSTACLE_TYPES.map(
     (type) =>
       [
         `obstacle_${type}`,

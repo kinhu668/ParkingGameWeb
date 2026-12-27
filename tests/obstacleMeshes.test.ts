@@ -1,22 +1,20 @@
 // 障礙物模型：每個碰撞盒都有一個模型，模型外框的底面就是碰撞盒（看到的就是會撞到的）；
-// 停放車輛交給 createParkedCars；邊界的內緣貼齊可行駛範圍；每一種都不是單色方塊。
+// 停放車輛交給 createParkedCars；每一種都不是單色方塊。
 import { Box3, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
-import { ftToM, mToFt } from '../src/core/units';
+import { mToFt } from '../src/core/units';
 import { obbCorners, type Obb } from '../src/level/collision';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
-import { OBSTACLE_DEFAULT_SIZE_FT, OBSTACLE_TYPES } from '../src/level/obstacleTypes';
+import { OBSTACLE_DEFAULT_SIZE_FT, type ObstacleType } from '../src/level/obstacleTypes';
 import {
-  BOUNDS_STYLES,
-  boundsVisualBoxesFt,
+  DRAWN_OBSTACLE_TYPES,
   createObstacleGeometry,
   createObstacleMeshes,
   createObstacleShowcase,
   type ModelObstacleType,
 } from '../src/props/obstacleMeshes';
-import { cameraBlockerBoxesOf, occludersOf } from '../src/props/occluders';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
 import { sitePlanOf } from '../src/sites';
 import { CAR_MODEL_DIMS_FT } from '../src/vehicle/carModels';
@@ -53,9 +51,7 @@ function expectFootprintMatches(corners: readonly Vector3[], box: Obb): void {
   });
 }
 
-const MODEL_TYPES = OBSTACLE_TYPES.filter(
-  (type): type is ModelObstacleType => type !== 'parked_car' && type !== 'lamp_island' && type !== 'garage_column' && type !== 'pallet',
-);
+const MODEL_TYPES = DRAWN_OBSTACLE_TYPES.filter((type) => type !== 'parked_car');
 
 /** 比人高的大型障礙物（餐車、貨車、救護車、鳳梨立牌）；其餘的都不到 8 ft。 */
 const TALL_TYPES: readonly ModelObstacleType[] = [
@@ -66,7 +62,7 @@ const TALL_TYPES: readonly ModelObstacleType[] = [
 ];
 
 describe('各種障礙物的模型', () => {
-  test.each(MODEL_TYPES.filter((type) => type !== 'wall'))('%s：不是一個方塊，底面在地上，有顏色', (type) => {
+  test.each(MODEL_TYPES)('%s：不是一個方塊，底面在地上，有顏色', (type) => {
     const geometry = createObstacleGeometry(type);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox ?? new Box3();
@@ -78,7 +74,7 @@ describe('各種障礙物的模型', () => {
     expect(mToFt(box.max.y)).toBeLessThan(TALL_TYPES.includes(type) ? 13 : 8);
   });
 
-  test.each(MODEL_TYPES.filter((type) => type !== 'wall'))(
+  test.each(MODEL_TYPES)(
     '%s：模型本身的外框與預設碰撞盒相差不到 0.25 ft（縮放前就對得上）',
     (type) => {
       const size = OBSTACLE_DEFAULT_SIZE_FT[type];
@@ -133,16 +129,15 @@ function modelIndices(group: Object3D): number[] {
 describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙物', (_id, level) => {
   const group = createObstacleMeshes(level, 'low');
   const boxes = level.layout.obstacles ?? [];
-  const obstacleCount = level.obstaclesFt.length;
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
     const seen = modelIndices(group);
-    // 有基地資料的關，花圃、人行道、牆、柱子，與擺成街上設備的障礙物是基地的一部分（sites.test.ts）；沒有基地資料的關不能用安全島，畫不出來。
-    const site = sitePlanOf(level);
-    const modelled = level.obstaclesFt.flatMap(({ type, centerXFt, centerZFt }, index) => {
-      const drawnBySite = ['lamp_island', 'wall', 'garage_column', 'pallet'].includes(type) || site?.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) === true;
-      return site !== undefined && drawnBySite ? [] : [index];
-    });
+    // 花圃、人行道、牆、柱子、棧板，與擺成街上設備的障礙物是基地的一部分（sites.test.ts）。
+    const drawn: readonly ObstacleType[] = DRAWN_OBSTACLE_TYPES;
+    const furniture = sitePlanOf(level)?.furniture ?? [];
+    const modelled = level.obstaclesFt.flatMap(({ type, centerXFt, centerZFt }, index) =>
+      drawn.includes(type) && !furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) ? [index] : [],
+    );
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
 
@@ -215,27 +210,6 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
       0,
     );
     expect(drawn).toBe(expected);
-  });
-
-  test('邊界：四面，內緣貼齊可行駛範圍', () => {
-    const bounds = group.children.find((child) => child.name === 'bounds');
-    if (level.boundsFt === undefined || sitePlanOf(level) !== undefined) {
-      expect(bounds).toBeUndefined();
-      return;
-    }
-    expect(bounds).toBeInstanceOf(InstancedMesh);
-    if (!(bounds instanceof InstancedMesh)) {
-      return;
-    }
-    expect(bounds.count).toBe(4);
-    const { minXFt, maxXFt, minZFt, maxZFt } = level.boundsFt;
-    const inner = [0, 1, 2, 3].map((instance) => footprintCorners(bounds, instance));
-    // 順序：北、南、西、東。
-    expect(Math.max(...(inner[0] ?? []).map((corner) => corner.z))).toBeCloseTo(ftToM(minZFt), 4);
-    expect(Math.min(...(inner[1] ?? []).map((corner) => corner.z))).toBeCloseTo(ftToM(maxZFt), 4);
-    expect(Math.max(...(inner[2] ?? []).map((corner) => corner.x))).toBeCloseTo(ftToM(minXFt), 4);
-    expect(Math.min(...(inner[3] ?? []).map((corner) => corner.x))).toBeCloseTo(ftToM(maxXFt), 4);
-    expect(obstacleCount + 4).toBe(boxes.length);
   });
 });
 
@@ -347,35 +321,8 @@ describe('貼在模型上的字', () => {
   });
 });
 
-test('巷子裡的牆擋住車時會淡，屋頂跟著它一起；牆自己不另外擋鏡頭', () => {
-  const wall = { type: 'wall' as const, centerXFt: 0, centerZFt: 0, widthFt: 17, lengthFt: 44, headingDeg: 0 };
-  const alley = createObstacleMeshes({ obstaclesFt: [wall], environment: 'narrow_alley' }, 'low');
-  const fading = occludersOf(alley).map(({ parts, meshes }) => (parts[0]?.mesh ?? meshes?.[0])?.name);
-  expect(fading).toEqual(['obstacle:wall', 'flatRoofs']);
-  expect(cameraBlockerBoxesOf(alley)).toHaveLength(0);
-});
-
-describe('邊界的樣子', () => {
-  test('停車場與街道是矮路緣（不擋視線）；巷子是高牆，厚到鏡頭不會跑到牆的另一面', () => {
-    for (const environment of ['open_lot', 'warehouse_club', 'post_office', 'city_street'] as const) {
-      expect(BOUNDS_STYLES[environment].heightFt).toBeLessThan(1);
-    }
-    expect(BOUNDS_STYLES.narrow_alley.heightFt).toBeGreaterThan(15);
-    expect(BOUNDS_STYLES.narrow_alley.depthFt).toBeGreaterThan(30);
-  });
-
-  test('四面視覺方塊不伸進可行駛範圍', () => {
-    const bounds = { minXFt: -10, maxXFt: 20, minZFt: -30, maxZFt: 40 };
-    for (const box of boundsVisualBoxesFt(bounds, 4)) {
-      const insideX = box.centerXFt + box.widthFt / 2 > bounds.minXFt && box.centerXFt - box.widthFt / 2 < bounds.maxXFt;
-      const insideZ = box.centerZFt + box.lengthFt / 2 > bounds.minZFt && box.centerZFt - box.lengthFt / 2 < bounds.maxZFt;
-      expect(insideX && insideZ).toBe(false);
-    }
-  });
-});
-
 describe('原型關', () => {
-  test('沒有障礙物、沒有邊界 → 什麼都不畫', () => {
+  test('沒有障礙物 → 什麼都不畫', () => {
     expect(createObstacleMeshes(requireLevel('prototype')).children).toHaveLength(0);
   });
 });

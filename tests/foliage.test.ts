@@ -12,9 +12,8 @@ import {
   leanCrownShadow,
   leafMipmaps,
 } from '../src/props/foliage';
-import { createLotProps } from '../src/props/lotProps';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { occluderBox, registerOccluders } from '../src/props/occluders';
+import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { AMBIENT_OCCLUSION_MATERIAL } from '../src/render/ambientOcclusionFlag';
 import { createOcclusionFade } from '../src/render/occlusionFade';
 import { qualitySettings } from '../src/render/quality';
@@ -76,19 +75,19 @@ test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () 
 });
 
 test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍用自己會挖洞的材質', () => {
-  const level = SITE_LEVELS.find(({ id }) => id === 'w2_l03')?.level;
-  const { props } = qualitySettings('high');
-  const layout = level === undefined ? undefined : createEnvironmentLayout(level, props);
-  if (level === undefined || layout === undefined) {
-    throw new Error('沒有環境');
+  const plan = SITE_LEVELS.find(({ id }) => id === 'w2_l03')?.plan;
+  if (plan === undefined) {
+    throw new Error('沒有 w2_l03');
   }
-  const environment = new Group().add(createLotProps({ ...level.layout.spot, x: 0, z: 0, headingRad: 0 }, layout.lot, props, false));
+  const { props } = qualitySettings('high');
+  const layout = createSiteLayout(plan, props);
+  const environment = createSiteProps(layout, props, false);
   const foliage = environment.getObjectByName('foliage');
   const trunks = environment.getObjectByName('treeTrunks');
   if (!(foliage instanceof InstancedMesh) || !(trunks instanceof InstancedMesh)) {
     throw new Error('沒有樹');
   }
-  expect(trunks.count).toBe(layout.lot.trees.length);
+  expect(trunks.count).toBe(layout.trees.length);
   expect(foliage.count).toBe(2 * trunks.count);
   expect((foliage.material as MeshStandardMaterial).alphaTest).toBeGreaterThan(0);
   const occlusion = foliage.userData[AMBIENT_OCCLUSION_MATERIAL] as MeshBasicMaterial;

@@ -939,40 +939,30 @@ describe('parseLevel：地面標示（markings）', () => {
     expect(parseLevel(sample(), SOURCE).markingsFt).toEqual([]);
   });
 
-  test('exit_arrow 與 compact 有預設大小，有寫 size 就用寫的；順序照 JSON', () => {
+  test('compact 有預設大小，有寫 size 就用寫的；順序照 JSON', () => {
     const level = parseLevel(
       sampleWith({
         markings: [
-          { type: 'exit_arrow', pos: [-6, 0, 5], heading: 270 },
           { type: 'compact', pos: [0, 0, 14], heading: 180 },
-          { type: 'exit_arrow', pos: [3, 0, 4], heading: 90, size: [3, 9] },
-          { type: 'fire_lane', pos: [20, 0, 0], heading: 0, size: [8, 60] },
+          { type: 'compact', pos: [3, 0, 4], heading: 90, size: [3, 9] },
         ],
       }),
       SOURCE,
     );
     expect(level.markingsFt).toEqual([
-      { type: 'exit_arrow', centerXFt: -6, centerZFt: 5, headingDeg: 270, widthFt: 4, lengthFt: 13 },
       { type: 'compact', centerXFt: 0, centerZFt: 14, headingDeg: 180, widthFt: 6.4, lengthFt: 2.6 },
-      { type: 'exit_arrow', centerXFt: 3, centerZFt: 4, headingDeg: 90, widthFt: 3, lengthFt: 9 },
-      { type: 'fire_lane', centerXFt: 20, centerZFt: 0, headingDeg: 0, widthFt: 8, lengthFt: 60 },
+      { type: 'compact', centerXFt: 3, centerZFt: 4, headingDeg: 90, widthFt: 3, lengthFt: 9 },
     ]);
   });
 
   test('標示不是障礙物：碰撞盒與沒有標示時一樣', () => {
     const plain = parseLevel(sample(), SOURCE);
     const marked = parseLevel(
-      sampleWith({ markings: [{ type: 'fire_lane', pos: [0, 0, 0], heading: 0, size: [8, 40] }] }),
+      sampleWith({ markings: [{ type: 'compact', pos: [0, 0, 0], heading: 0, size: [8, 40] }] }),
       SOURCE,
     );
     expect(marked.layout.obstacles).toEqual(plain.layout.obstacles);
     expect(marked.obstaclesFt).toEqual(plain.obstaclesFt);
-  });
-
-  test('fire_lane 沒有預設大小：一定要寫 size', () => {
-    expect(errorOf(sampleWith({ markings: [{ type: 'fire_lane', pos: [0, 0, 0], heading: 0 }] }))).toMatch(
-      /^sample\.json: markings\[0\]\.size 是必填欄位（fire_lane 沒有預設大小）/,
-    );
   });
 
   test.each([

@@ -24,7 +24,7 @@ import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
 import type { Sway } from '../level/hitSway';
-import { GARAGE_ENVIRONMENT, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
+import { GARAGE_ENVIRONMENT, type LevelEnvironment, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { Terrain } from '../level/terrain';
 import {
@@ -49,7 +49,6 @@ import {
 import {
   createLotLayout,
   spotLocalToWorld,
-  type LotLayout,
   type PropPlacement,
 } from '../props/lotLayout';
 import type { GroundEdgeBox } from '../props/groundShader';
@@ -57,28 +56,18 @@ import type { BoundsFt } from '../level/collision';
 import { ftToM, mToFt } from '../core/units';
 import { createLotProps, lampHeadPosition } from '../props/lotProps';
 import { buildingShadowMaxHeightM } from '../props/shadowReach';
-import {
-  createEnvironmentLayout,
-  type EnvironmentLayout,
-  type EnvironmentSource,
-} from '../props/environmentLayout';
-import { createEnvironment } from '../props/environments';
-import {
-  BOUNDS_STYLES,
-  boundsVisualBoxesFt,
-  createObstacleMeshes,
-  type ObstacleSource,
-} from '../props/obstacleMeshes';
+import { createObstacleMeshes, type ObstacleSource } from '../props/obstacleMeshes';
 import { CURB_HEIGHT_FT } from '../props/curbs';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
+import { createSiteLayout, createSiteProps } from '../props/siteLayout';
 import { createGutterWater } from '../props/gutterWater';
 import { createSea } from '../props/sea';
 import { blocksOf, createWallLampCones, siteLightInput, standingObjects } from '../props/siteLamps';
 import { createHillVista, hillEnds } from '../props/hillVista';
 import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
-import { createSpotMarkings } from '../props/spotMarkings';
+import { createSpotArrow, createSpotMarkings } from '../props/spotMarkings';
 import { sitePlanOf } from '../sites';
-import type { PointFt } from '../sites/sitePlan';
+import type { PointFt, SitePlan } from '../sites/sitePlan';
 import type { VehiclePlacement, VehiclePose } from '../vehicle/bicycleModel';
 import { createCarHeadlights } from '../vehicle/carHeadlights';
 import {
@@ -377,25 +366,6 @@ export function lotGroundEdgeBoxes(
     : boxes;
 }
 
-/** 邊界的矮路緣落在地面上的影子（由地面著色器直接算）；高牆（巷子）不算，回傳空的。 */
-function boundsEdgeBoxes(bounds: BoundsFt, level: ObstacleSource): GroundEdgeBox[] {
-  const site = sitePlanOf(level);
-  if (site !== undefined) {
-    return raisedRectsM(site).map((rect) => ({ ...rect, heightM: ftToM(CURB_HEIGHT_FT) }));
-  }
-  const style = BOUNDS_STYLES[level.environment ?? 'open_lot'];
-  if (style.heightFt > 2) {
-    return [];
-  }
-  return boundsVisualBoxesFt(bounds, style.depthFt).map((box) => ({
-    minX: ftToM(box.centerXFt - box.widthFt / 2),
-    maxX: ftToM(box.centerXFt + box.widthFt / 2),
-    minZ: ftToM(box.centerZFt - box.lengthFt / 2),
-    maxZ: ftToM(box.centerZFt + box.lengthFt / 2),
-    heightM: ftToM(style.heightFt),
-  }));
-}
-
 /**
  * 場地的外框（世界座標、與座標軸平行，公尺）：有邊界的關卡是可行駛範圍，原型關是路緣圍成的場地。
  */
@@ -426,18 +396,11 @@ export function lightningStrikeArea(spot: ParkingSpot, bounds: BoundsFt | undefi
   return { spotX: spot.x, spotZ: spot.z, spotHeadingRad: spot.headingRad, ...drivableRect(spot, bounds) };
 }
 
-/**
- * 場景裡會擋住貼地光斑的矮東西（世界座標）：原型關的路緣石與車擋、假車位的車擋；有邊界的關卡的矮路緣／人行道路緣、
- * 環境裡貼地的矮方塊（人行道）。比 HEADLIGHT_CONFIG.raisedSurfaces.maxHeightM 高的不算。
- */
-export function raisedBoxesOf(
-  spot: ParkingSpot,
-  lotLayout: LotLayout | undefined,
-  environmentLayout: EnvironmentLayout | undefined,
-  level: ObstacleSource | undefined,
-): RaisedBox[] {
-  const maxHeightM = HEADLIGHT_CONFIG.raisedSurfaces.maxHeightM;
-  const boxes: RaisedBox[] = [];
+/** 場景裡會擋住貼地光斑的矮東西（世界座標）：基地上路緣圍起來的鋪面與花圃。 */
+const raisedBoxesOf = (site: SitePlan): RaisedBox[] => raisedRectsM(site).map((rect) => raisedBoxFromRect(rect, rect.topM));
+
+/** 原型關的：路緣石與車擋、假車位的車擋。 */
+export function lotRaisedBoxes(spot: ParkingSpot, wheelStops: readonly PropPlacement[]): RaisedBox[] {
   /** 車位本地座標的矩形（原型關的路緣、車擋）。 */
   const localRect = (rect: LocalRect, heightM: number): RaisedBox => {
     const center = spotLocalToWorld(spot, (rect.minX + rect.maxX) / 2, (rect.minZ + rect.maxZ) / 2);
@@ -450,53 +413,14 @@ export function raisedBoxesOf(
       heightM,
     );
   };
-  if (lotLayout !== undefined) {
-    for (const rect of curbSegmentRects(spot)) {
-      boxes.push(localRect(rect, CURB_CONFIG.heightM));
-    }
-    boxes.push(localRect(wheelStopFootprint(spot), WHEEL_STOP_CONFIG.heightM));
-    for (const stop of lotLayout.wheelStops) {
+  return [
+    ...curbSegmentRects(spot).map((rect) => localRect(rect, CURB_CONFIG.heightM)),
+    localRect(wheelStopFootprint(spot), WHEEL_STOP_CONFIG.heightM),
+    ...wheelStops.map((stop) => {
       const center = spotLocalToWorld(spot, stop.x, stop.z);
-      boxes.push(
-        raisedBoxAt(center.x, center.z, spot.headingRad + stop.headingRad, stop.sizeX, stop.sizeZ, stop.sizeY),
-      );
-    }
-  }
-  if (environmentLayout !== undefined) {
-    // 環境的佈局已經是世界座標。
-    for (const stop of environmentLayout.lot.wheelStops) {
-      boxes.push(raisedBoxAt(stop.x, stop.z, stop.headingRad, stop.sizeX, stop.sizeZ, stop.sizeY));
-    }
-    for (const slab of environmentLayout.slabs) {
-      if (slab.kind === 'solid' && slab.minY <= 0 && slab.maxY > 0 && slab.maxY <= maxHeightM) {
-        boxes.push(raisedBoxFromRect(slab, slab.maxY));
-      }
-    }
-  }
-  const site = sitePlanOf(level);
-  if (site !== undefined) {
-    return raisedRectsM(site).map((rect) => raisedBoxFromRect(rect, rect.topM));
-  }
-  const bounds = level?.boundsFt;
-  if (bounds !== undefined && level !== undefined) {
-    const style = BOUNDS_STYLES[level.environment ?? 'open_lot'];
-    if (ftToM(style.heightFt) <= maxHeightM) {
-      for (const box of boundsVisualBoxesFt(bounds, style.depthFt)) {
-        boxes.push(
-          raisedBoxFromRect(
-            {
-              minX: ftToM(box.centerXFt - box.widthFt / 2),
-              maxX: ftToM(box.centerXFt + box.widthFt / 2),
-              minZ: ftToM(box.centerZFt - box.lengthFt / 2),
-              maxZ: ftToM(box.centerZFt + box.lengthFt / 2),
-            },
-            ftToM(style.heightFt),
-          ),
-        );
-      }
-    }
-  }
-  return boxes;
+      return raisedBoxAt(center.x, center.z, spot.headingRad + stop.headingRad, stop.sizeX, stop.sizeZ, stop.sizeY);
+    }),
+  ];
 }
 
 /**
@@ -582,13 +506,13 @@ export function createGameScene(
   quality: QualitySettings,
   spot: ParkingSpot,
   start: VehiclePlacement,
-  level?: ObstacleSource &
-    EnvironmentSource & {
-      readonly id?: string;
-      readonly paint: string;
-      readonly goal?: LevelGoal;
-      readonly markingsFt?: readonly LevelMarkingFt[];
-    },
+  level?: ObstacleSource & {
+    readonly environment: LevelEnvironment;
+    readonly paint: string;
+    readonly boundsFt?: BoundsFt;
+    readonly goal?: LevelGoal;
+    readonly markingsFt?: readonly LevelMarkingFt[];
+  },
   weather: WeatherId = 'dusk',
   ambientFx = true,
   terrain?: Terrain,
@@ -645,23 +569,21 @@ export function createGameScene(
   const onGround = terrain === undefined || split !== undefined ? scene : new Group();
   const seat = terrain === undefined ? undefined : seatOn(terrain);
 
-  // 有邊界的關卡：四周是環境模組畫的（大賣場、郵局、街道、窄巷…），陰影範圍與地面影子跟著 bounds 走。
-  // 沒有邊界的（原型關）：原本那座停車場，一樣東西都不變。
+  // 有基地資料的關：四周照基地擺，陰影範圍與地面影子跟著它走。沒有的（原型關）是原本那座停車場。
   const bounds = level?.boundsFt;
-  const environmentLayout =
-    level === undefined ? undefined : createEnvironmentLayout(level, quality.props);
+  const siteLayout = site === undefined ? undefined : createSiteLayout(site, quality.props);
   /** 地面多高（英尺）：錯層的車庫才有。 */
   const floorFt = split === undefined ? undefined : (x: number, z: number) => mToFt(split.ground.heightAt(ftToM(x), ftToM(z)));
   const objects =
-    level === undefined || environmentLayout === undefined
+    level === undefined || siteLayout === undefined
       ? []
-      : standingObjects(environmentLayout.lot.parkedCars, level.obstaclesFt, floorFt);
+      : standingObjects(siteLayout.parkedCars, level.obstaclesFt, floorFt);
   // 場地的燈光：每一盞燈照到哪裡先算好，掛進著色器（同樣要在任何材質編譯之前）。要算一秒左右，等編譯的時候才算。
   // 街上的燈天黑才亮，車庫裡面的白天也亮著。
   const lightInput =
-    site?.light === undefined || environmentLayout === undefined || !(preset.lampsOn || site.light.indoor !== undefined)
+    site?.light === undefined || siteLayout === undefined || !(preset.lampsOn || site.light.indoor !== undefined)
       ? undefined
-      : siteLightInput(site, site.light, objects, preset.lampsOn ? environmentLayout.lot.lamps : [], floorFt, quality.siteLight);
+      : siteLightInput(site, site.light, objects, preset.lampsOn ? siteLayout.lamps : [], floorFt, quality.siteLight);
   /** 擋得住頭燈的東西：車與障礙物；燈光算出來的場地還有建築的牆。 */
   const headlightBlocks = lightInput?.blocks ?? objects.flatMap(blocksOf);
   const baked = lightInput === undefined ? undefined : layOutLight(lightInput);
@@ -697,9 +619,9 @@ export function createGameScene(
   // 車開出這個範圍（世界座標的外框）才讓陰影範圍跟著車移動。
   const { minX: lotMinX, maxX: lotMaxX, minZ: lotMinZ, maxZ: lotMaxZ } = drivableRect(spot, bounds);
 
-  // 原型關的停車場擺設（固定種子）；有環境模組的關卡不用。
+  // 原型關的停車場擺設（固定種子）。
   const lotLayout =
-    environmentLayout === undefined
+    siteLayout === undefined
       ? createLotLayout(spot, start, DEFAULT_SEED, quality.props)
       : undefined;
   // 濕地／積水的倒影：有積水的天氣、而且這個級別有開，才多畫一遍鏡像的場景（平面反射）；否則積水只映天空。
@@ -718,7 +640,7 @@ export function createGameScene(
     quality.ground,
     renderer.capabilities.getMaxAnisotropy(),
     // 路緣石與車擋又矮又長，低角度的太陽下陰影貼圖畫不完整；它們落在地面上的影子由地面著色器直接算。
-    bounds === undefined || level === undefined
+    site === undefined
       ? groundEdgeShadows(
           spot,
           spot.headingRad,
@@ -729,7 +651,7 @@ export function createGameScene(
             shadowNormalBias(shadowBox.right - shadowBox.left, quality.shadowMapSize),
           ),
         )
-      : groundEdgeShadows({ x: 0, z: 0 }, 0, sunDirection, boundsEdgeBoxes(bounds, level)),
+      : groundEdgeShadows({ x: 0, z: 0 }, 0, sunDirection, raisedRectsM(site).map((rect) => ({ ...rect, heightM: ftToM(CURB_HEIGHT_FT) }))),
     preset.ground,
     {
       reflection: reflection?.uniforms,
@@ -781,12 +703,13 @@ export function createGameScene(
   if (level?.goal === 'exit') {
     targetDeck.add(createExitMarking(spot, preset.lampsOn));
   } else {
-    const spotMarkings = createSpotMarkings(spot);
-    spotMarkings.userData[SKIP_GROUND_REFLECTION] = true;
-    targetDeck.add(spotMarkings);
+    for (const paint of [createSpotMarkings(spot), ...(site === undefined ? [] : [createSpotArrow(spot)])]) {
+      paint.userData[SKIP_GROUND_REFLECTION] = true;
+      targetDeck.add(paint);
+    }
   }
   if (level?.markingsFt !== undefined && level.markingsFt.length > 0) {
-    onGround.add(createLevelMarkings(level.markingsFt, preset.lampsOn));
+    onGround.add(createLevelMarkings(level.markingsFt));
   }
   if (lotLayout !== undefined) {
     // 路緣石與車擋只是擺設：沒有碰撞，也不進停車判定。
@@ -805,44 +728,38 @@ export function createGameScene(
     );
     onGround.add(lotProps);
     registerFlareLamps(lotProps, lotLayout.lamps);
-  } else if (environmentLayout !== undefined) {
-    // bounds 外面的建築、招牌、背景車、路燈…；bounds 裡面沒有穿得過去的東西。
-    const environment = createEnvironment(
-      spot,
-      environmentLayout,
+  } else if (site !== undefined && siteLayout !== undefined) {
+    const siteProps = createSiteProps(
+      siteLayout,
       quality.props,
       usesHdrChain(quality),
       preset.lampsOn,
-      // 上限是照平地的高度算的，坡上不適用。
-      terrain === undefined ? buildingShadowHeightM : Infinity,
       shaftAir(preset.air.lampShaft),
       siteLight === undefined ? preset.post.lampLightScale : 0,
       split === undefined ? seat : undefined,
     );
-    onGround.add(environment);
-    if (site !== undefined) {
-      const { trees, lamps } = environmentLayout.lot;
-      const { meshDetail } = quality.props;
-      const rain = preset.rain > 0 ? { reflection: reflection?.uniforms } : undefined;
-      onGround.add(...createSite(site, meshDetail, environment, [...trees, ...lamps], preset.lampsOn, rain, terrain));
-      if (terrain !== undefined && site.hill !== undefined) {
+    onGround.add(siteProps);
+    const { trees, lamps } = siteLayout;
+    const { meshDetail } = quality.props;
+    const rain = preset.rain > 0 ? { reflection: reflection?.uniforms } : undefined;
+    onGround.add(...createSite(site, meshDetail, siteProps, [...trees, ...lamps], preset.lampsOn, rain, terrain));
+    if (split !== undefined) {
+      liftInstances(siteProps, split.ground);
+    } else if (terrain !== undefined) {
+      if (site.hill !== undefined) {
         onGround.add(uprightGroup(terrain, [createHillVista(site.hill, terrain, meshDetail, preset.fog)]));
       }
-    }
-    if (split !== undefined) {
-      liftInstances(environment, split.ground);
-    } else if (terrain !== undefined) {
-      standUpright(environment, UPRIGHT_PROPS, terrain);
+      standUpright(siteProps, UPRIGHT_PROPS, terrain);
       // 背景車已經各自坐在坡面上，不能再跟著剪切。
-      const parkedCars = environment.getObjectByName('parkedCars');
+      const parkedCars = siteProps.getObjectByName('parkedCars');
       if (parkedCars !== undefined) {
         scene.add(parkedCars);
       }
     }
-    registerFlareLamps(environment, environmentLayout.lot.lamps);
+    registerFlareLamps(siteProps, lamps);
   }
 
-  // 關卡的障礙物與邊界：這些才有碰撞。模型的佔地就是碰撞盒。
+  // 關卡的障礙物：這些才有碰撞。模型的佔地就是碰撞盒。
   // 警報燈與救護車的燈條疊在這些模型上（純視覺）；一開始是相位 0（定格截圖每次都一樣）。
   const obstacles =
     level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail, terrain);
@@ -859,11 +776,6 @@ export function createGameScene(
   if (obstacles !== undefined && beacons !== undefined) {
     beacons.update(NO_ALARMS, 'frozen');
     scene.add(obstacles, beacons.root);
-    // 邊界的路緣是整條街長的方塊，跟街景一起剪切才會貼著坡面。
-    const boundsMesh = obstacles.getObjectByName('bounds');
-    if (terrain !== undefined && boundsMesh !== undefined) {
-      onGround.add(boundsMesh);
-    }
   }
 
   // 亮著燈的車（白天只有閃雙黃燈的）；天黑的場地，牆上與桿子上的燈在空氣裡打出光錐。
@@ -879,7 +791,7 @@ export function createGameScene(
     }
   }
 
-  // 目標車位的發光標記：每一關都有（原型關沒有環境模組，所以不能掛在 createEnvironment 裡）。
+  // 目標車位的發光標記：每一關都有。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
   targetDeck.add(glow.root, glow.veil);
@@ -919,7 +831,7 @@ export function createGameScene(
   const raisedPool =
     terrain === undefined
       ? createRaisedPoolLight(
-          raisedBoxesOf(spot, lotLayout, environmentLayout, level),
+          site === undefined ? lotRaisedBoxes(spot, lotLayout?.wheelStops ?? []) : raisedBoxesOf(site),
           quality.headlights,
           usesHdrChain(quality),
           preset.lampsOn,

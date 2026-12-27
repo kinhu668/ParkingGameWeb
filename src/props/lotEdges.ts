@@ -111,7 +111,7 @@ export function wheelStopShadowBoxes(placements: readonly PropPlacement[]): Grou
 }
 
 /** 擺到車位的位置與朝向的空群組；子物件用車位本地座標。 */
-export function createSpotFrame(spot: ParkingSpot): Group {
+export function createSpotFrame(spot: Pick<ParkingSpot, 'x' | 'z' | 'headingRad'>): Group {
   const frame = new Group();
   frame.position.set(spot.x, 0, spot.z);
   frame.rotation.y = headingToRotationY(spot.headingRad);

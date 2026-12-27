@@ -22,12 +22,12 @@ import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { isNight } from '../src/core/weather';
 import { LEVELS } from '../src/level/levelCatalog';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
 import { lightOf } from '../src/props/siteBuildings';
 import { createSiteGround } from '../src/props/siteGround';
 import { blocksOf, createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
+import { createSiteLayout } from '../src/props/siteLayout';
 import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
@@ -37,6 +37,7 @@ import { sitePlanOf } from '../src/sites';
 import type { CarLights } from '../src/vehicle/carMesh';
 import { clearAheadM } from '../src/vehicle/headlightReach';
 import { carOf } from '../src/vehicle/playerCars';
+import { SITE_LEVELS } from './siteLevels';
 
 const LIT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);
@@ -46,11 +47,11 @@ type LitLevel = (typeof LIT_LEVELS)[number];
 
 function inputOf({ level, site, light }: LitLevel, quality: (typeof QUALITY_LEVELS)[number]) {
   const { props, siteLight } = QUALITY_PRESETS[quality];
-  const lot = createEnvironmentLayout(level, props)?.lot;
+  const { parkedCars, lamps } = createSiteLayout(site, props);
   const ground = level.layout.terrain?.split?.ground;
   const floorFt = ground === undefined ? undefined : (x: number, z: number) => mToFt(ground.heightAt(ftToM(x), ftToM(z)));
-  const objects = standingObjects(lot?.parkedCars ?? [], level.obstaclesFt, floorFt);
-  return { objects, input: siteLightInput(site, light, objects, lot?.lamps ?? [], floorFt, siteLight) };
+  const objects = standingObjects(parkedCars, level.obstaclesFt, floorFt);
+  return { objects, input: siteLightInput(site, light, objects, lamps, floorFt, siteLight) };
 }
 const DRY = { raining: false, daylight: false };
 const RAINING = { raining: true, daylight: false };
@@ -118,10 +119,10 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
   });
 });
 
-const SLOPES = LEVELS.filter(({ layout: { terrain } }) => terrain !== undefined && terrain.split === undefined);
-it.each(SLOPES.map((level) => [level.id, level] as const))('%s（坡街）：跟在每一台停著的車後面，頭燈的光都停在那台車上', (_, level) => {
+const SLOPES = SITE_LEVELS.filter(({ level: { layout: { terrain } } }) => terrain !== undefined && terrain.split === undefined);
+it.each(SLOPES)('$id（坡街）：跟在每一台停著的車後面，頭燈的光都停在那台車上', ({ level, plan }) => {
   const car = carOf(level.layout.startState);
-  const cars = standingObjects(createEnvironmentLayout(level, QUALITY_PRESETS.high.props)?.lot.parkedCars ?? [], level.obstaclesFt, undefined).filter(({ model }) => model !== undefined);
+  const cars = standingObjects(createSiteLayout(plan, QUALITY_PRESETS.high.props).parkedCars, level.obstaclesFt, undefined).filter(({ model }) => model !== undefined);
   expect(cars.length).toBeGreaterThan(10);
   const blocks = cars.flatMap(blocksOf);
   for (const { x, z, headingDeg, length } of cars) {

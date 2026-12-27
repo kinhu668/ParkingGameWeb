@@ -6,11 +6,9 @@ import { OVERLAY_BAKE_INDEX } from '../src/materials/bakeShader';
 import { missingBakeIndices } from '../src/materials/surfaceLibrary';
 import { createSurfaceMaterial, surfacesUsedIn } from '../src/materials/surfaceMaterial';
 import { SURFACE_IDS, surfaceIndex, type SurfaceId } from '../src/materials/surfaces';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
-import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { createCarMesh } from '../src/vehicle/carMesh';
+import { buildLevelWorld } from './levelWorld';
 
 describe('還缺哪些要烘 missingBakeIndices', () => {
   test('什麼表面都不要：只有髒污疊加（每個場景都要）', () => {
@@ -55,30 +53,18 @@ describe('場景用到哪些表面 surfacesUsedIn', () => {
     expect(surfacesUsedIn(new Group()).size).toBe(0);
   });
 
-  test('玩家車＋街道的環境與障礙物：用到的是庫的一部分，沒有東西用柏油與環氧地坪', () => {
-    const level = levelById('w4_l03');
+  test('玩家車＋一整關（郵局前的大街）：用到的是庫的一部分，沒有東西用環氧地坪', () => {
+    const level = levelById('w1_l05');
     if (level === undefined) {
-      throw new Error('沒有 w4_l03');
+      throw new Error('沒有 w1_l05');
     }
-    const props = QUALITY_PRESETS.high.props;
-    const layout = createEnvironmentLayout(level, props);
-    if (layout === undefined) {
-      throw new Error('w4_l03 應該有環境佈局');
-    }
-    const scene = new Group();
-    scene.add(
-      createCarMesh('sedan', 'high').root,
-      createEnvironment(level.layout.spot, layout, props, true),
-      createObstacleMeshes(level, 'high'),
-    );
+    const scene = new Group().add(createCarMesh('sedan', 'high').root, buildLevelWorld(level, QUALITY_PRESETS.high));
     const used = surfacesUsedIn(scene);
-    for (const id of ['carPaint', 'glass', 'tire', 'brick', 'concrete'] as const) {
+    for (const id of ['carPaint', 'glass', 'tire', 'plastic', 'galvanized'] as const) {
       expect(used, id).toContain(id);
     }
-    // 地面用自己的著色器，不是庫材質。
-    for (const id of ['asphaltDry', 'asphaltWet', 'epoxy'] as const) {
-      expect(used, id).not.toContain(id);
-    }
+    // 車庫的地坪，街上沒有。
+    expect(used).not.toContain('epoxy');
     expect(used.size).toBeLessThan(SURFACE_IDS.length);
     // 要烘的張數比「全部都烘」少。
     expect(missingBakeIndices(used, new Set()).length).toBeLessThan(SURFACE_IDS.length + 1);

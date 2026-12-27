@@ -1,6 +1,6 @@
 // 遊戲鏡頭的 e2e：用真實的 V 鍵切過五個鏡頭模式，每個模式都確認 HUD 顯示的名稱、
 // 畫布真的有畫出東西（不是空白、不是整片同一個顏色），並存一張截圖；另外驗證 ?view=、記住上次的選擇、沒存過時的預設（遠距離跟車），
-// 以及巷子那一關（車尾後面就是牆）開場的跟車鏡頭留在巷子裡、畫面中央看得到車。
+// 以及得來速那一關（車尾後面緊跟著一台車）開場的跟車鏡頭，畫面中央看得到自己的車。
 import type { Page } from '@playwright/test';
 import { CAMERA_VIEW_STORAGE_KEY, GAME_CAMERA_VIEWS, type GameCameraView } from '../src/core/cameraView';
 import type { CameraSnapshot } from '../src/render/gameCamera';
@@ -196,18 +196,11 @@ async function canvasRedness(page: Page, x: number, y: number): Promise<number> 
   );
 }
 
-/** w4_l07：車頭朝北，後面 36 ft 是南面那棟樓（bounds 的 z = 52 ft），巷子在 x = −13～13 ft 之間。 */
-const ALLEY = { startZFt: 16, southWallZFt: 52, minXFt: -13, maxXFt: 13 } as const;
-
-/** 鏡頭在巷子裡（南牆的前面、兩面牆之間、高過車頂），車身中心在畫面中央，那裡畫的是車，不是磚。 */
-async function expectCarShownInAlley(page: Page, view: GameCameraView): Promise<void> {
+/** 跟車鏡頭高過車頂、車身中心在畫面中央，那裡畫的是玩家的紅車，不是後面那台深色的休旅車。 */
+async function expectOwnCarShown(page: Page, view: GameCameraView): Promise<void> {
   await expect(page.locator('#hud-camera')).toHaveAttribute('data-view', view);
   const camera = await cameraSnapshot(page);
   expect(camera.view).toBe(view);
-  expect(camera.zFt, `${view}：鏡頭在南牆後面或裡面`).toBeLessThan(ALLEY.southWallZFt - 1);
-  expect(camera.zFt).toBeGreaterThan(ALLEY.startZFt);
-  expect(camera.xFt).toBeGreaterThan(ALLEY.minXFt + 1);
-  expect(camera.xFt).toBeLessThan(ALLEY.maxXFt - 1);
   expect(camera.yFt, `${view}：鏡頭沒有高過車頂`).toBeGreaterThan(5);
 
   const { carScreen } = camera;
@@ -216,20 +209,19 @@ async function expectCarShownInAlley(page: Page, view: GameCameraView): Promise<
   }
   expect(Math.abs(carScreen.x), `${view}：車不在畫面中央`).toBeLessThan(0.2);
   expect(Math.abs(carScreen.y), `${view}：車不在畫面中央`).toBeLessThan(0.4);
-
-  // 車身中心的左下方是亮著的左尾燈（大約 160）；牆的紅磚沒有這麼紅（最多 26）。屋頂擋不擋住在 tests/openingCameraSuite.ts 測。
-  expect(await canvasRedness(page, carScreen.x, carScreen.y), `${view}：畫面中央看不到車的尾燈`).toBeGreaterThan(80);
+  // 鏡頭會不會埋在東西裡、有沒有被擋住，在 tests/openingCameraSuite.ts 每一關都測。
+  expect(await canvasRedness(page, carScreen.x, carScreen.y), `${view}：畫面中央看不到自己的車`).toBeGreaterThan(80);
 }
 
-test('巷子關（w4_l07）開場：遠、近距離跟車都在巷子裡看得到車，不是只看到磚牆；重來後也一樣', async ({
+test('得來速（w4_l07）開場：後面緊跟著一台車，遠、近距離跟車都看得到自己的車；重來後也一樣', async ({
   page,
 }) => {
-  // 關卡自己的天氣（雨）、不關特效：就是玩家回報的那個畫面。
+  // 關卡自己的天氣（雨）、不關特效。
   await page.goto('/?level=w4_l07&view=chase_far&lang=zh-TW&touch=off');
   await expect(page.locator('#game-canvas')).toBeVisible();
-  await expectCarShownInAlley(page, 'chase_far');
+  await expectOwnCarShown(page, 'chase_far');
   const opening = await cameraSnapshot(page);
-  await page.screenshot({ path: `${OUTPUT_DIR}/alley-opening-chase_far.png` });
+  await page.screenshot({ path: `${OUTPUT_DIR}/queue-opening-chase_far.png` });
 
   // 開場不滑動：過幾幀鏡頭還在同一個位置。
   await page.waitForTimeout(500);
@@ -237,20 +229,20 @@ test('巷子關（w4_l07）開場：遠、近距離跟車都在巷子裡看得�
   expect(Math.abs(settled.zFt - opening.zFt)).toBeLessThan(0.01);
   expect(Math.abs(settled.yFt - opening.yFt)).toBeLessThan(0.01);
 
-  // 切一圈回到近距離跟車：同樣在巷子裡。一次按一下、等 HUD 換了再按下一下（同一幀裡連按只算一次）。
+  // 切一圈回到近距離跟車。一次按一下、等 HUD 換了再按下一下（同一幀裡連按只算一次）。
   const label = page.locator('#hud-camera');
   for (const view of ['hood', 'cockpit', 'top', 'chase_near'] as const) {
     await page.keyboard.press('KeyV');
     await expect(label).toHaveAttribute('data-view', view);
   }
-  await expectCarShownInAlley(page, 'chase_near');
-  await page.screenshot({ path: `${OUTPUT_DIR}/alley-opening-chase_near.png` });
+  await expectOwnCarShown(page, 'chase_near');
+  await page.screenshot({ path: `${OUTPUT_DIR}/queue-opening-chase_near.png` });
 
   // 再切到遠距離跟車、重來：鏡頭直接回到開場的位置。
   await page.keyboard.press('KeyV');
   await expect(label).toHaveAttribute('data-view', 'chase_far');
   await page.keyboard.press('Backspace');
-  await expectCarShownInAlley(page, 'chase_far');
+  await expectOwnCarShown(page, 'chase_far');
   const restarted = await cameraSnapshot(page);
   expect(Math.abs(restarted.zFt - opening.zFt)).toBeLessThan(0.01);
   expect(Math.abs(restarted.yFt - opening.yFt)).toBeLessThan(0.01);

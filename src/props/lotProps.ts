@@ -797,44 +797,9 @@ export function createCameraGeometry(): BufferGeometry {
 }
 
 /**
- * 繳費機：水泥底座上的一台立式機器，正面（本地 −Z）有螢幕、按鍵區與出票口，頂上一條黃色的標示。
- * 佔地就是 LOT.payStationSizeM。
- */
-export function createPayStationGeometry(): BufferGeometry {
-  const size = LOT.payStationSizeM;
-  const baseHeight = ftToM(0.35);
-  const capHeight = ftToM(0.5);
-  const bodyHeight = size.y - baseHeight - capHeight;
-  const front = -size.z / 2;
-  const panel = (width: number, height: number, centerY: number, color: number): BufferGeometry =>
-    tinted(
-      new BoxGeometry(width, height, ftToM(0.06)).translate(0, centerY, front - ftToM(0.02)),
-      color,
-    );
-  return mergeGeometries([
-    tinted(
-      new BoxGeometry(size.x * 1.15, baseHeight, size.z * 1.2).translate(0, baseHeight / 2, 0),
-      LOT.payStationBaseColor,
-    ),
-    tinted(
-      new BoxGeometry(size.x, bodyHeight, size.z).translate(0, baseHeight + bodyHeight / 2, 0),
-      LOT.payStationBodyColor,
-    ),
-    tinted(
-      new BoxGeometry(size.x * 1.06, capHeight, size.z * 1.06).translate(0, size.y - capHeight / 2, 0),
-      LOT.payStationCapColor,
-    ),
-    // 螢幕、按鍵區、出票口。
-    panel(size.x * 0.62, ftToM(0.85), baseHeight + bodyHeight * 0.78, LOT.payStationScreenColor),
-    panel(size.x * 0.5, ftToM(0.7), baseHeight + bodyHeight * 0.52, LOT.payStationKeypadColor),
-    panel(size.x * 0.56, ftToM(0.22), baseHeight + bodyHeight * 0.3, LOT.payStationSlotColor),
-  ]);
-}
-
-/**
  * 建立整個場地的擺設。回傳的群組已經擺到車位的位置與朝向。
- * @param spot 目標車位
- * @param layout createLotLayout 算出來的佈局
+ * @param spot 佈局的座標框（目標車位，或世界的原點）
+ * @param layout createLotLayout 或 createSiteLayout 算出來的佈局
  * @param props 這個畫質級別的擺設設定（真光源數、光錐、小細節要不要投影、細分）
  * @param hdr 這個級別是不是走高動態範圍的後製鏈（決定光錐與光暈的亮度）
  * @param lampsLit 路燈亮不亮（白天的天氣不亮）；不給 = 亮
@@ -845,7 +810,7 @@ export function createPayStationGeometry(): BufferGeometry {
  * @param seat 斜坡關：背景車各自坐到坡面上；不給 = 平地
  */
 export function createLotProps(
-  spot: ParkingSpot,
+  spot: Pick<ParkingSpot, 'x' | 'z' | 'headingRad'>,
   layout: LotLayout,
   props: PropsQualitySettings,
   hdr: boolean,
@@ -1001,16 +966,10 @@ export function createLotProps(
       name: 'drains',
     }),
   );
-  // 監視器與繳費機（第 1 世界的環境才有）：塗裝鋼，各一個 draw call。
+  // 監視器（有基地資料的關才有）：塗裝鋼。
   add(
     instanced(createCameraGeometry(), painted, layout.cameras.map(atPlacement), {
       name: 'cameras',
-      castShadow: props.detailShadows,
-    }),
-  );
-  add(
-    instanced(createPayStationGeometry(), painted, layout.payStations.map(atPlacement), {
-      name: 'payStations',
       castShadow: props.detailShadows,
     }),
   );

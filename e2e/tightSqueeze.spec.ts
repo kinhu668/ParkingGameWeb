@@ -61,7 +61,7 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
     .evaluateAll((items) => items.map((item) => item.getAttribute('data-challenge') ?? ''));
   expect(shown).toEqual(['time', 'no_collisions', 'few_moves']);
   await expect(row.locator('[data-challenge="few_moves"]')).toHaveText(`${TARGET_MOVES} 把內完成`);
-  await expect(row.locator('[data-challenge="time"]')).toHaveText('42 秒內');
+  await expect(row.locator('[data-challenge="time"]')).toHaveText('39 秒內');
   expect(await challengeIdsInState(page, 'earned')).toEqual(shown);
   await page.screenshot({ path: `${OUTPUT_DIR}/x1-result-fewmoves-zh.png` });
   await page.screenshot({ path: `${OUTPUT_DIR}/x1-result-fewmoves-zh.jpg`, type: 'jpeg', quality: 90 });

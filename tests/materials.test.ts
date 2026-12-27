@@ -34,10 +34,8 @@ import {
   SURFACE_SPECS,
   type SurfaceId,
 } from '../src/materials/surfaces';
-import { createEnvironmentLayout, slabSurface } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { createCurbs, createWheelStopMaterial } from '../src/props/lotEdges';
-import { createObstacleMeshes, OBSTACLE_SURFACES, WALL_SURFACES } from '../src/props/obstacleMeshes';
+import { createObstacleMeshes, OBSTACLE_SURFACES } from '../src/props/obstacleMeshes';
 import { createParkedCars } from '../src/props/parkedCars';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { CAR_VISUAL_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
@@ -50,16 +48,6 @@ function requireLevel(id: string): LevelDefinition {
     throw new Error(`沒有關卡 ${id}`);
   }
   return level;
-}
-
-function environmentOf(id: string): Object3D {
-  const level = requireLevel(id);
-  const props = QUALITY_PRESETS.high.props;
-  const layout = createEnvironmentLayout(level, props);
-  if (layout === undefined) {
-    throw new Error(`${id} 沒有環境`);
-  }
-  return createEnvironment(level.layout.spot, layout, props, true);
 }
 
 function materialsIn(root: Object3D): Material[] {
@@ -381,63 +369,12 @@ describe('場景裡的物件換成了庫材質', () => {
     expect(surfaceOf(createWheelStopMaterial())).toBe('concrete');
   });
 
-  test.each([
-    ['w4_l02', ['concrete', 'paintedMetal', 'corrugated']],
-    ['w4_l03', ['brick', 'concrete', 'plaster', 'wornPaint']],
-    ['w4_l07', ['paintedMetal', 'wornPaint']],
-  ] as const)('%s 的環境用到這些表面', (id, expected) => {
-    const surfaces = surfacesIn(environmentOf(id));
-    for (const surface of expected) {
-      expect(surfaces, surface).toContain(surface);
-    }
-  });
-
-  test('環境方塊：每種表面一個 InstancedMesh（最多六個），實例總數等於方塊數；亮著的窗仍是不吃光的玻璃', () => {
-    for (const id of ['w4_l02', 'w4_l03', 'w4_l07']) {
-      const level = requireLevel(id);
-      const layout = createEnvironmentLayout(level, QUALITY_PRESETS.high.props);
-      if (layout === undefined) {
-        throw new Error(`${id} 沒有環境`);
-      }
-      const environment = environmentOf(id);
-      const slabMeshes: InstancedMesh[] = [];
-      environment.traverse((object) => {
-        if (object instanceof InstancedMesh && object.name === 'environmentSlabs') {
-          slabMeshes.push(object);
-        }
-      });
-      const boxes = layout.slabs.filter((slab) => slab.facingRad === undefined);
-      expect(slabMeshes.length, id).toBe(new Set(boxes.map((slab) => slab.surface)).size);
-      expect(slabMeshes.length, id).toBeLessThanOrEqual(6);
-      expect(slabMeshes.reduce((sum, mesh) => sum + mesh.count, 0), id).toBe(boxes.length);
-      for (const mesh of slabMeshes) {
-        expect(surfaceOf(mesh.material as Material), id).toBe(mesh.userData.surface);
-      }
-      const glass = environment.getObjectByName('environmentGlass');
-      if (layout.slabs.some((slab) => slab.lit !== undefined)) {
-        expect(glass, id).toBeInstanceOf(InstancedMesh);
-        expect(surfaceOf((glass as InstancedMesh).material as Material), id).toBeUndefined();
-      }
-    }
-  });
-
-  test('方塊的表面：標線是磨損的漆，沒登記的顏色當粉刷牆', () => {
-    expect(slabSurface('flat', 0xffffff)).toBe('wornPaint');
-    expect(slabSurface('solid', 0x123456)).toBe('plaster');
-    expect(slabSurface('solid', 0x8c4a3c)).toBe('brick');
-  });
-
-  test('障礙物：每一種各有表面；巷子與郵局的牆是磚，矮路緣是水泥', () => {
-    expect(WALL_SURFACES.narrow_alley).toBe('brick');
-    expect(WALL_SURFACES.post_office).toBe('brick');
+  test('障礙物：每一種各有表面', () => {
     expect(OBSTACLE_SURFACES.cone).toBe('plastic');
     // 子母車的鏽畫在模型的頂點顏色裡：表面自己不能再加斑點。
     expect(OBSTACLE_SURFACES.dumpster).toBe('plastic');
-    const alley = createObstacleMeshes(requireLevel('w4_l07'));
-    const bounds = alley.getObjectByName('bounds');
-    expect(surfaceOf((bounds as InstancedMesh).material as Material)).toBe('brick');
-    const lot = createObstacleMeshes(requireLevel('w4_l02'));
-    expect(surfaceOf((lot.getObjectByName('bounds') as InstancedMesh).material as Material)).toBe('concrete');
+    const lot = createObstacleMeshes(requireLevel('w1_l08'));
+    expect(surfacesIn(lot)).toContain('plastic');
     // 模型上的金屬是上了漆的：金屬度不高，顏色來自頂點顏色。
     for (const material of materialsIn(lot)) {
       if (surfaceOf(material) !== undefined && material instanceof MeshStandardMaterial && material.vertexColors) {

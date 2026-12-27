@@ -2,7 +2,7 @@
 // 這裡只記資料，不判定、不改材質；跟車鏡頭的遮擋半透明（render/occlusionFade.ts）讀這份登記。
 // 玩家自己的車不登記，所以永遠不會被淡掉。
 // 同一份登記也是跟車鏡頭的「擋塊」來源（render/cameraBlockers.ts）：實心的東西鏡頭不會跑到它裡面或後面；
-// 標成 passable 的（路燈、樹）只淡不擋。不會淡、但鏡頭一樣不能進去的（巷子兩旁的整棟建築）另外用 registerCameraBlockers 登記。
+// 標成 passable 的（路燈、樹）只淡不擋。不會淡、但鏡頭一樣不能進去的（整棟建築）另外用 registerCameraBlockers 登記。
 import { Matrix4, Quaternion, Vector3, type InstancedMesh, type Mesh, type Object3D } from 'three';
 
 /** InstancedMesh 裡的一個實例。 */
@@ -56,7 +56,7 @@ export function occludersOf(owner: Object3D): readonly Occluder[] {
 const blockerRegistry = new WeakMap<Object3D, Matrix4[]>();
 
 /**
- * 在 owner 底下登記「只擋鏡頭、不淡」的方塊（巷子兩旁的整棟建築）；boxes 用 owner 的本地座標，寫法與 Occluder.boxes 相同。
+ * 在 owner 底下登記「只擋鏡頭、不淡」的方塊（整棟建築）；boxes 用 owner 的本地座標，寫法與 Occluder.boxes 相同。
  */
 export function registerCameraBlockers(owner: Object3D, boxes: readonly Matrix4[]): void {
   const list = blockerRegistry.get(owner);

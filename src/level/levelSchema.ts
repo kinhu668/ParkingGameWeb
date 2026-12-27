@@ -153,23 +153,16 @@ export interface LevelObstacleFt {
 
 /**
  * 地面標示的種類（`markings`）：不會撞到、不進判定，只是畫在地上的漆。
- * `exit_arrow` 出口方向的箭頭與 EXIT 字（指向 heading）；`compact` 小車位口的 COMPACT 字（字的上方朝 heading）；
- * `fire_lane` 消防通道（紅色斜線區，heading 的左手邊是紅色路緣漆，地上寫 FIRE LANE、NO PARKING，左緣立一面牌子）。
+ * `compact` 小車位口的 COMPACT 字（字的上方朝 heading）。
  */
-export const LEVEL_MARKING_TYPES = ['exit_arrow', 'compact', 'fire_lane'] as const;
+export const LEVEL_MARKING_TYPES = ['compact'] as const;
 
-export type LevelMarkingType = (typeof LEVEL_MARKING_TYPES)[number];
-
-/** `markings[].size` 不填時的大小（英尺）；null = 必填。 */
-const DEFAULT_MARKING_SIZE_FT: Record<LevelMarkingType, { readonly widthFt: number; readonly lengthFt: number } | null> = {
-  exit_arrow: { widthFt: 4, lengthFt: 13 },
-  compact: { widthFt: 6.4, lengthFt: 2.6 },
-  fire_lane: null,
-};
+/** `markings[].size` 不填時的大小（英尺）。 */
+const DEFAULT_MARKING_SIZE_FT = { widthFt: 6.4, lengthFt: 2.6 };
 
 /** 一個地面標示：中心、方向與大小（英尺、度）；大小已經補上類型的預設值。 */
 export interface LevelMarkingFt {
-  readonly type: LevelMarkingType;
+  readonly type: (typeof LEVEL_MARKING_TYPES)[number];
   readonly centerXFt: number;
   readonly centerZFt: number;
   readonly headingDeg: number;
@@ -803,10 +796,7 @@ function readMarking(value: unknown, at: Cursor): LevelMarkingFt {
 
   const type = readOneOf(typeField.value, typeField.at, LEVEL_MARKING_TYPES);
   const center = readGroundPos(pos.value, pos.at);
-  const footprint = size === undefined ? DEFAULT_MARKING_SIZE_FT[type] : readSize(size.value, size.at);
-  if (footprint === null) {
-    return fail(child(at, 'size'), `是必填欄位（${type} 沒有預設大小）`);
-  }
+  const footprint = size === undefined ? DEFAULT_MARKING_SIZE_FT : readSize(size.value, size.at);
   return {
     type,
     centerXFt: center.xFt,

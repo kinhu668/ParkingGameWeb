@@ -7,8 +7,6 @@ import { ftToM } from '../src/core/units';
 import { LEVELS, levelById } from '../src/level/levelCatalog';
 import type { ParkingSpot } from '../src/level/parkingJudge';
 import { PROTOTYPE_LAYOUT, PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { spotLocalToWorld, worldToSpotLocal } from '../src/props/lotLayout';
 import { occludersOf } from '../src/props/occluders';
 import {
@@ -25,7 +23,6 @@ import { REVERSE_BAY_LEVEL } from './reverseBayLevel';
 import { createOcclusionFade } from '../src/render/occlusionFade';
 import {
   GAME_CAMERA_CONFIG,
-  QUALITY_PRESETS,
   SPOT_GLOW_CONFIG as CONFIG,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
@@ -420,28 +417,6 @@ describe('不是會被遮擋半透明淡掉的擺設', () => {
     expect(fade.fadedCount()).toBe(0);
     expect(glow.opacity()).toBe(1);
     expect(materialOf(glow.root).opacity).toBe(1);
-  });
-
-  test('有環境模組的關：環境登記的擺設裡沒有發光標記；地面的方向箭頭還在', () => {
-    const level = levelById('w1_l08');
-    if (level === undefined) {
-      throw new Error('沒有 w1_l08');
-    }
-    const props = QUALITY_PRESETS.low.props;
-    const layout = createEnvironmentLayout(level, props);
-    if (layout === undefined) {
-      throw new Error('w1_l08 應該有環境佈局');
-    }
-    const environment = createEnvironment(level.layout.spot, layout, props, false);
-    const glow = createSpotGlow(level.layout.spot);
-    const scene = new Scene();
-    scene.add(environment, glow.root);
-    const before = createOcclusionFade(environment).count;
-    expect(createOcclusionFade(scene).count).toBe(before);
-
-    expect(environment.getObjectByName('spotArrow')).toBeDefined();
-    expect(environment.getObjectByName('spotGlow')).toBeUndefined();
-    expect(scene.getObjectByName('spotGlow')).toBe(glow.root);
   });
 });
 

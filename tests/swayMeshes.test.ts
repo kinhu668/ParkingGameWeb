@@ -20,7 +20,7 @@ const SOURCE: ObstacleSource = {
     { type: 'parked_car', centerXFt: 0, centerZFt: 13, headingDeg: 90, model: 'sedan', ...CAR },
     { type: 'parked_car', centerXFt: 30, centerZFt: 0, headingDeg: 0, model: 'sedan', ...CAR },
     { type: 'delivery_van', centerXFt: -30, centerZFt: 12, headingDeg: 90, widthFt: 7, lengthFt: 20 },
-    { type: 'wall', centerXFt: 0, centerZFt: -40, headingDeg: 0, widthFt: 30, lengthFt: 1 },
+    { type: 'dumpster', centerXFt: 0, centerZFt: -40, headingDeg: 0, widthFt: 6, lengthFt: 5 },
   ],
 };
 const FRAME_SECONDS = 1 / 60;
@@ -210,13 +210,13 @@ describe('被撞的車晃動的畫面', () => {
     });
   });
 
-  test('不會晃的東西（交通錐、牆）就算收到晃動也不動', () => {
+  test('不會晃的東西（交通錐、子母車）就算收到晃動也不動', () => {
     const { sways, instanced } = build();
     const cone = instanced('obstacle:cone');
-    const wall = instanced('obstacle:wall');
-    const versions = [cone.instanceMatrix.version, wall.instanceMatrix.version];
+    const dumpster = instanced('obstacle:dumpster');
+    const versions = [cone.instanceMatrix.version, dumpster.instanceMatrix.version];
     sways.update([swayAfter(0, 1, 0, PEAK_S), swayAfter(4, 1, 0, PEAK_S)]);
-    expect([cone.instanceMatrix.version, wall.instanceMatrix.version]).toEqual(versions);
+    expect([cone.instanceMatrix.version, dumpster.instanceMatrix.version]).toEqual(versions);
   });
 
   test('亮著的警報燈跟著車身走：疊加層的實例矩陣與車身的相同', () => {

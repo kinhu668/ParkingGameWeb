@@ -1,4 +1,4 @@
-// 有基地資料的關。其他關的四周還是照環境排的擺設（props/environmentLayout.ts）。
+// 每一關的基地資料；只有原型關沒有。
 import { AIRPORT_LOT } from './airportLot';
 import { BASEMENT } from './basement';
 import { BAY_HILL } from './bayHill';

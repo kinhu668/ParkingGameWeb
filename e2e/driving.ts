@@ -412,18 +412,18 @@ export const W3_L01_HEAD_IN: readonly RouteLeg[] = [
 ];
 
 /**
- * w4_l06（src/levels/w4_l06.json，開出去的關）：起點車頭朝南停在 8 ft 寬的小車位裡 (0, 20) ft，兩側各一台大車、
- * 對面一台車頭凸進走道；出口在走道西端。車是 turbosedan：直退到車身中心 z = 3.6，左打到底倒到車頭方向 195.6°，往前直走到 z = 3.4 讓出車尾的空間，
- * 再左打到底倒到 208.4°，右打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
- * 兩側只有 1 ft 多：10 FPS 以上不會碰到東西，再低可能擦到一下（這一關碰 6 次才失敗），照樣開得出去。
+ * w4_l06（src/levels/w4_l06.json，開出去的關）：起點車頭朝北停在 8 ft 寬的小車位裡 (0, 8.6) ft，兩側各一台大車、
+ * 對面一台露營車凸進走道；出口在走道西端的車道。車是 turbosedan（R = 11.8 ft）：直退到車身中心 z = 25.5，右打到底倒一點（車頭往西甩），
+ * 左打到底往前一點、右打到底再倒一點，最後左打到底前進轉到朝西，沿走道開過出口線（過線就過關，不必停）。倒、進、倒、進，一共 4 把。
+ * 離兩側的車最近不到半呎：每一種幀率都不會碰到東西（tests/e2eRoutes.test.ts）。
  */
 export const W4_L06_EXIT: readonly RouteLeg[] = [
-  { kind: 'straight', axis: 'z', stopAtFt: 3.6, reverse: true },
-  { kind: 'arc', steer: 'left', untilHeadingDeg: 195.6, reverse: true },
-  { kind: 'straight', axis: 'z', stopAtFt: 3.4 },
-  { kind: 'arc', steer: 'left', untilHeadingDeg: 208.4, reverse: true },
-  { kind: 'arc', steer: 'right', untilHeadingDeg: 270 },
-  { kind: 'straight', axis: 'x', stopAtFt: -44 },
+  { kind: 'straight', axis: 'z', stopAtFt: 25.5, reverse: true },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 349, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 339 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 331, reverse: true },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 270 },
+  { kind: 'straight', axis: 'x', stopAtFt: -86 },
 ];
 
 /**

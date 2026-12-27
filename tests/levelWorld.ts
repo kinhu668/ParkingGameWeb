@@ -1,18 +1,17 @@
 // 測試共用：不開 WebGL，把一關「立在場地上的東西」照 createGameScene 的組法組出來
-// （原型關是路緣＋停車場擺設，其餘是環境模組；再加關卡的障礙物與邊界），並提供打視線用的實心網格。
+// （原型關是路緣＋停車場擺設，其餘照基地資料；再加關卡的障礙物），並提供打視線用的實心網格。
 // 地面、天空、車位標線、特效不在裡面：它們擋不住鏡頭。
 import { Group, Mesh, Raycaster, type Material, type Object3D, type Vector3 } from 'three';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import type { Terrain } from '../src/level/terrain';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { createCurbs, createWheelStop } from '../src/props/lotEdges';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { occludersOf, type Occluder } from '../src/props/occluders';
 import { createSite } from '../src/props/site';
+import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 import { sitePlanOf } from '../src/sites';
 
@@ -21,12 +20,12 @@ export function decksOf({ layout: { terrain } }: LevelDefinition): Terrain | und
   return terrain?.split === undefined ? undefined : terrain;
 }
 
-/** 這一關的擺設、環境、障礙物與邊界（世界矩陣已更新）。斜坡關是還沒搬到坡面上的樣子（鏡頭的避讓在平地上算）。 */
+/** 這一關的擺設、基地與障礙物（世界矩陣已更新）。斜坡關是還沒搬到坡面上的樣子（鏡頭的避讓在平地上算）。 */
 export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings): Group {
   const world = new Group();
   const { spot, startState } = level.layout;
-  const environment = createEnvironmentLayout(level, quality.props);
-  if (environment === undefined) {
+  const site = sitePlanOf(level);
+  if (site === undefined) {
     world.add(createCurbs(spot), createWheelStop(spot));
     world.add(
       createLotProps(
@@ -37,13 +36,10 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
       ),
     );
   } else {
-    const props = createEnvironment(spot, environment, quality.props, usesHdrChain(quality));
+    const layout = createSiteLayout(site, quality.props);
+    const props = createSiteProps(layout, quality.props, usesHdrChain(quality));
     world.add(props);
-    const site = sitePlanOf(level);
-    if (site !== undefined) {
-      const { trees = [], lamps = [] } = environment.lot ?? {};
-      world.add(...createSite(site, quality.props.meshDetail, props, [...trees, ...lamps], false, undefined, level.layout.terrain));
-    }
+    world.add(...createSite(site, quality.props.meshDetail, props, [...layout.trees, ...layout.lamps], false, undefined, level.layout.terrain));
   }
   world.add(createObstacleMeshes(level, quality.props.meshDetail));
   world.updateMatrixWorld(true);

@@ -5,9 +5,8 @@ import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
 import { degToRad, ftToM } from '../src/core/units';
 import { parseLevel } from '../src/level/levelSchema';
 import { slopedPlane } from '../src/level/terrain';
-import { createEnvironment } from '../src/props/environments';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
+import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { cameraSnapshot, createGameCamera, targetView } from '../src/render/gameCamera';
 import { createAssistCameras, placeAssistCameras } from '../src/render/reverseAssistViews';
 import { qualitySettings } from '../src/render/quality';
@@ -138,7 +137,7 @@ test('坡上的障礙物：車與交通錐垂直於坡面，垃圾桶直立，�
 });
 
 describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上的街 $id', ({ level, plan }) => {
-  const { terrain, spot } = level.layout;
+  const { terrain } = level.layout;
   if (terrain === undefined) {
     throw new Error(`${level.id} 沒有坡度`);
   }
@@ -214,17 +213,14 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
     }
   });
 
-  const layout = createEnvironmentLayout(level, quality.props);
-  if (layout === undefined) {
-    throw new Error(`${level.id} 沒有環境`);
-  }
+  const layout = createSiteLayout(plan, quality.props);
 
   test('樹與路燈：世界矩陣只有平移、轉向與縮放，樹幹與燈桿的根在地面上', () => {
-    const environment = createEnvironment(spot, layout, quality.props, false);
-    standUpright(environment, UPRIGHT_PROPS, terrain);
-    environment.updateMatrixWorld(true);
+    const siteProps = createSiteProps(layout, quality.props, false);
+    standUpright(siteProps, UPRIGHT_PROPS, terrain);
+    siteProps.updateMatrixWorld(true);
     const checked = new Set<string>();
-    environment.traverse((object) => {
+    siteProps.traverse((object) => {
       if (!(object instanceof InstancedMesh) || !UPRIGHT_PROPS.has(object.name)) {
         return;
       }
@@ -251,7 +247,7 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
   test('背景的車四輪貼著坡面', () => {
     const { x: gradientX, z: gradientZ } = terrain.gradientAt(0, 0);
     const normal = new Vector3(-gradientX, 1, -gradientZ).normalize();
-    const cars = createEnvironment(spot, layout, quality.props, false, false, Infinity, undefined, 1, seatOn(terrain)).getObjectByName('parkedCars');
+    const cars = createSiteProps(layout, quality.props, false, false, undefined, 1, seatOn(terrain)).getObjectByName('parkedCars');
     let seen = 0;
     cars?.traverse((object) => {
       if (object instanceof InstancedMesh) {

@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { LEVELS } from '../src/level/levelCatalog';
 import { parseLevel } from '../src/level/levelSchema';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createLotLayout, type ParkedCar } from '../src/props/lotLayout';
+import { createSiteLayout } from '../src/props/siteLayout';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import {
@@ -13,6 +13,7 @@ import {
   carModelDimsM,
 } from '../src/vehicle/carModels';
 import { MIXED_CAR_MODEL_IDS } from './mixedCars';
+import { SITE_LEVELS } from './siteLevels';
 
 const rawLevels = import.meta.glob<unknown>('../src/levels/*.json', { eager: true, import: 'default' });
 
@@ -86,11 +87,9 @@ describe('關卡 JSON 的停放車輛', () => {
   });
 });
 
-describe.each(
-  LEVELS.filter((level) => level.boundsFt !== undefined).map((level) => [level.id, level] as const),
-)('%s 的背景車', (_id, level) => {
+describe.each(SITE_LEVELS)('$id 的背景車', ({ plan }) => {
   const carsAt = (quality: (typeof QUALITY_LEVELS)[number]): readonly ParkedCar[] =>
-    createEnvironmentLayout(level, QUALITY_PRESETS[quality].props)?.lot.parkedCars ?? [];
+    createSiteLayout(plan, QUALITY_PRESETS[quality].props).parkedCars;
 
   test.each(QUALITY_LEVELS)('%s：每一台都有車款，佔地就是那款車的外框；重算一次完全相同', (quality) => {
     const cars = carsAt(quality);
@@ -116,9 +115,9 @@ describe.each(
 
 describe('背景車的車款跟著關卡走', () => {
   test('同一種環境的兩關，背景車的車款順序不同', () => {
-    const orders = LEVELS.filter((level) => level.boundsFt !== undefined).map((level) =>
-      (createEnvironmentLayout(level, QUALITY_PRESETS.ultra.props)?.lot.parkedCars ?? [])
-        .map((car) => car.model)
+    const orders = SITE_LEVELS.map(({ plan }) =>
+      createSiteLayout(plan, QUALITY_PRESETS.ultra.props)
+        .parkedCars.map((car) => car.model)
         .join(','),
     );
     const withCars = orders.filter((order) => order !== '');

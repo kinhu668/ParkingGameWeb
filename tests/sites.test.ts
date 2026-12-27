@@ -5,14 +5,13 @@ import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, type Obb, type ObbFt } from '../src/level/collision';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import type { PropPlacement } from '../src/props/lotLayout';
 import { furnitureFootFt, raisedEdgesM, raisedRectsM } from '../src/props/site';
 import { treePits } from '../src/props/siteBlocks';
 import { createSiteBuilding } from '../src/props/siteBuildings';
 import { createSiteGround, treeWells } from '../src/props/siteGround';
+import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { createSitePlanting } from '../src/props/sitePlanting';
 import { createSiteSigns } from '../src/props/siteSigns';
 import { createStreetFurniture } from '../src/props/streetFurniture';
@@ -431,7 +430,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const [lower, upper] = [0, mToFt(split?.riseM ?? 0)].map((floor) => bandOf(buildings, floor + 1, floor + 3.5));
     const kerbs = bandOf(buildings, 0.2, CURB_HEIGHT_FT);
     const walls: typeof lower = (x, z, rangeFt) => (split !== undefined && z < mToFt(split.edgeZ) ? upper : lower)?.(x, z, rangeFt) ?? false;
-    const cars = (createEnvironmentLayout(level, QUALITY_PRESETS[quality].props)?.lot.parkedCars ?? []).map((car) => {
+    const cars = createSiteLayout(plan, QUALITY_PRESETS[quality].props).parkedCars.map((car) => {
       const corners = obbCorners(boxOf(car)).map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
       return corners.map((corner, index): LineFt => {
         const next = corners[(index + 1) % corners.length] ?? corner;
@@ -540,7 +539,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   test('人行道上的每一個樹穴，每種畫質都種著樹', () => {
     for (const quality of QUALITY_LEVELS) {
-      const planted = createEnvironmentLayout(level, QUALITY_PRESETS[quality].props)?.lot.trees ?? [];
+      const planted = createSiteLayout(plan, QUALITY_PRESETS[quality].props).trees;
       const wells = treeWells(plan).map(([west, north, east, south]) => [{ x: west, z: north }, { x: east, z: north }, { x: east, z: south }, { x: west, z: south }]);
       for (const well of [...wells, ...treePits(plan)]) {
         const inside = planted.filter(({ x, z }) => insideOutline(well, mToFt(x), mToFt(z)));
@@ -773,13 +772,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   describe.runIf(plan.lamps.length > 0)('燈桿', () => {
     const { props } = QUALITY_PRESETS.high;
-    const layout = createEnvironmentLayout(level, props);
-    if (layout === undefined) {
-      throw new Error(`${level.id} 沒有擺設`);
-    }
-    const environment = createEnvironment(level.layout.spot, layout, props, false);
-    const pavement = meshesOf(createSiteGround(plan, 'high', environment)).find((mesh) => mesh.name === 'sitePavement');
-    const lamps = layout.lot.lamps.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
+    const layout = createSiteLayout(plan, props);
+    const siteProps = createSiteProps(layout, props, false);
+    const pavement = meshesOf(createSiteGround(plan, 'high', siteProps)).find((mesh) => mesh.name === 'sitePavement');
+    const lamps = layout.lamps.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
 
     test.runIf(plan.street !== null)('每一根腳下都有水泥墩，高出路緣的鋪面只有這些墩', () => {
       const at = pavement?.geometry.getAttribute('position');
@@ -797,7 +793,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     });
 
     test('桿子是淺灰色', () => {
-      const posts = environment.getObjectByName('lampPosts');
+      const posts = siteProps.getObjectByName('lampPosts');
       expect(posts).toBeInstanceOf(InstancedMesh);
       const { material } = posts as InstancedMesh;
       expect(material).toBeInstanceOf(MeshStandardMaterial);
@@ -816,11 +812,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   test.each(QUALITY_LEVELS)('%s：車、樹、燈的數量照畫質；樹與燈在花圃裡', (quality) => {
     const { props } = QUALITY_PRESETS[quality];
-    const lot = createEnvironmentLayout(level, props)?.lot;
+    const lot = createSiteLayout(plan, props);
     // 堵住街的車，低畫質也不能少。
-    expect(lot?.parkedCars.length).toBe(plan.cars.filter(({ always }, index) => always === true || index < props.parkedCars).length);
-    const trees = (lot?.trees ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: inYard(mToFt(at.x), mToFt(at.z)) || onWalk(mToFt(at.x), mToFt(at.z)) }));
-    const lamps = (lot?.lamps ?? []).map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: onWalk(mToFt(at.x), mToFt(at.z)) }));
+    expect(lot.parkedCars.length).toBe(plan.cars.filter(({ always }, index) => always === true || index < props.parkedCars).length);
+    const trees = lot.trees.map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: inYard(mToFt(at.x), mToFt(at.z)) || onWalk(mToFt(at.x), mToFt(at.z)) }));
+    const lamps = lot.lamps.map((at) => ({ x: mToFt(at.x), z: mToFt(at.z), planted: onWalk(mToFt(at.x), mToFt(at.z)) }));
     for (const { x, z, planted } of [...trees, ...lamps]) {
       // 離路緣的正面至少 2 ft；人行道上的樹種得近一點，留走路的地方。
       expect(openFt(x, z), `(${x}, ${z})`).toBeLessThanOrEqual(planted ? -1.5 : -2);
@@ -832,7 +828,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   });
 
   test('車與車不重疊，輪子也不在花圃上', () => {
-    const { parkedCars = [] } = createEnvironmentLayout(level, { ...QUALITY_PRESETS.ultra.props, parkedCars: plan.cars.length })?.lot ?? {};
+    const { parkedCars } = createSiteLayout(plan, { ...QUALITY_PRESETS.ultra.props, parkedCars: plan.cars.length });
     const cars = [...parkedCars.map(boxOf), ...level.obstaclesFt.filter(({ type }) => !['lamp_island', 'wall', 'garage_column'].includes(type)).map(obbFromFt)];
     const walls = level.obstaclesFt.filter(({ type }) => type === 'wall' || type === 'garage_column').map(obbFromFt);
     cars.forEach((car, index) => {

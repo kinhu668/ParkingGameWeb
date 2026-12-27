@@ -15,8 +15,8 @@ import type { LevelDefinition } from '../src/level/levelSchema';
 import { rulesFromLevel } from '../src/level/scoring';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
-/** 車位至少要比車身大這麼多（寬與長都是），否則停不進去。 */
-const MIN_SPOT_MARGIN_FT = 1.5;
+/** 車位至少要比車身大這麼多，否則停不進去；小車位只有 16 ft 長。 */
+const MIN_SPOT_MARGIN_FT = { width: 1.5, length: 1 };
 
 const CASES: readonly (readonly [string, LevelDefinition])[] = LEVELS.map(
   (level) => [level.id, level] as const,
@@ -84,9 +84,9 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
     }
   });
 
-  test('車位比車身至少大 1.5 ft', () => {
-    expect(level.spotFt.widthFt - VEHICLE_CONFIG_US.widthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT);
-    expect(level.spotFt.lengthFt - VEHICLE_CONFIG_US.lengthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT);
+  test('車位比車身大：寬至少 1.5 ft、長至少 1 ft', () => {
+    expect(level.spotFt.widthFt - VEHICLE_CONFIG_US.widthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT.width);
+    expect(level.spotFt.lengthFt - VEHICLE_CONFIG_US.lengthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT.length);
   });
 
   test('bounds 至少放得下一台車迴轉（比邊界厚度大得多）', () => {

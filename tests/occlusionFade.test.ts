@@ -5,11 +5,10 @@ import { isChaseView } from '../src/core/cameraView';
 import { forward, headingFromDirection } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
 import { levelById } from '../src/level/levelCatalog';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { occluderBox, occludersOf, registerOccluders } from '../src/props/occluders';
 import { createParkedCars } from '../src/props/parkedCars';
+import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
@@ -24,6 +23,7 @@ import {
   sightTargets,
 } from '../src/render/occlusionFade';
 import { LOT_PROPS_CONFIG, OCCLUSION_FADE_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { GROCERY } from '../src/sites/grocery';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { CAR_MODEL_IDS } from '../src/vehicle/carModels';
 import { buildLevelWorld, roofMeshes } from './levelWorld';
@@ -509,49 +509,38 @@ describe('背景車', () => {
   });
 });
 
-describe('w4_l02：車後面有一根路燈時的近距離跟車鏡頭', () => {
-  const level = levelById('w4_l02');
-  if (level === undefined) {
-    throw new Error('找不到 w4_l02');
-  }
-  const layout = createEnvironmentLayout(level, QUALITY_PRESETS.ultra.props);
-  if (layout === undefined) {
-    throw new Error('w4_l02 沒有環境佈局');
-  }
-  const environment = createEnvironment(level.layout.spot, layout, QUALITY_PRESETS.ultra.props, true);
+describe('超市前面的停車場：車後面有一根路燈時的近距離跟車鏡頭', () => {
+  const layout = createSiteLayout(GROCERY, QUALITY_PRESETS.ultra.props);
+  const siteProps = createSiteProps(layout, QUALITY_PRESETS.ultra.props, true);
 
   test('路燈、樹、背景車都登記了', () => {
     let count = 0;
-    environment.traverse((object) => {
+    siteProps.traverse((object) => {
       count += occludersOf(object).length;
     });
-    expect(count).toBeGreaterThanOrEqual(
-      layout.lot.lamps.length + layout.lot.trees.length + layout.lot.parkedCars.length,
-    );
+    expect(count).toBeGreaterThanOrEqual(layout.lamps.length + layout.trees.length + layout.parkedCars.length);
   });
 
-  test('車後方那一根路燈（正對車尾）被淡掉；其他路燈、樹、建築都不淡', () => {
+  test('車後方那一根路燈（正對車尾）被淡掉；其他路燈、樹都不淡', () => {
     // 車朝場地裡面，路燈在車後 13 ft：夾在鏡頭（車後 18 ft）與車之間。
-    const lamp = layout.lot.lamps[0];
+    const [lamp] = layout.lamps;
     if (lamp === undefined) {
-      throw new Error('w4_l02 沒有路燈');
+      throw new Error('沒有路燈');
     }
     const headingRad = headingFromDirection(-lamp.x, -lamp.z);
     const ahead = forward(headingRad);
     const pose: VehiclePose = { x: lamp.x + ahead.x * ftToM(13), z: lamp.z + ahead.z * ftToM(13), headingRad, steerRad: 0 };
     const camera = createGameCamera('chase_near', pose).camera;
-    const fade = createOcclusionFade(environment);
+    const fade = createOcclusionFade(siteProps);
     fade.update(camera.position, pose, true, FRAME_SECONDS);
     const fadedIn = (name: string): number => {
-      const mesh = environment.getObjectByName(name);
+      const mesh = siteProps.getObjectByName(name);
       return mesh instanceof InstancedMesh ? standIns(mesh).length : 0;
     };
     expect(fadedIn('lampPosts')).toBe(1);
     expect(fadedIn('lampLenses')).toBe(1);
     expect(fadedIn('treeTrunks')).toBe(0);
     expect(fadedIn('foliage')).toBe(0);
-    expect(fadedIn('environmentSlabs')).toBe(0);
-    expect(fadedIn('buildings')).toBe(0);
     // 鏡頭旁邊停著的背景車：貼著鏡頭的那一台也淡，最多一台。
     const fadedCars = CAR_MODEL_IDS.reduce(
       (total, model) => total + fadedIn(`parkedCars:${model}:paint`),

@@ -4,10 +4,7 @@ import { CustomBlending, Mesh, MeshBasicMaterial, OneMinusDstColorFactor } from 
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM } from '../src/core/units';
-import { LEVELS } from '../src/level/levelCatalog';
-import { GARAGE_ENVIRONMENT } from '../src/level/levelSchema';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { curbInnerBounds } from '../src/props/lotEdges';
 import { createLotLayout, spotLocalToWorld } from '../src/props/lotLayout';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
@@ -18,7 +15,7 @@ import {
   QUALITY_PRESETS,
   WHEEL_STOP_CONFIG,
 } from '../src/render/renderConfig';
-import { raisedBoxesOf } from '../src/render/scene';
+import { lotRaisedBoxes } from '../src/render/scene';
 import { beamBrightness } from '../src/vehicle/carHeadlights';
 import {
   createRaisedPoolLight,
@@ -230,7 +227,7 @@ describe('照路緣實際的路線', () => {
 describe('場景裡的矮東西', () => {
   test('原型關：四段路緣石、目標車位的車擋、假車位的車擋', () => {
     const layout = createLotLayout(spot, startState, DEFAULT_SEED, QUALITY_PRESETS.high.props);
-    const boxes = raisedBoxesOf(spot, layout, undefined, undefined);
+    const boxes = lotRaisedBoxes(spot, layout.wheelStops);
     expect(boxes).toHaveLength(4 + 1 + layout.wheelStops.length);
     expect(boxes.filter((box) => box.heightM === CURB_CONFIG.heightM)).toHaveLength(4);
     // 前方的路緣在車位前緣之外。
@@ -245,26 +242,6 @@ describe('場景裡的矮東西', () => {
       expect(box.heightM).toBeLessThanOrEqual(RAISED.maxHeightM);
       expect(box.heightM).toBeGreaterThan(HEADLIGHT_CONFIG.poolLiftM);
       expect(Math.hypot(box.axisX, box.axisZ)).toBeCloseTo(1, 9);
-    }
-  });
-
-  test('矮路緣的關卡四面邊界都算；窄巷與車庫的邊界是高牆，不算', () => {
-    const bounded = LEVELS.filter((level) => level.boundsFt !== undefined);
-    expect(bounded.length).toBeGreaterThanOrEqual(10);
-    for (const level of bounded) {
-      const layout = createEnvironmentLayout(level, QUALITY_PRESETS.medium.props);
-      const boxes = raisedBoxesOf(level.layout.spot, undefined, layout, level);
-      if (level.environment === 'narrow_alley' || level.environment === GARAGE_ENVIRONMENT) {
-        expect(boxes.every((box) => box.heightM <= RAISED.maxHeightM), level.id).toBe(true);
-        expect(boxes.some((box) => box.heightM > ftToM(2)), level.id).toBe(false);
-      } else {
-        expect(boxes.length, level.id).toBeGreaterThanOrEqual(4);
-      }
-      for (const box of boxes) {
-        expect(box.heightM, level.id).toBeLessThanOrEqual(RAISED.maxHeightM);
-        expect(box.halfAlongM, level.id).toBeGreaterThan(0);
-        expect(box.halfAcrossM, level.id).toBeGreaterThan(0);
-      }
     }
   });
 });

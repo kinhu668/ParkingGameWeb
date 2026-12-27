@@ -98,17 +98,15 @@ describe('e2e 的鍵盤路線', () => {
     expect(session.collisions).toBe(0);
   });
 
-  // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都開得出去而且剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」；
-  // 10 FPS 以上零碰撞，再低最多擦到一下。4 步是 e2e 的節拍（e2e/driving.ts 的 STEPPED_FRAME_MS），e2e/tightSqueeze.spec.ts 斷言零碰撞、三項挑戰全拿。
+  // 開出去的關（w4_l06）兩側只有 1 ft 多：每種幀率都零碰撞開得出去、剛好 4 把（拿到「幾把內完成」）、趕得上「N 秒內」。
+  // 4 步是 e2e 的節拍（e2e/driving.ts 的 STEPPED_FRAME_MS），e2e/tightSqueeze.spec.ts 斷言零碰撞、三項挑戰全拿。
   it.each([...framesSteps, 4])('w4_l06 開出去：每幀 %i 步物理都過關、4 把、時間內', (stepsPerFrame) => {
     const session = drive('w4_l06', W4_L06_EXIT, stepsPerFrame);
     expect(session.status).toBe('parked');
     expect(session.moves).toBe(4);
-    expect(session.collisions).toBeLessThanOrEqual(stepsPerFrame <= 6 ? 0 : 1);
+    expect(session.collisions).toBe(0);
     const earned = sessionChallenges(session, challengeTimeS('w4_l06'));
-    expect(earned).toContain('few_moves');
-    expect(earned).toContain('time');
-    expect(earned.includes('no_collisions')).toBe(session.collisions === 0);
+    expect(earned).toEqual(expect.arrayContaining(['few_moves', 'time', 'no_collisions']));
   });
 
   // 上面「每幀 4 步」的結果要搬得到瀏覽器裡，靠的是這件事：時鐘照 installSteppedFrames 的方式往前走，

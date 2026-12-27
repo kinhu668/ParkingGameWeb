@@ -14,7 +14,7 @@ import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { parkingSpotFromFt } from '../src/level/parkingJudge';
-import { createSpotMarkings, patchPaintShader } from '../src/props/spotMarkings';
+import { createSpotArrow, createSpotMarkings, patchPaintShader } from '../src/props/spotMarkings';
 import { createFollowCamera, createPresetCamera, smoothingFactor } from '../src/render/followCamera';
 import {
   CAMERA_CONFIG,
@@ -791,6 +791,21 @@ describe('車位標線 spotMarkings', () => {
         Math.abs(positions.getZ(index)) < innerHalfLengthM - tolerance;
       expect(insideHole).toBe(false);
     }
+  });
+
+  test('方向箭頭：在車位正中間，比標線高一點，寬的那一頭指向車頭該朝的方向', () => {
+    const arrow = createSpotArrow(parkingSpotFromFt({ centerXFt: 40, centerZFt: -25, widthFt: 9, lengthFt: 18, headingDeg: 90 }));
+    arrow.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(arrow, true);
+    expect((bounds.min.x + bounds.max.x) / 2).toBeCloseTo(ftToM(40), 6);
+    expect((bounds.min.z + bounds.max.z) / 2).toBeCloseTo(ftToM(-25), 6);
+    expect(bounds.min.y).toBeGreaterThan(SPOT_MARKING_CONFIG.liftM);
+    const shape = arrow.getObjectByName('spotArrow') as Mesh;
+    const corners = shape.geometry.getAttribute('position');
+    const points = Array.from({ length: corners.count }, (_, index) => new Vector3().fromBufferAttribute(corners, index).applyMatrix4(shape.matrixWorld));
+    // 最寬的那一對點在中心以東：箭頭朝 90°（東）。
+    const widest = points.reduce((a, b) => (Math.abs(b.z - ftToM(-25)) > Math.abs(a.z - ftToM(-25)) ? b : a));
+    expect(widest.x).toBeGreaterThan(ftToM(40));
   });
 });
 

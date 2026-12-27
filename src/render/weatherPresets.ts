@@ -1,6 +1,6 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
 // 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。地下車庫的日光燈（garage）也是其中一筆。
-// 雷雨以外的照 1-1 的做法調過（surroundings、weatherQuality）；雷雨等到它那一批（docs/web-rollout-plan.md §4）。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
+// 雷雨以外的照 1-1 的做法調過（surroundings、weatherQuality）；雷雨現在沒有關卡用，只有 `?weather=storm` 看得到，還是原來的數值。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
 // 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨、夜晚、雨夜才換，其餘用 three 原本的）。
 import type { Scene } from 'three';
 import type { WeatherId } from '../core/weather';

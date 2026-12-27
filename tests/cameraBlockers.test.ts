@@ -125,25 +125,7 @@ describe('收集擋塊', () => {
     },
   );
 
-  test('巷子（w4_l07）：兩旁的整棟建築是擋塊，四面的高度各自不同；路燈不是', () => {
-    const level = levelById('w4_l07');
-    if (level === undefined) {
-      throw new Error('找不到 w4_l07');
-    }
-    const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS.medium));
-    // 南面那一棟（車的正後方）：比遠距離跟車鏡頭的高度矮——鏡頭原本就是落在它的屋頂上方。
-    const south = blockers.find(
-      (blocker) => mToFt(blocker.center.z) > 60 && mToFt(blocker.size.x) > 60,
-    );
-    if (south === undefined) {
-      throw new Error('找不到南面的建築');
-    }
-    expect(mToFt(blockerTopM(south))).toBeLessThan(mToFt(GAME_CAMERA_CONFIG.chaseFar.heightM));
-    // 沒有細桿：路燈的燈桿 0.6 ft 見方。
-    expect(blockers.every((blocker) => mToFt(Math.max(blocker.size.x, blocker.size.z)) > 3)).toBe(true);
-  });
-
-  test('空曠的停車場（w1_l01）：邊界是矮路緣，不算擋塊；停著的背景車算', () => {
+  test('停車場（w1_l01）：矮路緣與路燈的細桿不算擋塊；停著的背景車算', () => {
     const level = levelById('w1_l01');
     if (level === undefined) {
       throw new Error('找不到 w1_l01');
@@ -151,6 +133,8 @@ describe('收集擋塊', () => {
     const blockers = collectCameraBlockers(buildLevelWorld(level, QUALITY_PRESETS.medium));
     expect(blockers.length).toBeGreaterThan(0);
     expect(blockers.every((blocker) => mToFt(blockerTopM(blocker)) >= 3.4)).toBe(true);
+    // 路燈的燈桿 0.6 ft 見方。
+    expect(blockers.every(({ size }) => mToFt(Math.max(size.x, size.z)) > 3)).toBe(true);
     expect(
       blockers.some(
         (blocker) =>

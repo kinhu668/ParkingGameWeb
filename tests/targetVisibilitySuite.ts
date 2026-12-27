@@ -14,7 +14,7 @@ import { FIXED_STEP_SECONDS, TARGET_POINTER_RULES } from '../src/core/gameConfig
 import { forward, headingDelta, right, type GroundVector } from '../src/core/heading';
 import { ftToM, radToDeg } from '../src/core/units';
 import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
-import { LEVELS, worldLevels } from '../src/level/levelCatalog';
+import { LEVELS } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import type { ParkingSpot } from '../src/level/parkingJudge';
@@ -160,28 +160,6 @@ function cameraAtStart(
   return game;
 }
 
-/** 地面上一個矩形（出口帶或地面標示）裡的取樣點：橫向 3 格 × 縱向 5 格，貼地。 */
-function footprintPoints(center: { x: number; z: number }, headingRad: number, widthM: number, lengthM: number): Vector3[] {
-  const ahead = forward(headingRad);
-  const side = right(headingRad);
-  const points: Vector3[] = [];
-  for (const across of [-0.4, 0, 0.4]) {
-    for (const along of [-0.4, -0.2, 0, 0.2, 0.4]) {
-      points.push(
-        new Vector3(
-          center.x + ahead.x * along * lengthM + side.x * across * widthM,
-          0.02,
-          center.z + ahead.z * along * lengthM + side.z * across * widthM,
-        ),
-      );
-    }
-  }
-  return points;
-}
-
-/** 出口箭頭要有這麼多比例的取樣點在畫面裡、沒被擋住，才算「看得到往哪裡出去」。 */
-const EXIT_ARROW_SEEN_FRACTION = 0.5;
-
 interface RouteLog {
   /** 參考路線轉完第一個彎（車頭方向離起點超過 80°）的時間；沒有這樣的彎是 null。 */
   readonly firstTurnS: number | null;
@@ -275,7 +253,7 @@ const NO_TURN: ReadonlyMap<string, number> = new Map([['w1_l05', 2]]);
 /** 從外面開進房子裡才停的關（自己家的車庫、市區停車場）：從街上看不進去，進了門才看得到標記；離停妥至少還有這麼多秒。 */
 const INDOOR_SPOTS = { ids: ['w1_l08', 'w3_l01'], seenBeforeParkedS: 3 };
 
-/** 開場看得到車位，開出去的關看得到出口（檔頭的 1）。 */
+/** 開場看得到車位或出口，不然有指標（檔頭的 1）。 */
 export function targetAtStart(): void {
   describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 開場', (_id, level) => {
     const world = worldOf(level);
@@ -289,50 +267,6 @@ export function targetAtStart(): void {
         const pointer = targetPointerReadout(session, 'forward', targetView(game, spot), false) !== null;
         const hint = spotHintVisible(session, 'forward', false);
         expect(seen || pointer || hint).toBe(true);
-      });
-    });
-  });
-
-  // 開出去的關（第 4 世界）：出口常常在車的後方或側面，往前看的鏡頭照不到出口帶。
-  // 所以每一關在起點附近的地上另外漆一個出口箭頭（markings 的 exit_arrow：EXIT 字＋指向出口的箭頭），
-  // 預設鏡頭（遠距離跟車）與俯視開場就看得到它（或出口帶本身）；其餘鏡頭靠 HUD 的出口方向（上面那一組測試）。
-  describe.each(
-    worldLevels(4)
-      .filter((level) => level.goal === 'exit')
-      .map((level) => [level.id, level] as const),
-  )('%s 開場（開出去的關）', (_id, level) => {
-    const world = worldOf(level);
-    const { spot } = level.layout;
-    const arrows = level.markingsFt
-      .filter((marking) => marking.type === 'exit_arrow')
-      .map((marking) =>
-        footprintPoints(
-          { x: ftToM(marking.centerXFt), z: ftToM(marking.centerZFt) },
-          (marking.headingDeg * Math.PI) / 180,
-          ftToM(marking.widthFt),
-          ftToM(marking.lengthFt),
-        ),
-      );
-    const band = footprintPoints(spot, spot.headingRad, spot.widthM, spot.lengthM);
-
-    test('地上的出口箭頭都指向出口帶（與開出去的方向差不到 90°，而且箭頭前方就是出口線那一側）', () => {
-      for (const marking of level.markingsFt.filter((candidate) => candidate.type === 'exit_arrow')) {
-        const headingRad = (marking.headingDeg * Math.PI) / 180;
-        const ahead = forward(headingRad);
-        const toBand = { x: spot.x - ftToM(marking.centerXFt), z: spot.z - ftToM(marking.centerZFt) };
-        expect(ahead.x * toBand.x + ahead.z * toBand.z).toBeGreaterThan(0);
-        expect(Math.abs(radToDeg(headingDelta(headingRad, spot.headingRad)))).toBeLessThanOrEqual(90);
-      }
-    });
-
-    describe.each(ASPECTS)('%s', (_label, aspect) => {
-      test.each(['chase_far', 'top'] as const)('%s：地上看得到出口帶或一個出口箭頭（一半以上在畫面裡、沒被擋住）', (view) => {
-        const { camera } = cameraAtStart(view, level, world, aspect);
-        camera.updateMatrixWorld(true);
-        camera.updateProjectionMatrix();
-        const meshes = world.hardMeshes(view, camera, level.layout.startState);
-        const fractions = [band, ...arrows].map((points) => seenCount(camera, points, meshes) / points.length);
-        expect(Math.max(...fractions)).toBeGreaterThanOrEqual(EXIT_ARROW_SEEN_FRACTION);
       });
     });
   });

@@ -1,5 +1,5 @@
 // 閃電的電弧：形狀與落點只由種子與「第幾道」決定；整條都在場地外面、不從玩家頭上穿過、不會塞住鏡頭；
-// 第一道（t = 2）在 w4_l08 的固定鏡頭裡看得到，沿路朝前看的遊戲鏡頭也看得到幾道；網格跟著閃光亮與淡。不開 WebGL。
+// 第一道（t = 2）在固定鏡頭裡看得到，沿路朝前看的遊戲鏡頭也看得到幾道；網格跟著閃光亮與淡。不開 WebGL。
 import { AdditiveBlending, Mesh, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { GAME_CAMERA_VIEWS } from '../src/core/cameraView';
@@ -29,6 +29,8 @@ const ARC = LIGHTNING_CONFIG.arc;
 const SEED = DEFAULT_SEED + 0x1f3;
 const STRIKES = 24;
 const ASPECT = 16 / 9;
+/** 拿來看雷雨的關：沒有一關平常就是雷雨，要用 ?weather=storm。 */
+const STORM_LEVEL = 'w1_l04';
 
 function areaOf(level: LevelDefinition): StrikeArea {
   return lightningStrikeArea(level.layout.spot, level.boundsFt);
@@ -90,7 +92,7 @@ function visibleSegments(camera: PerspectiveCamera, bolts: readonly Bolt[]): num
 }
 
 describe('電弧的形狀', () => {
-  const area = areaOf(levelOf('w4_l08'));
+  const area = areaOf(levelOf(STORM_LEVEL));
 
   test('同樣的種子與第幾道永遠是同一條；換種子或換一道就不同', () => {
     for (let strike = 0; strike < 5; strike += 1) {
@@ -292,8 +294,8 @@ describe('電弧在場地外面、離鏡頭遠', () => {
 });
 
 describe('電弧在畫面裡看得到', () => {
-  test('w4_l08：第一道（t = 2）在 ?cam=spot_low、?cam=top 的畫面裡', () => {
-    const level = levelOf('w4_l08');
+  test('第一道（t = 2）在 ?cam=spot_low、?cam=top 的畫面裡', () => {
+    const level = levelOf(STORM_LEVEL);
     const bolts = strikeBolts(SEED, 0, areaOf(level));
     const vehicle = vehicleOnRouteAt(level, LIGHTNING_CONFIG.firstStrikeS) ?? level.layout.startState;
     const { spot } = level.layout;
@@ -303,8 +305,8 @@ describe('電弧在畫面裡看得到', () => {
     expect(seen('top')).toBeGreaterThanOrEqual(1);
   });
 
-  test.each(['chase_near', 'chase_far', 'hood', 'cockpit'] as const)('w4_l08 沿官方路線，%s 看得到不只一道', (view) => {
-    const level = levelOf('w4_l08');
+  test.each(['chase_near', 'chase_far', 'hood', 'cockpit'] as const)('沿官方路線，%s 看得到不只一道', (view) => {
+    const level = levelOf(STORM_LEVEL);
     const seen = lightningSchedule(SEED, level.timeLimitS).filter((timeS, strike) => {
       const vehicle = vehicleOnRouteAt(level, timeS) ?? level.layout.startState;
       const { camera } = createGameCamera(view, vehicle);
@@ -327,7 +329,7 @@ describe('電弧在畫面裡看得到', () => {
 });
 
 describe('電弧的網格', () => {
-  const area = areaOf(levelOf('w4_l08'));
+  const area = areaOf(levelOf(STORM_LEVEL));
   const fog = WEATHER_PRESETS.storm.fog;
 
   test('還沒打過（定格的 t = 0）或沒在閃：整組不畫', () => {

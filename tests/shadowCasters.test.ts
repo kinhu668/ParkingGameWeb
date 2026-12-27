@@ -1,18 +1,15 @@
-// 第 3 階段的陰影：建築（環境的主建築、背景樓）、巷子的高牆與邊界、假車位的車擋都要投影；
-// 建築的影子在太陽很低時有長度上限（props/shadowReach.ts），不會把整個場地罩進影子裡。不開 WebGL。
-import { InstancedMesh, Matrix4, MeshDepthMaterial, ShaderLib, Vector3, type Object3D } from 'three';
+// 陰影：障礙物、原型關的背景樓都要投影；背景樓的影子在太陽很低時有長度上限（props/shadowReach.ts），
+// 不會把整個場地罩進影子裡；陰影相機的範圍容得下高的投影物。不開 WebGL。
+import { InstancedMesh, MeshDepthMaterial, ShaderLib, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { degToRad, ftToM } from '../src/core/units';
 import { WEATHER_IDS } from '../src/core/weather';
-import { LEVELS, levelById } from '../src/level/levelCatalog';
-import type { LevelDefinition } from '../src/level/levelSchema';
+import { LEVELS } from '../src/level/levelCatalog';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
-import { createEnvironmentLayout } from '../src/props/environmentLayout';
-import { createEnvironment } from '../src/props/environments';
 import { createLotLayout } from '../src/props/lotLayout';
 import { createLotProps } from '../src/props/lotProps';
-import { BOUNDS_STYLES, WALL_STYLES, createObstacleMeshes } from '../src/props/obstacleMeshes';
+import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import {
   SHADOW_MAX_HEIGHT_UNIFORM,
   buildingShadowMaxHeightM,
@@ -26,14 +23,6 @@ import { fitShadowBox } from '../src/render/shadowArea';
 import { SUN_DIRECTION, directionToSun } from '../src/render/sky';
 import { weatherPreset } from '../src/render/weatherPresets';
 
-function requireLevel(id: string): LevelDefinition {
-  const level = levelById(id);
-  if (level === undefined) {
-    throw new Error(`找不到 ${id}`);
-  }
-  return level;
-}
-
 function named(root: Object3D, name: string): InstancedMesh {
   const found = root.getObjectByName(name);
   if (!(found instanceof InstancedMesh)) {
@@ -42,34 +31,9 @@ function named(root: Object3D, name: string): InstancedMesh {
   return found;
 }
 
-function environmentOf(id: string, shadowHeightM?: number): Object3D {
-  const level = requireLevel(id);
-  const props = QUALITY_PRESETS.high.props;
-  const layout = createEnvironmentLayout(level, props);
-  if (layout === undefined) {
-    throw new Error(`${id} 沒有環境佈局`);
-  }
-  return createEnvironment(level.layout.spot, layout, props, true, true, shadowHeightM);
-}
-
 function sunOf(weather: (typeof WEATHER_IDS)[number]): { x: number; y: number; z: number } {
   const { sun } = weatherPreset(weather);
   return directionToSun(degToRad(sun.azimuthDeg), degToRad(sun.elevationDeg));
-}
-
-/** 這個 InstancedMesh 裡最高的實例頂多高（公尺；單位方塊的實例）。 */
-function tallestTopM(mesh: InstancedMesh): number {
-  const matrix = new Matrix4();
-  const position = new Vector3();
-  const scale = new Vector3();
-  let top = 0;
-  for (let index = 0; index < mesh.count; index += 1) {
-    mesh.getMatrixAt(index, matrix);
-    position.setFromMatrixPosition(matrix);
-    scale.setFromMatrixScale(matrix);
-    top = Math.max(top, position.y + scale.y);
-  }
-  return top;
 }
 
 /** onBeforeCompile 會動到的兩個欄位。 */
@@ -129,42 +93,7 @@ describe('建築的影子長度上限', () => {
   });
 });
 
-describe('建築會投影', () => {
-  // 以前主建築與背景樓都不投影（怕黃昏的低太陽把場地罩黑）；現在一律投影，低太陽時靠影子長度上限。
-  test.each(['w4_l02', 'w4_l03', 'w4_l07'])('%s：主建築（environmentSlabs）投影', (id) => {
-    const slabs = named(environmentOf(id), 'environmentSlabs');
-    expect(slabs.castShadow).toBe(true);
-    expect(slabs.receiveShadow).toBe(true);
-    // 沒給上限 = 照實投影，用 three 內建的深度材質。
-    expect(slabs.customDepthMaterial).toBeUndefined();
-    // 真的有夠高的體塊（不是只有人行道）。
-    expect(tallestTopM(slabs)).toBeGreaterThan(ftToM(10));
-  });
-
-  test('給了上限：主建築與背景樓都換成有上限的深度材質；畫面上的網格不變', () => {
-    const capM = buildingShadowMaxHeightM(sunOf('dusk'));
-    // 量販店有主建築也有背景樓；街道只有主建築（environmentSlabs）。
-    for (const [id, names] of [
-      ['w4_l02', ['environmentSlabs', 'buildings']],
-      ['w4_l03', ['environmentSlabs']],
-    ] as const) {
-      const free = environmentOf(id);
-      const capped = environmentOf(id, capM);
-      for (const name of names) {
-        const mesh = named(capped, name);
-        expect(mesh.castShadow, `${id} ${name}`).toBe(true);
-        expect(mesh.customDepthMaterial, `${id} ${name}`).toBeInstanceOf(MeshDepthMaterial);
-        expect(mesh.customDepthMaterial?.userData[SHADOW_MAX_HEIGHT_UNIFORM]).toBe(capM);
-        // 上限真的比樓矮（否則等於沒壓）。
-        expect(tallestTopM(mesh)).toBeGreaterThan(capM);
-        // 看得到的網格一模一樣：只有影子變短。
-        expect(Array.from(mesh.instanceMatrix.array)).toEqual(
-          Array.from(named(free, name).instanceMatrix.array),
-        );
-      }
-    }
-  });
-
+describe('擺設會投影', () => {
   test.each(QUALITY_LEVELS)('原型關 %s：背景樓投影，黃昏有上限', (level) => {
     const quality = QUALITY_PRESETS[level];
     const { spot, startState } = PROTOTYPE_LAYOUT;
@@ -185,32 +114,11 @@ describe('建築會投影', () => {
     }
     expect(named(group, 'parkedCars:sedan:paint').castShadow).toBe(true);
   });
-});
 
-describe('牆與邊界會投影', () => {
-  // 以前高於 10 ft 的牆與邊界不投影（怕巷子全黑）；巷子裡一邊在影子裡才是對的。
-  test('窄巷：兩側的高牆（bounds）與牆障礙物（wall）都投影', () => {
-    const level = requireLevel('w4_l07');
-    expect(level.environment).toBe('narrow_alley');
-    expect(BOUNDS_STYLES.narrow_alley.heightFt).toBeGreaterThan(10);
-    expect(WALL_STYLES.narrow_alley.heightFt).toBeGreaterThan(10);
-    const group = createObstacleMeshes(level, 'low');
-    const bounds = named(group, 'bounds');
-    expect(bounds.castShadow).toBe(true);
-    expect(bounds.receiveShadow).toBe(true);
-    expect(bounds.count).toBe(4);
-    const walls = named(group, 'obstacle:wall');
-    expect(walls.count).toBeGreaterThan(0);
-    expect(walls.castShadow).toBe(true);
-    // 牆照實投影：不用有上限的深度材質。
-    expect(bounds.customDepthMaterial).toBeUndefined();
-    expect(walls.customDepthMaterial).toBeUndefined();
-  });
-
-  test('每一關的每一種障礙物與邊界都投影', () => {
+  test('每一關的每一種障礙物都投影', () => {
     for (const level of LEVELS) {
       createObstacleMeshes(level, 'low').traverse((child) => {
-        if (child instanceof InstancedMesh && (child.name === 'bounds' || child.name.startsWith('obstacle:'))) {
+        if (child instanceof InstancedMesh && child.name.startsWith('obstacle:')) {
           expect(child.castShadow, `${level.id} ${child.name}`).toBe(true);
         }
       });
@@ -251,17 +159,9 @@ describe('陰影相機的近平面容得下高的投影物', () => {
     }
   });
 
-  test('遊戲的陰影範圍：窄巷的牆頂、每一關最高的主建築體塊都不超過 lotShadowCasterHeightM', () => {
+  test('遊戲的陰影範圍：每一關、每種天氣，近平面都在遠平面之前', () => {
     expect(SUN_CONFIG.lotShadowCasterHeightM).toBeGreaterThan(SUN_CONFIG.lotShadowMaxHeightM);
-    expect(ftToM(BOUNDS_STYLES.narrow_alley.heightFt * 1.5)).toBeLessThan(
-      SUN_CONFIG.lotShadowCasterHeightM,
-    );
-    for (const id of ['w4_l02', 'w4_l03', 'w4_l07']) {
-      expect(tallestTopM(named(environmentOf(id), 'environmentSlabs')), id).toBeLessThanOrEqual(
-        SUN_CONFIG.lotShadowCasterHeightM,
-      );
-    }
-    // 近平面一定在遠平面之前；原型關的場地很大，換成高太陽的天氣時近平面會退到光源後面（負值），不夾住。
+    // 原型關的場地很大，換成高太陽的天氣時近平面會退到光源後面（負值），不夾住。
     for (const weather of WEATHER_IDS) {
       const sun = sunOf(weather);
       const boxes = [

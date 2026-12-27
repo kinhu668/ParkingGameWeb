@@ -1,11 +1,13 @@
 // 車位標線：磨損過的白漆矩形外框，平貼地面、略高於地面避免與地面共面閃爍。
 // 標線的外緣就是判定用的車位邊界：車身壓在線上算在內，超出線的外緣才算出界。
 // 幾何是完整的外框；缺口、毛邊、褪色、輪胎磨痕在著色器裡依車位本地座標算（不透明度與顏色），不影響判定。
-import { Mesh, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2, Vector4 } from 'three';
+import { Mesh, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2, Vector4, type Group } from 'three';
 import { headingToRotationY } from '../core/heading';
+import { ftToM } from '../core/units';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { SPOT_MARKING_CONFIG } from '../render/renderConfig';
 import type { ShaderSource } from '../materials/shaderPatch';
+import { createSpotFrame } from './lotEdges';
 
 /** 在 path 上畫一個以原點為中心的矩形。 */
 function traceRectangle(path: Path, halfWidthM: number, halfLengthM: number): void {
@@ -165,4 +167,46 @@ export function createSpotMarkings(spot: ParkingSpot): Mesh {
   markings.rotation.y = headingToRotationY(spot.headingRad);
   markings.receiveShadow = true;
   return markings;
+}
+
+/** 方向箭頭：比標線再高一點點，不與車位的漆共面。 */
+const ARROW_LIFT_M = SPOT_MARKING_CONFIG.liftM * 1.5;
+const ARROW_OPACITY = 0.55;
+
+/**
+ * 目標車位裡的方向箭頭（平貼地面）：指向停好時車頭該朝的方向，倒車入庫時才知道哪一頭是車頭。
+ */
+export function createSpotArrow(spot: ParkingSpot): Group {
+  const stemHalfM = ftToM(0.45);
+  const headHalfM = ftToM(1.5);
+  const headLengthM = ftToM(3.2);
+  const lengthM = Math.min(spot.lengthM * 0.42, ftToM(9));
+  const tipY = lengthM / 2;
+  const neckY = tipY - headLengthM;
+  // 畫在 XY 平面：+Y 是車位前方；躺平後 +Y 變成本地 −Z。
+  const outline = new Shape();
+  outline.moveTo(-stemHalfM, -lengthM / 2);
+  outline.lineTo(stemHalfM, -lengthM / 2);
+  outline.lineTo(stemHalfM, neckY);
+  outline.lineTo(headHalfM, neckY);
+  outline.lineTo(0, tipY);
+  outline.lineTo(-headHalfM, neckY);
+  outline.lineTo(-stemHalfM, neckY);
+  outline.closePath();
+  const arrow = new Mesh(
+    new ShapeGeometry(outline).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({
+      color: SPOT_MARKING_CONFIG.color,
+      roughness: SPOT_MARKING_CONFIG.roughness,
+      transparent: true,
+      opacity: ARROW_OPACITY,
+      depthWrite: false,
+    }),
+  );
+  arrow.name = 'spotArrow';
+  arrow.position.y = ARROW_LIFT_M;
+  arrow.receiveShadow = true;
+  const frame = createSpotFrame(spot);
+  frame.add(arrow);
+  return frame;
 }
