@@ -31,6 +31,8 @@ interface Rules {
   /** 招牌的字，每一塊用一次。 */
   readonly signs: readonly string[];
   readonly triangles: Readonly<Record<VehicleDetail, number>>;
+  /** 屋裡擺的模型車另外算的網格數。 */
+  readonly cars?: number;
   /** 超出正面（z = 0）最多多遠：地上的東西、立體字、9 ft 以上的雨遮。null = 沒有店前走道的佈景。 */
   readonly reach: { readonly ground: number; readonly letters: number; readonly above: number } | null;
   /** 沒有店前走道的：最前面（+Z）到哪裡。 */
@@ -285,11 +287,14 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     left: -140,
     right: 140,
     back: -110,
-    top: 20,
-    signs: [],
-    triangles: { low: 14_000, high: 50_000 },
+    top: 20.7,
+    signs: ['EXIT', 'HALF CLUTCH MOTORWORKS', 'MONTHLY PARKING', 'NO SMOKING', 'OFFICE'],
+    // 房子本身 25 000／70 000；改裝店裡的兩台車是照車廠做的，再加 32 000／41 000。
+    triangles: { low: 57_000, high: 111_000 },
+    cars: 4,
     reach: null,
-    front: 69,
+    // 臨街的窗台與牆頂的壓頂凸出來一點。
+    front: 69.2,
   },
   publicGarage: {
     environment: 'parking_garage',
@@ -385,7 +390,7 @@ function cornersOf(building: Group): Corner[] {
 const CASES = SITE_BUILDING_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
 
 describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
-  const { left, right, back, top, bottom = 0, triangles, reach, front = Infinity } = RULES[id];
+  const { left, right, back, top, bottom = 0, triangles, cars = 0, reach, front = Infinity } = RULES[id];
   const building = build(id, detail);
   const corners = cornersOf(building);
   const outside = corners.filter(({ position }) => position.z > SLACK_FT);
@@ -430,7 +435,7 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
 
   test('繪製數與三角形數在預算內；實心的東西投影也受影，玻璃不擋光', () => {
     const meshes = meshesOf(building);
-    expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+    expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS + cars);
     expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
     for (const { name, castShadow, receiveShadow, material } of meshes) {
       const solid = !['inside', 'glass', 'stains', 'wires'].includes(kindOf(name));
