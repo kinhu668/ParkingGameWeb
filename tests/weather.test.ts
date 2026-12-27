@@ -4,7 +4,7 @@ import { Color, LineBasicMaterial, Scene } from 'three';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { parseFxOffParam } from '../src/core/urlParams';
-import { WEATHER_IDS, isNight, parseWeatherParam, resolveWeather } from '../src/core/weather';
+import { WEATHER_IDS, isNight, parseWeatherParam, resolveWeather, type WeatherId } from '../src/core/weather';
 import { createLightning, flashCurve, lightningSchedule } from '../src/effects/lightning';
 import { DEFAULT_RAIN_STYLE, LOW_RAIN_STYLE, createRain } from '../src/effects/rain';
 import { LEVELS } from '../src/level/levelCatalog';
@@ -41,7 +41,7 @@ describe('?weather= 的解析', () => {
   test('室內車庫的日光燈（garage）不是網址選得到的天氣', () => {
     expect(WEATHER_IDS).not.toContain('garage');
     expect(parseWeatherParam('?weather=garage')).toBeUndefined();
-    expect(resolveWeather('?weather=garage', 'dusk')).toBe('dusk');
+    expect(resolveWeather('?weather=garage', { environment: 'open_lot', weather: 'dusk' })).toBe('dusk');
     expect(resolveWeather('?weather=garage')).toBe('clear');
   });
 
@@ -59,29 +59,34 @@ describe('?weather= 的解析', () => {
 });
 
 describe('resolveWeather：網址蓋過關卡 JSON', () => {
+  const street = (weather: WeatherId) => ({ environment: 'city_street', weather }) as const;
+
   test('網址有給就用網址的', () => {
-    expect(resolveWeather('?weather=night', 'clear')).toBe('night');
-    expect(resolveWeather('?weather=dusk', 'storm')).toBe('dusk');
+    expect(resolveWeather('?weather=night', street('clear'))).toBe('night');
+    expect(resolveWeather('?weather=dusk', street('storm'))).toBe('dusk');
   });
 
-  test('網址沒給或不認得就用關卡的；關卡也沒有就是 clear', () => {
-    expect(resolveWeather('', 'wet')).toBe('wet');
-    expect(resolveWeather('?weather=nope', 'rain')).toBe('rain');
+  test('網址沒給或不認得就用關卡的；沒有關卡就是 clear', () => {
+    expect(resolveWeather('', street('wet'))).toBe('wet');
+    expect(resolveWeather('?weather=nope', street('rain'))).toBe('rain');
     expect(resolveWeather('?quality=low')).toBe('clear');
   });
 
-  test('室內車庫（關卡的 weather 是 garage）不受網址影響：沒有天氣可換', () => {
-    expect(resolveWeather('', 'garage')).toBe('garage');
-    for (const weather of WEATHER_IDS) {
-      expect(resolveWeather(`?weather=${weather}`, 'garage'), weather).toBe('garage');
+  test('車庫不受網址影響：燈與日光照自己的天氣算好', () => {
+    for (const weather of ['clear', 'night'] as const) {
+      const garage = { environment: 'parking_garage', weather } as const;
+      expect(resolveWeather('', garage)).toBe(weather);
+      for (const other of WEATHER_IDS) {
+        expect(resolveWeather(`?weather=${other}`, garage), other).toBe(weather);
+      }
+      expect(resolveWeather('?level=w3_l01&weather=RAIN&quality=low', garage)).toBe(weather);
     }
-    expect(resolveWeather('?level=w3_l01&weather=RAIN&quality=low', 'garage')).toBe('garage');
   });
 
   test('原型關的天氣是 dusk；每一關的天氣都有預設值', () => {
-    expect(resolveWeather('', PROTOTYPE_LEVEL.weather)).toBe('dusk');
+    expect(resolveWeather('', PROTOTYPE_LEVEL)).toBe('dusk');
     for (const level of LEVELS) {
-      expect(WEATHER_PRESETS[resolveWeather('', level.weather)], level.id).toBeDefined();
+      expect(WEATHER_PRESETS[resolveWeather('', level)], level.id).toBeDefined();
     }
   });
 });

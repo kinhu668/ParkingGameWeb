@@ -5,7 +5,6 @@ import { BufferAttribute, BufferGeometry, Color, MathUtils, Vector3 } from 'thre
 import { createRng } from '../core/rng';
 import { mToFt } from '../core/units';
 import type { BoundsFt } from '../level/collision';
-import type { Ramp } from '../level/terrain';
 import { assemble, box, type Point } from './partShapes';
 
 const CONCRETE = 0xa7a59e;
@@ -250,8 +249,18 @@ function wallFace(
   return parts.filter((part) => new Vector3().fromBufferAttribute(part.getAttribute('normal'), 0).lengthSq() > 0);
 }
 
+/** 舊的車庫外殼（garageShell.ts）畫的坡道：世界 3 換完就跟著外殼一起拿掉。 */
+export interface ShellRamp {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  readonly riseM: number;
+  readonly up: 1 | -1;
+}
+
 /** 坡道的範圍與高差（英尺）。 */
-function rampFt(ramp: Ramp): { minX: number; maxX: number; minZ: number; maxZ: number; rise: number } {
+function rampFt(ramp: ShellRamp): { minX: number; maxX: number; minZ: number; maxZ: number; rise: number } {
   return {
     minX: mToFt(ramp.minX),
     maxX: mToFt(ramp.maxX),
@@ -266,7 +275,7 @@ function rampFt(ramp: Ramp): { minX: number; maxX: number; minZ: number; maxZ: n
  * 側牆與擋土牆只有朝下半層的那一面：背面在坡道與上半層的地坪底下，看不到。
  * @param wallFt 四周的牆的厚度
  */
-export function rampWalls(ramp: Ramp, bounds: BoundsFt, wallFt: number): BufferGeometry[] {
+export function rampWalls(ramp: ShellRamp, bounds: BoundsFt, wallFt: number): BufferGeometry[] {
   const { minX, maxX, minZ, maxZ, rise } = rampFt(ramp);
   const { minXFt, maxXFt } = bounds;
   const length = maxZ - minZ;
@@ -298,7 +307,7 @@ const TYRE_DARK = 0x575755;
 const GROOVE_SHADE = 0.25;
 
 /** 坡道面與坡道頭尾的黃線（英尺，照平地擺，之後跟著地坪一起折起來）。 */
-export function rampSurfaceMarks(ramp: Ramp): BufferGeometry[] {
+export function rampSurfaceMarks(ramp: ShellRamp): BufferGeometry[] {
   const { minX, maxX, minZ, maxZ } = rampFt(ramp);
   const centerX = (minX + maxX) / 2;
   const halfWidth = (maxX - minX) / 2;

@@ -5,7 +5,7 @@ import { createAudioEngine, masterGain, type AudioEngine } from '../src/audio/au
 import { MENU_TRACK, MUSIC_SETTINGS, musicTrackFor, type MusicTrack } from '../src/audio/music';
 import type { SoundCommand } from '../src/audio/soundDirector';
 import { DEFAULT_AUDIO, type AudioSettings } from '../src/core/save';
-import { resolveWeather } from '../src/core/weather';
+import { resolveWeather, type WeatherId } from '../src/core/weather';
 import { FakeAudioContext, FakeBuffer, FakeGestureTarget, FakeNode, downstream, fakeHost, settled } from './fakeAudio';
 
 const HORN: SoundCommand = { type: 'alarmStart', index: 12, variant: { sound: 'horn', detuneCents: 0 } };
@@ -110,9 +110,11 @@ describe('下載的時機', () => {
 
   test('哪一首跟著實際的天氣（?weather= 蓋過關卡的）；關卡選擇畫面是白天的', async () => {
     const tracks = async (track: MusicTrack): Promise<string[]> => (await unlocked(track)).fetched;
-    expect(await tracks(musicTrackFor(resolveWeather('', 'clear')))).toEqual(['audio/bgm_day.mp3']);
-    expect(await tracks(musicTrackFor(resolveWeather('?weather=storm', 'clear')))).toEqual(['audio/bgm_night.mp3']);
-    expect(await tracks(musicTrackFor(resolveWeather('?weather=rain', 'night')))).toEqual(['audio/bgm_day.mp3']);
+    const trackOf = (urlSearch: string, weather: WeatherId) =>
+      tracks(musicTrackFor(resolveWeather(urlSearch, { environment: 'open_lot', weather })));
+    expect(await trackOf('', 'clear')).toEqual(['audio/bgm_day.mp3']);
+    expect(await trackOf('?weather=storm', 'clear')).toEqual(['audio/bgm_night.mp3']);
+    expect(await trackOf('?weather=rain', 'night')).toEqual(['audio/bgm_day.mp3']);
     expect(await tracks(MENU_TRACK)).toEqual(['audio/bgm_day.mp3']);
   });
 

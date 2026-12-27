@@ -22,25 +22,22 @@ export interface PiecewiseSurface extends Surface {
   readonly cutsZ: readonly number[];
 }
 
-/** 連接上下兩層的坡道：一塊沿 Z 爬升的矩形（公尺）。 */
+/** 連接上下兩層的坡道：一塊往北（−Z）爬升的矩形（公尺）。頭尾各 easeM 長的緩和段只有一半的坡度。 */
 export interface Ramp {
   readonly minX: number;
   readonly maxX: number;
   readonly minZ: number;
   readonly maxZ: number;
-  readonly riseM: number;
-  /** 往哪邊爬：−1 = 往 −Z（heading 0），1 = 往 +Z（heading 180）。 */
-  readonly up: 1 | -1;
+  readonly easeM: number;
 }
 
-/**
- * 錯層的車庫：坡道頂那條線以外整片是上半層，其餘（含坡道兩旁）是下半層。
- */
+/** 錯層的車庫：edgeZ 那條線以北是上半層，以南是下半層（高度 0）；坡道跨過那條線，兩旁是高低落差。 */
 export interface SplitLevel {
-  readonly ramp: Ramp;
-  /** 地坪：坡道兩側與坡道頂那條線上有高低落差。 */
+  readonly riseM: number;
+  readonly edgeZ: number;
+  readonly ramps: readonly [Ramp, ...Ramp[]];
   readonly ground: PiecewiseSurface;
-  /** 天花板抬高多少，也是跟車鏡頭的基準：與坡道同一段一起斜上去，處處連續。開得到車的地方與地坪相同。 */
+  /** 跟車鏡頭的基準，處處連續：每一個 x 都跟著第一條坡道斜上去。開得到車的地方與地坪相同。 */
   readonly overhead: PiecewiseSurface;
 }
 
@@ -65,32 +62,53 @@ export function slopedPlane(downhillRad: number, percent: number): Terrain {
 
 const FLAT: GroundVector = { x: 0, z: 0 };
 
-/** 一條坡道連起來的上下兩層；下半層的高度是 0。 */
-export function splitLevel(ramp: Ramp): Terrain {
-  const { minX, maxX, minZ, maxZ, riseM, up } = ramp;
-  const lengthM = maxZ - minZ;
-  const bottomZ = up < 0 ? maxZ : minZ;
-  const slope: GroundVector = { x: 0, z: (up * riseM) / lengthM };
-  /** 沿坡道走了多少：0 = 坡道底，1 = 坡道頂。 */
-  const climbed = (z: number): number => ((z - bottomZ) * up) / lengthM;
-  const onRamp = (x: number, z: number): boolean =>
-    x >= minX && x <= maxX && climbed(z) > 0 && climbed(z) < 1;
+/** 坡道中間那一段（最陡）的坡度：0.2 = 20%。 */
+export function rampSlope({ minZ, maxZ, easeM }: Ramp, riseM: number): number {
+  return riseM / (maxZ - minZ - easeM);
+}
+
+/** 坡道的縱剖面：z 那裡的高度與坡度。坡道以南是 0，以北是 riseM。 */
+function rampProfile(ramp: Ramp, riseM: number): (z: number) => { readonly height: number; readonly slope: number } {
+  const slope = rampSlope(ramp, riseM);
+  const lengthM = ramp.maxZ - ramp.minZ;
+  return (z) => {
+    const climbed = ramp.maxZ - z;
+    if (climbed <= 0 || climbed >= lengthM) {
+      return { height: climbed <= 0 ? 0 : riseM, slope: 0 };
+    }
+    if (climbed < ramp.easeM) {
+      return { height: (slope / 2) * climbed, slope: slope / 2 };
+    }
+    return climbed < lengthM - ramp.easeM
+      ? { height: slope * (climbed - ramp.easeM / 2), slope }
+      : { height: riseM - (slope / 2) * (lengthM - climbed), slope: slope / 2 };
+  };
+}
+
+/** 幾條坡道連起來的上下兩層；下半層的高度是 0。每一條坡道都要碰到 edgeZ。 */
+export function splitLevel(riseM: number, edgeZ: number, ramps: SplitLevel['ramps']): Terrain {
+  const profiles = ramps.map((ramp) => ({ ...ramp, at: rampProfile(ramp, riseM) }));
+  const along = rampProfile(ramps[0], riseM);
+  const folds = ({ minZ, maxZ, easeM }: Ramp): number[] => [minZ, minZ + easeM, maxZ - easeM, maxZ];
+  const uphill = (slope: number): GroundVector => (slope === 0 ? FLAT : { x: 0, z: -slope });
+  const rampAt = (x: number, z: number): (typeof profiles)[number] | undefined =>
+    profiles.find(({ minX, maxX, minZ, maxZ }) => x >= minX && x <= maxX && z > minZ && z < maxZ);
+  const ground: PiecewiseSurface = {
+    cutsX: [...new Set(ramps.flatMap(({ minX, maxX }) => [minX, maxX]))],
+    cutsZ: [...new Set([edgeZ, ...ramps.flatMap(folds)])],
+    heightAt: (x, z) => rampAt(x, z)?.at(z).height ?? (z <= edgeZ ? riseM : 0),
+    gradientAt: (x, z) => uphill(rampAt(x, z)?.at(z).slope ?? 0),
+  };
   const overhead: PiecewiseSurface = {
     cutsX: [],
-    cutsZ: [minZ, maxZ],
-    heightAt: (_x, z) => riseM * Math.min(Math.max(climbed(z), 0), 1),
-    gradientAt: (_x, z) => (climbed(z) > 0 && climbed(z) < 1 ? slope : FLAT),
-  };
-  const ground: PiecewiseSurface = {
-    cutsX: [minX, maxX],
-    cutsZ: [minZ, maxZ],
-    heightAt: (x, z) => (climbed(z) >= 1 ? riseM : onRamp(x, z) ? riseM * climbed(z) : 0),
-    gradientAt: (x, z) => (onRamp(x, z) ? slope : FLAT),
+    cutsZ: [...new Set(folds(ramps[0]))],
+    heightAt: (_x, z) => along(z).height,
+    gradientAt: (_x, z) => uphill(along(z).slope),
   };
   return {
     heightAt: ground.heightAt,
     gradientAt: ground.gradientAt,
-    split: { ramp, ground, overhead },
+    split: { riseM, edgeZ, ramps, ground, overhead },
   };
 }
 

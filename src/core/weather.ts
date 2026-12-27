@@ -2,8 +2,9 @@
 // 每種天氣長什麼樣子（天空、太陽、霧、地面、雨、閃電、路燈）在 render/weatherPresets.ts。
 import {
   DEFAULT_LEVEL_WEATHER,
-  INDOOR_WEATHER,
+  INDOOR_ENVIRONMENT,
   OUTDOOR_WEATHERS,
+  type LevelDefinition,
   type LevelWeather,
 } from '../level/levelSchema';
 
@@ -31,13 +32,12 @@ export function parseWeatherParam(urlSearch: string): WeatherId | undefined {
 }
 
 /**
- * 這一場要用的天氣：`?weather=` 蓋過關卡 JSON；網址沒給（或不認得）就用關卡的；關卡也沒填就是 clear。
- * 室內車庫（關卡的 `weather` 是 garage）沒有天氣可換：`?weather=` 不作用。
- * @param levelWeather 關卡 JSON 的 `weather`
+ * 這一場要用的天氣：`?weather=` 蓋過關卡 JSON；網址沒給（或不認得）就用關卡的；沒有關卡就是 clear。
+ * 車庫的燈與日光照自己的天氣算好：`?weather=` 不作用。
  */
-export function resolveWeather(urlSearch: string, levelWeather?: WeatherId): WeatherId {
-  if (levelWeather === INDOOR_WEATHER) {
-    return INDOOR_WEATHER;
+export function resolveWeather(urlSearch: string, level?: Pick<LevelDefinition, 'environment' | 'weather'>): WeatherId {
+  if (level?.environment === INDOOR_ENVIRONMENT) {
+    return level.weather;
   }
-  return parseWeatherParam(urlSearch) ?? levelWeather ?? DEFAULT_LEVEL_WEATHER;
+  return parseWeatherParam(urlSearch) ?? level?.weather ?? DEFAULT_LEVEL_WEATHER;
 }

@@ -216,9 +216,7 @@ describe('parseLevel：合法關卡', () => {
   });
 
   test.each(LEVEL_ENVIRONMENTS)('environment %s 認得', (environment) => {
-    // 室內車庫只能配日光燈（見下面的成對測試）。
-    const weather = environment === INDOOR_ENVIRONMENT ? INDOOR_WEATHER : 'rain';
-    expect(parseLevel(sampleWith({ environment, weather }), SOURCE).environment).toBe(environment);
+    expect(parseLevel(sampleWith({ environment, weather: 'rain' }), SOURCE).environment).toBe(environment);
   });
 
   test.each(LEVEL_WEATHERS)('weather %s 認得', (weather) => {
@@ -242,22 +240,14 @@ describe('parseLevel：合法關卡', () => {
   });
 
   test('室內車庫一定要有 bounds：四周的牆與天花板的範圍就是它', () => {
-    const garage = { environment: 'parking_garage', weather: 'garage' };
+    const garage = { environment: 'parking_garage' };
     expect(parseLevel(sampleWith(garage), SOURCE).boundsFt).toBeDefined();
     expect(errorOf(sampleWith({ ...garage, bounds: undefined }))).toBe(
       `${SOURCE}: bounds 在 parking_garage 是必填欄位`,
     );
   });
 
-  test('室內車庫與日光燈一定成對：車庫不能配戶外的天氣（不填也不行），戶外的環境不能配 garage', () => {
-    for (const weather of OUTDOOR_WEATHERS) {
-      expect(errorOf(sampleWith({ environment: 'parking_garage', weather }))).toBe(
-        `${SOURCE}: weather 在 parking_garage 必須是 garage，拿到 "${weather}"`,
-      );
-    }
-    expect(errorOf(sampleWith({ environment: 'parking_garage', weather: undefined }))).toBe(
-      `${SOURCE}: weather 在 parking_garage 必須是 garage，沒有這個欄位`,
-    );
+  test('戶外的環境不能配 garage 的日光燈', () => {
     for (const environment of LEVEL_ENVIRONMENTS.filter((id) => id !== INDOOR_ENVIRONMENT)) {
       expect(errorOf(sampleWith({ environment, weather: 'garage' }))).toBe(
         `${SOURCE}: weather garage 只能用在 parking_garage，environment 是 ${environment}`,

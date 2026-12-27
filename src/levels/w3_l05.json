@@ -12,7 +12,7 @@
   "parking": "bay",
   "head_in_heading": 270,
   "bounds": { "min": [-27, -61], "max": [27, 67] },
-  "ramp": { "pos": [0, 0, 0], "size": [12.4, 28], "heading": 0, "rise": 5 },
+  "split": { "edge": -14, "rise": 5, "ramps": [{ "pos": [0, 0, 0], "size": [12.4, 28], "ease": 0 }] },
   "start": { "pos": [3.5, 0, 40], "heading": 0 },
   "target": { "pos": [-18, 0, -29.5], "heading": 270, "size": [9, 18] },
   "obstacles": [

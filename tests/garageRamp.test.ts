@@ -2,11 +2,10 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
-import type { Ramp } from '../src/level/terrain';
-import { createGarageParapetGeometry, rampSurfaceMarks, rampWalls } from '../src/props/garageRamp';
+import { createGarageParapetGeometry, rampSurfaceMarks, rampWalls, type ShellRamp } from '../src/props/garageRamp';
 
 const BOUNDS = { minXFt: -27, maxXFt: 27, minZFt: -52, maxZFt: 52 };
-const rampUp = (up: 1 | -1): Ramp => ({
+const rampUp = (up: 1 | -1): ShellRamp => ({
   minX: ftToM(-6.2),
   maxX: ftToM(6.2),
   minZ: ftToM(-14),

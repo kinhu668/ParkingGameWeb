@@ -54,7 +54,7 @@ export function runBench(
     spot,
     start,
     level,
-    resolveWeather(window.location.search, level.weather),
+    resolveWeather(window.location.search, level),
     !parseFxOffParam(window.location.search),
   );
   const followCamera = createFollowCamera(start.x, start.z);

@@ -1,125 +1,122 @@
-// 錯層的車庫（docs/web-c4-plan.md）：分區的高度、關卡格式的檢查、車與鏡頭在坡道上的連續性、折起來的幾何。
+// 錯層的車庫（docs/web-rollout-plan.md §10）：上下兩層與坡道的高度、關卡格式的檢查、車與鏡頭在坡道上的連續性、折起來的幾何。
 import { BoxGeometry, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
-import { levelById } from '../src/level/levelCatalog';
+import { LEVELS } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel, type LevelDefinition } from '../src/level/levelSchema';
 import { startSession, stepSession } from '../src/level/session';
-import { splitLevel, type SplitLevel, type Terrain } from '../src/level/terrain';
+import { rampSlope, splitLevel } from '../src/level/terrain';
 import { drape } from '../src/render/drape';
 import { seatVehicle, shearCamera } from '../src/render/terrainView';
 
-const FILES: Record<string, unknown> = import.meta.glob('../src/levels/w3_l0[156].json', {
-  import: 'default',
-  eager: true,
-});
+/** 上半層在北邊（z ≤ 0），高 4 m；兩條寬 10 m 的坡道，一條沒有緩和段、一條頭尾各 5 m。 */
+const PLAIN = { minX: -5, maxX: 5, minZ: -10, maxZ: 10, easeM: 0 };
+const EASED = { minX: 20, maxX: 30, minZ: 0, maxZ: 25, easeM: 5 };
+const TERRAIN = splitLevel(4, 0, [PLAIN, EASED]);
 
-interface RawLevel {
-  readonly obstacles: readonly { readonly type: string; readonly pos: readonly number[] }[];
-  readonly ramp?: Readonly<Record<string, unknown>>;
-  readonly [field: string]: unknown;
-}
-
-function raw(id: string): RawLevel {
-  return FILES[`../src/levels/${id}.json`] as RawLevel;
-}
-
-function level(id: string): LevelDefinition {
-  const found = levelById(id);
-  if (found === undefined) {
-    throw new Error(`沒有 ${id}`);
-  }
-  return found;
-}
-
-function splitOf(id: string): { terrain: Terrain; split: SplitLevel } {
-  const { terrain } = level(id).layout;
-  if (terrain?.split === undefined) {
-    throw new Error(`${id} 應該有上下兩層`);
-  }
-  return { terrain, split: terrain.split };
-}
-
-/** 寬 10 m、長 20 m、升 4 m 的坡道，往 −Z 爬。 */
-const TERRAIN = splitLevel({ minX: -5, maxX: 5, minZ: -10, maxZ: 10, riseM: 4, up: -1 });
-
-describe('分區的高度', () => {
-  test('下半層 0、坡道線性爬升、坡道頂以外整片是上半層；坡道兩旁是下半層', () => {
-    expect([12, 10, 5, 0, -5].map((z) => TERRAIN.heightAt(0, z))).toEqual([0, 0, 1, 2, 3]);
-    expect([0, 30, -30].map((x) => TERRAIN.heightAt(x, -10.01))).toEqual([4, 4, 4]);
-    expect(TERRAIN.heightAt(6, -5)).toBe(0);
+describe('上下兩層與坡道的高度', () => {
+  test('分界以北是上半層、以南是 0；坡道自己從 0 爬到頂，兩旁是落差', () => {
+    expect([12, 10, 5, 0, -5, -10, -12].map((z) => TERRAIN.heightAt(0, z))).toEqual([0, 0, 1, 2, 3, 4, 4]);
+    expect([-30, 6, 40].map((x) => TERRAIN.heightAt(x, -0.01))).toEqual([4, 4, 4]);
+    expect([-30, 6, 40].map((x) => TERRAIN.heightAt(x, 0.01))).toEqual([0, 0, 0]);
     expect(TERRAIN.gradientAt(0, 0)).toEqual({ x: 0, z: -0.2 });
-    for (const [x, z] of [[0, 12], [0, -12], [6, 0]] as const) {
+    for (const [x, z] of [[0, 12], [0, -12], [6, -5], [6, 5]] as const) {
       expect(TERRAIN.gradientAt(x, z)).toEqual({ x: 0, z: 0 });
     }
   });
 
-  test('往 +Z 爬的坡道是鏡像', () => {
-    const south = splitLevel({ minX: -5, maxX: 5, minZ: -10, maxZ: 10, riseM: 4, up: 1 });
-    for (const z of [-12, -7, 0, 3, 11]) {
-      expect(south.heightAt(0, z)).toBeCloseTo(TERRAIN.heightAt(0, -z), 9);
+  test('緩和段是一半的坡度；高度處處連續，坡度就是高度的變化', () => {
+    expect(rampSlope(EASED, 4)).toBeCloseTo(0.2, 9);
+    expect([24, 22, 12, 3, 1].map((z) => TERRAIN.gradientAt(25, z).z)).toEqual([-0.1, -0.1, -0.2, -0.1, -0.1]);
+    expect(TERRAIN.heightAt(25, 20)).toBeCloseTo(0.5, 9);
+    expect(TERRAIN.heightAt(25, 5)).toBeCloseTo(3.5, 9);
+    for (const x of [0, 25]) {
+      for (let z = 30; z > -15; z -= 0.01) {
+        const climb = TERRAIN.heightAt(x, z - 0.01) - TERRAIN.heightAt(x, z);
+        expect(climb).toBeGreaterThanOrEqual(-1e-9);
+        expect(climb).toBeLessThan(0.01 * 0.2 + 1e-9);
+      }
     }
   });
 });
 
-describe('關卡格式', () => {
-  const broken = (id: string, change: Partial<RawLevel>): (() => LevelDefinition) => () =>
-    parseLevel({ ...raw(id), ...change }, 'test.json');
+/** 一座小小的錯層車庫：分界在 z = 0，坡道 12 × 36 ft、升 5 ft、頭尾各 8 ft 的緩和段。 */
+const GARAGE = {
+  id: 'garage',
+  name_key: 'level.garage.name',
+  world: 3,
+  environment: 'parking_garage',
+  weather: 'night',
+  vehicle: 'hothatch',
+  time_limit: 90,
+  target_time: 40,
+  max_collisions: 5,
+  parking: 'bay',
+  head_in_heading: 0,
+  bounds: { min: [-30, -60], max: [30, 60] },
+  split: { edge: 0, rise: 5, ramps: [{ pos: [0, 0, 0], size: [12, 36], ease: 8 }] },
+  start: { pos: [0, 0, 40], heading: 0 },
+  target: { pos: [0, 0, -45], heading: 0, size: [9, 18] },
+  obstacles: [
+    { type: 'wall', pos: [-6.35, 0, 0], heading: 0, size: [0.7, 36] },
+    { type: 'wall', pos: [6.35, 0, 0], heading: 0, size: [0.7, 36] },
+    { type: 'wall', pos: [-18, 0, -0.35], heading: 0, size: [24, 0.7] },
+    { type: 'wall', pos: [18, 0, 0.35], heading: 0, size: [24, 0.7] },
+  ],
+};
 
-  test.each(['w3_l05', 'w3_l06'])('%s：少任何一段矮牆都不收', (id) => {
-    const { obstacles } = raw(id);
-    const parapets = obstacles.filter((obstacle) => obstacle.type === 'garage_parapet');
-    expect(parapets).toHaveLength(4);
-    for (const parapet of parapets) {
-      expect(broken(id, { obstacles: obstacles.filter((obstacle) => obstacle !== parapet) })).toThrow(/garage_parapet/);
-    }
+describe('關卡格式的 split', () => {
+  const broken = (change: Partial<Record<keyof typeof GARAGE | 'grade' | 'markings', unknown>>): (() => LevelDefinition) => () =>
+    parseLevel({ ...GARAGE, ...change }, 'test.json');
+  const ramp = (change: Record<string, unknown>): Partial<Record<'split', unknown>> => ({
+    split: { ...GARAGE.split, ramps: [{ ...GARAGE.split.ramps[0], ...change }] },
   });
 
-  test('矮牆站在低的那一側（坡道外側、擋土牆腳下）不收；坡道超出 bounds 不收', () => {
-    const { obstacles } = raw('w3_l05');
-    const moved = (from: readonly number[], to: readonly number[]): RawLevel['obstacles'] =>
-      obstacles.map((obstacle) =>
-        obstacle.type === 'garage_parapet' && obstacle.pos.every((value, index) => value === from[index])
-          ? { ...obstacle, pos: to }
-          : obstacle,
-      );
-    expect(broken('w3_l05', { obstacles: moved([5.85, 0, 0], [7, 0, 0]) })).toThrow(/garage_parapet/);
-    expect(broken('w3_l05', { obstacles: moved([16.25, 0, -14.35], [16.25, 0, -13.2]) })).toThrow(/garage_parapet/);
-    expect(broken('w3_l05', { bounds: { min: [-27, -61], max: [27, 10] } })).toThrow(/bounds/);
+  test('牆擋住全部落差的收得下；少任何一段、或離落差太遠都不收', () => {
+    expect(broken({})().layout.terrain?.split?.ramps).toHaveLength(1);
+    GARAGE.obstacles.forEach((wall, index) => {
+      expect(broken({ obstacles: GARAGE.obstacles.filter((other) => other !== wall) }), String(index)).toThrow(/沒有牆擋住/);
+      const [x = 0, , z = 0] = wall.pos;
+      const away = index < 2 ? [x + Math.sign(x), 0, z] : [x, 0, z + Math.sign(z)];
+      expect(broken({ obstacles: GARAGE.obstacles.map((other) => (other === wall ? { ...wall, pos: away } : other)) }), String(index)).toThrow(/沒有牆擋住/);
+    });
   });
 
-  test('起點、目標、障礙物不能在坡道上或跨過落差', () => {
-    expect(broken('w3_l05', { start: { pos: [0, 0, 10], heading: 0 } })).toThrow(/起點/);
-    expect(broken('w3_l05', { target: { pos: [-18, 0, -14], heading: 270, size: [9, 18] } })).toThrow(/目標車位/);
-    expect(
-      broken('w3_l05', { obstacles: [...raw('w3_l05').obstacles, { type: 'cone', pos: [0, 0, 0] }] }),
-    ).toThrow(/平的地方/);
+  test('起點、目標、停著的東西不能在坡道上或跨過落差；坡道要整條在 bounds 裡', () => {
+    expect(broken({ start: { pos: [0, 0, 10], heading: 0 } })).toThrow(/起點/);
+    expect(broken({ target: { pos: [18, 0, -4], heading: 0, size: [9, 18] } })).toThrow(/目標車位/);
+    expect(broken({ obstacles: [...GARAGE.obstacles, { type: 'cone', pos: [0, 0, 0] }] })).toThrow(/平的地方/);
+    expect(broken({ bounds: { min: [-30, -60], max: [30, 15] }, start: { pos: [-20, 0, 6], heading: 90 } })).toThrow(/bounds/);
   });
 
-  test('只能沿南北向、坡度不超過 25%、只用在車庫；車庫不能用 grade，坡道關還不能有 markings', () => {
-    const { ramp } = raw('w3_l05');
-    expect(broken('w3_l05', { ramp: { ...ramp, heading: 90 } })).toThrow(/0 或 180/);
-    expect(broken('w3_l05', { ramp: { ...ramp, rise: 7.1 } })).toThrow(/25%/);
-    expect(broken('w3_l05', { environment: 'city_street', weather: 'clear' })).toThrow(/parking_garage/);
-    expect(broken('w3_l01', { grade: { downhill: 0, percent: 5 } })).toThrow(/parking_garage/);
-    expect(broken('w3_l05', { markings: [] })).toThrow(/markings/);
+  test('坡道要碰到分界、最陡 25%、緩和段不超過一半；只用在車庫，不能和 grade、markings 一起', () => {
+    expect(broken(ramp({ pos: [0, 0, 30] }))).toThrow(/分界/);
+    expect(broken(ramp({ size: [12, 27] }))).toThrow(/25%/);
+    expect(broken(ramp({ ease: 19 }))).toThrow(/一半/);
+    expect(broken({ split: { ...GARAGE.split, ramps: [] } })).toThrow(/至少要有一條/);
+    expect(broken({ environment: 'city_street' })).toThrow(/parking_garage/);
+    expect(broken({ split: undefined, grade: { downhill: 0, percent: 5 } })).toThrow(/parking_garage|split/);
+    expect(broken({ markings: [] })).toThrow(/markings/);
   });
 });
 
-describe.each(['w3_l05', 'w3_l06'])('%s 的官方路線', (id) => {
-  const { terrain, split } = splitOf(id);
-  const { layout, timeLimitS } = level(id);
+const SPLIT_LEVELS = LEVELS.flatMap((level) => {
+  const { terrain } = level.layout;
+  return terrain?.split === undefined ? [] : [{ level, terrain, split: terrain.split }];
+});
+
+describe.each(SPLIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s 的官方路線', (id, { level, terrain, split }) => {
   const route = routeForLevel(id);
   if (route === undefined) {
     throw new Error(`${id} 沒有官方路線`);
   }
   // 每 0.1 秒一個姿態。
   const poses = Array.from(
-    { length: Math.min(200, timeLimitS * 10) },
-    (_, index) => runRoute(layout, route, { maxSteps: 1 + (index * PHYSICS_HZ) / 10 }).vehicle,
+    { length: Math.min(300, level.timeLimitS * 10) },
+    (_, index) => runRoute(level.layout, route, { maxSteps: 1 + (index * PHYSICS_HZ) / 10 }).vehicle,
   );
 
   test('車身的高度與俯仰連續：每 0.1 秒變化不到 0.3 ft、4°；真的開到坡道上', () => {
@@ -145,7 +142,7 @@ describe.each(['w3_l05', 'w3_l06'])('%s 的官方路線', (id) => {
 });
 
 test('坡道上放開踏板會溜，踩住煞車不動', () => {
-  const { layout } = level('w3_l05');
+  const { layout } = parseLevel(GARAGE, 'test.json');
   const roll = (brake: boolean): number => {
     let session = startSession({ ...layout, startState: { ...layout.startState, x: 0, z: 0 } });
     // 點一下油門開始計時，之後放開。

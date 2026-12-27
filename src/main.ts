@@ -213,7 +213,7 @@ function createLevelScene(
     level.layout.spot,
     level.layout.startState,
     level,
-    resolveWeather(search, level.weather),
+    resolveWeather(search, level),
     !parseFxOffParam(search),
     level.layout.terrain,
   );
@@ -274,7 +274,7 @@ function runGame(
   // 音量與靜音：HUD 的靜音鈕或暫停面板改了就立刻套用並存起來。
   let audioSettings = savedAudio(loadSave(storage));
   // 天氣的環境聲（雨、雷雨、雨後的滴水）與背景音樂（白天的、夜晚的）跟著這一場實際用的天氣（`?weather=` 蓋過關卡的）。
-  const weather = resolveWeather(window.location.search, level.weather);
+  const weather = resolveWeather(window.location.search, level);
   const audio = createAudioEngine(
     browserAudioHost(window),
     audioSettings,
@@ -379,7 +379,7 @@ function runGame(
         hudRoot,
         gameScene.drawAssistViews,
         // 夜晚、雷雨的小畫面把暗處抬亮（主畫面的曝光不變）。
-        weatherPreset(resolveWeather(window.location.search, level.weather)).assistView,
+        weatherPreset(resolveWeather(window.location.search, level)).assistView,
         layout.terrain,
       );
 
@@ -843,7 +843,7 @@ function pageRenderContext(target: HTMLCanvasElement, level?: LevelDefinition): 
   const { settings } = resolvedQuality;
   return createRenderContext(
     target,
-    level === undefined ? settings : weatherQuality(settings, resolveWeather(search, level.weather)),
+    level === undefined ? settings : weatherQuality(settings, resolveWeather(search, level)),
     adaptsResolution(search, qualityHints),
   );
 }

@@ -22,7 +22,7 @@ import {
 import { parkingSpotFromFt, type ParkingSpotFt } from './parkingJudge';
 import { rulesFromLevel, type SessionRules } from './scoring';
 import type { SessionGoal, SessionLayout } from './session';
-import { slopedPlane, splitLevel, type SplitLevel, type Terrain } from './terrain';
+import { rampSlope, slopedPlane, splitLevel, type Ramp, type SplitLevel, type Terrain } from './terrain';
 
 /** `environment` 可用的值：做好擺設的場景環境。 */
 export const LEVEL_ENVIRONMENTS = [
@@ -36,13 +36,13 @@ export const LEVEL_ENVIRONMENTS = [
 
 export type LevelEnvironment = (typeof LEVEL_ENVIRONMENTS)[number];
 
-/** 室內的環境：有天花板，沒有天空。 */
+/** 車庫：燈與日光照關卡自己的天氣算好，網址換不掉；只有它有上下兩層（split）。 */
 export const INDOOR_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
 
 /** 戶外的七種天氣。 */
 export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night'] as const;
 
-/** 室內車庫的「天氣」：日光燈。`parking_garage` 只能配它，它也只能配 `parking_garage`。 */
+/** 日光燈的「天氣」：只能配 `parking_garage`。 */
 export const INDOOR_WEATHER = 'garage';
 
 /** `weather` 可用的值。 */
@@ -576,87 +576,112 @@ function readGrade(value: unknown, at: Cursor): Terrain | undefined {
   return gradePercent === 0 ? undefined : slopedPlane(downhillRad, gradePercent);
 }
 
-/**
- * `ramp`：錯層的車庫裡連接上下兩層的坡道。`pos` 是中心、`size` 是寬與長、`heading` 是往上爬的方向（只能 0 或 180）、
- * `rise` 是升高幾英尺。坡道頂那條線以外整片是上半層。
- */
-function readRamp(value: unknown, at: Cursor): Terrain {
+/** `split.ramps[]`：`pos` 是中心、`size` 是寬與長（南北向）、`ease` 是頭尾各多長的緩和段（一半的坡度）。 */
+function readSplitRamp(value: unknown, at: Cursor, edgeFt: number, riseM: number): Ramp {
   const fields = fieldsOf(value, at);
   const pos = fields.required('pos');
   const size = fields.required('size');
-  const heading = fields.required('heading');
-  const rise = fields.required('rise');
+  const ease = fields.required('ease');
   fields.done();
   const { xFt, zFt } = readGroundPos(pos.value, pos.at);
   const { widthFt, lengthFt } = readSize(size.value, size.at);
-  const headingDeg = readHeadingDeg(heading.value, heading.at);
-  if (headingDeg !== 0 && headingDeg !== 180) {
-    fail(heading.at, `只能是 0 或 180，${got(headingDeg)}`);
+  const easeFt = readNumber(ease.value, ease.at);
+  if (easeFt < 0 || 2 * easeFt > lengthFt) {
+    fail(ease.at, `必須在 0 到坡道長度（${lengthFt} ft）的一半之間，${got(easeFt)}`);
   }
-  const riseFt = readPositive(rise.value, rise.at);
-  if ((100 * riseFt) / lengthFt > SLOPE_RULES.maxGradePercent) {
-    fail(rise.at, `坡度不能超過 ${SLOPE_RULES.maxGradePercent}%（長 ${lengthFt} ft），${got(riseFt)}`);
+  if (Math.abs(edgeFt - zFt) > lengthFt / 2) {
+    fail(at, `必須碰到上下兩層的分界（z = ${edgeFt}）`);
   }
-  return splitLevel({
+  const ramp: Ramp = {
     minX: ftToM(xFt - widthFt / 2),
     maxX: ftToM(xFt + widthFt / 2),
     minZ: ftToM(zFt - lengthFt / 2),
     maxZ: ftToM(zFt + lengthFt / 2),
-    riseM: ftToM(riseFt),
-    up: headingDeg === 0 ? -1 : 1,
-  });
+    easeM: ftToM(easeFt),
+  };
+  const gradePercent = 100 * rampSlope(ramp, riseM);
+  if (gradePercent > SLOPE_RULES.maxGradePercent) {
+    fail(at, `最陡的地方不能超過 ${SLOPE_RULES.maxGradePercent}%，現在是 ${gradePercent.toFixed(1)}%`);
+  }
+  return ramp;
 }
 
-/** 高低落差的邊緣每隔這麼遠檢查一次：往高的那一側縮這麼多的點要壓在矮牆底下（英尺）；牆與牆的接縫容許一點誤差。 */
-const LEDGE_STEP_FT = 0.5;
-const LEDGE_INSET_FT = 0.1;
-const LEDGE_SEAM_FT = 0.05;
+/**
+ * `split`：錯層的車庫。z = `edge` 那條線以北是上半層，高 `rise` 英尺；`ramps` 是連接上下兩層的坡道，都往北爬。
+ * 跟車鏡頭跟著第一條坡道升高，所以開得到的坡道都要跟它同一段 z。
+ */
+function readSplit(value: unknown, at: Cursor): Terrain {
+  const fields = fieldsOf(value, at);
+  const edge = fields.required('edge');
+  const rise = fields.required('rise');
+  const ramps = fields.required('ramps');
+  fields.done();
+  const edgeFt = readNumber(edge.value, edge.at);
+  const riseM = ftToM(readPositive(rise.value, rise.at));
+  if (!Array.isArray(ramps.value)) {
+    return fail(ramps.at, `必須是陣列，${got(ramps.value)}`);
+  }
+  const items: readonly unknown[] = ramps.value;
+  const [first, ...rest] = items.map((item, index) => readSplitRamp(item, child(ramps.at, index), edgeFt, riseM));
+  return first === undefined ? fail(ramps.at, '至少要有一條坡道') : splitLevel(riseM, ftToM(edgeFt), [first, ...rest]);
+}
+
+/** 高低落差：每隔多遠檢查一次、差多少才算、牆與牆的接縫容許多少誤差（英尺）。 */
+const LEDGE = { step: 0.5, drop: 0.05, seam: 0.05 } as const;
 
 /** 錯層的車庫：box 整個在同一層的平地上（沒有碰到坡道，也沒有跨過高低落差）。 */
-function onFlatDeck(box: Obb, split: SplitLevel): boolean {
-  const { minX, maxX, minZ, maxZ } = split.ramp;
-  const ramp: Obb = {
-    x: (minX + maxX) / 2,
-    z: (minZ + maxZ) / 2,
-    halfWidthM: (maxX - minX) / 2,
-    halfLengthM: (maxZ - minZ) / 2,
-    headingRad: 0,
-  };
-  const heights = obbCorners(box).map(({ x, z }) => split.ground.heightAt(x, z));
-  return !obbsOverlap(box, ramp) && Math.max(...heights) === Math.min(...heights);
+function onFlatDeck(box: Obb, { ramps, ground }: SplitLevel): boolean {
+  const heights = obbCorners(box).map(({ x, z }) => ground.heightAt(x, z));
+  return (
+    Math.max(...heights) === Math.min(...heights) &&
+    !ramps.some(({ minX, maxX, minZ, maxZ }) =>
+      obbsOverlap(box, {
+        x: (minX + maxX) / 2,
+        z: (minZ + maxZ) / 2,
+        halfWidthM: (maxX - minX) / 2,
+        halfLengthM: (maxZ - minZ) / 2,
+        headingRad: 0,
+      }),
+    )
+  );
 }
 
-/** 高低落差的邊緣（坡道兩側、坡道頂那條線的其餘部分）上，第一個沒有矮牆擋住的點；全部擋住了就是 undefined。
- * 矮牆要站在高的那一側、外側面到邊緣：站在低的那一側，上面的車輪會先懸空。 */
+/** 高低落差（坡道兩側、上下兩層的分界）上，第一個沒有牆擋住的點；全部擋住了就是 undefined。 */
 function openLedge(
-  { ramp }: SplitLevel,
+  { ramps, ground, edgeZ }: SplitLevel,
   bounds: LevelBoundsFt,
   obstacles: readonly LevelObstacleFt[],
 ): GroundVector | undefined {
-  const insetM = ftToM(LEDGE_INSET_FT);
-  const seamM = ftToM(LEDGE_SEAM_FT);
-  const parapets = obstacles
-    .filter((obstacle) => obstacle.type === 'garage_parapet')
+  const seamM = ftToM(LEDGE.seam);
+  const walls = obstacles
+    .filter(({ type }) => type === 'wall' || type === 'garage_parapet')
     .map(obbFromFt)
     .map((box) => ({ ...box, halfWidthM: box.halfWidthM + seamM, halfLengthM: box.halfLengthM + seamM }));
-  const topZ = ramp.up < 0 ? ramp.minZ - insetM : ramp.maxZ + insetM;
-  const line = (from: GroundVector, to: GroundVector): GroundVector[] => {
-    const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ftToM(LEDGE_STEP_FT));
-    return Array.from({ length: steps + 1 }, (_, step) => ({
+  /** 沿一條線一點一點看：兩邊（across 的前後）差超過一點點的才是落差。 */
+  const drops = (from: GroundVector, to: GroundVector, across: GroundVector): GroundVector[] => {
+    const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ftToM(LEDGE.step));
+    const points = Array.from({ length: steps + 1 }, (_, step) => ({
       x: from.x + ((to.x - from.x) * step) / steps,
       z: from.z + ((to.z - from.z) * step) / steps,
     }));
+    return points.filter(
+      ({ x, z }) =>
+        Math.abs(ground.heightAt(x + across.x, z + across.z) - ground.heightAt(x - across.x, z - across.z)) >
+        ftToM(LEDGE.drop),
+    );
   };
+  const aside = 1e-6;
   const ledges = [
-    ...[ramp.minX + insetM, ramp.maxX - insetM].flatMap((x) => line({ x, z: ramp.minZ }, { x, z: ramp.maxZ })),
-    ...line({ x: ftToM(bounds.minXFt), z: topZ }, { x: ramp.minX, z: topZ }),
-    ...line({ x: ramp.maxX, z: topZ }, { x: ftToM(bounds.maxXFt), z: topZ }),
+    ...ramps.flatMap(({ minX, maxX, minZ, maxZ }) =>
+      [minX, maxX].flatMap((x) => drops({ x, z: minZ }, { x, z: maxZ }, { x: aside, z: 0 })),
+    ),
+    ...drops({ x: ftToM(bounds.minXFt), z: edgeZ }, { x: ftToM(bounds.maxXFt), z: edgeZ }, { x: 0, z: aside }),
   ];
   const pointSize = { halfWidthM: 1e-6, halfLengthM: 1e-6, headingRad: 0 };
-  return ledges.find((point) => !parapets.some((box) => obbsOverlap(box, { ...point, ...pointSize })));
+  return ledges.find((point) => !walls.some((box) => obbsOverlap(box, { ...point, ...pointSize })));
 }
 
-/** 錯層的車庫：起點、目標、車位與其他障礙物都在平的地方，而且車開不出任何一段高低落差。 */
+/** 錯層的車庫：起點、目標、車位、停著的車都在平的地方，而且車開不出任何一段高低落差。牆自己可以跨過落差。 */
 function checkSplitLevel(
   split: SplitLevel,
   at: Cursor,
@@ -669,13 +694,14 @@ function checkSplitLevel(
   },
 ): void {
   const { startState, spotFt, stallsFt, obstaclesFt, boundsFt } = level;
-  const { minX, maxX, minZ, maxZ } = split.ramp;
-  if (
-    minX < ftToM(boundsFt.minXFt) ||
-    maxX > ftToM(boundsFt.maxXFt) ||
-    minZ < ftToM(boundsFt.minZFt) ||
-    maxZ > ftToM(boundsFt.maxZFt)
-  ) {
+  const outside = split.ramps.some(
+    ({ minX, maxX, minZ, maxZ }) =>
+      minX < ftToM(boundsFt.minXFt) ||
+      maxX > ftToM(boundsFt.maxXFt) ||
+      minZ < ftToM(boundsFt.minZFt) ||
+      maxZ > ftToM(boundsFt.maxZFt),
+  );
+  if (outside) {
     fail(at, '坡道必須整條在 bounds 內');
   }
   if (!onFlatDeck(vehicleObb(startState), split)) {
@@ -684,14 +710,17 @@ function checkSplitLevel(
   if (!onFlatDeck(obbFromFt(spotFt), split)) {
     fail(at, '目標車位必須整個在平的地方');
   }
-  const standing = [...stallsFt, ...obstaclesFt.filter((obstacle) => obstacle.type !== 'garage_parapet')];
+  const standing = [
+    ...stallsFt,
+    ...obstaclesFt.filter(({ type }) => type !== 'wall' && type !== 'garage_parapet'),
+  ];
   const tilted = standing.find((box) => !onFlatDeck(obbFromFt(box), split));
   if (tilted !== undefined) {
     fail(at, `(${tilted.centerXFt}, ${tilted.centerZFt}) 的障礙物或車位必須整個在平的地方`);
   }
   const open = openLedge(split, boundsFt, obstaclesFt);
   if (open !== undefined) {
-    fail(at, `(${mToFt(open.x).toFixed(1)}, ${mToFt(open.z).toFixed(1)}) 的高低落差沒有 garage_parapet 擋住`);
+    fail(at, `(${mToFt(open.x).toFixed(1)}, ${mToFt(open.z).toFixed(1)}) 的高低落差沒有牆擋住`);
   }
 }
 
@@ -883,7 +912,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   const parkingField = fields.optional('parking');
   const headInHeading = fields.optional('head_in_heading');
   const grade = fields.optional('grade');
-  const rampField = fields.optional('ramp');
+  const splitField = fields.optional('split');
   const curb = fields.optional('curb');
   const bounds = fields.optional('bounds');
   const start = fields.required('start');
@@ -977,35 +1006,29 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     weather === undefined
       ? DEFAULT_LEVEL_WEATHER
       : readOneOf(weather.value, weather.at, LEVEL_WEATHERS);
-  // 室內車庫只有日光燈，日光燈也只在室內：兩個欄位一定成對。
-  if ((environmentId === INDOOR_ENVIRONMENT) !== (weatherId === INDOOR_WEATHER)) {
-    fail(
-      weather?.at ?? { source, path: 'weather' },
-      environmentId === INDOOR_ENVIRONMENT
-        ? `在 ${INDOOR_ENVIRONMENT} 必須是 ${INDOOR_WEATHER}，${got(weather?.value)}`
-        : `${INDOOR_WEATHER} 只能用在 ${INDOOR_ENVIRONMENT}，environment 是 ${environmentId}`,
-    );
+  if (weather !== undefined && weatherId === INDOOR_WEATHER && environmentId !== INDOOR_ENVIRONMENT) {
+    fail(weather.at, `${INDOOR_WEATHER} 只能用在 ${INDOOR_ENVIRONMENT}，environment 是 ${environmentId}`);
   }
   // 車庫四周的牆與天花板的範圍就是 bounds。
   if (environmentId === INDOOR_ENVIRONMENT && boundsFt === undefined) {
     fail({ source, path: 'bounds' }, `在 ${INDOOR_ENVIRONMENT} 是必填欄位`);
   }
 
-  // 整片斜面（grade）用在戶外，錯層的坡道（ramp）用在車庫。
+  // 整片斜面（grade）用在戶外，錯層（split）用在車庫。
   if (grade !== undefined && environmentId === INDOOR_ENVIRONMENT) {
     fail(grade.at, `不能用在 ${INDOOR_ENVIRONMENT}`);
   }
   let terrain = grade === undefined ? undefined : readGrade(grade.value, grade.at);
-  if (rampField !== undefined) {
+  if (splitField !== undefined) {
     if (environmentId !== INDOOR_ENVIRONMENT || boundsFt === undefined) {
-      return fail(rampField.at, `只能用在 ${INDOOR_ENVIRONMENT}`);
+      return fail(splitField.at, `只能用在 ${INDOOR_ENVIRONMENT}`);
     }
     if (markings !== undefined) {
-      fail(markings.at, '還不能和 ramp 一起用');
+      fail(markings.at, '還不能和 split 一起用');
     }
-    terrain = readRamp(rampField.value, rampField.at);
+    terrain = readSplit(splitField.value, splitField.at);
     if (terrain.split !== undefined) {
-      checkSplitLevel(terrain.split, rampField.at, { startState, spotFt, stallsFt, obstaclesFt, boundsFt });
+      checkSplitLevel(terrain.split, splitField.at, { startState, spotFt, stallsFt, obstaclesFt, boundsFt });
     }
   }
 

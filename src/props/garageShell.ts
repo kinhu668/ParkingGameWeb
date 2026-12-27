@@ -456,12 +456,13 @@ export function createGarageShell(
   trim.receiveShadow = true;
   root.add(trim);
   if (split !== undefined) {
+    const ramp = { ...split.ramps[0], riseM: split.riseM, up: -1 } as const;
     // 坡道的側牆與擋土牆從下半層的地坪立起來，不跟著折。
-    const walls = new Mesh(assemble(rampWalls(split.ramp, source.boundsFt, wallFt)), paintedConcrete);
+    const walls = new Mesh(assemble(rampWalls(ramp, source.boundsFt, wallFt)), paintedConcrete);
     walls.name = 'garageRampWalls';
     walls.receiveShadow = true;
     root.add(walls);
-    addMesh(root, 'garageRampMarks', rampSurfaceMarks(split.ramp), paintedConcrete).receiveShadow = true;
+    addMesh(root, 'garageRampMarks', rampSurfaceMarks(ramp), paintedConcrete).receiveShadow = true;
   }
 
   const mirrors = cornerMirrors(source, props.meshDetail === 'high' ? 24 : 14);
@@ -483,7 +484,7 @@ export function createGarageShell(
   const columns = source.obstaclesFt.filter((obstacle) => obstacle.type === 'garage_column');
   const girderXs = beamLines(columns.map((column) => column.centerXFt), minXFt, maxXFt);
   // 錯層的車庫：坡道的頭尾各有一道橫樑，天花板在那裡轉折。
-  const foldZs = split === undefined ? [] : [split.ramp.minZ, split.ramp.maxZ].map(mToFt);
+  const foldZs = split === undefined ? [] : [split.ramps[0].minZ, split.ramps[0].maxZ].map(mToFt);
   const crossZs = beamLines([...columns.map((column) => column.centerZFt), ...foldZs], minZFt, maxZFt);
   const beamHeightFt = ceilingFt - beamClearFt;
   const halfGirderFt = BEAM_FT.girderWidth / 2;
