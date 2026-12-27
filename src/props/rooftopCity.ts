@@ -13,7 +13,7 @@ import { sunAzimuthDeg, WEATHER_PRESETS } from '../render/weatherPresets';
 import { EAST, NORTH, RISE, SOUTH, WEST } from './garageRooftopKit';
 import { POLES_X } from './garageRooftopLamps';
 import { glowing, pick } from './interiorKit';
-import { shade } from './partShapes';
+import { shade, type BoxFace } from './partShapes';
 import { balcony, belt, cornice, fireEscape, windowUnits } from './rooftopCityFronts';
 import { flatRoof, lump, mass, STREET, UPRIGHT, type Front, type Rect, type Side } from './rooftopCityKit';
 import { antenna, bulkhead, chimney, coolers, duct, litSkylight, vents, waterTank } from './rooftopCityRoofs';
@@ -121,17 +121,22 @@ function streets(city: BufferGeometry[], detail: VehicleDetail): void {
   // 路上的車：往前開的看到紅色的尾燈，對面來的是白色的頭燈。
   const cars = [[-56, -73, 0, 0], [-20, -66, 1, 0], [18, -73, 0, 0], [54, -40, 0, 1], [46.5, 20, 1, 1], [46.5, 40, 1, 1], [-30, 73, 1, 0], [-92, 22, 0, 1]] as const;
   for (const [x, z, way, along] of cars.slice(0, detail === 'low' ? 4 : 8)) {
-    const [halfX, halfZ] = along === 1 ? [3, 7.4] : [7.4, 3];
     const paint = shade(0x6d7074, 0.4 + 0.25 * ((x + 200) % 4));
+    // 沿著車身的一塊：從 back 到 front、左右各 wide。
+    const part = (back: number, front: number, wide: number, low: number, high: number, color: number, ...faces: readonly BoxFace[]): BufferGeometry =>
+      along === 1
+        ? lump(x - wide, x + wide, STREET + low, STREET + high, z + back, z + front, color, ...faces)
+        : lump(x + back, x + front, STREET + low, STREET + high, z - wide, z + wide, color, ...faces);
     city.push(
-      lump(x - halfX, x + halfX, STREET + 1, STREET + 3.1, z - halfZ, z + halfZ, paint, ...UPRIGHT, 'up'),
-      lump(x - halfX * 0.6, x + halfX * 0.6, STREET + 3.1, STREET + 4.7, z - halfZ * 0.6, z + halfZ * 0.6, 0x14161a, ...UPRIGHT, 'up'),
+      part(-6.7, 6.7, 3, 1, 3.1, paint, ...UPRIGHT, 'up'),
+      // 車頭車尾窄一點，車頂跟車身同色：俯視鏡頭從矮牆上面看得到它們。
+      part(-7.4, 7.4, 2.6, 1.2, 2.9, paint, ...UPRIGHT, 'up'),
+      part(-4.4, 4.4, 2.6, 3.1, 4.6, 0x14161a, ...UPRIGHT, 'up'),
+      part(-2.7, 2.7, 2.3, 4.6, 4.7, paint, 'up'),
     );
-    for (const [end, light] of [[-1, [2.6, 2.4, 1.9]], [1, [1.9, 0.09, 0.05]]] as const) {
+    for (const [end, light] of [[-7.4, [2.6, 2.4, 1.9]], [7.4, [1.9, 0.09, 0.05]]] as const) {
       const at = way === 0 ? end : -end;
-      const [cx, cz] = along === 1 ? [x, z + at * halfZ] : [x + at * halfX, z];
-      const [w, d] = along === 1 ? [2.8, 0.1] : [0.1, 2.8];
-      city.push(shining(glowing(lump(cx - w, cx + w, STREET + 2, STREET + 2.7, cz - d, cz + d, 0xffffff, ...UPRIGHT, 'up'), light)));
+      city.push(shining(glowing(part(at - 0.1, at + 0.1, 2.4, 2, 2.7, 0xffffff, ...UPRIGHT, 'up'), light)));
     }
   }
 }

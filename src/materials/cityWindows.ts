@@ -286,10 +286,11 @@ void main() {
   vec3 color = vPaint;
   if ( kind != ${glslFloat(KINDS.glow)} ) {
     vec3 light = nightLight( vPoint, n );
-    // 煤煙與雨水：直的牆是一道一道往下的，屋頂與路面是一灘一灘的，淡得多。
+    // 煤煙一大片一大片的，深淺不一；直的牆上再加淡淡的、往下流的雨痕（太濃太密就像木板）。
     bool level = abs( n.y ) > 0.5;
-    vec2 streak = level ? vec2( 0.07 ) : vec2( 0.55, 0.05 );
-    color = vPaint * light * ( 0.62 + ( level ? 0.3 : 0.36 ) * noise( at * streak ) + ( level ? 0.16 : 0.34 ) * noise( at * streak * 4.3 + 9.0 ) );
+    color = vPaint * light * ( level
+      ? 0.62 + 0.3 * noise( at * 0.07 ) + 0.16 * noise( at * 0.3 + 9.0 )
+      : 0.72 + 0.32 * noise( at * vec2( 0.12, 0.09 ) ) + 0.18 * noise( at * vec2( 0.7, 0.05 ) + 9.0 ) );
     if ( level && abs( vPoint.y - ${glslFloat(street + CURB)} ) < 0.1 ) {
       // 人行道：5 ft 一格。
       color *= 1.0 - 0.4 * max( bars( at.x, 5.0, 0.04, pixel.x ), bars( at.y, 5.0, 0.04, pixel.y ) );
