@@ -64,12 +64,15 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const decks = decksOf(level);
 
   /** 鏡頭與 point 之間有沒有建築。近平面以內的不會畫出來；範圍碰不到這條視線的不必細算。 */
-  const covered = ({ position, near }: PerspectiveCamera, point: Vector3): boolean => {
+  const behind = ({ position, near }: PerspectiveCamera, point: Vector3): boolean => {
     const from = position.clone().lerp(point, near / position.distanceTo(point));
     const span = new Box3().setFromPoints([from, point]);
     const between = buildings.filter(({ box }) => box.intersectsBox(span)).map(({ mesh }) => mesh);
     return blockedBetween(from, point, between) !== undefined;
   };
+  /** 往上 4 吋的那一點也被擋住才算：細的扶手剛好壓在一個點上，整台車還是看得到。 */
+  const covered = (camera: PerspectiveCamera, point: Vector3): boolean =>
+    behind(camera, point) && behind(camera, point.clone().setY(point.y + ftToM(1 / 3)));
 
   test.each(['chase_near', 'chase_far'] as const)('%s：開得到的地方，車都沒有被建築擋住', (view) => {
     // 地下室的走道很短，也有三百多個。
@@ -79,12 +82,12 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       game.camera.aspect = LANDSCAPE;
       game.snapTo(pose);
       const [ahead, side, { lengthM, bodyWidthM, heightM }] = [forward(pose.headingRad), right(pose.headingRad), carOf(pose)];
-      const behind = POINTS.filter(([along, across]) => {
+      const lost = POINTS.filter(([along, across]) => {
         const [a, b] = [(along * lengthM) / 2, (across * bodyWidthM) / 2];
         const [x, z] = [pose.x + ahead.x * a + side.x * b, pose.z + ahead.z * a + side.z * b];
         return covered(game.camera, new Vector3(x, heightM * 0.6 + (decks?.heightAt(x, z) ?? 0), z));
       });
-      return behind.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
+      return lost.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
     });
     expect(hidden).toEqual([]);
   });

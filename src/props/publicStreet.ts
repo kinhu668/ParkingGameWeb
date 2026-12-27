@@ -24,6 +24,8 @@ const FAR_SIDE: readonly BuildingBlock[] = [
   { x0: -8, x1: 24, back: FAR_FACE, front: 196, top: 18 },
   { x0: -50, x1: -8, back: FAR_FACE, front: 196, top: 40 },
   { x0: -112, x1: -50, back: FAR_FACE, front: 196, top: 54 },
+  // 咖啡館伸出來的圓牌：鏡頭繞到它後面，整台車就不見了。
+  { x0: -8.3, x1: -4.7, back: 143.2, front: FAR_FACE, base: 11.2, top: 14.2 },
 ];
 /** 停車場的左右鄰居：正面朝南，在 z = 90。東邊那棟隔著防火巷，後半段很低，早上的太陽才照得進停車的那半層。 */
 const NEAR_FACE = 90;
