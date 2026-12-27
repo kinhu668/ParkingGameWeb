@@ -13,7 +13,7 @@ const side = { corner: CORNER_X, end: HILL.fromX, walk: WALL_Z - CURB_Z, recess:
 const NORTH = streetSide({ ...side, curb: -CURB_Z, redFrom: 93, driveways: [-24, 29] });
 // 轉角、停車標誌、消防栓（15 ft）與行人穿越道前 20 ft 連成一段。
 const SOUTH = streetSide({ ...side, curb: CURB_Z, redFrom: 73, driveways: [] });
-const JUNCTION = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], lane: 11, from: HILL.fromX, reach: HILL.toX });
+const JUNCTION = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], nearWalk: side.walk, lane: 11, from: HILL.fromX, reach: HILL.toX });
 
 /** 路邊的水：貼著路緣 3 ft 寬，外側藏在路緣底下；流到排水口為止，過了排水口再重新匯集。 */
 const RUNOFF_Z = CURB_Z - 0.9;
@@ -73,7 +73,7 @@ export const RAIN_HILL: SitePlan = {
     { x: -172, z: 40, crown: 26, height: 35 },
   ],
   lamps: [
-    { x: 46, z: 20.8, headingDeg: 0 },
+    { x: 52.5, z: 20.8, headingDeg: 0 },
     { x: -12, z: -20.8, headingDeg: 180 },
     { x: -70, z: 20.8, headingDeg: 0 },
     { x: 90, z: -20.8, headingDeg: 180 },

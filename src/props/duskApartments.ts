@@ -249,8 +249,8 @@ export function burntOrange(street: Street): BuildingBlock {
   ironEscape(street, [45.4, 58.6], [second, third, fourth], top);
 
   raised(parts, sill(27.6), (local) => downspout(local, 27, 0, top - 3 - sill(27.6), 0x9b5f38, detail));
-  raised(parts, sill(43) + 0.2, (local) => {
-    electricalBox(local, 44, 1.1, 0, 4.4, 'elbow');
+  raised(parts, sill(42) + 0.2, (local) => {
+    electricalBox(local, 42, 1.1, 0, 4.4, 'elbow');
   });
   raised(parts, sill(58.8), (local) => hoseBib(local, 58.8, 0));
   flank(street, lot, 'left', sill(7) + 38, (side) => {

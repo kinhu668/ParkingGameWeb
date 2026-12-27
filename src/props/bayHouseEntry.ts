@@ -73,6 +73,8 @@ export interface Entrance {
   readonly stairs?: Spot;
   /** 門口四周的飾板；不給就沒有。 */
   readonly casing?: number;
+  /** 洞口是圓拱的話，拱有多厚：兩側的嵌板從它後面開始。 */
+  readonly arch?: number;
 }
 
 export const entryHole = ({ foot }: House, { x0, x1, top }: Entrance): Opening => [x0, x1, foot, top];
@@ -85,15 +87,15 @@ export function niche({ parts }: House, opening: Opening, back: number, color: n
 /** 退進去的門口：兩側（有嵌板）與天花板、留著門洞的後牆、地板與下到人行道的石階。牆上的洞是牆自己留的。 */
 export function entrance(house: House, entry: Entrance): Spot[] {
   const { parts, foot, detail } = house;
-  const { x0, x1, top, floor, lip, back, lining: color, stone, doors, tread = 1, stairs = [x0, x1], casing } = entry;
+  const { x0, x1, top, floor, lip, back, lining: color, stone, doors, tread = 1, stairs = [x0, x1], casing, arch = 0 } = entry;
   niche(house, [x0, x1, foot, top], back, color, doors);
   parts.stone.push(only(block(x0, x1, floor - 0.1, floor, back, lip - 0.5, stone), 'up'));
   if (detail === 'high') {
     for (const [from, to] of [[[x0, 0], [x0, back]], [[x1, back], [x1, 0]]] as const) {
       facet(house, from, to, (side) => {
-        const [low, high] = [floor + 0.3, top - 0.5];
+        const [low, high, edge] = [floor + 0.3, top - 0.5, arch + 0.4];
         for (const [a, b] of [[low, low + 2.6], [low + 2.9, high]] as const) {
-          sunkPanel(side, [0.4, side.wide - 0.4, a, b], 0, shade(color, 0.94), shade(color, 1.04));
+          sunkPanel(side, [edge, side.wide - edge, a, b], 0, shade(color, 0.94), shade(color, 1.04));
         }
       });
     }
@@ -114,25 +116,37 @@ function doorCasing({ parts, detail }: House, [x0, x1, y0, y1]: Opening, color: 
 
 const IRON = 0x2b2d2e;
 
-/** 石階兩旁的矮牆：頂面順著石階斜下去，最前面是一根方墩；四階以上，牆頂再加一道鐵扶手。treads 是 entrance 回傳的。 */
-export function stepWall({ parts, foot, detail }: House, x0: number, x1: number, treads: readonly Spot[], color: number): void {
+/** 石階從哪裡到哪裡，與階鼻連成的那條斜線；treads 是 entrance 回傳的。 */
+function slopeOf(treads: readonly Spot[]): { readonly begin: number; readonly end: number; readonly low: number; readonly nose: (z: number) => number } {
   const [[begin, floor], [end, low]] = [treads[0] ?? [0, 0], treads.at(-1) ?? [0, 0]];
+  return { begin, end, low, nose: (z) => lerp(floor, low, Math.max(0, z - begin) / (end - begin)) };
+}
+
+/** 石階邊的鐵扶手，離階鼻 2.9 ft；柱腳比階鼻高 foot（站在矮牆上），或低一階（站在石階上）。 */
+export function handrail({ parts }: House, x: number, treads: readonly Spot[], foot = -0.6): void {
+  const { begin, end, nose } = slopeOf(treads);
+  const [from, to] = [Math.max(0, begin) + 0.2, end - 0.2];
+  const top = (z: number): number => nose(z) + 2.9;
+  parts.metal.push(
+    bar([x, top(from), from], [x, top(to), to], 0.14, IRON),
+    ...[from, (from + to) / 2, to].map((z) => only(block(x - 0.05, x + 0.05, nose(z) + foot, top(z), z - 0.05, z + 0.05, IRON), 'front', 'left', 'right')),
+  );
+}
+
+/** 石階兩旁的矮牆：頂面順著石階斜下去，最前面是一根方墩；四階以上，牆頂再加一道鐵扶手。 */
+export function stepWall(house: House, x0: number, x1: number, treads: readonly Spot[], color: number): void {
+  const { parts, foot, detail } = house;
+  const { begin, end, low, nose } = slopeOf(treads);
   const up = 1.1;
-  // 階鼻連成的那條斜線。
-  const nose = (z: number): number => lerp(floor, low, Math.max(0, z - begin) / (end - begin)) + up;
   const [near, stop] = [Math.max(0, begin), end - 0.4];
-  const along: Spot[] = [[-0.1, nose(-0.1)], ...(near > 0.05 ? [[near, nose(near)] as const] : []), [stop, nose(stop)]];
+  const along = [-0.1, ...(near > 0.05 ? [near] : []), stop].map((z): Spot => [z, nose(z) + up]);
   parts.stucco.push(
     extruded(x0, x1, [[-0.1, foot], ...along, [stop, foot]], color),
     only(block(x0 - 0.12, x1 + 0.12, foot, low + up + 0.8, end - 0.7, end + 0.2, color), 'front', 'back', 'left', 'right'),
   );
   parts.stone.push(slab(x0 - 0.22, x1 + 0.22, low + up + 0.8, low + up + 1, end - 0.8, end + 0.3, shade(color, 1.1)));
   if (treads.length >= 4) {
-    // 扶手離階鼻 2.9 ft。
-    const [x, rise] = [(x0 + x1) / 2, 1.8];
-    const [from, to] = [near + 0.2, stop + 0.2];
-    const post = (z: number): BufferGeometry => only(block(x - 0.05, x + 0.05, nose(z), nose(z) + rise, z - 0.05, z + 0.05, IRON), 'front', 'left', 'right');
-    parts.metal.push(bar([x, nose(from) + rise, from], [x, nose(to) + rise, to], 0.14, IRON), ...[from, (from + to) / 2, to].map(post));
+    handrail(house, (x0 + x1) / 2, treads, up);
   }
   if (detail === 'high') {
     const cap = pairs(along).map(([[z0, y0], [z1, y1]]) => extruded(x0 - 0.08, x1 + 0.08, [[z0, y0], [z0, y0 + 0.14], [z1, y1 + 0.14], [z1, y1]], shade(color, 1.1)));

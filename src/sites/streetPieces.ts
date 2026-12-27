@@ -45,10 +45,14 @@ export function parkingTees(curb: number, xs: readonly number[]): StripePlan[] {
 export const CORNER_RADIUS_FT = 15;
 export const CORNER_PAINT_FT = 5;
 
-/** 行人穿越道在轉角的坡道，坡底落在圓弧上離車道最遠的那一點；警示磚鋪在坡底。x 是橫街的路緣，curb 是這條街的路緣，inward 是人行道在 x 的哪一邊。 */
-function cornerRamp(x: number, curb: number, inward: number): { readonly ramp: RampPlan; readonly tiles: RectFt } {
-  const [half, south, middle] = [2.75, curb > 0, x + inward * 6.75];
-  const z = curb + Math.sign(curb) * (CORNER_RADIUS_FT + CURB_BACK_FT - Math.sqrt(CORNER_RADIUS_FT ** 2 - (6.75 + half + 1.5) ** 2));
+/**
+ * 行人穿越道在轉角的坡道，坡底落在圓弧上離車道最遠的那一點；警示磚鋪在坡底。
+ * x 是橫街的路緣，curb 是這條街的路緣，inward 是人行道在 x 的哪一邊，walk 是人行道多深：窄的只做 4 ft 寬，讓開牆角。
+ */
+function cornerRamp(x: number, curb: number, inward: number, walk = 12): { readonly ramp: RampPlan; readonly tiles: RectFt } {
+  const [half, out] = walk < 10 ? [2, 5.75] : [2.75, 6.75];
+  const [south, middle] = [curb > 0, x + inward * out];
+  const z = curb + Math.sign(curb) * (CORNER_RADIUS_FT + CURB_BACK_FT - Math.sqrt(CORNER_RADIUS_FT ** 2 - (out + half + 1.5) ** 2));
   return {
     ramp: { x: middle, z, half, ...(south ? { up: 'south' } : {}) },
     tiles: south ? [middle - half, z, middle + half, z + 3] : [middle - half, z - 3, middle + half, z],
@@ -86,7 +90,8 @@ interface JunctionPlan {
   /** 這條街北、南兩側的路緣（z）：路口的這一邊，與對面（不給 = 一樣）。 */
   readonly curbs: readonly [north: number, south: number];
   readonly farCurbs?: readonly [north: number, south: number];
-  /** 對面的人行道多深（不給 = 12 ft）；停止線從中線旁邊畫到 lane。 */
+  /** 這一邊、對面的人行道多深（不給 = 12 ft）；停止線從中線旁邊畫到 lane。 */
+  readonly nearWalk?: number;
   readonly walk?: number;
   readonly lane: number;
   /** 這條街的雙黃線：這一頭從哪個 x 開始，對面畫到哪個 x。 */
@@ -101,11 +106,11 @@ export const crossStreetLines = (corner: number, [north, south]: readonly [numbe
 };
 
 /** 有行人穿越道的路口：兩邊各一條穿越道、一條停止線、兩個轉角坡道與警示磚；對面的兩個街廓；兩條街的雙黃線。 */
-export function junction({ corner, curbs, farCurbs = curbs, walk, lane, from, reach }: JunctionPlan): Pick<SitePlan, 'blocks' | 'ramps' | 'warningTiles' | 'stripes'> {
+export function junction({ corner, curbs, farCurbs = curbs, nearWalk, walk, lane, from, reach }: JunctionPlan): Pick<SitePlan, 'blocks' | 'ramps' | 'warningTiles' | 'stripes'> {
   const east = Math.sign(corner);
   const across = corner + east * CROSS_STREET_FT;
   const corners = [
-    ...curbs.map((curb) => cornerRamp(corner, curb, -east)),
+    ...curbs.map((curb) => cornerRamp(corner, curb, -east, nearWalk)),
     ...farCurbs.map((curb) => cornerRamp(across, curb, east)),
   ];
   const sides = [

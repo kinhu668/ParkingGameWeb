@@ -9,7 +9,7 @@ import { dim, glowSheet } from './cinemaKit';
 import { platform, railing, rungs, stair } from './fireEscape';
 import { glowing, pick, plain, type Rgb } from './interiorKit';
 import { bracket, molding, reveals, roofing } from './northKit';
-import { block, lerp, only, polygons, shade } from './partShapes';
+import { bar, block, lerp, only, polygons, shade, type Point } from './partShapes';
 import { crate, place, post, quad, rail, sash, slab, spread, thin, type Spot } from './plazaStores';
 import { addParts, createParts, disc, panel, shell, stain, tube, wall, type BuildingBlock, type BuildingOptions, type Opening, type Parts, type Shell } from './storefrontKit';
 
@@ -296,8 +296,8 @@ export const doorwayAt = ({ sill }: Street, x0: number, x1: number, high: number
 
 export const holeOf = ({ x0, x1, bottom, head }: Doorway): Opening => [x0, x1, bottom, head];
 
-/** 門前的石階：每一階都水平，從最低的人行道做上來；往上坡的那一頭自己埋進坡裡。deep 是門檻往裡多深；門廊（porch）自己鋪地，不用給。 */
-export function steps({ parts, sill, detail }: Street, { x0, x1, bottom, level }: Doorway, front: number, color: number, deep = 0): void {
+/** 門前的石階：每一階都水平，從最低的人行道做上來；往上坡的那一頭自己埋進坡裡。deep 是門檻往裡多深；門廊（porch）自己鋪地，不用給。回傳上到門檻要幾階。 */
+export function steps({ parts, sill, detail }: Street, { x0, x1, bottom, level }: Doorway, front: number, color: number, deep = 0): number {
   const low = Math.min(sill(x0), sill(x1));
   const count = Math.max(0, Math.ceil((level - low) / 0.62) - 1);
   const riser = (level - low) / (count + 1);
@@ -312,6 +312,7 @@ export function steps({ parts, sill, detail }: Street, { x0, x1, bottom, level }
       parts.stone.push(rail(x0, x1, y - 0.1, y + 0.01, near - 0.02, near + 0.07, shade(color, 1.08)));
     }
   }
+  return count + 1;
 }
 
 /** 門口那一圈牆有多厚，照的是外面的光；再往裡才是門口裡的燈。 */
@@ -329,9 +330,10 @@ export interface Finish {
 /**
  * 門口裡面：地面（可以往上走幾階）、兩側、天花板與後牆，照頂上那盞燈亮起來；牆的下半是牆裙，跟著樓梯往上。
  * @param spring 圓拱的門口：拱腳多高
+ * @param handrail 牆上加一道扶手
  * @returns 最裡面那一段地面的高度
  */
-export function porch({ parts, lampsLit, detail }: Street, { x0, x1, level, head }: Doorway, deep: number, { walls, dado, floor }: Finish, light: Rgb, { stairs = 0, spring }: { readonly stairs?: number; readonly spring?: number } = {}): number {
+export function porch({ parts, lampsLit, detail }: Street, { x0, x1, level, head }: Doorway, deep: number, { walls, dado, floor }: Finish, light: Rgb, { stairs = 0, spring, handrail = false }: { readonly stairs?: number; readonly spring?: number; readonly handrail?: boolean } = {}): number {
   const low = detail === 'low';
   const [middle, half, lamp] = [(x0 + x1) / 2, (x1 - x0) / 2, head - 1.8];
   /** 一片格子，每個角照離燈多遠上色；at 是 u、v（0–1）在哪裡，從看得到的那一面看是逆時針。 */
@@ -375,7 +377,17 @@ export function porch({ parts, lampsLit, detail }: Street, { x0, x1, level, head
       return step === 0 ? [tread] : [tread, sheet((u, v) => new Vector3(lerp(x0, x1, u), y - INNER_RISER * (1 - v), near), columns, 1, shade(floor, 0.62))];
     }).flat(),
   );
-  return level + stairs * INNER_RISER;
+  const landing = level + stairs * INNER_RISER;
+  if (handrail) {
+    // 右邊的牆上一道鐵扶手：離階鼻 2.9 ft，到頂之後再往前平伸 1 ft。
+    const [x, far, iron] = [x1 - 0.24, -0.7 - (stairs - 1) * INNER_TREAD, 0x2a2622];
+    const points = [-0.35, far, far - 1].map((z): Point => [x, landing + 2.9 - Math.max(0, z - far) * (INNER_RISER / INNER_TREAD), z]);
+    parts.metal.push(
+      ...points.slice(1).map((to, index) => bar(points[index] ?? to, to, 0.13, iron)),
+      ...points.slice(1).map(([, y, z]) => only(block(x, x1, y - 0.18, y - 0.06, z + 0.1, z + 0.18, iron), 'front', 'down', 'up')),
+    );
+  }
+  return landing;
 }
 
 /** 天花板吊下來的燈籠：鍊子、鐵框與亮的燈身。 */

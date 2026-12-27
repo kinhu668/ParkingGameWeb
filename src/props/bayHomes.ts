@@ -22,7 +22,7 @@ interface Plot {
   readonly build: (house: House) => void;
 }
 
-/** 遠處的一排：從 x0 開始，一棟接一棟的寬、高、樣子。 */
+/** 遠處的一排：從 x0 開始，一棟接一棟的寬、高、樣子。樓上的窗到 24.4，簷口的飾帶從簷往下 3 ft：折線屋頂的簷比頂低 7 ft，山牆低 8 ft，所以要夠高。 */
 const farRow = (x0: number, rows: readonly (readonly [wide: number, height: number, look: FarLook])[]): Plot[] =>
   rows.map(([wide, height, look], index) => {
     const from = x0 + rows.slice(0, index).reduce((sum, [before]) => sum + before, 0);
@@ -44,10 +44,10 @@ const NORTH: readonly Plot[] = [
   ...farRow(-300, [
     [25, 31, { colors: SAGE, bays: [[2, 12]], roof: 'cornice', door: 18.5 }],
     [24, 33, { colors: CREAM, bays: [[1.5, 9.5], [14.5, 22.5]], roof: 'cornice', door: 12 }],
-    [26, 30, { colors: ROSE, bays: [[13, 24]], roof: 'gable', door: 6 }],
+    [26, 32.8, { colors: ROSE, bays: [[13, 24]], roof: 'gable', door: 6 }],
     [25, 34, { colors: BLUE, bays: [[1.6, 11.6]], square: true, roof: 'cornice', door: 18 }],
     [24, 30, { colors: PEACH, bays: [[1.4, 11.8]], roof: 'half', door: 18 }],
-    [25, 32, { colors: CHALK, bays: [[13, 23.4]], roof: 'mansard', door: 6.4 }],
+    [25, 34.8, { colors: CHALK, bays: [[13, 23.4]], roof: 'mansard', door: 6.4 }],
     [25, 34, { colors: BUTTER, bays: [[2, 12.4]], roof: 'cornice', door: 18.6 }],
   ]),
   { x0: -126, x1: -99, height: 30, side: 29.8, build: mediterraneanHouse },
@@ -62,9 +62,9 @@ const NORTH: readonly Plot[] = [
     [25, 33, { colors: ROSE, bays: [[13.4, 23.6]], roof: 'cornice', door: 6.6, corner: 'left' }],
     [23, 31, { colors: CHALK, bays: [[1.2, 11.8]], roof: 'half', door: 17.4 }],
     [25, 34, { colors: SAGE, bays: [[1.4, 9.4], [15.6, 23.6]], roof: 'cornice', door: 12.5 }],
-    [22, 30, { colors: BUTTER, bays: [[2, 11.6]], roof: 'mansard', door: 16.8 }],
+    [22, 34.6, { colors: BUTTER, bays: [[2, 11.6]], roof: 'mansard', door: 16.8 }],
     [24, 33, { colors: LILAC, bays: [[12, 22.6]], square: true, roof: 'cornice', door: 6 }],
-    [20, 31, { colors: PEACH, bays: [[1.6, 11.4]], roof: 'gable', door: 15.8 }],
+    [20, 32.6, { colors: PEACH, bays: [[1.6, 11.4]], roof: 'gable', door: 15.8 }],
   ]),
 ];
 
@@ -74,7 +74,7 @@ const SOUTH: readonly Plot[] = [
     [20, 32, { colors: SAGE, bays: [[1.4, 10.4]], roof: 'cornice', door: 15.4 }],
     [24, 30, { colors: CREAM, bays: [[12.4, 22.8]], roof: 'half', door: 6 }],
     [22, 33, { colors: BLUE, bays: [[1.2, 8.8], [13.2, 20.8]], roof: 'cornice', door: 11 }],
-    [25, 31, { colors: ROSE, bays: [[2, 12.6]], roof: 'gable', door: 18.8 }],
+    [25, 32.8, { colors: ROSE, bays: [[2, 12.6]], roof: 'gable', door: 18.8 }],
     [23, 34, { colors: TEAL, bays: [[11.6, 21.6]], square: true, roof: 'cornice', door: 5.8 }],
     [25, 32, { colors: BUTTER, bays: [[1.6, 11.8]], roof: 'cornice', door: 18, corner: 'right' }],
   ]),
@@ -89,11 +89,11 @@ const SOUTH: readonly Plot[] = [
   { x0: 89, x1: 126, height: 31, side: 27.4, build: missionHouse },
   ...farRow(126, [
     [25, 33, { colors: LILAC, bays: [[1.8, 12]], roof: 'cornice', door: 18.4 }],
-    [24, 30, { colors: BUTTER, bays: [[12.4, 22.6]], roof: 'mansard', door: 6.2 }],
+    [24, 34.6, { colors: BUTTER, bays: [[12.4, 22.6]], roof: 'mansard', door: 6.2 }],
     [26, 32, { colors: BLUE, bays: [[1.6, 9.6], [16.4, 24.4]], roof: 'cornice', door: 13 }],
     [25, 31, { colors: CREAM, bays: [[13, 23.6]], roof: 'half', door: 19 }],
     [24, 34, { colors: ROSE, bays: [[1.6, 11.6]], square: true, roof: 'cornice', door: 17.6 }],
-    [25, 30, { colors: SAGE, bays: [[2, 12.4]], roof: 'gable', door: 18.6 }],
+    [25, 32.6, { colors: SAGE, bays: [[2, 12.4]], roof: 'gable', door: 18.6 }],
     [25, 33, { colors: PEACH, bays: [[13, 23]], roof: 'cornice', door: 6.4 }],
   ]),
 ];

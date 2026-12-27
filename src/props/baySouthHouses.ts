@@ -7,6 +7,7 @@ import {
   angledBay,
   arc,
   archFill,
+  archJambs,
   band,
   bayRoof,
   bayStorey,
@@ -374,7 +375,7 @@ export function tudorHouse(house: House): void {
   const tiles = [0x6a5648, 0x7f6a58] as const;
   const look: WindowLook = { casing: timber, sash: cream, width: 0.2, head: 'plain', lights: [4, 5], casement: true };
   const door = [3, 6.2, 3.4, 10] as const;
-  const entry: Entrance = { x0: 1.8, x1: 7.4, top: 10.8, floor: 3.4, lip: -2.3, back: -5.2, lining: body, stone: 0xb09a86, doors: [door] };
+  const entry: Entrance = { x0: 1.8, x1: 7.4, top: 10.8, floor: 3.4, lip: -2.3, back: -5.2, lining: body, stone: 0xb09a86, doors: [door], arch: 0.9 };
   const [left, right, middle, out, eave, ridge] = [10.2, 24.9, 17.55, 1.8, 20.2, top + 1.6];
   const windows = [...grid([[2.6, 4.6], [5, 7]], [[15, 19.2]]), ...grid([[12.8, 15], [15.4, 17.6], [18, 20.2], [20.6, 22.8]], [[6.4, 11.2]])];
   windowWall(house, plasterWall, [0, wide, foot, eave + 0.2], body, windows, look, [entryHole(house, entry), [left, right, 12.4, eave + 0.2]]);
@@ -386,7 +387,7 @@ export function tudorHouse(house: House): void {
   // 門口：磚砌的圓拱。
   const steps = detail === 'low' ? 6 : 14;
   const [inner, outer] = [arc(1.8, 7.4, 7.7, 2.8, steps), arc(0.9, 8.3, 7.7, 3.7, steps)];
-  parts.stucco.push(...archFill(inner, 10.8, 0.02, 0.9, body));
+  parts.stucco.push(...archFill(inner, 10.8, 0.02, 0.9, body), ...archJambs([1.8, 7.4], [foot, 7.7], 0.02, 0.9, body));
   parts.brick.push(strip(inner, outer, 0.3, brick), ribbon(outer, 0, 0.3, brick), ...[0.9, 7.4].map((x) => only(block(x, x + 0.9, 3.5, 7.7, 0, 0.3, brick), 'front', 'left', 'right')));
   const treads = entrance(house, entry);
   frontDoor(house, door, -5.2, { color: moss, trim: timber, glass: 4 });
@@ -401,7 +402,7 @@ export function tudorHouse(house: House): void {
   // 右邊挑出來的二樓：梁頭、托座、立柱與斜撐。
   solid(house, [left, right], out + 0.9, [11.8, 26]);
   parts.trim.push(
-    slab(left, right, 12.2, 12.95, 0, out + 0.12, timber),
+    slab(left - 0.08, right + 0.08, 12.2, 12.95, 0, out + 0.12, timber),
     ...spread(left + 0.8, right - 0.8, 8).map((x) => only(block(x - 0.2, x + 0.2, 11.75, 12.2, 0, out - 0.15, timber), 'front', 'left', 'right', 'down')),
     ...[left + 0.1, right - 0.6].map((x) => bracket(x, x + 0.5, 0, [[0.2, 9.4], [0.4, 10.5], [1, 11.4], [1.5, 11.8]], timber)),
   );
@@ -440,7 +441,7 @@ export function tudorHouse(house: House): void {
   roofing(parts, [0, wide], [-DEEP, -23], eave, 0x8f8a82, detail);
   sideWalls(house, body, eave);
   chimney(house, 10, -4.4, eave, 12.4);
-  addressPlate(parts, 2235, 9.2, 5.93, 0.02);
+  addressPlate(parts, 2235, 4.6, 11.8, 0.02);
   lantern(house, 9.2, 6.9, 0.02);
   meters(house, 23.6, 1, 0.3);
   spout(house, 10, eave - 0.6, timber);
@@ -533,7 +534,7 @@ export function missionHouse(house: House): void {
   const look: WindowLook = { casing: soft, sash: green, width: 0.26, lights: [3, 2] };
   const door = [16.7, 20.3, 3.2, 10.4] as const;
   const rooms = grid([[11.2, 14], [23, 25.8]], [[5.4, 9.8]]);
-  const entry: Entrance = { x0: 10, x1: 27, top: 11.4, floor: 3.2, lip: -0.6, back: -5.6, lining: soft, stone: 0xb98a6c, doors: [door, ...rooms], stairs: [16, 21] };
+  const entry: Entrance = { x0: 10, x1: 27, top: 11.4, floor: 3.2, lip: -0.6, back: -5.6, lining: soft, stone: 0xb98a6c, doors: [door, ...rooms], stairs: [16, 21], arch: 0.9 };
   const [wings, middle, lower] = [grid([[2.2, 4.4], [5.2, 7.4], [29.6, 31.8], [32.6, 34.8]], [[15.6, 20.6]]), grid([[11.6, 14.2], [17.2, 19.8], [22.8, 25.4]], [[15.6, 21.8]]), grid([[2.6, 7], [30, 34.4]], [[5.8, 11]])];
   plasterWall(house, [0, wide, foot, 26.4], body, [...wings, ...middle, ...lower], [[16, 21, foot, 11.4], [10, 15, 5.2, 11.4], [22, 27, 5.2, 11.4]]);
   wings.forEach((hole) => windowAt(house, hole, look));
@@ -542,14 +543,14 @@ export function missionHouse(house: House): void {
   plinth(house, 1.5, 0xcbb994, [[15.4, 21.6, foot, 11.4]]);
   band(house, [[0, 0], [wide, 0]], BELT, 13, soft);
   // 三個拱的門廊：柱子與矮牆都有厚度，後面是大門與兩扇窗。
-  for (const [x0, x1] of [[10, 15], [16, 21], [22, 27]] as const) {
-    parts.stucco.push(...archFill(arc(x0, x1, 8.4, 2.5, detail === 'low' ? 6 : 14), 11.4, 0, 0.9, body));
+  for (const [x0, x1, low] of [[10, 15, 5.2], [16, 21, foot], [22, 27, 5.2]] as const) {
+    parts.stucco.push(...archFill(arc(x0, x1, 8.4, 2.5, detail === 'low' ? 6 : 14), 11.4, 0, 0.9, body), ...archJambs([x0, x1], [low, 8.4], 0, 0.9, body));
   }
   for (const [x0, x1] of [[10, 15], [22, 27]] as const) {
     parts.stucco.push(only(block(x0, x1, foot, 5.2, -0.9, 0, body), 'back'));
     parts.stone.push(slab(x0, x1, 5.2, 5.45, -1, 0.16, tile));
   }
-  parts.stucco.push(...[15, 21].map((x) => only(block(x, x + 1, foot, 11.4, -0.9, 0, body), 'left', 'right', 'back')));
+  parts.stucco.push(...[15, 21].map((x) => only(block(x, x + 1, foot, 11.4, -0.9, 0, body), 'back')));
   const treads = entrance(house, entry);
   frontDoor(house, door, -5.6, { color: wood, trim: soft, glass: 3.4 });
   facet(house, [0, -5.6], [wide, -5.6], (side) => rooms.forEach((hole) => windowAt(side, hole, look)));

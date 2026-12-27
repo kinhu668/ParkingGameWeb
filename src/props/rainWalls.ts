@@ -295,7 +295,7 @@ function cornerWalls(parts: RainParts, sill: Sill, look: Look): void {
   const [east, west] = [101, 161];
   const flat: Look = { ...look, detail: 'low' };
   // 轉角的人行道往路口斜下去，牆腳跟著低一點。
-  const [foot, top] = [(): number => sill(east) - 0.19, sill(east) + WALL_FT];
+  const [foot, top] = [(): number => sill(east) - 0.15, sill(east) + WALL_FT];
   const door: WallDoor = { x: 17.4, number: 1448, brick: 0x565b60, paint: 0x4a2a26 };
   put(parts, [east, 0, 0], EAST, (side) => {
     for (const [a, b] of [[0, door.x], [door.x + DOOR_FT, 46]] as const) {
@@ -331,7 +331,7 @@ function sideGates(parts: RainParts, sill: Sill, { detail, rng }: Look): void {
 
 // ── 階梯 ─────────────────────────────────────────────────────────────────
 
-export const STAIR_FT = 6;
+const STAIR_FT = 6;
 /** 每一道階梯：開口的西緣、門牌、做法。 */
 const STAIRS: readonly { readonly x: number; readonly number: number; readonly kind: 'concrete' | 'brick' | 'stone' | 'boards' }[] = [
   { x: -84, number: 1418, kind: 'concrete' },
@@ -368,7 +368,9 @@ function stairway(parts: RainParts, { x, number, kind }: (typeof STAIRS)[number]
   const lampX = x1 + 0.9;
   const lamp: Pool[] = lampsLit ? [[x1 - 0.2, sill(x1) + 7, 0.4, 3.6, 1.5]] : [];
   const treads: BufferGeometry[] = [];
-  flight(treads, [x0, x1], -0.2, foot + rise, count, [rise, TREAD_FT], paint);
+  // 最上面一階是門廊地板自己的封邊（rainHouses.ts 的 deck，0.7 ft 高），兩側的牆也只到它底下。
+  const deck = floor - 0.7;
+  flight(treads, [x0, x1], -0.2, foot + rise, count - 1, [rise, TREAD_FT], paint);
   parts[kind === 'brick' ? 'brick' : 'rock'].push(...treads.map((step) => warmed(step, lamp)));
   // 兩旁的牆：前面擋著平台的土，後面是門廊的地板。
   const cheek = kind === 'brick' ? parts.brick : parts.rock;
@@ -386,8 +388,8 @@ function stairway(parts: RainParts, { x, number, kind }: (typeof STAIRS)[number]
     const outer = px - facing * 0.45;
     const back = [at(outer, wallTop - 2.5, -6), at(outer, wallTop - 2.5, -THICK_FT), at(outer, wallTop, -THICK_FT), at(outer, wallTop, -6)];
     // 背著階梯的那一面：牆頂比隔壁的平台高出來的一截、門廊底下的一截。
-    const behind = [facing > 0 ? back : back.reverse(), quad(Math.min(px, outer), Math.max(px, outer), wallTop - 2.5, wallTop, -THICK_FT), side(-THICK_FT, 0, wallTop).reverse(), side(landing, -6, floor).reverse()];
-    cheek.push(polygons([side(landing, -6, floor)], shade(edge, 0.8)), polygons(behind, shade(edge, 0.75)));
+    const behind = [facing > 0 ? back : back.reverse(), quad(Math.min(px, outer), Math.max(px, outer), wallTop - 2.5, wallTop, -THICK_FT), side(-THICK_FT, 0, wallTop).reverse(), side(landing, -6, deck).reverse()];
+    cheek.push(polygons([side(landing, -6, deck)], shade(edge, 0.8)), polygons(behind, shade(edge, 0.75)));
     parts.rock.push(only(block(px - (facing > 0 ? 0.55 : 0.1), px + (facing > 0 ? 0.1 : 0.55), wallTop - 0.02, wallTop + 0.24, -6, -THICK_FT, 0x7b7568), 'front', 'left', 'right', 'up', 'down'));
   }
   // 扶手。

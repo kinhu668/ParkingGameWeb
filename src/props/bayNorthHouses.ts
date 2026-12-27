@@ -1,10 +1,11 @@
 // 2-3 緩坡北側的八棟彩色排屋（bayHomes.ts），由西往東（下坡）。每一棟的樣式、凸窗、簷口、門口都不同。
 // 單位是英尺；座標見 bayHouseKit.ts：x 從這塊地的左邊界算起，y = 0 是這塊地正中間的人行道。
-import { entrance, entryHole, frontDoor, garageBay, garageHole, railing, stepWall, type Entrance, type Garage } from './bayHouseEntry';
+import { entrance, entryHole, frontDoor, garageBay, garageHole, handrail, railing, stepWall, type Entrance, type Garage } from './bayHouseEntry';
 import {
   angledBay,
   arc,
   archFill,
+  archJambs,
   band,
   bayRoof,
   bayStorey,
@@ -74,7 +75,7 @@ export function mediterraneanHouse(house: House): void {
   const look: WindowLook = { casing: cream, sash: wood, width: 0.26, casement: true, lights: [4, 4], arch: 0.8, head: 'plain' };
   const garage: Garage = { x0: 15.8, x1: 24.2, height: 7.2, style: 'carriage', color: 0x7a5238, trim: 0x6a4732 };
   const door = [3.5, 6.9, 2.6, 9.4] as const;
-  const entry: Entrance = { x0: 2.4, x1: 8, top: 10.7, floor: 2.6, lip: -1.2, back: -6, lining: cream, stone: tile, doors: [door] };
+  const entry: Entrance = { x0: 2.4, x1: 8, top: 10.7, floor: 2.6, lip: -1.2, back: -6, lining: cream, stone: tile, doors: [door], arch: 0.9 };
   const bay = squareBay(13.4, 26, 2.6);
   const small = { ...look, arch: 0, lights: [2, 3] } as const;
   const tall: Opening = [3, 7.4, 14.4, 19.8];
@@ -82,7 +83,7 @@ export function mediterraneanHouse(house: House): void {
   plasterWall(house, [0, wide, foot, top - 0.4], body, [tall, ...pair], [entryHole(house, entry), garageHole(house, garage), [13.4, 26, 9, 26]]);
   windowAt(house, tall, { ...look, arch: 1.4 });
   pair.forEach((hole) => windowAt(house, hole, small));
-  parts.stucco.push(...archFill(arc(2.4, 8, 7.8, 2.8, 14), 10.7, 0.02, 0.9, body));
+  parts.stucco.push(...archFill(arc(2.4, 8, 7.8, 2.8, 14), 10.7, 0.02, 0.9, body), ...archJambs([2.4, 8], [foot, 7.8], 0.02, 0.9, body));
   plinth(house, 1.9, 0xc99188, [entryHole(house, entry), garageHole(house, garage)]);
   parts.stucco.push(loft([[shrunk(bay, 0.98, 0.1), 7.8], [bay, 9]], shade(body, 0.9)));
   bayStorey(house, { path: bay, wall: [9, 18.4], glass: [11.4, 17], body, look, pitch: 4, corner: 0.3, plaster: true });
@@ -138,10 +139,10 @@ export function italianateHouse(house: House): void {
     stepWall(house, x - 0.35, x + 0.35, treads, base);
     parts.trim.push(slab(x - 0.45, x + 0.45, 6.2, 14.6, 0, 0.35, cream), bracket(x - 0.3, x + 0.3, 0.3, detail === 'low' ? [[0.1, 12.8], [1.4, 14.6]] : [[0.1, 12.6], [0.3, 12.9], [0.4, 13.6], [1, 14.1], [1.4, 14.6]], navy));
   }
-  parts.trim.push(molding([[14.2, 0], [14.2, 1.6], [23, 1.6], [23, 0]], [[-0.2, 14.6], [0, 14.6], [0, 15.3], [0.2, 15.4], [0.5, 15.7], [0.5, 15.9]], cream), only(block(14, 23.2, 14.6, 15.85, 0, 1.8, 0xb7b1a4), 'up', 'down'));
+  parts.trim.push(molding([[14.2, 0], [14.2, 1.6], [23, 1.6], [23, 0]], [[-0.2, 14.6], [0, 14.6], [0, 15.3], [0.2, 15.4], [0.5, 15.7], [0.5, 15.9]], cream), only(block(14, 23.2, 14.62, 15.85, 0, 1.8, 0xb7b1a4), 'up', 'down'));
   solid(house, [14, 23.2], 2.1, [14.6, 16.6]);
   flowerBox(house, [15.4, 21.8], 15.85, 0.6, navy, 0xe6dccb);
-  addressPlate(parts, 2194, 18.6, 14.93, 1.65);
+  addressPlate(parts, 2194, 18.6, 14.68, 1.65);
   meters(house, 13.6, 1);
   spout(house, 24.1, crown, shade(body, 0.9));
   flatRoof(house, { color: body, top: top - 1.4, tone: 0x8b8a86, cap: cream });
@@ -244,8 +245,8 @@ export function stickHouse(house: House): void {
     railing(parts.metal, [x, 3.6, -0.4], [x, ground(x) + 0.2, end], 2.8, 0.45, 0.06, 0x25292b, detail);
   }
   hood(house, { x0: 1.6, x1: 9, y: 11.8, out: 2.6, rise: 1.7, trim: WHITE, fill: red, tiles: [0x5c6964, 0x6e7c74] });
-  lantern(house, 10.1, 7.4, 0.08);
-  addressPlate(parts, 2218, 10.1, 6.13, 0.08);
+  lantern(house, 9.3, 7.4, 0.08);
+  addressPlate(parts, 2218, 9.3, 6.13, 0.08);
   meters(house, 10.6, 1);
   doormat(house, 5.3, 3.6, -2.6, 0x6d5a42);
   spout(house, wide - 0.9, crown, shade(body, 0.92));
@@ -344,7 +345,7 @@ export function twinHouse(house: House): void {
   const porch = [[13.8, 0], [13.8, 2.4], [26.2, 2.4], [26.2, 0]] as const;
   parts.trim.push(
     molding(porch, [[-1, 11.8], [-0.3, 11.8], [-0.3, 12.2], [0, 12.3], [0, 12.7], [0.24, 12.9], [0.24, 13.1]], ivory),
-    only(block(13.8, 26.2, 11.8, 13.05, 0, 2.6, 0xb7ab97), 'up', 'down'),
+    only(block(13.8, 26.2, 11.82, 13.05, 0, 2.6, 0xb7ab97), 'up', 'down'),
   );
   solid(house, [13.5, 26.5], 2.6, [11.8, 15.6]);
   balustrade(house, 14, 26, 13.05, 2.2, 2.3, ivory);
@@ -399,6 +400,7 @@ export function craftsmanHouse(house: House): void {
     parts.trim.push(prism([[x - 0.55, -1], [x + 0.55, -1], [x + 0.55, 0.1], [x - 0.55, 0.1]], 6.3, 11, cream));
     pot(house, x, 1.6, 0.5, 0x8b5a42, 0x5a7a42, 3.05);
   }
+  [16.1, 21.5].forEach((x) => handrail(house, x, treads));
   parts.trim.push(slab(13.8, 23.8, 11, 12.2, -1.2, 0.5, cream), ...[13.4, 23.4].map((x) => slab(x, x + 0.8, 11.2, 12, -0.9, 0.9, oak)));
   lantern(house, 21.9, 8.2, -4.95);
   addressPlate(parts, 2264, 18.8, 11.33, 0.52);
@@ -416,7 +418,7 @@ export function cornerHouse(house: House): void {
   const look: WindowLook = { casing: trim, sash: wine, width: 0.36 };
   const garage: Garage = { x0: 15.8, x1: 24.2, height: 7.4, style: 'slats', color: 0xddd3bd, trim };
   const door = [3.4, 7, 1.9, 8.4] as const;
-  const entry: Entrance = { x0: 2.2, x1: 8.2, top: 9.1, floor: 1.9, lip: -0.3, back: -4, lining: trim, stone: 0xbfb6a6, doors: [door] };
+  const entry: Entrance = { x0: 2.2, x1: 8.2, top: 9.1, floor: 1.9, lip: -0.3, back: -4, lining: trim, stone: 0xbfb6a6, doors: [door], arch: 0.6 };
   const [second, crown] = [9.8, top - 3.4];
   const bay = angledBay(1.6, 12, 2.8);
   // 圓塔在平面圖上的一段弧：從正面的牆繞過轉角，回到側面的牆。
@@ -425,7 +427,7 @@ export function cornerHouse(house: House): void {
   const [near, far] = [turret[0]?.[0] ?? 0, -(turret.at(-1)?.[1] ?? 0)];
   windowWall(house, stoneWall, [0, wide, foot, second], base, [], look, [entryHole(house, entry), garageHole(house, garage)]);
   windowWall(house, boardWall, [0, near, second, crown], body, grid([[14.2, 17.2]], [[12.8, 19], [23, 28.8]]), { ...look, arch: 0.9 }, [[1.6, 12, second, crown]]);
-  parts.stucco.push(...archFill(arc(2.2, 8.2, 7, 2, 12), 9.1, 0.02, 0.6, base));
+  parts.stucco.push(...archFill(arc(2.2, 8.2, 7, 2, 12), 9.1, 0.02, 0.6, base), ...archJambs([2.2, 8.2], [foot, 7], 0.02, 0.6, base));
   parts.trim.push(loft([[shrunk(bay, 0.86, 0.1), 8.4], [shrunk(bay, 0.96, 0.8), 9.1], [bay, second - 0.4]], [shade(trim, 0.88), shade(trim, 0.95)]));
   parts.trim.push(loft([[turret.map(([x, z]): Spot => [cx + (x - cx) * 0.62, cz + (z - cz) * 0.62]), 7.6], [turret.map(([x, z]): Spot => [cx + (x - cx) * 0.9, cz + (z - cz) * 0.9]), 8.7], [turret, second - 0.4]], [shade(trim, 0.86), shade(trim, 0.94)]));
   for (const [path, pitch] of [[bay, 3.6], [turret, 9]] as const) {

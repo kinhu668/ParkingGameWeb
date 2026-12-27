@@ -109,6 +109,12 @@ export function archFill(curve: readonly Spot[], top: number, z: number, deep: n
   return [strip(curve, curve.map(([x]): Spot => [x, top]), z, color), ribbon([...curve].reverse(), z - deep, z, shade(color, 0.86))];
 }
 
+/** 拱腳到地面：拱底下兩邊的牆，跟拱一樣厚。 */
+export const archJambs = ([x0, x1]: Spot, [foot, spring]: Spot, z: number, deep: number, color: number): BufferGeometry[] => [
+  only(block(x0 - 0.1, x0 + 0.02, foot, spring, z - deep, z, color), 'right'),
+  only(block(x1 - 0.02, x1 + 0.1, foot, spring, z - deep, z, color), 'left'),
+];
+
 /** 一圈一圈的平面折線（從外面看由左到右），由下往上接成面。 */
 export function loft(rings: readonly (readonly [path: readonly Spot[], y: number])[], color: number | readonly number[]): BufferGeometry {
   const [faces, colors]: [Vector3[][], number[]] = [[], []];
@@ -223,7 +229,8 @@ export function windowAt({ parts, detail, rng }: House, [x0, x1, y0, y1]: Openin
   parts.trim.push(
     thin(detail, post, left, x0, y0, spring, 0, 0.18, casing),
     thin(detail, post, x1, right, y0, spring, 0, 0.18, casing),
-    ledge(detail, left - 0.14, right + 0.14, y0 - 0.2, y0, -0.3, 0.4, casing),
+    // 比牆洞的底高一點點，兩片才不會互相閃。
+    ledge(detail, left - 0.14, right + 0.14, y0 - 0.2, y0 + 0.02, -0.3, 0.4, casing),
     thin(detail, slab, left + 0.06, right - 0.06, y0 - 0.55, y0 - 0.2, 0, 0.14, shade(casing, 0.92)),
   );
   if (arch > 0) {

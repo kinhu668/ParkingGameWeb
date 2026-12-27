@@ -292,7 +292,7 @@ function pier(parts: RainParts, x: number, sill: Sill, look: Look): void {
   const [half, z] = [1.15, -THICK_FT / 2];
   const top = pierTop(x, sill);
   const base = (): number => Math.min(sill(x - half), sill(x + half)) - 0.15;
-  for (const [turn, px, pz] of [[0, x - half, z + half], [WEST, x - half, z - half], [EAST, x + half, z + half]] as const) {
+  for (const [turn, px, pz] of [[0, x - half, z + half], [WEST, x - half, z - half], [EAST, x + half, z + half], [Math.PI, x + half, z - half]] as const) {
     put(parts, [px, 0, pz], turn, (side) => rubble(side.rock, [0, half * 2], top, base, { ...FIELD, size: [1.05, 0.72] }, look));
   }
   const slab = (out: number, y0: number, y1: number, color: number): BufferGeometry => only(block(x - half - out, x + half + out, y0, y1, z - half - out, z + half + out, color), 'front', 'left', 'right', 'back', 'up', 'down');
@@ -347,13 +347,15 @@ function stairs(parts: RainParts, sill: Sill, look: Look): void {
       only(block(a - 0.1, b + 0.1, y - 0.02, y + 0.32, landing - 0.4, from + 0.1, 0x7d776a), 'front', 'left', 'right', 'back', 'up', 'down'),
     );
   }
-  // 中間的鐵扶手。
-  const [middle, iron] = [(x0 + x1) / 2, 0x20262a];
-  const line: Point[] = [[middle, foot + 1.5 * STEP.rise + 2.9, -0.7], [middle, top + 2.9, landing + 0.2], [middle, top + 2.9, landing - 1]];
-  parts.trim.push(pipe(line, 0.09, iron, low ? 4 : 8));
-  for (const step of spread(1, count - 1, low ? 2 : 4)) {
-    const k = Math.round(step);
-    parts.trim.push(tube(0.07, 0.07, 2.9, middle, foot + (k + 1) * STEP.rise - 0.05, -0.35 - (k + 0.45) * STEP.tread, iron, low ? 4 : 7));
+  // 兩側與中間的鐵扶手。
+  const iron = 0x20262a;
+  for (const x of [x0 + 0.5, (x0 + x1) / 2, x1 - 0.5]) {
+    const line: Point[] = [[x, foot + 1.5 * STEP.rise + 2.9, -0.7], [x, top + 2.9, landing + 0.2], [x, top + 2.9, landing - 1]];
+    parts.trim.push(pipe(line, 0.09, iron, low ? 4 : 8));
+    for (const step of spread(1, count - 1, low ? 2 : 4)) {
+      const k = Math.round(step);
+      parts.trim.push(tube(0.07, 0.07, 3.27, x, foot + (k + 1) * STEP.rise - 0.05, -0.35 - (k + 0.45) * STEP.tread, iron, low ? 4 : 7));
+    }
   }
   parts.matte.push(fallenLeaves(Array.from({ length: low ? 14 : 70 }, (): Spot => [lerp(x0 + 0.3, x1 - 0.3, rng()), landing - 5 * rng()]), () => pad, 0.4, rng));
   puddle(parts, [x0 + 3.4, pad, landing - 3.4], 4.6, 2.4, look);
@@ -367,11 +369,11 @@ function returnWall(parts: RainParts, sill: Sill, look: Look): void {
     wall(side, [-46, -1.9], () => foot, 11, look);
     wall(side, [-399.5, -46], () => foot, 40, { ...look, detail: 'low' });
   });
-  // 最靠近轉角的 2.6 ft 跟著人行道的無障礙坡道往下斜。
-  const [a, b, bend, back] = [PARK[0], RETURN_X + 0.1, -2.6, -399.5];
+  // 最靠近轉角的 1.1 ft 跟著人行道的無障礙坡道往下斜。
+  const [a, b, bend, back] = [PARK[0], RETURN_X + 0.1, -1.1, -399.5];
   parts.rock.push(polygons([
     [at(a, foot, back), at(a, foot, bend), at(b, foot, bend), at(b, foot, back)],
-    [at(a, foot, bend), at(a, foot - 0.19, 0), at(b, foot - 0.19, 0), at(b, foot, bend)],
+    [at(a, foot, bend), at(a, foot - 0.09, 0), at(b, foot - 0.09, 0), at(b, foot, bend)],
   ], 0x86827a));
 }
 

@@ -264,7 +264,8 @@ const upright = (x0: number, x1: number, y0: number, y1: number, z: number): Slo
 function room(parts: RainParts, [x0, x1, y0, y1]: Opening, within: Spot, depth: number, hue: Rgb, power: number, books: boolean, { detail, rng }: Look): void {
   const low = detail === 'low';
   const [left, right] = [Math.max(within[0] + 0.1, x0 - 1 - 2 * rng()), Math.min(within[1] - 0.1, x1 + 1.5 + 2 * rng())];
-  const [ceiling, back, front] = [y1 + 0.55, -Math.min(depth, 7 + 3 * rng()), -0.3];
+  // 相鄰的房間會疊在一起：天花板的高度各差一點點，才不會互相閃。
+  const [ceiling, back, front] = [y1 + 0.55 + 0.06 * ((x0 * 0.37) % 1), -Math.min(depth, 7 + 3 * rng()), -0.3];
   const bottom = y0 - 0.4;
   const lamp = new Vector3(lerp(x0, x1, 0.3 + 0.4 * rng()), ceiling - 1.45, back * 0.5);
   const paint = pick(rng, WALLPAPERS, TUNGSTEN);
@@ -372,7 +373,7 @@ export interface Trim {
   readonly width: number;
 }
 
-export const openingOf = ({ at: [x, y, width, height] }: WindowPlan): Opening => [x, x + width, y, y + height];
+const openingOf = ({ at: [x, y, width, height] }: WindowPlan): Opening => [x, x + width, y, y + height];
 
 /** 窗套、窗楣、窗台、每一扇的框與小格、玻璃、裡面的房間，窗台下的水痕。within 是這一面牆的左右兩端。 */
 export function addWindow(parts: RainParts, plan: WindowPlan, within: Spot, { color, sash: frame, width }: Trim, look: Look): void {

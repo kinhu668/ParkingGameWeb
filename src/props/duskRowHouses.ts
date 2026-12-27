@@ -142,8 +142,8 @@ function entrance(street: Street, door: Doorway, body: number, hall: Hall): void
     parts.trim.push(thin(detail, slab, x0 - 0.45, x1 + 0.45, head, head + 0.45, 0, 0.16, trim), ...[x0 - 0.45, x1].map((x) => post(x, x + 0.45, bottom, head, 0, 0.16, trim)));
   }
   parts.stucco.push(reveals([x0, x1, bottom, level + 0.02], 0, 0.3, body));
-  const landing = porch(street, door, deep, hall, [2.5, 1.66, 0.9], arch ? { stairs, spring } : { stairs });
-  steps(street, door, 0, shade(floor, 1.12));
+  const risers = steps(street, door, 0, shade(floor, 1.12)) + stairs;
+  const landing = porch(street, door, deep, hall, [2.5, 1.66, 0.9], { stairs, handrail: risers >= 4, ...(arch ? { spring } : {}) });
   // 門的上角不能碰到圓拱的天花板。
   const clear = arch ? spring + (head - spring) * Math.sqrt(1 - (3.3 / (x1 - x0)) ** 2) : head;
   raised(parts, landing, (local) => timberDoor(local, middle - 1.65, middle + 1.65, Math.min(7, clear - landing - 0.25), -deep + 0.2, leaf, middle + 1.25, detail));
