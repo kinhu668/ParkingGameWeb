@@ -21,18 +21,19 @@ const SEAFOAM = 0x5f9a8b;
 
 /** 黃漆漆到多高；四個角削掉多少。 */
 const GUARD_FT = 3.4;
-const CHAMFER = 0.1;
+export const CHAMFER = 0.1;
 const octagon = (half: number): [number, number][] => {
   const inner = half - CHAMFER;
   return [[-inner, half], [inner, half], [half, inner], [half, -inner], [inner, -half], [-inner, -half], [-half, -inner], [-half, inner]];
 };
-const shaft = (y0: number, y1: number, color: number, out = 0): BufferGeometry => prism(octagon(1 + out), y0, y1, color);
+/** 2 × 2 ft 柱子的一段，角削掉一點。 */
+export const shaft = (y0: number, y1: number, color: number, out = 0): BufferGeometry => prism(octagon(1 + out), y0, y1, color);
 
 /** 黃漆上沾到、磨掉了幾成（0–1）的顏色。 */
 const worn = (mark: number, amount: number): number => new Color(YELLOW).lerp(new Color(mark), amount).getHex();
 
 /** 保險桿刮過的一片：一束細長、兩頭尖、斷斷續續的橫線，微微往一邊斜。 */
-function scuff(rng: Rng, x0: number, x1: number, y: number, high: number, z: number, mark: number, lines: number): BufferGeometry {
+export function scuff(rng: Rng, x0: number, x1: number, y: number, high: number, z: number, mark: number, lines: number): BufferGeometry {
   const slant = 0.05 * (rng() - 0.5);
   const faces: Vector3[][] = [];
   const colors: number[] = [];
@@ -53,7 +54,7 @@ function scuff(rng: Rng, x0: number, x1: number, y: number, high: number, z: num
 }
 
 /** 轉角碰掉的一塊漆與水泥：邊緣不整齊，跨過削角，兩邊的面各一片。 */
-function chip(rng: Rng, y: number, high: number, bites: number): BufferGeometry {
+export function chip(rng: Rng, y: number, high: number, bites: number): BufferGeometry {
   const [inner, out] = [1 - CHAMFER, 1.02];
   const heights = Array.from({ length: bites + 1 }, (_, index) => y - high / 2 + (high * (index + (index % bites === 0 ? 0 : 0.5 * (rng() - 0.5)))) / bites);
   const faces: Vector3[][] = [[new Vector3(inner, heights[0] ?? y, out), new Vector3(out, heights[0] ?? y, inner), new Vector3(out, heights[bites] ?? y, inner), new Vector3(inner, heights[bites] ?? y, out)]];

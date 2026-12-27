@@ -275,7 +275,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     right: 29,
     back: -40,
     top: 10,
-    signs: ['ELEVATOR', 'EXIT'],
+    signs: ['ELECTRICAL ROOM', 'ELEVATOR', 'EXIT', 'LAUNDRY', 'RESIDENTS ONLY', 'TRASH'],
     triangles: { low: 14_000, high: 50_000 },
     reach: null,
     front: 66,

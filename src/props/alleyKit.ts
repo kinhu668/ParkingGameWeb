@@ -169,7 +169,7 @@ export function raked(x: number, from: readonly [z: number, y: number], to: read
 }
 
 /** 半透明的污漬（stains 的零件）：每一點給濃淡，三角形由呼叫的人排。 */
-function film(points: readonly (readonly [x: number, y: number, z: number, strength: number])[], normal: Point, indices: readonly number[]): BufferGeometry {
+export function film(points: readonly (readonly [x: number, y: number, z: number, strength: number])[], normal: Point, indices: readonly number[]): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(points.flatMap(([x, y, z]) => [x, y, z])), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(points.flatMap(() => normal)), 3));
