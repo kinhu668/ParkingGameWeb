@@ -73,6 +73,8 @@ export interface GroundWetnessPreset {
   readonly puddleStart: number;
   readonly puddleEnd: number;
   readonly puddleRoughness: number;
+  /** 油漬的粗糙度：比柏油（GROUND_CONFIG.roughness）低就帶一點油光。 */
+  readonly stainRoughness: number;
   /**
    * 沒有潮濕著色器的畫質級別（low）用的替代：整片地面的底色乘上 colorScale、粗糙度換成 roughness。
    * null = 不動（乾的天氣，以及黃昏）。
@@ -252,7 +254,8 @@ const DUSK: WeatherPreset = {
   sun: { color: 0xffb37c, intensity: 4.4, azimuthDeg: SUN_CONFIG.azimuthDeg, elevationDeg: 12 },
   fog: { ...FOG_CONFIG, color: 0xd0a790 },
   hemisphere: { skyColor: 0xc4c2cc, groundColor: 0x8a705c, intensity: 0.45 },
-  ground: { ...GROUND_CONFIG, fallback: null, reflection: 0 },
+  // 油漬不帶油光：迎著低太陽看，帶油光的會比旁邊的柏油亮，變成一塊淺色的斑。
+  ground: { ...GROUND_CONFIG, stainRoughness: GROUND_CONFIG.roughness, fallback: null, reflection: 0 },
   rain: 0,
   lightning: false,
   lampsOn: true,
@@ -282,6 +285,7 @@ const DUSK: WeatherPreset = {
 /** 門檻放在噪聲值域（0–1）之外：整片都不濕。 */
 const DRY_GROUND: GroundWetnessPreset = {
   ...DUSK.ground,
+  stainRoughness: GROUND_CONFIG.stainRoughness,
   wetStart: 2,
   wetEnd: 3,
   puddleStart: 2,
@@ -297,6 +301,7 @@ const RAINY_GROUND: GroundWetnessPreset = {
   puddleStart: 0.46,
   puddleEnd: 0.56,
   puddleRoughness: 0.08,
+  stainRoughness: GROUND_CONFIG.stainRoughness,
   fallback: { colorScale: 0.62, roughness: 0.45 },
   reflection: 1,
 };
@@ -408,6 +413,7 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
       puddleStart: 0.47,
       puddleEnd: 0.55,
       puddleRoughness: 0.05,
+      stainRoughness: GROUND_CONFIG.stainRoughness,
       fallback: { colorScale: 0.74, roughness: 0.78 },
       reflection: 1,
     },

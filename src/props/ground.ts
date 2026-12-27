@@ -171,7 +171,7 @@ export function createGroundMaterial(
         ),
       },
       uGroundStain: {
-        value: new Vector4(config.stainStart, config.stainEnd, config.stainRoughness, 0),
+        value: new Vector4(config.stainStart, config.stainEnd, wetness.stainRoughness, 0),
       },
       uGroundStainTint: {
         value: new Vector3(config.stainTint.r, config.stainTint.g, config.stainTint.b),
