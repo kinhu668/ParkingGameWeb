@@ -17,7 +17,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ftToM, mToFt } from '../src/core/units';
+import { forward } from '../src/core/heading';
+import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import { createEnvironmentLayout } from '../src/props/environmentLayout';
 import { createGutterWater } from '../src/props/gutterWater';
@@ -31,6 +32,8 @@ import { QUALITY_PRESETS } from '../src/render/renderConfig';
 import { installSiteLight } from '../src/render/siteLight';
 import { sitePlanOf } from '../src/sites';
 import type { CarLights } from '../src/vehicle/carMesh';
+import { clearAheadM } from '../src/vehicle/headlightReach';
+import { carOf } from '../src/vehicle/playerCars';
 
 const LIT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);
@@ -71,6 +74,21 @@ describe.each(LIT_LEVELS.map((entry) => [entry.level.id, entry] as const))('%s �
       expect(at[0] > x0 && at[0] < x1 && at[1] > 0 && at[1] < input.height && at[2] > z0 && at[2] < z1, String(at)).toBe(true);
     }
     expect(Math.max(...bakeLight({ ...input, floorTexelFt: 4 }).texels.size)).toBeLessThanOrEqual(256);
+  });
+
+  it.runIf(entry.level.environment === 'parking_garage')('停在目標車位裡，車頭朝裡或朝外，頭燈的光都停在車庫裡面', () => {
+    const { level, light } = entry;
+    const { centerXFt, centerZFt, headingDeg } = level.spotFt;
+    const { blocks, floorFt } = inputOf(entry, 'high').input;
+    const [x0, z0, x1, z1] = light.area;
+    const car = carOf(level.layout.startState);
+    for (const turned of [0, 180]) {
+      const headingRad = degToRad(headingDeg + turned);
+      const ahead = forward(headingRad);
+      const reachFt = mToFt(car.lengthM / 2 + clearAheadM(blocks, { x: ftToM(centerXFt), z: ftToM(centerZFt), headingRad }, car, ftToM(floorFt?.(centerXFt, centerZFt) ?? 0)));
+      const [x, z] = [centerXFt + ahead.x * reachFt, centerZFt + ahead.z * reachFt];
+      expect(x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1, `${String(turned)}°: ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
+    }
   });
 
   it.runIf(entry.light.indoor === undefined)('目標車位亮著，比起點前面的路亮', () => {
