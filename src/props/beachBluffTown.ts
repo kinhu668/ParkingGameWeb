@@ -42,10 +42,10 @@ const HOMES: readonly Home[] = [
   { design: midcentury, floors: 1, at: [245, -62], turn: 0.18, wide: 44, body: 0x6f8a86, trim: 0xd9d0bd, accent: 0xa08d76, tiles: WEATHERED },
 ];
 
-/** 後面幾排：沿著崖頂的街。 */
+/** 後面幾排：沿著崖頂的街；頭一棟連院子都要離街谷的崖邊夠遠。 */
 const ROWS: readonly { readonly from: Spot; readonly to: Spot; readonly count: number }[] = [
   { from: [6, -188], to: [560, -176], count: 9 },
-  { from: [-20, -268], to: [560, -262], count: 8 },
+  { from: [8, -268], to: [560, -262], count: 8 },
   { from: [-650, -40], to: [-372, -56], count: 5 },
   { from: [-720, -172], to: [-190, -240], count: 9 },
   { from: [-640, -290], to: [-190, -330], count: 7 },
@@ -55,7 +55,7 @@ const PASTEL = [0xddd5c4, 0xc9b79a, 0xa9b6b2, 0xd2c3a8, 0xb7a58c, 0x97a39c, 0xe0
 /** 崖頂的街：中線的兩端。 */
 const STREETS: readonly (readonly [Spot, Spot])[] = [[[-28, -153], [640, -146]], [[-760, -128], [-222, -148]], [[-222, -148], [-216, -420]]];
 /** 電線桿：西邊一路過街到停車場後面的巷子。 */
-const POLES: readonly Spot[] = [[-420, -104], [-330, -108], [-228, -112], [-160, -103], [-38, -128], [73, -131], [165, -129], [262, -124], [372, -120]];
+export const POLES: readonly Spot[] = [[-420, -104], [-330, -108], [-228, -112], [-160, -103], [-38, -128], [73, -131], [165, -129], [262, -124], [372, -120]];
 
 /** 房子之間的棕櫚（x、z、多高），與前幾棵近的。 */
 const PALMS: readonly (readonly [number, number, number])[] = [[-160, -78, 27], [-219, -72, 31], [-226, -80, 24], [-181, -160, 30], [-276, -70, 28], [-29, -100, 26], [24, -90, 33], [72, -94, 29], [78, -99, 24], [118, -92, 31], [164, -86, 27], [217, -80, 32], [-172, -212, 28], [300, -70, 30]];
@@ -119,7 +119,7 @@ export function bluffTown(parts: BeachParts, cliff: Cliff, { panes, land }: Town
     }
   }
 
-  POLES.forEach((spot, index) => powerPole(parts, spot, index, detail));
+  POLES.forEach((spot, index) => powerPole(parts, cliff, spot, index, detail));
   // 三條高壓線在橫擔上，下面兩條粗的是低壓與電話線。
   for (const [index, to] of POLES.slice(1).entries()) {
     const from = POLES[index] ?? to;
@@ -143,15 +143,16 @@ function lawn([x, z]: Spot, [wide, deep]: Spot, turn: number): BufferGeometry {
   return patch.setAttribute('bare', new BufferAttribute(new Float32Array([0, 1, 0, 1, 0, 1, 0, 1]), 2));
 }
 
-/** 木頭的電線桿：橫擔、三個礙子；隔一根掛一個變壓器。橫擔跟電線垂直。 */
-function powerPole(parts: BeachParts, [x, z]: Spot, index: number, detail: VehicleDetail): void {
+/** 木頭的電線桿：橫擔、三個礙子；隔一根掛一個變壓器。橫擔跟電線垂直。桿頂都一樣高，站在坡上的那一根往下長到土裡。 */
+function powerPole(parts: BeachParts, cliff: Cliff, [x, z]: Spot, index: number, detail: VehicleDetail): void {
   const high = detail === 'high';
   const [before, after] = [POLES[index - 1] ?? [x, z], POLES[index + 1] ?? [x, z]];
   const turn = -Math.atan2(after[1] - before[1], after[0] - before[0]) + Math.PI / 2;
   const wood = 0x5d4c3d;
+  const foot = cliff.heightAt(x, z) - PLATEAU - 1.5;
   const place = (piece: BufferGeometry): BufferGeometry => piece.rotateY(turn).translate(x, PLATEAU, z);
   parts.trim.push(...[
-    tube(0.36, 0.55, 36, 0, -0.4, 0, wood, high ? 9 : 6),
+    tube(0.36, 0.55, 35.6 - foot, 0, foot, 0, wood, high ? 9 : 6),
     block(-4.2, 4.2, 33.6, 33.95, 0.36, 0.72, shade(wood, 1.1)),
     ...[-1, 1].map((side) => only(bar([0, 31.6, 0.4], [side * 2.4, 33.6, 0.5], 0.12, 0x8c908c), 'left', 'right', 'up', 'down')),
     ...[-3.6, 0.9, 3.6].map((side) => pinInsulator(side, 33.95, 0.54, detail)),

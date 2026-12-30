@@ -7,11 +7,12 @@ import type { VehicleDetail } from '../render/quality';
 import { grain, mount, tinge, type YardParts } from './backyardHouses';
 import { sheet, type BeachParts } from './beachKit';
 import { noise } from './beachProfile';
+import { drinkingFountains, gutter, skylight } from './beachRestroomFittings';
 import { CURB_HEIGHT_FT } from './curbs';
-import { bar, block, cylinder, lerp, only, polygons, shade, type Point } from './partShapes';
+import { bar, block, cylinder, only, polygons, shade, type Point } from './partShapes';
 import { quad, slab, spread } from './plazaStores';
 import { lettering } from './signLetters';
-import { bulb, disc, downspout, electricalBox, hoseBib, louver, panel, roofVent, skylight, stain, tube, wall, type BuildingOptions, type Opening } from './storefrontKit';
+import { bulb, disc, electricalBox, hoseBib, louver, panel, roofVent, stain, tube, wall, type BuildingOptions, type Opening } from './storefrontKit';
 import { pipe } from './tubes';
 
 /** 牆的四邊；門口的水泥地；磚牆、灰泥牆與屋簷各多高（從水泥地算起）。 */
@@ -136,11 +137,8 @@ function front(side: YardParts, wide: number, detail: VehicleDetail, lampsLit: b
     side.trim.push(slab(middle - 0.5, middle + 0.5, top + 0.24, top + 0.62, 0, 0.42, 0x3a3f41));
     side.inside.push(bulb(0.26, middle, top + 0.235, 0.22, 8, lampsLit));
   });
-  // 飲水機：一高一低，加上一根裝水瓶的。
-  for (const [x, y] of [[9.4, 2.9], [10.9, 2.3]] as const) {
-    side.steel.push(block(x - 0.55, x + 0.55, FLOOR + y - 0.4, FLOOR + y, 0, 1.15, 0xb8bbb9), block(x - 0.3, x + 0.3, FLOOR + y - 1.2, FLOOR + y - 0.4, 0, 0.6, 0xa8abaa));
-  }
-  side.stains.push(stain(10.1, 2, FLOOR + 1.7, 4, 1.2, 0.12, 83));
+  drinkingFountains(side, 10.45, detail);
+  side.stains.push(stain(10.45, 2, FLOOR + 1.7, 4, 1.2, 0.12, 83));
   hoseBib(side, 19.6, 0.12);
   // 門楣上面與門邊的手印、水痕。
   side.stains.push(stain(wide / 2, wide - 2, FLOOR + WALL_TOP - 0.1, detail === 'high' ? 9 : 4, 2.4, 0.03, 89));
@@ -166,11 +164,10 @@ function gable(side: YardParts, deep: number, detail: VehicleDetail, rng: Rng, t
   for (const y of spread(0.6, 2, detail === 'high' ? 6 : 2)) {
     side.trim.push(slab(a + 0.4, b - 0.4, FLOOR + y, FLOOR + y + 0.12, 0.27, 0.34, shade(DOOR, 0.8)));
   }
-  downspout(side, 0.6, 0.02, FLOOR + EAVE - 0.4, 0xb9ac8d, detail);
   hoseBib(side, 11.4, 0.12);
 }
 
-/** 屋頂：立縫鐵皮，每 16 in 一道縫；露在外面的椽子、封簷板、脊蓋；上面有通氣管與採光罩。 */
+/** 屋頂：立縫鐵皮，每 16 in 一道縫；露在外面的椽子、封簷板、天溝、脊蓋；上面有通氣管與採光罩。 */
 function roof(parts: BeachParts, detail: VehicleDetail, rng: Rng): void {
   const { west, east, north, south } = RESTROOM;
   const [x0, x1] = [west - OVER.gable, east + OVER.gable];
@@ -179,26 +176,35 @@ function roof(parts: BeachParts, detail: VehicleDetail, rng: Rng): void {
   const low = FLOOR + EAVE + 0.34 - OVER.eave * PITCH;
   const ridge = low + half * PITCH;
   const thick = 0.42;
+  // 鐵皮伸出封簷板一點，水才滴得進天溝；椽子頂著屋面板，尾端切在封簷板的背面，板子要蓋得住它的下緣。
+  const drip = half + 0.24;
+  const lip = ridge + thick - drip * PITCH;
+  const rafter = { thick: 0.34, below: 0.184 } as const;
   for (const side of [-1, 1]) {
-    const at = (x: number, t: number, up: number): Vector3 => new Vector3(x, lerp(ridge, low, t) + up, middle + side * half * t);
+    // 往北斜的桿子（bar）是翻過來的：它的「上面」朝下。
+    const [topFace, underside] = side > 0 ? (['up', 'down'] as const) : (['down', 'up'] as const);
+    const at = (x: number, out: number, up: number): Vector3 => new Vector3(x, ridge - out * PITCH + up, middle + side * out);
     // 朝北的那一面，左右反過來，面才朝上。
     const across = side > 0 ? [x0, x1] : [x1, x0];
-    const plane = (up: number, color: number, down = false): BufferGeometry => {
+    const plane = (up: number, reach: number, color: number, down = false): BufferGeometry => {
       const xs = down ? [...across].reverse() : across;
-      return sheet([xs.map((x) => at(x, 0, up)), xs.map((x) => at(x, 1, up))], color);
+      return sheet([xs.map((x) => at(x, 0, up)), xs.map((x) => at(x, reach, up))], color);
     };
-    parts.trim.push(plane(thick, ROOF));
-    parts.wood.push(grain(plane(0, 0x8f7550, true), 0.01, rng));
+    parts.trim.push(plane(thick, drip, ROOF));
+    parts.wood.push(grain(plane(0, half, 0x8f7550, true), 0.01, rng));
     const seams = spread(x0 + 0.08, x1 - 0.08, detail === 'high' ? 23 : 8);
-    parts.trim.push(...seams.map((x) => only(bar([x, ridge + thick + 0.05, middle], [x, low + thick + 0.05, middle + side * half], 0.13, shade(ROOF, 0.95 + 0.1 * rng())), 'left', 'right', 'up', 'down')));
+    parts.trim.push(...seams.map((x) => only(bar([x, ridge + thick + 0.05, middle], [x, lip + 0.05, middle + side * drip], 0.13, shade(ROOF, 0.95 + 0.1 * rng())), 'left', 'right', topFace)));
     const eaveZ = middle + side * half;
-    parts.trim.push(block(x0, x1, low - 0.12, low + thick + 0.02, Math.min(eaveZ, eaveZ + side * 0.12), Math.max(eaveZ, eaveZ + side * 0.12), BROWN));
+    parts.trim.push(only(block(x0, x1, low - 2 * rafter.below - 0.04, low + thick - 0.07, Math.min(eaveZ, eaveZ + side * 0.12), Math.max(eaveZ, eaveZ + side * 0.12), BROWN), 'front', 'back', 'left', 'right', 'down'));
     for (const x of spread(west + 0.4, east - 0.4, detail === 'high' ? 11 : 5)) {
-      parts.wood.push(grain(only(bar([x, ridge - 0.3, middle], [x, low - 0.24, middle + side * (half - 0.2)], 0.42, 0x7a6244), 'left', 'right', 'down', 'back'), 0.01, rng));
+      parts.wood.push(grain(only(bar([x, ridge - rafter.below, middle], [x, low - rafter.below, eaveZ], rafter.thick, 0x7a6244), 'left', 'right', underside), 0.01, rng));
     }
+    // 落水管都在靠停車場的那一頭。
+    const [turn, corner, spout] = side > 0 ? [0, west, 1] : [Math.PI, east, east - west - 1];
+    mount(parts, turn, corner, side > 0 ? south : north, (eave) => gutter(eave, [-OVER.gable, east - west + OVER.gable], OVER.eave + 0.12, lip - 0.03, spout, BROWN, detail));
     // 山牆兩頭的封簷板。
     for (const x of [x0, x1]) {
-      parts.trim.push(only(bar([x, ridge + 0.12, middle], [x, low + 0.12, middle + side * half], 0.5, BROWN), 'left', 'right', 'up', 'down', 'back'));
+      parts.trim.push(only(bar([x, ridge + 0.12, middle], [x, low + 0.12, middle + side * half], 0.5, BROWN), 'left', 'right', 'up', 'down', 'front'));
     }
   }
   // 脊蓋：一條往兩邊折下去的鐵皮，兩頭多伸出一點蓋住封簷板的接縫。
@@ -206,7 +212,7 @@ function roof(parts: BeachParts, detail: VehicleDetail, rng: Rng): void {
   parts.trim.push(...[x0 - 0.28, x1 + 0.02].map((x) => only(block(x, x + 0.26, ridge - 0.12, ridge + thick + 0.1, middle - 0.3, middle + 0.3, BROWN), 'left', 'right', 'down', 'front', 'back')));
   roofVent(parts, west + 6, ridge - 1.2, middle - 4, 0.2, detail);
   roofVent(parts, west + 21, ridge - 1.4, middle - 4.4, 0.32, detail);
-  skylight(parts, west + 14, ridge - 2.1, middle + 6.4);
+  skylight(parts, [west + 14, ridge + thick - 5 * PITCH, middle + 5], PITCH, ROOF, detail);
 }
 
 /** 地上的一片濕：邊是不規則的。 */

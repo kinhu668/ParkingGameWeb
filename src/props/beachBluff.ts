@@ -1,4 +1,4 @@
-// 4-3 停車場北邊的山壁：砂岩與沖蝕溝、山腳的擋土牆、木樓梯、冰花與灌木，上面一排房子與電線桿。
+// 4-3 停車場北邊的山壁：砂岩與沖蝕溝、山腳的擋土牆、木樓梯、碼頭靠岸的橋台、冰花與灌木，上面一排房子與電線桿。
 import type { BufferGeometry, Group } from 'three';
 import { dress } from './beachBluffPlants';
 import { createBluffMaterial } from './beachBluffRock';
@@ -7,6 +7,7 @@ import { bluffTerrain } from './beachBluffTerrain';
 import { createNetMaterial, downDrain, toeWall } from './beachBluffToe';
 import { bluffTown } from './beachBluffTown';
 import { assembleBeach, createBeachParts } from './beachKit';
+import { pierEnd, underAbutment } from './beachPierEnd';
 import { sandHeight } from './beachProfile';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 import { createWindowMaterial } from './windowGlass';
@@ -31,7 +32,9 @@ export function createBeachBluff(options: BuildingOptions): Group {
   const [land, nets, panes]: [BufferGeometry[], BufferGeometry[], BufferGeometry[]] = [[cliff.surface], [], []];
   toeWall(parts, nets, cliff, detail);
   downDrain(parts, cliff, cliff.along(-4, -42.9), detail);
-  bluffStair(parts, cliff, cliff.along(-137, -28), (x, z) => Math.max(cliff.heightAt(x, z), sandHeight(x, z)), detail);
+  const ground = (x: number, z: number): number => Math.max(cliff.heightAt(x, z), sandHeight(x, z));
+  bluffStair(parts, cliff, cliff.along(-137, -28), ground, detail);
+  pierEnd(parts, ground, detail);
   bluffTown(parts, cliff, { panes, land }, detail, lampsLit);
 
   const inDitch = (x: number, z: number): boolean => x > -60 && x < 122 && z > -70 && cliff.heightAt(x, z) < 4.6;
@@ -42,6 +45,11 @@ export function createBeachBluff(options: BuildingOptions): Group {
   const [beach, corner, street, back, lot, headland, end] = [[-420, 7], [-235, -12], [-122.1, -180], [-66.2, -260], [-66.2, -150], [130, -42.5], [262, -11]].map(([x = 0, z = 0]) => cliff.along(x, z)) as [number, number, number, number, number, number, number];
   const stretches = [[beach, corner, false], [corner, street, true], [street, back, false], [back, lot, false], [lot, headland, true], [headland, end, false]] as const;
   stretches.forEach(([from, to, near], index) => dress(parts, land, cliff, { from, to, near }, free, detail, 0x51 + index));
+  // 橋台那一塊種好了再拔掉：一開始就不種的話，後面每一叢都會換位置。
+  const clear = (piece: BufferGeometry): boolean => !underAbutment(piece.getAttribute('position').getX(0), piece.getAttribute('position').getZ(0));
+  for (const pieces of [parts.plants, parts.leaves, land]) {
+    pieces.splice(0, pieces.length, ...pieces.filter(clear));
+  }
   return assembleBeach('beachBluff', parts, ORIGIN_Z, { ...options, blocks: BLOCKS }, [
     ['land', land, createBluffMaterial(detail)],
     ['pane', panes, createWindowMaterial(lampsLit)],

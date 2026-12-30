@@ -165,6 +165,9 @@ export const simple: Design = (villa, { wide, body, trim, tiles, floors }) => {
   if (villa.rng() < 0.5) {
     turned(low, [0, 0], EAST, (side) => gableTop(side, { x: [0, deep], z: [0, wide], eave: tall, ridge: tall + deep * 0.22, over, tiles, trim, skin: boards(body), look: slider(trim) }));
   } else {
-    hipRoof(low, [-1.4, wide + 1.4, -deep - 1.4, 1.4], [wide * 0.4, wide * 0.6, -deep / 2 - 0.5, -deep / 2 + 0.5], [tall, tall + 6], tiles, tiles[0]);
+    const [x0, x1, z0, z1] = [-1.4, wide + 1.4, -deep - 1.4, 1.4];
+    hipRoof(low, [x0, x1, z0, z1], [wide * 0.4, wide * 0.6, -deep / 2 - 0.5, -deep / 2 + 0.5], [tall, tall + 6], tiles, tiles[0]);
+    // 封簷板與簷底：從街谷往上看，牆與屋頂之間才不會漏出天空。
+    walls.push(only(block(x0, x1, tall - 0.5, tall, z0, z1, trim), 'front', 'back', 'left', 'right', 'down'));
   }
 };
