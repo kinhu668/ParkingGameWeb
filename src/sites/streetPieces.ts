@@ -1,10 +1,7 @@
 // 街道本身就能開的關（SitePlan.street = null）共用的小塊：路口、行人穿越道與它的坡道、雙黃線、停車格的 T 形標線、隔著路口的街廓。
 // 街都是東西向；單位與方向同 sitePlan.ts。
-import type { CurbPoint } from '../props/curbs';
-import { stripe } from './pieces';
+import { at, stripe } from './pieces';
 import { CURB_BACK_FT, type BlockPlan, type CurbRun, type RampPlan, type RectFt, type SitePlan, type StripePlan } from './sitePlan';
-
-export const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 一段直的路緣上，漆了顏色的一段：從哪個 x 到哪個 x。 */
 type PaintedSpan = readonly [from: number, to: number, paint: Exclude<CurbRun['paint'], 'plain'>];

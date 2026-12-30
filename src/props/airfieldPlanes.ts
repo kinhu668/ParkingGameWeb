@@ -3,7 +3,7 @@
 // 機身的窗、門、駕駛艙是 airfieldNight.ts 的著色器畫的，這裡只做形狀：一圈一圈的截面連成一張平滑的皮。
 import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { few, glint, hoop, loft, paint, shining, SURFACE, STANDS, tagged, type FieldParts, type Stand } from './airfieldKit';
+import { few, glint, hoop, loft, paint, shining, SURFACE, STANDS, tagged, V, type FieldParts, type Stand } from './airfieldKit';
 import { JETS } from './airfieldNight';
 import { block, cylinder, only, polygons, rod, shade } from './partShapes';
 
@@ -20,8 +20,6 @@ const SIZES = {
 
 /** 一架飛機做得多細：最前面的兩架最細。 */
 type Grade = 'near' | 'far' | 'low';
-
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 
 // ── 機身 ─────────────────────────────────────────────────────────────────
 

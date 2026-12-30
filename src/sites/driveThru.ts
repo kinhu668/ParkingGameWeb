@@ -1,7 +1,7 @@
 // 4-7「得來速」的基地（docs/web-rollout-plan.md §11）：下雨天的速食店。兩條點餐車道往北，中間是菜單牌的島；合流以後往西，繞過
 // 店的北邊到取餐窗，再繞回南邊的停車格。街在更南邊。
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, hatching, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, hatching, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import { crosswalk } from './streetPieces';
 import type { RectFt, SitePlan, StreetPlan } from './sitePlan';
 
@@ -27,7 +27,6 @@ const TURNAROUND_X = 55;
 const YARD = { westX: -104, eastX: 80, northZ: -48 } as const;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 export const DRIVE_THRU: SitePlan = {
   street: STREET,

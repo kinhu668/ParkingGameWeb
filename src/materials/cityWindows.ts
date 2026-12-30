@@ -6,7 +6,7 @@
 import { BufferAttribute, ShaderMaterial, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import type { Direction3 } from '../render/sky';
-import { glslFloat } from './shaderPatch';
+import { PATTERNS, glslFloat } from './shaderPatch';
 
 /** 牆面：抹平的（水泥、石材、金屬板），或一皮一皮的磚。 */
 export type Skin = 'smooth' | 'brick';
@@ -108,20 +108,7 @@ flat varying vec4 vGrid;
 flat varying vec4 vLook;
 flat varying vec4 vLife;
 
-float hash( vec2 p ) {
-  vec3 q = fract( p.xyx * 0.1031 );
-  q += dot( q, q.yzx + 33.33 );
-  return fract( ( q.x + q.y ) * q.z );
-}
-float noise( vec2 p ) {
-  vec2 cell = floor( p );
-  vec2 t = smoothstep( 0.0, 1.0, p - cell );
-  return mix( mix( hash( cell ), hash( cell + vec2( 1.0, 0.0 ) ), t.x ), mix( hash( cell + vec2( 0.0, 1.0 ) ), hash( cell + 1.0 ), t.x ), t.y );
-}
-// 一個像素（中心在 x、寬 wide）有幾成在 a 到 b 裡面：線比像素細也只是變淡，不會閃。
-float cover( float x, float a, float b, float wide ) {
-  return clamp( ( min( x + 0.5 * wide, b ) - max( x - 0.5 * wide, a ) ) / wide, 0.0, 1.0 );
-}
+${PATTERNS}
 float box( vec2 p, vec2 low, vec2 high, vec2 wide ) {
   return cover( p.x, low.x, high.x, wide.x ) * cover( p.y, low.y, high.y, wide.y );
 }

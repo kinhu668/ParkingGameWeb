@@ -1,7 +1,7 @@
 // 4-6「夾在兩台大車中間」的基地（docs/web-rollout-plan.md §11）：機場的長期停車場，晚上。全部是 8 ft 的小車位；西邊的收費口
 // 一個車道開口，出去的靠右（北）、進來的靠南，中間是票亭島。北邊的鐵網外面就是停機坪。
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { boundaryCars, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { at, boundaryCars, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { RectFt, SitePlan, StreetPlan } from './sitePlan';
 
 const DRIVE = [15, 44] as const;
@@ -19,7 +19,6 @@ const ISLAND: RectFt = [-92, 28.6, -54, 32.4];
 const ISLAND_RADIUS = 1.85;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 8 ft 的小車位的邊線。 */
 const STALL_EDGES_X = [-28, -20, -12, -4, 4, 12, 20, 28, 36, 44, 52, 60] as const;

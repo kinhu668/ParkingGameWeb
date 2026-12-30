@@ -1,6 +1,6 @@
 // 2-1「斜著停」的基地（docs/web-rollout-plan.md §9.1）：郵局前的大街。路緣到路緣 64 ft：兩側 45° 的斜角車格、兩個 13 ft 的車道。
 // 路口的人行道往外凸，把車格包在後面，過馬路只要走 26 ft，中間還有一塊安全島。南側是北側轉 180°。
-import { stripe } from './pieces';
+import { at, stripe } from './pieces';
 import {
   CURB_BACK_FT,
   type BlockPlan,
@@ -15,7 +15,7 @@ import {
   type SiteTree,
   type StripePlan,
 } from './sitePlan';
-import { at, centerLines, crossStreetLines, crosswalk, farBlock } from './streetPieces';
+import { centerLines, crossStreetLines, crosswalk, farBlock } from './streetPieces';
 
 /** 路緣、車道的外緣、店面的正面、橫街的路緣（北側是負的）。 */
 const CURB_Z = 32;

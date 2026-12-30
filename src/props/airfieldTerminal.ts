@@ -4,7 +4,7 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { glint, litInside, paint, PIER, shining, STANDS, TERMINAL, VEIL, veil, windowWall, type FieldParts, type Stand } from './airfieldKit';
+import { glint, litInside, paint, PIER, shining, STANDS, TERMINAL, VEIL, veil, windowWall, V, type FieldParts, type Stand } from './airfieldKit';
 import { JETS } from './airfieldNight';
 import type { Rgb } from './interiorKit';
 import { block, cylinder, only, polygons, rod, shade } from './partShapes';
@@ -20,8 +20,6 @@ const YELLOW = 0xd9a21a;
 
 /** 大廳的燈：暖白。 */
 const HALL: Rgb = [1, 0.79, 0.52];
-
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 
 /** 屋裡的東西：自己的顏色乘上燈光；light 可以每一點不同。 */
 function lamped(geometry: BufferGeometry, light: number | ((at: Vector3) => number)): BufferGeometry {

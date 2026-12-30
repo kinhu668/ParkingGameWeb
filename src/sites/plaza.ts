@@ -1,8 +1,8 @@
 // 1-2「餐車日」的基地（docs/web-rollout-plan.md §5.1）：街邊的小商場。一個車道開口，中間一座雙排車格，走道繞它一圈；
 // 西邊走道的南半段今天擺了餐車，用拒馬封起來。北邊是三間店。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 const STREET: StreetPlan = { section: 'divided', side: 'south', curb: 84.5, driveways: [[-12, 14]] };
@@ -14,7 +14,6 @@ const STORE_FACE_Z = -70;
 const WALK_FRONT_Z = STORE_CURB_Z - 0.45;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 車格的邊線：最南與最北的兩條是花圃的路緣，不畫。 */
 const STALL_EDGES_Z = [18, 9, 0, -9, -18] as const;

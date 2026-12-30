@@ -11,6 +11,8 @@ import { tinted } from './lotProps';
 import type { Point } from './partShapes';
 import type { Opening } from './storefrontKit';
 
+export const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
+
 /** 機場地面的高度：比基地鋪的草皮高一點點。 */
 export const GROUND = 0.2;
 /** 西邊的鐵網與街之間的界線；機場的東緣與北緣。 */

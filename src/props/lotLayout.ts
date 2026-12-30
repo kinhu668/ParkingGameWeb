@@ -83,7 +83,7 @@ export type LotLayout = Readonly<
  * 車款都不比轎車大，所以原本放得下轎車的位置一定放得下。
  * @param key 這一批車的名字（關卡 id 之類）
  */
-export function withCarModels(cars: readonly PropPlacement[], key: string): ParkedCar[] {
+function withCarModels(cars: readonly PropPlacement[], key: string): ParkedCar[] {
   const models = carModelMix(key, cars.length);
   return cars.map((car, index) => {
     const model = models[index] ?? 'sedan';

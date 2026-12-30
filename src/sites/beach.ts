@@ -1,8 +1,8 @@
 // 4-3「左右平移」的基地（docs/web-rollout-plan.md §11）：海灘的停車場。海與木棧道在南邊，山壁在北邊；西邊的街走到沙灘為止，
 // 車道從那裡進出，走道往東是盡頭。
 import { BOARDWALK, SHORE_Z } from '../props/beachProfile';
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 const DRIVE = [-26, 0] as const;
@@ -24,7 +24,6 @@ const BLUFF_Z = -42;
 const AISLE = [40.5, 49.5] as const;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 const boards = { color: 0x9b8262, jointX: 1 } as const;
 
 export const BEACH: SitePlan = {

@@ -3,13 +3,12 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { glint, GROUND, hoop, loft, MASTS, paint, shining, STANDS, type FieldParts } from './airfieldKit';
+import { glint, GROUND, hoop, loft, MASTS, paint, shining, STANDS, V, type FieldParts } from './airfieldKit';
 import { HOLD_X, onStand } from './airfieldPlanes';
 import { duct } from './airfieldTerminal';
 import { block, cylinder, only, rod, shade } from './partShapes';
 import { tube } from './storefrontKit';
 
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 const WHITE = 0xb7bab9;
 const YELLOW = 0xd2a01c;
 const TIRE = 0x131416;

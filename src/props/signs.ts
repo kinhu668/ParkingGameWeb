@@ -113,7 +113,7 @@ function signTexture(text: string, style: SignStyle, aspect: number): Texture | 
 }
 
 /** 一塊招牌要擺在哪裡（世界座標，公尺）。 */
-export interface SignPlacement {
+interface SignPlacement {
   readonly text: string;
   readonly style: SignStyleId;
   /** 牌面中心。 */

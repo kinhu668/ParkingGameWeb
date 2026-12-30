@@ -6,7 +6,7 @@
 // 2. 半透明的（createVeilMaterial）：一盞一盞的燈（永遠面向鏡頭，再遠也有一兩個像素）、玻璃牆的窗框、天邊的光。
 import { CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector4 } from 'three';
 import { mToFt } from '../core/units';
-import { glslFloat } from '../materials/shaderPatch';
+import { PATTERNS, glslFloat } from '../materials/shaderPatch';
 import type { Direction3 } from '../render/sky';
 import { APRON_Z, MASTS, PIER, STANDS, SURFACE, TAXIWAY, TERMINAL, VEIL, type Stand } from './airfieldKit';
 
@@ -26,21 +26,7 @@ const standAt = ({ x, z, headingDeg }: Stand): string => {
 };
 const standSize = ({ size }: Stand): string => `vec3( ${f(JETS[size].long)}, ${f(JETS[size].radius)}, ${f(JETS[size].half)} )`;
 
-const PATTERNS = /* glsl */ `
-float hash( vec2 p ) {
-  vec3 q = fract( p.xyx * 0.1031 );
-  q += dot( q, q.yzx + 33.33 );
-  return fract( ( q.x + q.y ) * q.z );
-}
-float noise( vec2 p ) {
-  vec2 cell = floor( p );
-  vec2 t = smoothstep( 0.0, 1.0, p - cell );
-  return mix( mix( hash( cell ), hash( cell + vec2( 1.0, 0.0 ) ), t.x ), mix( hash( cell + vec2( 0.0, 1.0 ) ), hash( cell + 1.0 ), t.x ), t.y );
-}
-// 一個像素（中心在 x、寬 wide）有幾成在 a 到 b 裡面。
-float cover( float x, float a, float b, float wide ) {
-  return clamp( ( min( x + 0.5 * wide, b ) - max( x - 0.5 * wide, a ) ) / wide, 0.0, 1.0 );
-}
+const BARS = /* glsl */ `
 // 每隔 pitch 一道半寬 thin 的線；像素比間距大就是平均的深淺。
 float bars( float x, float pitch, float thin, float wide ) {
   float line = cover( mod( x + 0.5 * pitch, pitch ) - 0.5 * pitch, - thin, thin, min( wide, pitch ) );
@@ -79,7 +65,7 @@ varying vec3 vToEye;
 varying vec3 vOut;
 varying vec3 vPaint;
 varying vec4 vSurface;
-${PATTERNS}
+${PATTERNS}${BARS}
 
 // 停機位的座標：離機鼻多遠（往機尾）、離機身的中線多遠。
 vec2 inStand( vec2 at, int stand ) {
@@ -350,7 +336,7 @@ varying vec2 vSpot;
 varying vec3 vShine;
 varying float vKind;
 varying float vReach;
-${PATTERNS}
+${PATTERNS}${BARS}
 // 送上畫面的顏色：low、medium 直接畫到畫面上，要自己調色；high、ultra 之後才調，這裡原樣送出。
 vec3 shown( vec3 light ) {
   #ifdef TONE_MAPPING

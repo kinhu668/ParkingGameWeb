@@ -2,15 +2,13 @@
 // 晚上裡面的燈調得很暗，只看得到天花板的一點暖光、一圈螢幕與值班的人影；屋頂上是天線與紅色的障礙燈。
 import { Vector3 } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { glint, litInside, paint, shining, TOWER, VEIL, veil, type FieldParts } from './airfieldKit';
+import { glint, litInside, paint, shining, TOWER, VEIL, veil, V, type FieldParts } from './airfieldKit';
 import { block, cylinder, only, polygons, rod, shade } from './partShapes';
 import { disc, panel, tube } from './storefrontKit';
 
 const CONCRETE = 0x9c988e;
 const METAL = 0x8d9295;
 const DARK = 0x1c1f22;
-
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 
 export function tower(parts: FieldParts, detail: VehicleDetail): void {
   const low = detail === 'low';

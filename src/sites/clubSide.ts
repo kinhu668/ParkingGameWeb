@@ -1,8 +1,7 @@
 // 4-4「消防通道」的基地（docs/web-rollout-plan.md §11）：量販店的側面。店在西邊，牆腳下是人行道與 24 ft 寬的消防通道，
 // 東邊一排車格；通道的底是倉庫的鐵門。店門與大停車場在南邊。
-import { parkedRows, stallLines, stripe } from './pieces';
+import { at, parkedRows, stallLines, stripe } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
-import type { CurbPoint } from '../props/curbs';
 
 const STREET: StreetPlan = { section: 'divided', side: 'south', curb: 236, driveways: [[-1, 25]] };
 /** 通道 x 0–24，車格 24–42；大停車場的北邊；基地畫到北邊多遠。 */
@@ -17,8 +16,6 @@ const WALL_X = -10;
 const FRONT_WALK_Z = 92;
 /** 正面大停車場的車格線（z）。 */
 const FRONT_EDGES_Z = Array.from({ length: 10 }, (_, edge) => 220.5 - 9 * edge);
-
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 export const CLUB_SIDE: SitePlan = {
   street: STREET,

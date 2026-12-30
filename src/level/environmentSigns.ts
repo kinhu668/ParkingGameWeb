@@ -128,7 +128,6 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
     main: 'MAPLE HOLLOW POST OFFICE',
     secondary: [
       'MAIL',
-      '15 MIN PARKING',
       'SLEEPY OTTER COFFEE',
       'BUCKET AND BOLT HARDWARE',
       'TWO SHEARS BARBER',
@@ -144,17 +143,13 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'OPEN',
     ],
   },
-  // 街道：沒有基地資料的關（前七個）；2-2 晚上的市區與客滿的停車場。
+  // 街道：2-2 晚上的市區與客滿的停車場、4-5 的餐廳街。
   city_street: {
     main: null,
     secondary: [
-      "DELLA'S DINER",
-      'CORNER BOOKS',
       'SUDS LAUNDROMAT',
       "HANK'S HARDWARE",
       'BLUE KETTLE CAFE',
-      'OAK ST',
-      '2 HR PARKING',
       'PUBLIC PARKING',
       'FULL',
       'LOT FULL',

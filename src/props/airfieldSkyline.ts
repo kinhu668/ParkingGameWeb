@@ -2,13 +2,11 @@
 import { Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
-import { EAST_EDGE, glint, litInside, NORTH_EDGE, paint, shining, VEIL, veil, windowWall, type FieldParts } from './airfieldKit';
+import { EAST_EDGE, glint, litInside, NORTH_EDGE, paint, shining, VEIL, veil, windowWall, V, type FieldParts } from './airfieldKit';
 import type { Rgb } from './interiorKit';
 import { block, cylinder, only, polygons, rod, shade } from './partShapes';
 import { lettering } from './signLetters';
 import { panel, tube } from './storefrontKit';
-
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 
 // ── 山與天邊 ─────────────────────────────────────────────────────────────
 

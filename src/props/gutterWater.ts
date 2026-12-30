@@ -2,6 +2,7 @@
 import { CustomBlending, Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, type IUniform } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';
+import { PATTERNS } from '../materials/shaderPatch';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
@@ -35,17 +36,7 @@ varying vec2 vFlow;
 varying vec3 vWorld;
 varying vec3 vAlong;
 
-float hash( vec2 cell ) {
-	vec3 q = fract( vec3( cell.xyx ) * 0.1031 );
-	q += dot( q, q.yzx + 33.33 );
-	return fract( ( q.x + q.y ) * q.z );
-}
-float noise( vec2 p ) {
-	vec2 cell = floor( p );
-	vec2 f = p - cell;
-	f = f * f * ( 3.0 - 2.0 * f );
-	return mix( mix( hash( cell ), hash( cell + vec2( 1, 0 ) ), f.x ), mix( hash( cell + vec2( 0, 1 ) ), hash( cell + 1.0 ), f.x ), f.y );
-}
+${PATTERNS}
 // 往下游走的波紋：拉長的大波、快一點的小波。陡坡上又急又淺：一道一道往下游尖的 V 形浪。
 float waves( vec2 p ) {
 #ifdef STEEP

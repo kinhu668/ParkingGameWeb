@@ -6,6 +6,9 @@ import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type Sit
 
 const LINE_WIDTH_FT = 0.33;
 
+/** 路緣折線上的一點；radius 是那個角的圓角半徑，沒寫就是尖角。 */
+export const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
+
 export function stripe(line: LineFt, color: StripePlan['color'] = 'white', width = LINE_WIDTH_FT): StripePlan {
   return { line, width, color };
 }

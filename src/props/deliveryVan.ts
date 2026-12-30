@@ -17,7 +17,7 @@ export const LENS = {
 } as const;
 
 /** 警報時會亮的一對燈（左右對稱，英尺）：鏡片的寬、高、離中線的距離、底面高度、Z（負的在車頭、正的在車尾）。 */
-export interface LampPair {
+interface LampPair {
   readonly w: number;
   readonly h: number;
   readonly x: number;
@@ -66,7 +66,7 @@ export function wheelParts(radius: number, width: number, x: number, z: number):
  * 一側（side = ±1）的鏡片盒。lit = false 是車身上沒亮的鏡片；lit = true 是警報的疊加層：
  * 亮起來的顏色，並沿燈朝的方向（車頭 −Z、車尾 +Z）多凸出 0.02 英尺，剛好蓋在車身的鏡片外面。
  */
-export function lampBoxes(lamps: readonly LampPair[], side: number, lit: boolean): BufferGeometry[] {
+function lampBoxes(lamps: readonly LampPair[], side: number, lit: boolean): BufferGeometry[] {
   return lamps.map(({ w, h, x, y, z, lens }) =>
     box(w, h, 0.08, side * x, y, lit ? z + Math.sign(z) * 0.02 : z, lit ? lens.lit : lens.off),
   );

@@ -1,7 +1,8 @@
 // 2-2「夾縫」的基地（docs/web-rollout-plan.md §9.1）：晚上的市區。路緣到路緣 38 ft：兩側投幣的路邊停車 8 ft、兩個 11 ft 的車道。
 // 停車場大樓客滿，起點在它的入口；倒車退回街上，往前找到兩台車中間的那一格。東邊是有紅綠燈的路口，西邊一直是店面。
 import type { BackdropPlan, FurnitureItem, SitePlan } from './sitePlan';
-import { CORNER_PAINT_FT, CORNER_RADIUS_FT, at, junction, parkingTees, straightCurb } from './streetPieces';
+import { at } from './pieces';
+import { CORNER_PAINT_FT, CORNER_RADIUS_FT, junction, parkingTees, straightCurb } from './streetPieces';
 
 /** 路緣、店面的正面、東邊橫街的路緣；街往西畫到哪裡。 */
 const CURB_Z = 19;

@@ -1,8 +1,8 @@
 // 1-4「推車地獄」的基地（docs/web-rollout-plan.md §5.1）：會員制量販店。東邊的大路被排隊加油與等著出場的車塞住，
 // 只能左轉走橫向走道，再進中間那條盡頭是店門口的走道；加油站與西邊的停車場是佈景。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 /** 西邊停車場的走道、大路；兩個車道開口都是 26 ft。 */
@@ -29,7 +29,6 @@ const EXIT_DOOR_Z = [-153, -147] as const;
 const FUEL = { westX: 84, eastX: 170, northZ: -112, southZ: -22, openingNorthZ: STORE_CURB_Z, openingSouthZ: -66 } as const;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 每一排 11 格：最南一格的南邊在 z = 15、最北一格的北邊在 z = −84，頭尾是花圃的路緣，不畫線。 */
 const STALL_EDGES_Z = Array.from({ length: 10 }, (_, index) => 6 - index * 9);

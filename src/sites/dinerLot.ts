@@ -1,7 +1,7 @@
 // 1-3「先出來」的基地（docs/web-rollout-plan.md §5.1）：街邊的美式餐館。兩排車格夾一條走道，西邊是車道開口，
 // 東邊盡頭留 5 ft 的凹口給最後兩格倒車；餐館在北邊，南邊隔著木籬笆是隔壁的房子。
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 const STREET: StreetPlan = { section: 'divided', side: 'west', curb: 64.5, driveways: [[-13, 13]] };
@@ -20,7 +20,6 @@ const LAWN_NORTH_Z = -101;
 const DINER_X = [-27, 45] as const;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 車格的邊線；兩頭的是花圃的路緣，不畫。北排中間是無障礙車格，它的通道在東邊（車頭朝北時乘客那一側）。 */
 const STALL_EDGES_X = [-31.5, -22.5, -13.5, -4.5, 4.5, 13.5, 22.5, 31.5] as const;

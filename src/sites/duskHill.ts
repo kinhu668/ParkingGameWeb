@@ -1,8 +1,8 @@
 // 2-4「橫著停」的基地（docs/web-rollout-plan.md §9.1）：20% 的陡坡，往西下坡、正對夕陽。太陡了，北側的車都橫著停：
 // 路緣到路緣 52 ft＝車格 18 ft、兩個 13 ft 的車道、南側路邊停車 8 ft；人行道 15 ft。西邊的路口往外凸，收住那一排車格。
-import { stallLines } from './pieces';
+import { at, stallLines } from './pieces';
 import type { FurnitureItem, RectFt, SitePlan } from './sitePlan';
-import { DRIVEWAY_FT, at, drivewayRamp, junction, straightCurb, streetSide } from './streetPieces';
+import { DRIVEWAY_FT, drivewayRamp, junction, straightCurb, streetSide } from './streetPieces';
 
 /** 北側的路緣與車格的口、南側的路緣；兩邊房子的正面；西邊橫街的路緣；坡面到兩頭多遠。 */
 const NORTH_Z = -31;

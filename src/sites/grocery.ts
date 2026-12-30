@@ -1,8 +1,8 @@
 // 4-1「退一點就好」的基地（docs/web-rollout-plan.md §11）：社區小超市。一個車道開口進出，走道兩邊各一排車，東邊的底是
 // 畫斜線的迴車格；店在北邊，街在南邊。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
-import { accessAisle, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
+import { CURB_FLUSH_FT } from '../props/curbs';
+import { accessAisle, at, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 
 /** 車道開口 26 ft；消防栓兩邊各 15 ft 漆紅。 */
@@ -20,7 +20,6 @@ const EAST_X = 57.5;
 const YARD_X = 84;
 
 const flush = { height: CURB_FLUSH_FT };
-const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
 /** 7 格 9 ft 的車格的邊線；再往東是廂型車的無障礙車格與它的通道。 */
 const STALL_EDGES_X = [-22.5, -13.5, -4.5, 4.5, 13.5, 22.5] as const;

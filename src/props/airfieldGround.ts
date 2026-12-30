@@ -1,14 +1,12 @@
 // 4-6 機場的地面（airfield.ts）：一整片，草、巡邏道、滑行道、停機坪、漆的線全部在著色器裡（airfieldNight.ts）；
 // 這裡擺站在地上的東西：滑行道的藍燈與綠燈、發亮的指示牌、風向袋、遠處跑道的燈。
-import { Vector3, type BufferGeometry } from 'three';
+import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
-import { EAST_EDGE, glint, GROUND, hoop, loft, NORTH_EDGE, paint, shining, SURFACE, TAXIWAY, tagged, WEST_FENCE, type FieldParts } from './airfieldKit';
+import { EAST_EDGE, glint, GROUND, hoop, loft, NORTH_EDGE, paint, shining, SURFACE, TAXIWAY, tagged, WEST_FENCE, V, type FieldParts } from './airfieldKit';
 import type { Rgb } from './interiorKit';
 import { block, cylinder, only, polygons, rod, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';
 import { panel, tube } from './storefrontKit';
-
-const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 
 const BLUE: Rgb = [0.12, 0.42, 4.2];
 const GREEN: Rgb = [0.1, 2.6, 0.7];
