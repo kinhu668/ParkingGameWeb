@@ -137,7 +137,7 @@ export const BEACH: SitePlan = {
     [52.5, STALL_HEAD_Z, BOARDWALK.eastX, BOARDWALK.frontZ],
   ],
   sea: { shoreZ: BOARDWALK.frontZ + 62 },
-  openHorizon: 'south',
+  openHorizon: 'all',
   shadow: { minXFt: -96, maxXFt: 96, minZFt: -80, maxZFt: 70 },
   // 山腳下往回看：整排車、沙灘、救生員的塔和海。
   resultShot: {

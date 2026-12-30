@@ -74,7 +74,7 @@ function treeLine(rng: Rng, { line: [x0, z0, x1, z1], count, width, height }: Tr
 
 /**
  * 天邊的樹林：繞基地一圈，一棵挨著一棵，枝葉垂到地上；地平線才不是空的。斜坡的兩頭讓開：坡底是海灣（hillVista.ts）；
- * 海與跑道那一邊也空著（openHorizon）。
+ * 跑道那一邊與海灘的四面也空著（openHorizon）。
  */
 function farWoods(rng: Rng, { hill, openHorizon }: SitePlan): Plant[] {
   return Array.from({ length: 92 }, (_, index) => {
@@ -87,7 +87,7 @@ function farWoods(rng: Rng, { hill, openHorizon }: SitePlan): Plant[] {
       height: 27 + 17 * rng(),
       color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).multiplyScalar(0.55).lerp(WOODS_HAZE, 0.3),
     };
-  }).filter(({ x, z }) => (hill === undefined || (x > hill.fromX && x < hill.toX)) && (openHorizon === undefined || z > 0 === (openHorizon === 'north')));
+  }).filter(({ x, z }) => (hill === undefined || (x > hill.fromX && x < hill.toX)) && (openHorizon === undefined || (openHorizon === 'north' && z > 0)));
 }
 
 function instances<M extends Material>(

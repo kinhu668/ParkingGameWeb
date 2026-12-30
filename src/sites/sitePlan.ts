@@ -327,8 +327,8 @@ export interface SitePlan {
   readonly hill?: HillPlan;
   /** 海在南邊：水邊的 z（props/sea.ts）。 */
   readonly sea?: { readonly shoreZ: number };
-  /** 天邊的樹林空出哪一邊：那裡是海、是跑道。不給 = 繞一圈。 */
-  readonly openHorizon?: 'north' | 'south';
+  /** 天邊的樹林空出哪一邊：北邊是跑道，或是四面都空（海灘：南邊是海，北邊是山壁）。不給 = 繞一圈。 */
+  readonly openHorizon?: 'north' | 'all';
   /** 霾比這種天氣原本的退遠幾倍：從坡上才看得到坡底的海灣，從頂樓才看得到四周的樓。不填 = 1。 */
   readonly hazeScale?: number;
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
