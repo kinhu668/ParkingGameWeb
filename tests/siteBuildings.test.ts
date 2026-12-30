@@ -371,8 +371,10 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 32,
   },
-  beachBluff: { environment: 'open_lot', left: -420, right: 420, back: -190, top: 64, bottom: -1.8, signs: [], triangles: { low: 23_000, high: 55_000 }, reach: null, front: 21 },
-  beachShore: { environment: 'open_lot', left: -1500, right: 1500, back: -49, top: 17, bottom: -1.5, signs: [], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 1500 },
+  // 一整面山壁與上面的一排房子，兩頭都做到霧裡。
+  beachBluff: { environment: 'open_lot', left: -1302, right: 641, back: -1258.2, top: 76.2, bottom: -2.6, signs: ['UNSTABLE BLUFF', 'KEEP AWAY'], triangles: { low: 48_000, high: 111_000 }, reach: null, front: 149.5 },
+  // 沙灘、棧道、瞭望台、公廁、棕櫚、碼頭與岬角；15 棵棕櫚的樹幹各算一次。
+  beachShore: { environment: 'open_lot', left: -1340, right: 1340, back: -134.2, top: 100.3, bottom: -2.3, signs: ['LIFEGUARD', 'RESTROOMS'], triangles: { low: 20_000, high: 67_000 }, reach: null, front: 874.2 },
   clubSide: {
     environment: 'warehouse_club',
     left: -151,
@@ -515,8 +517,6 @@ function cornersOf(building: Group): Corner[] {
 
 /** 還是灰色草圖的房子（src/props/world4Draft.ts）：換成真的模型以後從這裡拿掉。 */
 const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
-  'beachBluff',
-  'beachShore',
 ]);
 const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));
 
