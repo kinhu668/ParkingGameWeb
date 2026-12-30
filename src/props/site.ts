@@ -11,7 +11,7 @@ import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from './cur
 import type { PropPlacement } from './lotLayout';
 import { lowerBoxes } from './occluders';
 import { createSiteBuilding } from './siteBuildings';
-import { createSiteGround, MULCH_TOP_FT, type SiteRain } from './siteGround';
+import { createSiteGround, MULCH_TOP_FT, type WetPaving } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
 import { blockCurb } from './siteBlocks';
 import { createSiteSigns } from './siteSigns';
@@ -28,7 +28,7 @@ export const furnitureFootFt = ({ ramps }: SitePlan, { kind, x, z }: FurnitureIt
  * @param environment 停車場的擺設（燈桿從這裡拿來換材質）
  * @param poles 樹與燈桿：底下不種灌木
  * @param lampsOn 建築與招牌的燈亮著
- * @param rain 正在下雨才給
+ * @param wet 水泥地是濕的（正在下雨、雨剛停）才給
  * @param terrain 斜坡關：全部照平地擺好，由外面一起搬到坡面上（terrainView.ts）；房子與街上的設備自己站直。
  *   錯層的車庫：鋪面與標線在這裡就折到上下兩層與坡道上；房子的模型本來就照真的高度蓋。不給 = 平地
  */
@@ -38,7 +38,7 @@ export function createSite(
   environment: Object3D,
   poles: readonly PropPlacement[],
   lampsOn: boolean,
-  rain?: SiteRain,
+  wet?: WetPaving,
   terrain?: Terrain,
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
@@ -61,7 +61,7 @@ export function createSite(
     ...furniture(false),
     ...plan.buildings.map((building) => createSiteBuilding(building, options, slope)),
   ];
-  const [ground, signs] = [createSiteGround(plan, detail, environment, rain), createSiteSigns(plan)];
+  const [ground, signs] = [createSiteGround(plan, detail, environment, wet), createSiteSigns(plan)];
   if (split !== undefined) {
     drapeMeshes([ground, signs], split.ground);
     standing.forEach((object) => lowerBoxes(object, split.overhead.heightAt));

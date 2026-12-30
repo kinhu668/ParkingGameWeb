@@ -17,11 +17,13 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import { ftToM } from '../core/units';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { GroundQualitySettings } from '../render/quality';
 import { GROUND_CONFIG, GROUND_REFLECTION_CONFIG } from '../render/renderConfig';
 import type { GroundWetnessPreset } from '../render/weatherPresets';
+import type { LineFt } from '../sites/sitePlan';
 import { generateAsphaltPixels } from './groundNoise';
 import {
   GROUND_EDGE_SHADOW_SOFTNESS,
@@ -79,6 +81,8 @@ export interface GroundWater {
   readonly skyScale?: number | undefined;
   /** 積水上雨滴的漣漪；不給 = 沒有（沒下雨、`?fx=off`）。 */
   readonly ripples?: GroundRipples | undefined;
+  /** 最低的一條線（水溝，英尺）：積水聚在它的兩旁，別的地方只剩零星幾攤；不給 = 積水照噪聲分布。 */
+  readonly lowLine?: LineFt | undefined;
 }
 
 /** 斜坡關的坡面：往 +X、+Z 每走 1 公尺升高多少。 */
@@ -106,7 +110,7 @@ export function createGroundMaterial(
   water: GroundWater = {},
   grade?: GroundGrade,
 ): MeshStandardMaterial {
-  const { reflection, ripples } = water;
+  const { reflection, ripples, lowLine } = water;
   const config = GROUND_CONFIG;
   const film = wetness.film ?? {
     reflectance: GROUND_REFLECTION_CONFIG.wetReflectance,
@@ -135,6 +139,7 @@ export function createGroundMaterial(
     ...groundShaderDefines(quality, edgeShadows?.boxes.length, mirror, rippling),
     ...(grade === undefined ? [] : [`GROUND_GRADE vec2( ${grade.x.toFixed(6)}, ${grade.z.toFixed(6)} )`]),
     ...(film.glints > 0 && mirror === 'planar' && quality.normals ? [`GROUND_GLINTS ${film.glints.toFixed(2)}`] : []),
+    ...(lowLine === undefined ? [] : [`GROUND_LOW_LINE vec4( ${lowLine.map((feet) => ftToM(feet).toFixed(4)).join(', ')} )`]),
   ];
   // 有限差分的步長：細顆粒層的一個貼圖像素。
   const normalEpsM = config.layers.fineGrain.periodM / quality.textureSizePx;

@@ -634,6 +634,8 @@ export function createGameScene(
       : undefined;
   // 雨滴打在積水上的漣漪（正在下雨而且會動的環境效果開著才有）與海浪：時間每幀往前走（定格截圖停在 0）。
   const rippleTime = { value: 0 };
+  /** 雨剛停，還在流水的溝。 */
+  const draining = site?.gutters.filter((gutter) => gutter.draining) ?? [];
   // 整關都在屋裡的（公寓地下室）沒有戶外那一大片柏油。
   const ground = site?.outdoors === false ? undefined : createGround(
     DEFAULT_SEED,
@@ -658,14 +660,15 @@ export function createGameScene(
       // 環境貼圖與天空穹頂是同一張天空、倍率不同：只映天空的積水照穹頂的亮度映。
       skyScale: preset.sky.intensity / preset.sky.environmentIntensity,
       ripples: ambientFx && preset.rain > 0 ? { rain: preset.rain, time: rippleTime } : undefined,
+      lowLine: draining[0]?.line,
     },
     terrain?.gradientAt(0, 0),
   );
   if (ground !== undefined) {
     onGround.add(ground);
   }
-  const streams = [...(site?.gutters ?? []), ...(site?.runoff ?? [])];
-  if (streams.length > 0 && reflection !== undefined && preset.rain > 0) {
+  const streams = preset.rain > 0 ? [...(site?.gutters ?? []), ...(site?.runoff ?? [])] : draining;
+  if (streams.length > 0 && reflection !== undefined) {
     onGround.add(createGutterWater(streams, reflection.uniforms, rippleTime, terrain !== undefined));
   }
   if (site?.sea !== undefined) {
@@ -741,8 +744,8 @@ export function createGameScene(
     onGround.add(siteProps);
     const { trees, lamps } = siteLayout;
     const { meshDetail } = quality.props;
-    const rain = preset.rain > 0 ? { reflection: reflection?.uniforms } : undefined;
-    onGround.add(...createSite(site, meshDetail, siteProps, [...trees, ...lamps], preset.lampsOn, rain, terrain));
+    const wet = preset.rain > 0 || draining.length > 0 ? { reflection: reflection?.uniforms } : undefined;
+    onGround.add(...createSite(site, meshDetail, siteProps, [...trees, ...lamps], preset.lampsOn, wet, terrain));
     if (split !== undefined) {
       liftInstances(siteProps, split.ground);
     } else if (terrain !== undefined) {

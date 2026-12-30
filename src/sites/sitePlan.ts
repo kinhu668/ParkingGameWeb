@@ -105,10 +105,12 @@ export interface WalkPlan {
   readonly flush?: true;
 }
 
-/** 走道中間的水泥 V 溝；不給寬度 = 3 ft。 */
+/** 走道中間的水泥 V 溝；不給寬度 = 3 ft。水從 line 的起點流到終點。 */
 export interface GutterPlan {
   readonly line: LineFt;
   readonly width?: number;
+  /** 雨剛停：溝裡還有水在流，積水聚在溝的兩旁，水泥地也還是濕的。 */
+  readonly draining?: true;
 }
 
 /**

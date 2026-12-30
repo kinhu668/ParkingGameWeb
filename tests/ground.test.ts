@@ -697,6 +697,14 @@ describe('濕地／積水的倒影', () => {
     expect(codeOf('rain_night', 'medium')).not.toContain('#define GROUND_GLINTS');
   });
 
+  test('給了最低的一條線（水溝），積水才往它的兩旁聚；沒給就是原本的分布', () => {
+    const wet = weatherPreset('wet').ground;
+    const codeOf = (water: Parameters<typeof createGroundMaterial>[5]): string =>
+      compiled(createGroundMaterial(DEFAULT_SEED, small('high'), 16, undefined, wet, water)).fragmentShader;
+    expect(codeOf({ lowLine: [10, -20, -30, 40] })).toContain('#define GROUND_LOW_LINE vec4( 3.0480, -6.0960, -9.1440, 12.1920 )');
+    expect(codeOf({})).not.toContain('#define GROUND_LOW_LINE');
+  });
+
   test('雨天：給了倒影貼圖就是平面反射（uniform 是同一組物件，內容之後更新得到）；沒給只映天空', () => {
     const rain = weatherPreset('rain').ground;
     const reflection = planarUniforms();

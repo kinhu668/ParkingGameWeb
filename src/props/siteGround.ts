@@ -24,11 +24,11 @@ const DOME_YELLOW = 0xe0a81c;
 const MULCH = 0xffffff;
 const GROUND_COVER = 0x6f7050;
 const GROUND_COVER_FT = 0.4;
-/** 雨中的水泥比雨後的深：潮濕的作用乘上這個值（surfaceMaterial.ts 的 wetResponse）。 */
-const RAIN_WET_RESPONSE = 2;
+/** 淋濕的水泥比雨後半乾的深：潮濕的作用乘上這個值（surfaceMaterial.ts 的 wetResponse）。 */
+const SOAKED_RESPONSE = 2;
 
-/** 正在下雨。 */
-export interface SiteRain {
+/** 淋濕的水泥地：正在下雨，或雨剛停。 */
+export interface WetPaving {
   /** 地面的倒影貼圖；這個畫質不畫倒影就沒有。 */
   readonly reflection: GroundReflectionUniforms | undefined;
 }
@@ -206,9 +206,9 @@ function siteParts(plan: SitePlan, lamps: readonly PointFt[]): GroundParts {
 /**
  * 整個基地（公尺）。
  * @param environment 擺設佈局建好的東西（lotProps）：裡面的燈桿換色、腳下加水泥墩
- * @param rain 正在下雨：水泥比較深，有倒影貼圖的話還映出上面的燈
+ * @param wet 正在下雨或雨剛停：水泥比較深，有倒影貼圖的話還映出上面的東西
  */
-export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environment: Object3D, rain?: SiteRain): Group {
+export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environment: Object3D, wet?: WetPaving): Group {
   const site = new Group();
   site.name = 'siteGround';
   /** 這一關沒有的東西（例如巷子沒有花圃）就沒有那個網格。 */
@@ -232,12 +232,12 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   // 路緣才 6 吋高：它落在地上的影子地面著色器自己會算（plan.raised），只有高畫質再畫進陰影貼圖。
   const lamps = dressLamps(environment);
   const parts = siteParts(plan, lamps);
-  const pavement = surface('pavement', 0.9, 0, 1, rain === undefined ? 1 : RAIN_WET_RESPONSE);
-  if (rain?.reflection !== undefined) {
-    mirrorWetPaving(pavement, rain.reflection);
+  const pavement = surface('pavement', 0.9, 0, 1, wet === undefined ? 1 : SOAKED_RESPONSE);
+  if (wet?.reflection !== undefined) {
+    mirrorWetPaving(pavement, wet.reflection);
   }
   const paving = add('sitePavement', parts.concrete, pavement, detail === 'high');
-  if (paving !== undefined && rain?.reflection !== undefined) {
+  if (paving !== undefined && wet?.reflection !== undefined) {
     // 它自己讀倒影貼圖，不能同時畫進去。
     paving.userData[SKIP_GROUND_REFLECTION] = true;
   }

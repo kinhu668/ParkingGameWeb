@@ -764,6 +764,13 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     }
   });
 
+  const flowing = plan.gutters.filter(({ draining }) => draining === true || WEATHER_PRESETS[level.weather].rain > 0);
+  test.runIf(flowing.length > 0 && plan.inlets.length > 0)('水溝裡的水往集水井流', () => {
+    for (const { line: [, , x1, z1] } of flowing) {
+      expect(Math.min(...plan.inlets.map(({ x, z }) => Math.hypot(x - x1, z - z1))), `(${x1}, ${z1})`).toBeLessThan(2);
+    }
+  });
+
   test.runIf(level.goal === 'exit')('出口上除了 EXIT 沒有別的地面字，也沒有別的箭頭', () => {
     const band = obbFromFt({ ...level.spotFt, headingDeg: level.spotFt.headingDeg ?? 0 });
     for (const { kind, x, z, headingDeg } of plan.marks) {

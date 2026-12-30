@@ -84,7 +84,7 @@ export const NURSERY: SitePlan = {
     { x: GATE.x, z: AISLE_NORTH_Z, radius: 1.9, sideX: 1, sideZ: -1 },
     { x: GATE.x, z: GATE.northZ, radius: 1.9, sideX: 1, sideZ: -1, convex: true },
   ],
-  gutters: [{ line: [-24, -12, 52, -12] }],
+  gutters: [{ line: [52, -12, -24, -12], draining: true }],
   inlets: [{ x: -25.6, z: -12 }],
   stripes: [...stallLines('northSouth', 0, 17.9, [-13.5, -4.5, 4.5, 13.5, 22.5]), stripe([-55.6, -15, -55.6, -1], 'white', 1.5)],
   marks: [

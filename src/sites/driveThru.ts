@@ -119,7 +119,7 @@ export const DRIVE_THRU: SitePlan = {
     { x: SHOP_WALK_WEST_X, z: LOT_NORTH_Z, radius: 3, sideX: 1, sideZ: -1, convex: true },
     { x: SHOP_WALK_WEST_X, z: MERGED.innerZ, radius: 5, sideX: 1, sideZ: 1, convex: true },
   ],
-  gutters: [{ line: [-50, 78, 58, 78] }],
+  gutters: [{ line: [58, 78, -50, 78] }],
   inlets: [{ x: -51.6, z: 78 }],
   stripes: [
     ...stallLines('northSouth', 90, 107.9, [1, 10, 19, 28, 37, 46, TURNAROUND_X]),

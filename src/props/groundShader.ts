@@ -588,6 +588,13 @@ float groundPuddle = 0.0;
 	// 濕斑的取樣位置跟著油漬的扭曲噪聲推開，邊緣才不是圓弧。
 	float groundWetNoise = 0.65 * texture2D( uGroundNoise, groundUv( uGroundLayers[ 6 ], vGroundXZ ) + groundStainWarp * uGroundStainWarp.z ).a + 0.35 * ( 1.0 - groundMacroB );
 	groundWet = smoothstep( uGroundWet.x, uGroundWet.y, groundWetNoise );
+	#ifdef GROUND_LOW_LINE
+		// 水往水溝流：溝的兩旁（1.5 ft 內最多，6.5 ft 外就沒有了）積水，別的地方只剩最低的幾攤。
+		vec2 groundLowRun = GROUND_LOW_LINE.zw - GROUND_LOW_LINE.xy;
+		vec2 groundLowAt = vGroundXZ - GROUND_LOW_LINE.xy;
+		float groundLowGap = length( groundLowAt - groundLowRun * saturate( dot( groundLowAt, groundLowRun ) / dot( groundLowRun, groundLowRun ) ) );
+		groundWetNoise += mix( 0.07, - 0.18, smoothstep( 0.46, 1.98, groundLowGap ) );
+	#endif
 	groundPuddle = smoothstep( uGroundPuddle.x, uGroundPuddle.y, groundWetNoise );
 	#ifdef GROUND_GRADE
 		// 斜坡上積不住水：越陡越少，12% 以上只剩一層水膜。
