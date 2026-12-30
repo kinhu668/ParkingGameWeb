@@ -102,10 +102,10 @@ export const AIRPORT_LOT: SitePlan = {
   // 南邊的下一區也停滿了。
   cars: [
     ...boundaryCars(STREET, YARD.northZ, YARD.southZ),
+    streetCar(STREET, 34, 'far', 'crossover', 0.6),
     ...parkedRow(75, 0, -32, 8.6, 'cc-crccc-ccrc', 4),
     ...parkedRow(116, 180, -32, 8.6, 'c-cccrcc-ccc', 9),
     ...parkedRow(134, 0, -32, 8.6, 'ccc-ccrccc-c', 2),
-    streetCar(STREET, 34, 'far', 'crossover', 0.6),
   ],
   hedges: [
     { line: [-98, 5, -40, 5], step: 3.5, size: 2.6 },
@@ -143,6 +143,10 @@ export const AIRPORT_LOT: SitePlan = {
     // 跟在接駁車後面找位子的、正要進來的。
     { x: 52, z: 34, lights: 'driving' },
     { x: -70, z: 38, lights: 'braking' },
+    // 街上：兩頭等紅燈的、對向開過去的。
+    { x: -125, z: -17.8, lights: 'braking' },
+    { x: -125, z: 73.8, lights: 'braking' },
+    { x: -143.5, z: 34, lights: 'driving' },
   ],
   light: {
     area: [-128, -44, 100, 124],

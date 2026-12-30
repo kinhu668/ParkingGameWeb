@@ -245,6 +245,9 @@ export const DRIVE_THRU: SitePlan = {
     { x: -38.5, z: 82.5, lights: 'driving' },
     { x: 37.1, z: 72.5, lights: 'driving' },
     { x: 37.1, z: 82.5, lights: 'driving' },
+    // 街上開過去的。
+    { x: -100, z: 145, lights: 'driving' },
+    { x: 30, z: 155.6, lights: 'driving' },
   ],
   light: {
     area: [-110, -62, 84, 128],

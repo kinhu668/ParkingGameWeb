@@ -159,7 +159,9 @@ export function siteLightInput(
     }),
     ...litCars.flatMap((car) => {
       const object = litObject(objects, car);
-      return object === undefined ? [] : carLights(object, car.lights);
+      // 範圍外（街的對面）的車只亮燈罩，不照地面。
+      const reached = car.x > area[0] && car.z > area[1] && car.x < area[2] && car.z < area[3];
+      return object === undefined || !reached ? [] : carLights(object, car.lights);
     }),
   ];
   return {
