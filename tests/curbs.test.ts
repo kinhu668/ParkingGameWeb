@@ -1,16 +1,8 @@
 // 路緣：轉角是真的圓弧、法線平滑、高度沿路變化、鋪面朝上。
 import { Vector2, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import {
-  curbProfile,
-  fillOutline,
-  insetLine,
-  roundedCorners,
-  sampleAt,
-  sweepProfile,
-  traceCurb,
-  type CurbPoint,
-} from '../src/props/curbs';
+import { curbProfile, fillOutline, insetLine, sweepProfile } from '../src/props/curbs';
+import { roundedCorners, sampleAt, traceCurb, type CurbPoint } from '../src/sites/curbPath';
 
 /** 逆時針（從上面看）走一圈的長方形：內側是高的那一側。 */
 const ISLAND: readonly CurbPoint[] = [

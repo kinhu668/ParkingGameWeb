@@ -1,6 +1,6 @@
 // 1-3「先出來」的基地（docs/web-rollout-plan.md §5.1）：街邊的美式餐館。兩排車格夾一條走道，西邊是車道開口，
 // 東邊盡頭留 5 ft 的凹口給最後兩格倒車；餐館在北邊，南邊隔著木籬笆是隔壁的房子。
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

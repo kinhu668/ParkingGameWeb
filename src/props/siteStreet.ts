@@ -2,16 +2,8 @@
 // 斷面在 sitePlan.ts（STREET_SECTIONS）；照「街在南邊」蓋好，再整組轉到街在的那一邊。單位是英尺。
 import type { BufferGeometry } from 'three';
 import { CURB_BACK_FT, DIP_RUN_FT, STREET_GUTTER_FT, sectionOf, type HedgePlan, type RectFt, type StreetPlan } from '../sites/sitePlan';
-import {
-  CURB_FLUSH_FT,
-  CURB_HEIGHT_FT,
-  CURB_PAINTS,
-  curbProfile,
-  sweepProfile,
-  traceCurb,
-  type ProfilePoint,
-  type TraceOptions,
-} from './curbs';
+import { CURB_PAINTS, curbProfile, sweepProfile, type ProfilePoint } from './curbs';
+import { CURB_FLUSH_FT, CURB_HEIGHT_FT, traceCurb, type TraceOptions } from '../sites/curbPath';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, JOINT, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 
 /** 街道往兩頭畫多遠；路緣的伸縮縫只畫到 JOINTS_TO（再遠看不出來）。 */

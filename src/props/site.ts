@@ -7,7 +7,7 @@ import type { VehicleDetail } from '../render/quality';
 import { uprightGroup } from '../render/terrainView';
 import { sectionOf, type FurnitureItem, type PointFt, type SitePlan } from '../sites/sitePlan';
 import type { RaisedEdges } from '../vehicle/headlightCurbs';
-import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from './curbs';
+import { CURB_HEIGHT_FT, roundedCorners, traceCurb, type CurbPoint } from '../sites/curbPath';
 import type { PropPlacement } from './lotLayout';
 import { lowerBoxes } from './occluders';
 import { createSiteBuilding } from './siteBuildings';
@@ -16,7 +16,7 @@ import { createSitePlanting } from './sitePlanting';
 import { blockCurb } from './siteBlocks';
 import { createSiteSigns } from './siteSigns';
 import { createStreetFurniture, type FurnitureKind } from './streetFurniture';
-import { walkHeight } from './walkRamps';
+import { walkHeight } from '../sites/walkRamps';
 
 /** 趴在柏油上的：跟著路面，不站在人行道上，斜坡上也跟著斜。 */
 const ON_THE_ROAD: ReadonlySet<FurnitureKind> = new Set(['roadWork', 'fallenBranch']);

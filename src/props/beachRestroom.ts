@@ -8,7 +8,7 @@ import { grain, mount, tinge, type YardParts } from './backyardHouses';
 import { sheet, type BeachParts } from './beachKit';
 import { noise } from './beachProfile';
 import { drinkingFountains, gutter, skylight } from './beachRestroomFittings';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { bar, block, cylinder, only, polygons, shade, type Point } from './partShapes';
 import { quad, slab, spread } from './plazaStores';
 import { lettering } from './signLetters';

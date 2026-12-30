@@ -1,6 +1,6 @@
 // 4-7「得來速」的基地（docs/web-rollout-plan.md §11）：下雨天的速食店。兩條點餐車道往北，中間是菜單牌的島；合流以後往西，繞過
 // 店的北邊到取餐窗，再繞回南邊的停車格。街在更南邊。
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, hatching, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import { crosswalk } from './streetPieces';
 import type { RectFt, SitePlan, StreetPlan } from './sitePlan';

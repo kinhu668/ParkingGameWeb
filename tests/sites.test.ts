@@ -4,7 +4,7 @@ import { Box3, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, SRGBCo
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, type Obb, type ObbFt } from '../src/level/collision';
-import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/props/curbs';
+import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/sites/curbPath';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import type { PropPlacement } from '../src/props/lotLayout';
 import { furnitureFootFt, raisedEdgesM, raisedRectsM } from '../src/props/site';

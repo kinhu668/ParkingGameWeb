@@ -11,12 +11,13 @@ import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { VehicleDetail } from '../render/quality';
 import { sectionOf, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
 import { backdropBuilding, backdropLights } from './backdropBuildings';
-import { CURB_HEIGHT_FT, CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, traceCurb } from './curbs';
+import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile } from './curbs';
+import { CURB_HEIGHT_FT, traceCurb } from '../sites/curbPath';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
 import { createBlockParts } from './siteBlocks';
 import { createStreetParts, type GroundParts } from './siteStreet';
-import { rampCuts, walkHeight } from './walkRamps';
+import { rampCuts, walkHeight } from '../sites/walkRamps';
 import { mirrorWetPaving } from './wetPaving';
 
 const BOLLARD_YELLOW = 0xd8a62a;

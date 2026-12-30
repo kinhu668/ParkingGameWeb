@@ -16,7 +16,7 @@ import { createVilla } from '../src/props/beachVilla';
 import { simple } from '../src/props/beachVillas';
 import { DOORS } from '../src/props/clubFront';
 import { GATE_Z, SOUTH, WALL_X } from '../src/props/clubSideKit';
-import { CURB_HEIGHT_FT } from '../src/props/curbs';
+import { CURB_HEIGHT_FT } from '../src/sites/curbPath';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
 import { parkedCarPlates } from '../src/props/parkedCars';
 import { SHUTTLE_PLATE } from '../src/props/shuttleBusKit';

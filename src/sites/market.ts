@@ -1,6 +1,6 @@
 // 1-1「第一格」的基地（docs/web-golden-plan.md §2）：三塊相鄰的小店面停車場，各有自己的車道開口，後面一排店面、
 // 前面是街道。中間那一塊是可以開的範圍，左右兩塊是同一套平移。
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
+import { CURB_FLUSH_FT, type CurbPoint } from './curbPath';
 import { signText } from '../level/environmentSigns';
 import { accessAisle, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import { DIP_RUN_FT, type CurbRun, type SiteCar, type SitePlan, type StreetPlan } from './sitePlan';

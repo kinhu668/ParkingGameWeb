@@ -2,23 +2,11 @@
 // 坡道與車道開口那裡，路緣和鋪面一起降到路面。人行道上的花圃與樹穴也在這裡。單位是英尺。
 import { Vector2, type BufferGeometry } from 'three';
 import { CURB_BACK_FT, type BlockPlan, type CurbRun, type SitePlan } from '../sites/sitePlan';
-import {
-  CURB_FLUSH_FT,
-  CURB_HEIGHT_FT,
-  CURB_PAINTS,
-  curbProfile,
-  drapeCurb,
-  fillOutline,
-  insetLine,
-  sweepProfile,
-  traceCurb,
-  type CurbPoint,
-  type CurbSample,
-  type ProfilePoint,
-} from './curbs';
+import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, type ProfilePoint } from './curbs';
+import { CURB_FLUSH_FT, CURB_HEIGHT_FT, drapeCurb, traceCurb, type CurbPoint, type CurbSample } from '../sites/curbPath';
 import { CONCRETE, paveOutline } from './paving';
 import { STREET_GUTTER, type GroundParts } from './siteStreet';
-import { rampCuts, walkHeight } from './walkRamps';
+import { rampCuts, walkHeight } from '../sites/walkRamps';
 
 /** 伸縮縫的間距（路緣 10 ft、人行道 5 ft 見方）。 */
 const CURB_JOINT_FT = 10;

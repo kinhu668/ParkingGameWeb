@@ -1,6 +1,6 @@
 // 1-6「週五晚上」的基地（docs/web-rollout-plan.md §8.1）：電影院。樓上是影廳，樓下停車；東邊是大廳與門口的接送區。
 // 走道 26 ft 也是消防車道，南邊一排車格，西邊是出入口；東邊的停車場是佈景。
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

@@ -58,7 +58,7 @@ import { ftToM, mToFt } from '../core/units';
 import { createLotProps, lampHeadPosition } from '../props/lotProps';
 import { buildingShadowMaxHeightM } from '../props/shadowReach';
 import { createObstacleMeshes, type ObstacleSource } from '../props/obstacleMeshes';
-import { CURB_HEIGHT_FT } from '../props/curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createSiteLayout, createSiteProps } from '../props/siteLayout';
 import { createGutterWater } from '../props/gutterWater';

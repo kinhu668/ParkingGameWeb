@@ -1,6 +1,6 @@
 // 各基地共用的小塊：車格線、無障礙通道的斜線、車道開口旁的花圃轉角、街上的車、一排排停著的鄰車。單位與方向同 sitePlan.ts。
 import { mToFt } from '../core/units';
-import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
+import { CURB_FLUSH_FT, type CurbPoint } from './curbPath';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
 import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type SiteCar, type SitePlan, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
 

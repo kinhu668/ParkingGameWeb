@@ -1,7 +1,7 @@
 // 4-3「左右平移」的基地（docs/web-rollout-plan.md §11）：海灘的停車場。海與木棧道在南邊，山壁在北邊；西邊的街走到沙灘為止，
 // 車道從那裡進出，走道往東是盡頭。
 import { BOARDWALK, SHORE_Z } from '../props/beachProfile';
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

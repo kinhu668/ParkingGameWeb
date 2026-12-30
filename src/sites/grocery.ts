@@ -1,7 +1,7 @@
 // 4-1「退一點就好」的基地（docs/web-rollout-plan.md §11）：社區小超市。一個車道開口進出，走道兩邊各一排車，東邊的底是
 // 畫斜線的迴車格；店在北邊，街在南邊。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

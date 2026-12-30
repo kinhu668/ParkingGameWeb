@@ -1,6 +1,6 @@
 // 人行道的高度：平的地方與路緣一樣高（6 吋），坡道與車道開口（SitePlan.ramps）那裡斜到路面。單位是英尺。
-import { RAMP_FLARE_FT, RAMP_FOOT_FT, RAMP_RUN_FT, type RampPlan } from '../sites/sitePlan';
-import { CURB_FLUSH_FT, CURB_HEIGHT_FT } from './curbs';
+import { RAMP_FLARE_FT, RAMP_FOOT_FT, RAMP_RUN_FT, type RampPlan } from './sitePlan';
+import { CURB_FLUSH_FT, CURB_HEIGHT_FT } from './curbPath';
 
 /** 坡道往旁邊斜多寬、往裡面斜多深。 */
 const reachOf = ({ parallel, run = RAMP_RUN_FT, flare = RAMP_FLARE_FT }: RampPlan): { readonly side: number; readonly back: number } =>

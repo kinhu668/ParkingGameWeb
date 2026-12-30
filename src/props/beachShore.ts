@@ -11,7 +11,7 @@ import { RESTROOM, restroom } from './beachRestroom';
 import { createSandMaterial, sandGeometry, sandSurface } from './beachSand';
 import { lifeguardTower } from './beachTower';
 import { boardwalkEdge } from './beachWalk';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { resurface, type BuildingOptions } from './storefrontKit';
 
 /** 瞭望台在哪裡：起點往左前方看得到，不擋中間的浪。 */

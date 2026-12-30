@@ -21,7 +21,7 @@ import { CINEMA_HALL_LIGHTS, CINEMA_HALL_SOLIDS, createCinemaHall } from './cine
 import { CITY_GARAGE_LIGHTS, CITY_GARAGE_ROOM, CITY_GARAGE_SOLIDS, createCityGarage } from './cityGarage';
 import { createClubFront } from './clubFront';
 import { createClubSide } from './clubSide';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { createDiner } from './diner';
 import { DINING_NORTH_LIGHTS, DINING_NORTH_SOLIDS, createDiningNorth } from './diningNorth';
 import { DINING_PARKLET_LIGHTS, DINING_PARKLET_SOLIDS, createDiningParklet } from './diningParklet';

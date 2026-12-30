@@ -1,7 +1,7 @@
 // 1-4「推車地獄」的基地（docs/web-rollout-plan.md §5.1）：會員制量販店。東邊的大路被排隊加油與等著出場的車塞住，
 // 只能左轉走橫向走道，再進中間那條盡頭是店門口的走道；加油站與西邊的停車場是佈景。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, boundaryCars, parkedRows, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

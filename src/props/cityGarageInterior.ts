@@ -4,7 +4,7 @@ import { Vector3, type BufferGeometry } from 'three';
 import { parkedCar, SHAPES, type CarShape } from './cityGarageCars';
 import { BOOTH, garageIsland, ISLAND } from './cityGarageIsland';
 import { BLUE, CLEAR, CONCRETE, exitSign, grid, grime, hazard, lamp, LEFT, RIGHT, ROOM, runs, SIDES, smudge, underLamps, WHITE_PAINT, ZINC, type Lamps, type Words } from './cityGarageKit';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { glowing, plain, type Rgb } from './interiorKit';
 import { block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';

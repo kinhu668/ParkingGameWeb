@@ -8,7 +8,7 @@ import { AMBIENT_OCCLUSION_MATERIAL } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { createWoodMaterial } from './backyardHouses';
 import { clamp01, noise, ramp } from './beachProfile';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { FINE_LEAVES, createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { occluderBox, registerOccluders, type Occluder } from './occluders';
 import { lerp, mixed, shade, type Point } from './partShapes';

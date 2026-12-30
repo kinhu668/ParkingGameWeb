@@ -1,7 +1,7 @@
 // 4-2「窄道出庫」的基地（docs/web-rollout-plan.md §11）：園藝中心的裝貨區。單行道，從東邊的大門進來、西邊 16 ft 的車道出去；
 // 走道北邊的一大半被剛卸下來的一棧板一棧板的土佔掉。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { at, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

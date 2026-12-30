@@ -3,7 +3,7 @@ import { Vector3, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import type { YardParts } from './backyardHouses';
 import { sheet } from './beachKit';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { block, only, polygons, shade, type BoxFace, type Point } from './partShapes';
 import type { Spot } from './plazaStores';
 import { disc, tube } from './storefrontKit';

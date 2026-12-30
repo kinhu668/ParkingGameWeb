@@ -4,7 +4,7 @@ import { Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { bulbs } from './cinemaKit';
 import { BLACK, BLUE, CLEAR, CONCRETE, crack, DECKS, grid, grime, HALF_OPENING, hazard, lamp, LEFT, RIGHT, ROOF, ROOM, runs, SIDES, TOWER_X, underLamps, YELLOW, ZINC, type Lamps, type Words } from './cityGarageKit';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { face, glowing, item } from './interiorKit';
 import { bar, block, only, polygons, shade, type Point } from './partShapes';
 import { lettering } from './signLetters';

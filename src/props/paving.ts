@@ -2,7 +2,8 @@
 import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2, Vector3 } from 'three';
 import { degToRad } from '../core/units';
 import type { GroundMark, LineFt, RectFt } from '../sites/sitePlan';
-import { CURB_HEIGHT_FT, sweepProfile, traceCurb } from './curbs';
+import { sweepProfile } from './curbs';
+import { CURB_HEIGHT_FT, traceCurb } from '../sites/curbPath';
 import { polygons } from './partShapes';
 
 export const CONCRETE = 0xbdb6a7;

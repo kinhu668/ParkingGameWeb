@@ -6,7 +6,7 @@ import { ftToM } from '../core/units';
 import { AMBIENT_OCCLUSION_MATERIAL, SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { createWoodMaterial, createYardParts, type YardParts } from './backyardHouses';
 import { plantMesh } from './beachPlants';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { FINE_LEAVES, createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { shade } from './partShapes';
 import { assembleBuilding } from './storefrontKit';

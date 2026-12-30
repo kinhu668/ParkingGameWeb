@@ -7,7 +7,7 @@ import { grain, timber } from './backyardHouses';
 import { crisp, sheet, type BeachParts } from './beachKit';
 import { BOARDWALK, PATHS_X, noise, ramp } from './beachProfile';
 import { SAND } from './beachSand';
-import { CURB_HEIGHT_FT } from './curbs';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { block, cylinder, mixed, only, shade } from './partShapes';
 import { spread } from './plazaStores';
 import { panel } from './storefrontKit';

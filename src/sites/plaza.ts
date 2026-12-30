@@ -1,7 +1,7 @@
 // 1-2「餐車日」的基地（docs/web-rollout-plan.md §5.1）：街邊的小商場。一個車道開口，中間一座雙排車格，走道繞它一圈；
 // 西邊走道的南半段今天擺了餐車，用拒馬封起來。北邊是三間店。
 import { signText } from '../level/environmentSigns';
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { accessAisle, at, boundaryCars, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
 

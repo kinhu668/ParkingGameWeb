@@ -1,6 +1,6 @@
 // 4-6「夾在兩台大車中間」的基地（docs/web-rollout-plan.md §11）：機場的長期停車場，晚上。全部是 8 ft 的小車位；西邊的收費口
 // 一個車道開口，出去的靠右（北）、進來的靠南，中間是票亭島。北邊的鐵網外面就是停機坪。
-import { CURB_FLUSH_FT } from '../props/curbs';
+import { CURB_FLUSH_FT } from './curbPath';
 import { at, boundaryCars, parkedRow, roundedIsland, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { RectFt, SitePlan, StreetPlan } from './sitePlan';
 
