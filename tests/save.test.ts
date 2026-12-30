@@ -264,6 +264,7 @@ describe('updateSave / levelRecord / withLocale', () => {
 
 describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
   const WORLD_ONE = Array.from({ length: 10 }, (_, index) => `w1_l${String(index + 1).padStart(2, '0')}`);
+  const WORLD_FOUR = Array.from({ length: 7 }, (_, index) => `w4_l0${index + 1}`);
   const record = { stars: 3, bestTimeS: 9, challenges: ['time', 'head_in'] };
   /** 重做之前存的檔：沒有 levelsRevision，第 1 世界 10 關都過了，另外有別的世界（重做過的與沒重做過的）與不認得的 id。 */
   const oldSave = {
@@ -277,8 +278,7 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
       w3_l03: record,
       w3_l04: record,
       w3_l06: record,
-      w4_l01: record,
-      w4_l07: record,
+      ...Object.fromEntries(WORLD_FOUR.map((id) => [id, record])),
       future_level: { stars: 1, bestTimeS: 30 },
     },
     settings: { locale: 'en' },
@@ -305,7 +305,6 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
     }
   });
 
-  const WORLD_FOUR = ['w4_l01', 'w4_l07'];
   const GARAGES = ['w3_l01', 'w3_l03', 'w3_l04', 'w3_l06', ...WORLD_FOUR];
   const STREETS = ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', ...GARAGES];
   test.each([
@@ -325,7 +324,7 @@ describe('關卡重做：舊場地的紀錄讀檔時清掉一次', () => {
   });
 
   test('已經是這一版的存檔：紀錄全部留著（只清一次）', () => {
-    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 7 })?.levels ?? {})).toHaveLength(20);
+    expect(Object.keys(parseSave({ ...oldSave, levelsRevision: 7 })?.levels ?? {}).sort()).toEqual(Object.keys(oldSave.levels).sort());
   });
 
   test('比現在還新的版次（之後的版本存的）：紀錄留著，版次不往回改', () => {

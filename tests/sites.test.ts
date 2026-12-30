@@ -505,6 +505,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       }
     }
     expect(invisible).toEqual([]);
+    // 柱子與整板的貨比上面的 5 ft 窄：車碰得到的每一邊，中間都要真的有東西。
+    const hollow = boxesOf(['garage_column', 'pallet']).flatMap(({ sides }) =>
+      sides.flatMap(({ line: [x0, z0, x1, z1], outX, outZ }) => {
+        const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+        return walls(x, z, 0.6) || !reachable(x + outX * 0.5, z + outZ * 0.5) ? [] : [`(${x.toFixed(1)}, ${z.toFixed(1)})`];
+      }),
+    );
+    expect(hollow).toEqual([]);
   });
 
   test.runIf(level.environment === 'parking_garage')('車庫畫出來的地坪就是車開的地面，坡道上也是', () => {
