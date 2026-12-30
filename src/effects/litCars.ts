@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';
+import type { LampMotion } from '../level/alarm';
 import { createLitLensMaterial } from '../materials/carFinish';
 import { LENS, createDeliveryVanLampGeometry } from '../props/deliveryVan';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
@@ -53,8 +54,8 @@ const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 
 export interface LitCars {
   readonly root: Group;
-  /** 每幀呼叫。雙黃燈閃到第幾秒（一開始是亮的）；擋住鏡頭、正淡著的那一台連燈一起藏起來。 */
-  update(seconds: number): void;
+  /** 每幀呼叫。雙黃燈閃到第幾秒（一開始是亮的；減少動態效果時一直亮著）；擋住鏡頭、正淡著的那一台連燈一起藏起來。 */
+  update(seconds: number, motion: LampMotion): void;
   /** 被撞的車晃動時，燈罩跟著車身走。index 是障礙物索引；undefined = 回到原位。 */
   move(index: number, matrix: Matrix4 | undefined): void;
 }
@@ -101,8 +102,9 @@ function findCar({ x, z, lights }: LitCar, scene: Object3D): FoundCar | undefine
 
 function createGlows(points: readonly GlowPoint[], hdr: boolean, fromAbove?: number): ReturnType<typeof createGlowMesh> {
   const glow = createGlowMesh(points.length, fromAbove);
-  points.forEach(({ position, sizeM }, index) => {
+  points.forEach(({ position, aim, sizeM }, index) => {
     glow.geometry.getAttribute('glow').setXYZW(index, position.x, position.y, position.z, sizeM);
+    glow.geometry.getAttribute('aim').setXYZ(index, aim.x, aim.y, aim.z);
   });
   tintGlows(glow, points, hdr ? GLOW.hdr : GLOW.direct);
   glow.geometry.instanceCount = points.length;
@@ -146,6 +148,7 @@ export function createTailGlow(car: CarMesh, hdr: boolean): TailGlow {
   const { x, y, z } = sides.map((box) => box.getCenter(new Vector3())).reduce((a, b) => (a.y > b.y ? a : b));
   const points = [-1, 1].map((side): GlowPoint => ({
     position: new Vector3(side * Math.abs(x), y, z),
+    aim: new Vector3(0, 0, 1),
     sizeM: Math.max(size.x, size.y) * TAIL_GLOW.sizeScale,
     color: new Color(TAIL_GLOW.color),
   }));
@@ -187,7 +190,11 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     root.add(mesh);
     const hazard = car.lights === 'hazard';
     lens.computeBoundingBox();
-    const points = lampGlowPoints(lens).map((point) => ({ ...point, position: point.position.applyMatrix4(matrix) }));
+    const points = lampGlowPoints(lens).map((point) => ({
+      ...point,
+      position: point.position.applyMatrix4(matrix),
+      aim: point.aim.transformDirection(matrix),
+    }));
     const firstPoint = (hazard ? blinking : steady).push(...points) - points.length;
     const beam = beams.length;
     if (!hazard) {
@@ -249,8 +256,8 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
 
   return {
     root,
-    update(seconds) {
-      const on = (seconds / BLINK_S) % 1 < BLINK_ON;
+    update(seconds, motion) {
+      const on = motion !== 'flash' || (seconds / BLINK_S) % 1 < BLINK_ON;
       blinkingGlow.visible = on;
       for (const car of lit) {
         followFade(car);

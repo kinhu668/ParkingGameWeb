@@ -1,8 +1,9 @@
 // 亮著燈的車（effects/litCars.ts）：燈罩貼在真的那台車上、雙黃燈會閃、被撞的車晃動時燈跟著走；玩家的車尾有一圈紅暈。
-import { Box3, Color, InstancedMesh, Matrix4, Mesh, Vector3, type InstancedBufferGeometry, type Object3D } from 'three';
+import { Box3, Color, InstancedMesh, Matrix4, Mesh, Vector3, type BufferAttribute, type InstancedBufferGeometry, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ftToM } from '../src/core/units';
 import { createLitCars, createTailGlow } from '../src/effects/litCars';
+import type { LampMotion } from '../src/level/alarm';
 import { LEVELS } from '../src/level/levelCatalog';
 import { SKIP_AMBIENT_OCCLUSION } from '../src/render/ambientOcclusionFlag';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
@@ -41,13 +42,28 @@ describe.each(LIT_LEVELS)('%s 亮著燈的車', (_, level, cars) => {
   it('開著大燈的每台一道光；雙黃燈的沒有，它一亮一滅，其他的一直亮著', () => {
     const beams = lit.root.getObjectByName('litCarBeams') as InstancedMesh | undefined;
     expect(beams?.count ?? 0).toBe(cars.filter(({ lights }) => lights !== 'hazard').length);
-    const shown = (seconds: number): boolean[] => {
-      lit.update(seconds);
+    const shown = (seconds: number, motion: LampMotion = 'flash'): boolean[] => {
+      lit.update(seconds, motion);
       return lenses.map(({ visible }) => visible);
     };
     expect(shown(0)).toEqual(cars.map(() => true));
     expect(shown(0.6)).toEqual(cars.map(({ lights }) => lights !== 'hazard'));
     expect(shown(0.8)).toEqual(cars.map(() => true));
+    // 系統要求減少動態效果：不閃，一直亮著。
+    expect(shown(0.6, 'steady')).toEqual(cars.map(() => true));
+  });
+
+  it('光暈照著燈朝的方向：從那台車的中心看，車頭的朝前、車尾的朝後', () => {
+    for (const glow of lit.root.children.filter((child): child is Mesh => child.name === 'beacon:glow')) {
+      const { attributes, instanceCount } = glow.geometry as InstancedBufferGeometry;
+      for (let index = 0; index < instanceCount; index += 1) {
+        const at = new Vector3().fromBufferAttribute(attributes.glow as BufferAttribute, index);
+        const aim = new Vector3().fromBufferAttribute(attributes.aim as BufferAttribute, index);
+        const car = cars.reduce((a, b) => (Math.hypot(at.x - ftToM(a.x), at.z - ftToM(a.z)) < Math.hypot(at.x - ftToM(b.x), at.z - ftToM(b.z)) ? a : b));
+        expect(aim.length()).toBeCloseTo(1, 6);
+        expect(aim.dot(at.sub(new Vector3(ftToM(car.x), at.y, ftToM(car.z))))).toBeGreaterThan(ftToM(5));
+      }
+    }
   });
 
   it('被撞的車晃動時燈罩跟著走，停下來就回到原位；別台不動', () => {
@@ -85,7 +101,7 @@ it('擋住鏡頭、正淡著的車（實例縮成零）：燈罩、光暈、光�
   };
   const beamSize = (): number => new Vector3().setFromMatrixScale(new Matrix4().fromArray(beams.instanceMatrix.array)).length();
   const shining = (): boolean[] => [lensesOf(lit.root)[0]?.visible === true, sizes().every((size) => size > 0), beamSize() > 0];
-  lit.update(0);
+  lit.update(0, 'flash');
   expect(sizes().length).toBeGreaterThanOrEqual(4);
   expect(shining()).toEqual([true, true, true]);
 
@@ -102,12 +118,12 @@ it('擋住鏡頭、正淡著的車（實例縮成零）：燈罩、光暈、光�
   }
   instance.body?.getMatrixAt(instance.index, place);
   instance.body?.setMatrixAt(instance.index, new Matrix4().makeScale(0, 0, 0));
-  lit.update(0);
+  lit.update(0, 'flash');
   expect(lensesOf(lit.root)[0]?.visible).toBe(false);
   expect(sizes().every((size) => size === 0)).toBe(true);
   expect(beamSize()).toBe(0);
   instance.body?.setMatrixAt(instance.index, place);
-  lit.update(0);
+  lit.update(0, 'flash');
   expect(shining()).toEqual([true, true, true]);
 });
 
@@ -137,6 +153,7 @@ it.each(Object.keys(PLAYER_CARS) as PlayerCarId[])('%s 的尾燈：左右對稱�
     expect(places.getY(side)).toBeGreaterThan(ftToM(1.6));
     expect(places.getY(side)).toBeLessThan(ftToM(3.6));
     expect(places.getW(side)).toBeLessThan(ftToM(4));
+    expect(attributes.aim?.getZ(side)).toBe(1);
   }
   const red = (): Color => new Color().fromBufferAttribute(tint, 0);
   const idle = red().r;

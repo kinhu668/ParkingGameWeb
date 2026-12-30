@@ -1002,6 +1002,7 @@ export function createGameScene(
     spotGlow: () => glow.snapshot(),
     updateBeacons(alarms, motion) {
       beacons?.update(alarms, motion);
+      litCars?.update(shaftTime.value, motion);
     },
     updateSways(sways) {
       swayMeshes?.update(sways);
@@ -1027,7 +1028,6 @@ export function createGameScene(
       if (ambientFx) {
         shaftTime.value += frameSeconds;
         rippleTime.value += frameSeconds;
-        litCars?.update(shaftTime.value);
       }
       glow.advance(frameSeconds);
       weatherSeconds += frameSeconds;

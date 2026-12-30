@@ -1,5 +1,5 @@
 // 車輛的警報燈與救護車的燈條（純視覺）：亮起來的鏡片是疊在車身上的另一層網格，不發光也不受光（不看燈光、頂點顏色就是亮的顏色）。
-// 每一款停放的車、包裹貨車、衝浪休旅車、露營車各一個 InstancedMesh，救護車三個（左、右、車尾的琥珀燈）；
+// 每一款停放的車、包裹貨車各一個 InstancedMesh，救護車三個（左、右、車尾的琥珀燈）；
 // 用與車身同一個實例矩陣，沒有燈亮的時候一個實例都不畫。誰亮、亮多少只看 level/alarm.ts 的狀態。
 // 每顆亮著的燈周圍另有一圈光暈（永遠正對鏡頭的加色方片，整關一個 draw call，每個畫質級別都有）：
 // 夜裡遠遠看得出哪一台在閃，靠的是這一圈光。
@@ -109,9 +109,10 @@ interface Overlay {
   shown: string;
 }
 
-/** 一圈光暈在模型本地座標的位置（公尺）、直徑與顏色（線性色彩）。 */
+/** 一圈光暈在模型本地座標的位置（公尺）、朝哪個方向照（單位向量；0 = 四面八方）、直徑與顏色（線性色彩）。 */
 export interface GlowPoint {
   readonly position: Vector3;
+  readonly aim: Vector3;
   readonly sizeM: number;
   readonly color: Color;
 }
@@ -196,8 +197,8 @@ export function createParkedCarLampGeometry(body: ReadonlyMap<CarModelPart, Buff
 }
 
 /**
- * 一台車亮起來的鏡片四個角落（左前、右前、左後、右後）各一圈光暈：
- * 中心是那一角鏡片的重心，顏色是那一角鏡片的平均顏色（車頭偏暖白、車尾偏紅）。
+ * 一台車亮起來的鏡片四個角落（左前、右前、左後、右後）各一圈光暈：中心是那一角鏡片的重心，
+ * 顏色是那一角鏡片的平均顏色（車頭偏暖白、車尾偏紅），車頭的朝前照、車尾的朝後照。
  * @param geometry 亮起來的鏡片（車身的本地座標、有頂點顏色）
  */
 export function lampGlowPoints(geometry: BufferGeometry): GlowPoint[] {
@@ -223,6 +224,7 @@ export function lampGlowPoints(geometry: BufferGeometry): GlowPoint[] {
     const size = box.getSize(new Vector3());
     return {
       position: at.divideScalar(area),
+      aim: new Vector3(0, 0, Math.sign(at.z)),
       sizeM: Math.min(
         Math.max(BEACON.carGlowScale * Math.max(size.x, size.y), BEACON.carGlowMinM),
         BEACON.carGlowMaxM,
@@ -232,10 +234,11 @@ export function lampGlowPoints(geometry: BufferGeometry): GlowPoint[] {
   });
 }
 
-/** 救護車某一組警示燈的光暈（公尺；位置與顏色來自 ambulance.ts 的警示燈表）。 */
+/** 救護車某一組警示燈的光暈（公尺；位置與顏色來自 ambulance.ts 的警示燈表）：從哪裡都看得到。 */
 function ambulanceGlowPoints(group: 'left' | 'right' | 'rear'): GlowPoint[] {
   return ambulanceLampGlowsFt()[group].map(({ x, y, z, sizeFt, color }) => ({
     position: new Vector3(ftToM(x), ftToM(y), ftToM(z)),
+    aim: new Vector3(),
     sizeM: ftToM(sizeFt),
     color: new Color(color),
   }));
@@ -243,6 +246,7 @@ function ambulanceGlowPoints(group: 'left' | 'right' | 'rear'): GlowPoint[] {
 
 const GLOW_VERTEX_SHADER = /* glsl */ `
   attribute vec4 glow;
+  attribute vec3 aim;
   attribute vec3 tint;
   uniform float pull;
   uniform float fromAbove;
@@ -256,8 +260,12 @@ const GLOW_VERTEX_SHADER = /* glsl */ `
     corner *= max( 0.0, 1.0 - pull / length( corner ) );
     gl_Position = projectionMatrix * vec4( corner, 1.0 );
     vOffset = position.xy * 2.0;
-    float up = normalize( cameraPosition - ( modelMatrix * vec4( glow.xyz, 1.0 ) ).xyz ).y;
-    vTint = tint * mix( 1.0, fromAbove, smoothstep( 0.55, 0.85, up ) );
+    vec3 toEye = normalize( cameraPosition - ( modelMatrix * vec4( glow.xyz, 1.0 ) ).xyz );
+    vTint = tint * mix( 1.0, fromAbove, smoothstep( 0.55, 0.85, toEye.y ) );
+    // 從燈的背後看不到光暈；從側面看只剩一點點。
+    if ( aim != vec3( 0.0 ) ) {
+      vTint *= smoothstep( - 0.2, 0.4, dot( mat3( modelMatrix ) * aim, toEye ) );
+    }
   }
 `;
 
@@ -277,7 +285,7 @@ const GLOW_FRAGMENT_SHADER = /* glsl */ `
 `;
 
 /**
- * 全部光暈共用的網格：每個實例一圈（glow = 中心（網格的座標） + 直徑、tint = 顏色 × 亮度），一開始一個都不畫。
+ * 全部光暈共用的網格：每個實例一圈（glow = 中心（網格的座標） + 直徑、aim = 朝哪裡照、tint = 顏色 × 亮度），一開始一個都不畫。
  * @param fromAbove 從正上方看剩幾成亮度
  */
 export function createGlowMesh(capacity: number, fromAbove = 1): Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -286,6 +294,7 @@ export function createGlowMesh(capacity: number, fromAbove = 1): Mesh<InstancedB
   geometry.setIndex(quad.getIndex());
   geometry.setAttribute('position', quad.getAttribute('position'));
   geometry.setAttribute('glow', new InstancedBufferAttribute(new Float32Array(capacity * 4), 4));
+  geometry.setAttribute('aim', new InstancedBufferAttribute(new Float32Array(capacity * 3), 3));
   geometry.setAttribute('tint', new InstancedBufferAttribute(new Float32Array(capacity * 3), 3));
   geometry.instanceCount = 0;
   const mesh = new Mesh(
@@ -387,7 +396,8 @@ export function createVehicleBeacons(
     const points = glowPoints(lit);
     for (const { index, matrix } of instances) {
       for (const point of points) {
-        glows.push({ ...point, position: point.position.clone().applyMatrix4(matrix), index, level });
+        const position = point.position.clone().applyMatrix4(matrix);
+        glows.push({ ...point, position, aim: point.aim.clone().transformDirection(matrix), index, level });
       }
     }
     return instances;
@@ -553,6 +563,7 @@ export function createVehicleBeacons(
         if (key !== glowsShown) {
           glowsShown = key;
           const place = glowMesh.geometry.getAttribute('glow');
+          const aim = glowMesh.geometry.getAttribute('aim');
           const color = glowMesh.geometry.getAttribute('tint');
           let lit = 0;
           glows.forEach((glow, slot) => {
@@ -564,6 +575,7 @@ export function createVehicleBeacons(
                 glowAt.applyMatrix4(sway);
               }
               place.setXYZW(lit, glowAt.x, glowAt.y, glowAt.z, glow.sizeM);
+              aim.setXYZ(lit, glow.aim.x, glow.aim.y, glow.aim.z);
               tint.copy(glow.color).multiplyScalar(level * glowBrightness);
               color.setXYZ(lit, tint.r, tint.g, tint.b);
               lit += 1;
@@ -572,6 +584,7 @@ export function createVehicleBeacons(
           glowMesh.geometry.instanceCount = lit;
           glowMesh.visible = lit > 0;
           place.needsUpdate = true;
+          aim.needsUpdate = true;
           color.needsUpdate = true;
         }
       }
