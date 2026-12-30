@@ -1,7 +1,7 @@
 // 跟車鏡頭不會被基地的建築擋住：店面、雨棚、籬笆擋在中間時不會變半透明，鏡頭要自己讓開（建築登記的擋塊）。
 // 屋頂、樓上與柱子擋到車就看穿或淡掉（occlusionFade.test.ts），不算。
 // 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角。不開 WebGL。
-import { Box3, Vector3, type PerspectiveCamera } from 'three';
+import { Box3, BufferGeometry, InstancedMesh, Mesh, Vector3, type PerspectiveCamera } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM, mToFt, radToDeg } from '../src/core/units';
@@ -21,8 +21,34 @@ import { SITE_LEVELS } from './siteLevels';
 const STEP_FT = 4;
 const HEADINGS = 8;
 const LANDSCAPE = 16 / 9;
+const CELL_M = ftToM(12);
 /** 車身中心與往內縮一點的四角：往前、往右各佔半個車身的幾成。 */
 const POINTS = [[0, 0], [0.8, 0.8], [0.8, -0.8], [-0.8, 0.8], [-0.8, -0.8]] as const;
+
+/**
+ * 網格照位置切成 CELL_M 見方的小塊，每一塊帶著自己的範圍：山壁與停車塔有幾萬個三角形，視線碰不到的不必一個一個算。
+ */
+function cellsOf(mesh: Mesh): { mesh: Mesh; box: Box3 }[] {
+  const index = mesh.geometry.getIndex();
+  if (mesh instanceof InstancedMesh || index === null) {
+    return [{ mesh, box: new Box3().setFromObject(mesh) }];
+  }
+  const position = mesh.geometry.getAttribute('position');
+  const cells = new Map<string, number[]>();
+  for (let at = 0; at < index.count; at += 3) {
+    const triangle = [index.getX(at), index.getX(at + 1), index.getX(at + 2)];
+    const corners = triangle.map((vertex) => new Vector3().fromBufferAttribute(position, vertex));
+    const cell = new Box3().setFromPoints(corners).getCenter(new Vector3()).divideScalar(CELL_M).floor().toArray().join();
+    cells.set(cell, [...(cells.get(cell) ?? []), ...triangle]);
+  }
+  return [...cells.values()].map((triangles) => {
+    const part = new Mesh(new BufferGeometry().setAttribute('position', position).setIndex(triangles), mesh.material);
+    part.name = mesh.name;
+    part.matrixWorld.copy(mesh.matrixWorld);
+    const corners = triangles.map((vertex) => new Vector3().fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld));
+    return { mesh: part, box: new Box3().setFromPoints(corners) };
+  });
+}
 
 /** 車停得下的位置：開得到、整台車在範圍裡、沒壓到障礙物。 */
 function posesOf(level: LevelDefinition): VehiclePose[] {
@@ -57,7 +83,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const fading = fadingMeshes(building);
     return solidMeshes(building)
       .filter((mesh) => !fading.has(mesh))
-      .map((mesh) => ({ mesh, box: new Box3().setFromObject(mesh) }));
+      .flatMap(cellsOf);
   });
   const poses = posesOf(level);
   // 斜坡的關照平地算；錯層的車庫，建築照真的高度做，連地形一起算。
