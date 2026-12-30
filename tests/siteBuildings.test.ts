@@ -397,9 +397,29 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 101,
   },
-  diningNorth: { environment: 'city_street', left: -150, right: 138, back: -60, top: 34, signs: [], triangles: { low: 16_000, high: 55_000 }, reach: { ground: 3, letters: 3, above: 6 } },
-  diningSouth: { environment: 'city_street', left: -138, right: 150, back: -60, top: 34, signs: [], triangles: { low: 16_000, high: 55_000 }, reach: { ground: 3, letters: 3, above: 6 } },
-  diningParklet: { environment: 'city_street', left: -20, right: 20, back: -3.5, top: 10, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 3.5 },
+  // 一整排九棟都看得進店裡，人行道上還有桌椅盆栽：三角形比一間店多。兩端的窗台與壁畫凸出 0.2 ft。
+  diningNorth: {
+    environment: 'city_street',
+    left: -150.3,
+    right: 138.3,
+    back: -60,
+    top: 34.5,
+    signs: ['FLORIST', 'GALLERY', 'PIZZA', 'RAMEN', 'TAILOR', 'CAFE', 'NOODLE BAR', 'RECORDS', 'HARDWARE'],
+    triangles: { low: 26_000, high: 100_000 },
+    reach: { ground: 3, letters: 3, above: 6 },
+  },
+  diningSouth: {
+    environment: 'city_street',
+    left: -138.3,
+    right: 150.3,
+    back: -60,
+    top: 34,
+    signs: ['BAKERY', 'WINE BAR', 'TACOS', 'OSTERIA TREMOLINA', 'BOOKS', 'GELATO', 'BARBER', 'TEA HOUSE', 'MUSIC'],
+    triangles: { low: 26_000, high: 100_000 },
+    reach: { ground: 3, letters: 3, above: 6 },
+  },
+  // 車貼著花箱開過去、要停在它旁邊：植物、桌椅、燈串都看得很近。
+  diningParklet: { environment: 'city_street', left: -20, right: 20, back: -3.5, top: 10.4, signs: [], triangles: { low: 6_000, high: 26_000 }, reach: null, front: 3.5 },
   // 整座機場：五架飛機、航廈、塔台、停機坪都在同一塊遠景裡，三角形比一間店多。
   airfield: {
     environment: 'open_lot',
@@ -497,9 +517,6 @@ function cornersOf(building: Group): Corner[] {
 const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
   'beachBluff',
   'beachShore',
-  'diningNorth',
-  'diningSouth',
-  'diningParklet',
 ]);
 const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));
 
