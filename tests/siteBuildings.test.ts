@@ -515,12 +515,7 @@ function cornersOf(building: Group): Corner[] {
   });
 }
 
-/** 還是灰色草圖的房子（src/props/world4Draft.ts）：換成真的模型以後從這裡拿掉。 */
-const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
-]);
-const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));
-
-const CASES = BUILT.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
+const CASES = SITE_BUILDING_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
 
 describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
   const { left, right, back, top, bottom = 0, triangles, cars = 0, reach, front = Infinity } = RULES[id];
@@ -616,7 +611,7 @@ test('車庫的地坪排在車與牆之後畫，頂樓四周的城市再更後�
 
 describe('晚上的燈', () => {
   const lightsOf = (id: SiteBuildingId) => lightOf({ id, x: 0, z: 0 })?.lights ?? [];
-  const withLights = BUILT.filter((id) => lightsOf(id).length > 0);
+  const withLights = SITE_BUILDING_IDS.filter((id) => lightsOf(id).length > 0);
 
   test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {
     const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' ? [position] : []));
@@ -637,7 +632,7 @@ describe('招牌與鏡頭', () => {
     vi.mocked(signText).mockClear();
   });
 
-  test.each(BUILT)('%s：招牌的字全部來自自己環境的招牌表，每一塊用一次', (id) => {
+  test.each(SITE_BUILDING_IDS)('%s：招牌的字全部來自自己環境的招牌表，每一塊用一次', (id) => {
     const { environment, signs } = RULES[id];
     build(id, 'low');
     const calls = vi.mocked(signText).mock.calls;
@@ -647,7 +642,7 @@ describe('招牌與鏡頭', () => {
     expect(texts.every((text) => signTextsFor(environment).includes(text))).toBe(true);
   });
 
-  test.each(BUILT.filter((id) => RULES[id].reach === null))('%s：擋鏡頭的方塊不超出建築的範圍', (id) => {
+  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach === null))('%s：擋鏡頭的方塊不超出建築的範圍', (id) => {
     const { left, right, back, top, front = Infinity } = RULES[id];
     for (const matrix of cameraBlockerBoxesOf(build(id, 'low'))) {
       const [low, high] = [new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)].map((corner) => corner.applyMatrix4(matrix).multiplyScalar(mToFt(1))) as [Vector3, Vector3];
@@ -660,7 +655,7 @@ describe('招牌與鏡頭', () => {
   });
 
   // 夠不夠把鏡頭擋在外面，由 siteChaseCamera.test.ts 實際開一圈來看。
-  test.each(BUILT.filter((id) => RULES[id].reach !== null))('%s：擋鏡頭的方塊都在建築裡：牆從地面到屋頂、前緣就是正面，雨棚與屋頂的招牌在高處', (id) => {
+  test.each(SITE_BUILDING_IDS.filter((id) => RULES[id].reach !== null))('%s：擋鏡頭的方塊都在建築裡：牆從地面到屋頂、前緣就是正面，雨棚與屋頂的招牌在高處', (id) => {
     const { left, right, back, top, reach } = RULES[id];
     const boxes = cameraBlockerBoxesOf(build(id, 'low')).map((matrix) => {
       const [low, high] = [new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)].map((corner) => corner.applyMatrix4(matrix).multiplyScalar(mToFt(1)));
