@@ -41,6 +41,7 @@ export const DINING_STREET: SitePlan = {
     ...parkingTees(-CURB_Z, [-121, -99, -77, -55, -33, -11, 11, 33, 55, 77, 99]),
   ],
   marks: [{ kind: 'access', x: 110, z: -14.6, headingDeg: 270 }],
+  exitSign: { x: 60.4, z: 21.8 },
   posts: [{ kind: 'access', x: 110, z: -20.8, headingDeg: 180 }],
   monument: null,
   bollards: [],

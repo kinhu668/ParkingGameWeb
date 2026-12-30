@@ -86,6 +86,7 @@ export const BEACH: SitePlan = {
     { kind: 'noParking', x: 45, z: 3.4, headingDeg: 180 },
     { kind: 'noParking', x: 63.1, z: 3.4, headingDeg: 180 },
   ],
+  exitSign: { x: -48, z: -28.8 },
   posts: [
     { kind: 'stop', x: -66.4, z: -28.4, headingDeg: 90 },
     { kind: 'vanAccess', x: 54, z: 19.6, headingDeg: 0 },

@@ -80,6 +80,7 @@ export const AIRPORT_LOT: SitePlan = {
     { kind: 'arrow', x: -48, z: 21.8, headingDeg: 270 },
     { kind: 'arrow', x: -46, z: 38, headingDeg: 90 },
   ],
+  exitSign: { x: -62, z: 12.2 },
   posts: [{ kind: 'stop', x: -99, z: 12.6, headingDeg: 90 }],
   monument: null,
   bollards: [],

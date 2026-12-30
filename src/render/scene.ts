@@ -701,7 +701,7 @@ export function createGameScene(
   // 標線貼在地面上：鏡像之後還在原地，不畫進倒影。
   // exit 關的 spot 是出口帶：不畫車位的外框，畫出口線、EXIT 字、箭頭與一面牌子（漆面自己標了不進倒影）。
   if (level?.goal === 'exit') {
-    targetDeck.add(createExitMarking(spot, preset.lampsOn));
+    targetDeck.add(createExitMarking(spot, site?.exitSign, preset.lampsOn));
   } else {
     for (const paint of [createSpotMarkings(spot), ...(site === undefined ? [] : [createSpotArrow(spot)])]) {
       paint.userData[SKIP_GROUND_REFLECTION] = true;
@@ -794,6 +794,7 @@ export function createGameScene(
   // 目標車位的發光標記：每一關都有。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
+  const exitSign = targetDeck.getObjectByName('exit-sign');
   targetDeck.add(glow.root, glow.veil);
 
   const car = createCarMesh(
@@ -998,6 +999,10 @@ export function createGameScene(
     lightningStrikes: () => (lightning === undefined ? 0 : lightning.strikeIndex() + 1),
     updateSpotGlow(parked, frameSeconds) {
       glow.show(parked, frameSeconds);
+      // 過關鏡頭從外面往回看，只看得到牌子空白的背面：過關就收起來。
+      if (exitSign !== undefined) {
+        exitSign.visible = !parked;
+      }
     },
     spotGlow: () => glow.snapshot(),
     updateBeacons(alarms, motion) {

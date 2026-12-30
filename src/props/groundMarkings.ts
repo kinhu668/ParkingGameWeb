@@ -13,7 +13,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from 'three';
-import { forward, headingToRotationY, right } from '../core/heading';
+import { forward, headingToRotationY } from '../core/heading';
 import { createRng } from '../core/rng';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import { PROP_SIGNS } from '../level/environmentSigns';
@@ -21,6 +21,7 @@ import type { LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { GROUND_MARKING_CONFIG as CONFIG, SPOT_MARKING_CONFIG } from '../render/renderConfig';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
+import type { PointFt } from '../sites/sitePlan';
 import { createSignMesh } from './signs';
 
 /** 出口帶的位置與大小（判定用的那一個矩形）。 */
@@ -244,34 +245,23 @@ function createExitSign(x: number, z: number, facingRad: number, lit: boolean): 
 }
 
 /**
- * EXIT 牌立在哪裡（世界座標，公尺）：帶子的右緣（面向開出去的方向）、出口線再往裡一點。
- * 牌面朝著開過來的車。
- */
-export function exitSignPosition(band: ExitBand): { readonly x: number; readonly z: number } {
-  const ahead = forward(band.headingRad);
-  const side = right(band.headingRad);
-  const alongM = -band.lengthM / 2 + ftToM(CONFIG.sign.pastLineFt);
-  const acrossM = band.widthM / 2;
-  return {
-    x: band.x + ahead.x * alongM + side.x * acrossM,
-    z: band.z + ahead.z * alongM + side.z * acrossM,
-  };
-}
-
-/**
- * exit 關出口帶的標示：地面漆（出口線、EXIT、箭頭）＋一面 EXIT 牌。只收陰影不投影的漆面不畫進濕地的倒影。
+ * exit 關出口帶的標示：地面漆（出口線、EXIT、箭頭）＋一面 EXIT 牌，朝著開過來的車。只收陰影不投影的漆面不畫進濕地的倒影。
+ * @param signAt 牌子的桿子（英尺；SitePlan 的 exitSign）；不給 = 只有地面漆
  * @param lit 牌面要不要自己亮（黃昏與夜晚）
  */
-export function createExitMarking(band: ExitBand, lit: boolean): Group {
+export function createExitMarking(band: ExitBand, signAt: PointFt | undefined, lit: boolean): Group {
   const group = new Group();
   group.name = 'exit-marking';
   const texture = exitPaintTexture(mToFt(band.widthM), mToFt(band.lengthM));
   group.add(
     createPaintPlane('exit-paint', band.x, band.z, band.headingRad, band.widthM, band.lengthM, texture),
   );
-  // 牌面朝著開過來的車。
-  const at = exitSignPosition(band);
-  group.add(...createExitSign(at.x, at.z, band.headingRad + Math.PI, lit));
+  if (signAt !== undefined) {
+    const sign = new Group();
+    sign.name = 'exit-sign';
+    sign.add(...createExitSign(ftToM(signAt.x), ftToM(signAt.z), band.headingRad + Math.PI, lit));
+    group.add(sign);
+  }
   return group;
 }
 

@@ -141,6 +141,7 @@ export const DRIVE_THRU: SitePlan = {
     { kind: 'noParking', x: -21.5, z: 93.4, headingDeg: 180 },
     { kind: 'noParking', x: 58.5, z: 93.4, headingDeg: 180 },
   ],
+  exitSign: { x: -15.8, z: 42 },
   posts: [
     { kind: 'stop', x: -58.2, z: 123, headingDeg: 0 },
     { kind: 'vanAccess', x: -12.5, z: 109.6, headingDeg: 0 },

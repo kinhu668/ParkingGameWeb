@@ -83,6 +83,7 @@ export const GROCERY: SitePlan = {
     { kind: 'noParking', x: 44.5, z: 14.6, headingDeg: 0 },
     { kind: 'noParking', x: 53.45, z: 45.6, headingDeg: 180 },
   ],
+  exitSign: { x: -64.8, z: 46 },
   posts: [
     { kind: 'stop', x: -64, z: 66.4, headingDeg: 0 },
     { kind: 'vanAccess', x: 36, z: -1.6, headingDeg: 180 },

@@ -1,15 +1,13 @@
 // exit 關出口帶的地面標示：漆的版面不超出帶子、帶子淺就縮短；漆面貼地、蓋住整個帶子、不進濕地倒影；
-// EXIT 牌立在帶子右緣、出口線往裡一點，牌面朝著開過來的車。不開 WebGL、沒有 DOM（漆面退回素色）。
+// EXIT 牌立在基地指定的地方，牌面朝著開過來的車。不開 WebGL、沒有 DOM（漆面退回素色）。
 import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { forward, right } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { PROP_SIGNS } from '../src/level/environmentSigns';
 import {
   createExitMarking,
   createLevelMarkings,
   exitPaintLayout,
-  exitSignPosition,
   type ExitBand,
 } from '../src/props/groundMarkings';
 import { SKIP_GROUND_REFLECTION } from '../src/render/groundReflectionFlag';
@@ -50,8 +48,11 @@ describe('出口帶地面漆的版面', () => {
   });
 });
 
+/** 牌子的桿子。 */
+const SIGN_AT = { x: -48, z: -14.8 };
+
 describe('出口帶的標示', () => {
-  const marking = createExitMarking(BAND, false);
+  const marking = createExitMarking(BAND, SIGN_AT, false);
   marking.updateMatrixWorld(true);
 
   test('漆面平貼地面、剛好蓋住整個帶子、不寫深度、不畫進濕地的倒影', () => {
@@ -72,14 +73,11 @@ describe('出口帶的標示', () => {
     expect(paint.castShadow).toBe(false);
   });
 
-  test('EXIT 牌：在帶子右緣、出口線往裡 2 ft；牌面朝著開過來的車（開出去方向的反方向）', () => {
-    const at = exitSignPosition(BAND);
-    const ahead = forward(BAND.headingRad);
-    const side = right(BAND.headingRad);
-    const dx = at.x - BAND.x;
-    const dz = at.z - BAND.z;
-    expect(mToFt(dx * side.x + dz * side.z)).toBeCloseTo(12, 6);
-    expect(mToFt(dx * ahead.x + dz * ahead.z)).toBeCloseTo(-10 + CONFIG.sign.pastLineFt, 6);
+  test('EXIT 牌：立在指定的地方，牌面朝著開過來的車（開出去方向的反方向）；沒指定就沒有牌子', () => {
+    const post = new Box3().setFromObject(marking.getObjectByName('exit-sign') ?? marking).getCenter(new Vector3());
+    expect(mToFt(post.x)).toBeCloseTo(SIGN_AT.x, 0);
+    expect(mToFt(post.z)).toBeCloseTo(SIGN_AT.z, 3);
+    expect(createExitMarking(BAND, undefined, false).children.map(({ name }) => name)).toEqual(['exit-paint']);
 
     const face = marking.getObjectByName('sign');
     if (!(face instanceof Mesh)) {
@@ -91,7 +89,7 @@ describe('出口帶的標示', () => {
     expect(normal.x).toBeCloseTo(1, 6);
     expect(normal.z).toBeCloseTo(0, 6);
     // 牌面在桿子朝車的那一側，整面牌子比駕駛的視線高、比牌頂低。
-    expect(face.position.x).toBeGreaterThan(at.x);
+    expect(mToFt(face.position.x)).toBeGreaterThan(SIGN_AT.x);
     const faceBox = new Box3().setFromObject(face);
     expect(mToFt(faceBox.min.y)).toBeGreaterThan(6);
     expect(mToFt(faceBox.max.y)).toBeLessThan(CONFIG.sign.topFt);
@@ -99,7 +97,7 @@ describe('出口帶的標示', () => {
 
   test('牌面只有黃昏與夜晚自己亮', () => {
     const glowOf = (lit: boolean): number => {
-      const face = createExitMarking(BAND, lit).getObjectByName('sign');
+      const face = createExitMarking(BAND, SIGN_AT, lit).getObjectByName('sign');
       if (!(face instanceof Mesh)) {
         throw new Error('找不到牌面');
       }

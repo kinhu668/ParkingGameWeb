@@ -941,8 +941,6 @@ export const GROUND_MARKING_CONFIG = {
   /** COMPACT 字四周留白佔標示大小的比例。 */
   compact: { margin: 0.06 },
   sign: {
-    /** 牌子的桿子立在帶子右緣、出口線往裡這麼遠的地方。 */
-    pastLineFt: 2,
     /** 桿子的粗細、牌子頂端的高度、牌面的寬高、底板的厚度。 */
     postFt: 0.25,
     topFt: 8.2,
