@@ -7,7 +7,7 @@ import { replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
-import { SEA_LEVEL, WASH_FROM_Z, sandHeight, shoreColumns, trodden } from './beachProfile';
+import { SEA_LEVEL, SHORE_Z, WASH_FROM_Z, sandHeight, shoreColumns, trodden } from './beachProfile';
 import { sandNormal } from './beachSand';
 import { sandTexture, seaTexture } from './beachTextures';
 import { SEA_FRAGMENT, SEA_FRAGMENT_HEAD, SEA_REFLECTION, SEA_VERTEX, SEA_VERTEX_HEAD, SURF_FT, WAVE_FT } from './seaShader';
@@ -27,21 +27,21 @@ interface Row {
   readonly beat: number;
 }
 
-function rowsOf(detail: VehicleDetail, shoreZ: number): Row[] {
+function rowsOf(detail: VehicleDetail): Row[] {
   const wash = WASH_ROWS[detail];
   const waves = Array.from({ length: SURF_FT / WAVE_FT + 2 }, (_, wave) => CREST_ROWS[detail].map((at) => wave + at)).flat();
   return [
-    ...Array.from({ length: wash }, (_, index) => ({ out: ((WASH_FROM_Z - shoreZ) * (wash - 1 - index)) / (wash - 1), beat: -1 })),
+    ...Array.from({ length: wash }, (_, index) => ({ out: ((WASH_FROM_Z - SHORE_Z) * (wash - 1 - index)) / (wash - 1), beat: -1 })),
     ...waves.filter((beat) => beat >= 0).map((beat) => ({ out: Math.min(SURF_FT, beat * WAVE_FT), beat })),
     ...OPEN_SEA.map((out) => ({ out, beat: -1 })),
   ];
 }
 
-function seaGeometry(detail: VehicleDetail, shoreZ: number): BufferGeometry {
-  const [columns, rows] = [shoreColumns(detail), rowsOf(detail, shoreZ)];
+function seaGeometry(detail: VehicleDetail): BufferGeometry {
+  const [columns, rows] = [shoreColumns(detail), rowsOf(detail)];
   const [positions, normals, beats, indices]: [number[], number[], number[], number[]] = [[], [], [], []];
   for (const { out, beat } of rows) {
-    const z = shoreZ + out;
+    const z = SHORE_Z + out;
     for (const x of columns) {
       positions.push(x, out < 0 ? sandHeight(x, z) : Math.max(SEA_LEVEL, sandHeight(x, z)), z);
       normals.push(...(out < 0 ? sandNormal(x, z) : [0, 1, 0]));
@@ -78,12 +78,9 @@ function createSeaMaterial(detail: VehicleDetail, time: IUniform<number>): MeshS
   return material;
 }
 
-/**
- * @param shoreZ 水邊在哪裡（英尺）
- * @param time 累積的時間（秒）；定格就停住
- */
-export function createSea(shoreZ: number, detail: VehicleDetail, time: IUniform<number>): Mesh {
-  const sea = new Mesh(seaGeometry(detail, shoreZ), createSeaMaterial(detail, time));
+/** @param time 累積的時間（秒）；定格就停住 */
+export function createSea(detail: VehicleDetail, time: IUniform<number>): Mesh {
+  const sea = new Mesh(seaGeometry(detail), createSeaMaterial(detail, time));
   sea.name = 'sea';
   // 頂點自己會動，遮蔽那一遍不知道；水面本來也不該有遮蔽。
   sea.userData[SKIP_AMBIENT_OCCLUSION] = true;

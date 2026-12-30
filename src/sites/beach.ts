@@ -1,5 +1,6 @@
 // 4-3「左右平移」的基地（docs/web-rollout-plan.md §11）：海灘的停車場。海與木棧道在南邊，山壁在北邊；西邊的街走到沙灘為止，
 // 車道從那裡進出，走道往東是盡頭。
+import { BOARDWALK, SHORE_Z } from '../props/beachProfile';
 import { CURB_FLUSH_FT, type CurbPoint } from '../props/curbs';
 import { accessAisle, boundaryCars, hatching, stallLines, streetCar, stripe, throatCorner } from './pieces';
 import type { SitePlan, StreetPlan } from './sitePlan';
@@ -8,24 +9,23 @@ const DRIVE = [-26, 0] as const;
 /** 街的盡頭：路緣與木棧道。 */
 const STREET_END_Z = 17.4;
 const STREET: StreetPlan = { section: 'twoLane', side: 'west', curb: 74.5, driveways: [DRIVE], end: STREET_END_Z };
-/** 街邊人行道的裡側；對街的路緣與人行道外側。 */
+/** 街邊人行道的裡側；對街的路緣。 */
 const WALK_BACK_X = -68;
 const STREET_FAR_X = -112.5;
-const FAR_WALK_X = -126;
 /** 走道 z −26…0；車格頭上的路緣；車格的西端，與走道的盡頭。 */
 const AISLE_NORTH_Z = -26;
 const STALL_HEAD_Z = 18;
 const WEST_X = -49.5;
 const EAST_X = 67.5;
-/** 木棧道：到 z = 31.6 為止，再過去是沙灘（props/beachShore.ts）。北邊的花圃後面是山壁（props/beachBluff.ts）。 */
-const BOARDWALK = { backZ: 18.45, frontZ: 31.6, eastX: 118, color: 0x9b8262 } as const;
+/** 木棧道的北緣；其他三邊跟沙灘的模型用同一組數字（props/beachProfile.ts）。北邊的花圃後面是山壁（props/beachBluff.ts）。 */
+const BOARDWALK_BACK_Z = 18.45;
 const BLUFF_Z = -42;
 /** 無障礙車格旁邊的通道，接到木棧道的坡道。 */
 const AISLE = [40.5, 49.5] as const;
 
 const flush = { height: CURB_FLUSH_FT };
 const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
-const boards = { color: BOARDWALK.color, jointX: 1 } as const;
+const boards = { color: 0x9b8262, jointX: 1 } as const;
 
 export const BEACH: SitePlan = {
   street: STREET,
@@ -54,15 +54,15 @@ export const BEACH: SitePlan = {
   ],
   planters: [],
   walks: [
-    { rect: [FAR_WALK_X, STREET_END_Z + 0.45, WEST_X - 0.45, BOARDWALK.frontZ], ...boards },
+    { rect: [BOARDWALK.west, STREET_END_Z + 0.45, WEST_X - 0.45, BOARDWALK.south], ...boards },
     // 街兩邊的人行道直接接上木棧道。
-    { rect: [FAR_WALK_X, STREET_END_Z, STREET_FAR_X, STREET_END_Z + 0.45], ...boards },
+    { rect: [BOARDWALK.west, STREET_END_Z, STREET_FAR_X, STREET_END_Z + 0.45], ...boards },
     { rect: [-STREET.curb, STREET_END_Z, WALK_BACK_X + 0.6, STREET_END_Z + 0.45], ...boards },
-    { rect: [WEST_X - 0.45, BOARDWALK.backZ, BOARDWALK.eastX, BOARDWALK.frontZ], ...boards },
-    { rect: [EAST_X + 0.45, STREET_END_Z + 0.45, BOARDWALK.eastX, BOARDWALK.backZ], ...boards },
+    { rect: [WEST_X - 0.45, BOARDWALK_BACK_Z, BOARDWALK.east, BOARDWALK.south], ...boards },
+    { rect: [EAST_X + 0.45, STREET_END_Z + 0.45, BOARDWALK.east, BOARDWALK_BACK_Z], ...boards },
   ],
-  ramps: [{ x: 45, z: BOARDWALK.backZ, half: 2.5, up: 'south' }],
-  warningTiles: [[42.5, BOARDWALK.backZ, 47.5, BOARDWALK.backZ + 3]],
+  ramps: [{ x: 45, z: BOARDWALK_BACK_Z, half: 2.5, up: 'south' }],
+  warningTiles: [[42.5, BOARDWALK_BACK_Z, 47.5, BOARDWALK_BACK_Z + 3]],
   cornerFills: [
     { x: WEST_X, z: STALL_HEAD_Z, radius: 1.5, sideX: -1, sideZ: 1 },
     { x: EAST_X, z: STALL_HEAD_Z, radius: 1.5, sideX: 1, sideZ: 1 },
@@ -121,7 +121,7 @@ export const BEACH: SitePlan = {
   ],
   buildings: [
     { id: 'beachBluff', x: 0, z: BLUFF_Z },
-    { id: 'beachShore', x: 0, z: BOARDWALK.frontZ },
+    { id: 'beachShore', x: 0, z: BOARDWALK.south },
   ],
   treeLines: [],
   backdrops: [],
@@ -133,10 +133,10 @@ export const BEACH: SitePlan = {
     [WALK_BACK_X, BLUFF_Z, EAST_X, AISLE_NORTH_Z],
     [EAST_X, BLUFF_Z, 76, STALL_HEAD_Z],
     [WALK_BACK_X, 0, -52.5, STALL_HEAD_Z],
-    [WALK_BACK_X, STALL_HEAD_Z, 37.5, BOARDWALK.frontZ],
-    [52.5, STALL_HEAD_Z, BOARDWALK.eastX, BOARDWALK.frontZ],
+    [WALK_BACK_X, STALL_HEAD_Z, 37.5, BOARDWALK.south],
+    [52.5, STALL_HEAD_Z, BOARDWALK.east, BOARDWALK.south],
   ],
-  sea: { shoreZ: BOARDWALK.frontZ + 62 },
+  sea: { shoreZ: SHORE_Z },
   openHorizon: 'all',
   shadow: { minXFt: -96, maxXFt: 96, minZFt: -80, maxZFt: 70 },
   // 山腳下往回看：整排車、沙灘、救生員的塔和海。

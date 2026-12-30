@@ -669,7 +669,7 @@ export function createGameScene(
     onGround.add(createGutterWater(streams, reflection.uniforms, rippleTime, terrain !== undefined));
   }
   if (site?.sea !== undefined) {
-    onGround.add(createSea(site.sea.shoreZ, quality.props.meshDetail, rippleTime));
+    onGround.add(createSea(quality.props.meshDetail, rippleTime));
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
   const top = terrain === undefined || site?.hill === undefined ? undefined : hillEnds(site.hill, terrain).top;
