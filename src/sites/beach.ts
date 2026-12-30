@@ -99,7 +99,7 @@ export const BEACH: SitePlan = {
     { kind: 'bench', x: 8, z: 29.6, headingDeg: 180 },
     { kind: 'bench', x: 32, z: 29.6, headingDeg: 180 },
     { kind: 'litterBin', x: 38, z: 28.6, headingDeg: 180 },
-    { kind: 'bikeRack', x: 74, z: 25, headingDeg: 180 },
+    { kind: 'bikeRack', x: 74, z: 29.6, headingDeg: 180 },
   ],
   trees: [{ x: 72, z: -12, crown: 7, height: 11 }],
   lamps: [

@@ -15,6 +15,8 @@ const PAD = { westX: 26, eastX: 40.2, northZ: -15, southZ: -6 } as const;
 /** 店的側牆與門口的人行道。 */
 const WALL_X = -10;
 const FRONT_WALK_Z = 92;
+/** 正面大停車場的車格線（z）。 */
+const FRONT_EDGES_Z = Array.from({ length: 10 }, (_, edge) => 220.5 - 9 * edge);
 
 const at = (x: number, z: number, radius?: number): CurbPoint => (radius === undefined ? { x, z } : { x, z, radius });
 
@@ -45,7 +47,8 @@ export const CLUB_SIDE: SitePlan = {
   planters: [],
   walks: [
     { rect: [WALL_X - 3.2, NORTH_Z, -0.45, 107], jointZ: 5 },
-    { rect: [-150, FRONT_WALK_Z, WALL_X - 3.2, 109.6], jointX: 5, jointZ: 5 },
+    // 鋪進門裡 4 ft：牆腳與捲門底下才不是懸空的。
+    { rect: [-150, FRONT_WALK_Z - 4, WALL_X - 3.2, 109.6], jointX: 5, jointZ: 5 },
     { rect: [WALL_X - 3.2, 107, -3, 109.6] },
     // 變壓器的水泥座。
     { rect: [28, -14.55, 40.7, -6.45] },
@@ -67,6 +70,9 @@ export const CLUB_SIDE: SitePlan = {
     // 最後一格是小車位。
     ...stallLines('eastWest', LANE_EAST_X, 40, [4, -4]),
     stripe([12, 206, 24, 206], 'white', 1.5),
+    // 正面的大停車場：走道東邊一排，西邊是雙排（中間一條線分開兩排）。
+    ...stallLines('eastWest', LANE_EAST_X, STALL_HEAD_X, FRONT_EDGES_Z),
+    ...[-18, -78].flatMap((middle) => [...stallLines('eastWest', middle + 18, middle - 18, FRONT_EDGES_Z), stripe([middle, 139.5, middle, 220.5])]),
   ],
   marks: [],
   posts: [],
@@ -91,8 +97,8 @@ export const CLUB_SIDE: SitePlan = {
     ...parkedRows(
       [
         { x: 33, noseDeg: 90, stalls: 'cc-crccc-' },
-        { x: -30, noseDeg: 270, stalls: 'crc-ccc-c' },
-        { x: -90, noseDeg: 270, stalls: '-cc-crc-c' },
+        { x: -27, noseDeg: 90, stalls: 'crc-ccc-c' },
+        { x: -69, noseDeg: 270, stalls: '-cc-crc-c' },
       ],
       216,
       3,
