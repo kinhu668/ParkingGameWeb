@@ -1,11 +1,14 @@
 // 接駁車（shuttleBus*.ts）共用的尺寸、顏色與造型工具。單位是英尺；建模約定同車款：車頭朝 −Z、上下車的右側是 +X、地面 y = 0，
 // 最後整台才轉成車頭朝 −X（shuttleBus.ts）。鈑金一片一片拼起來再焊接，做法與衝浪客的老休旅車相同（carSurferKit.ts）。
 import { BufferAttribute, type BufferGeometry } from 'three';
+import { mToFt } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
-import { merged } from '../vehicle/carFittings';
+import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
+import { createPlate, merged } from '../vehicle/carFittings';
 import type { Place } from '../vehicle/carModelKit';
 import { dyed, grown, offsetPath, outwardAt, roundedRing, sheet, softened, type Quad, type Uv } from '../vehicle/carSurferKit';
 import type { Point3 } from '../vehicle/facetBuilder';
+import type { Parts } from './storefrontKit';
 
 /** 廂型車的底盤後面接一個玻璃纖維的車廂。 */
 export const BODY = {
@@ -116,6 +119,20 @@ export function patch(place: Place, [a, b, c, d]: Quad, out: number, columns = 1
 
 /** 正的四邊形。 */
 export const rect = (u0: number, u1: number, v0: number, v1: number): Quad => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+
+/** 接駁車的號碼：前後兩塊相同，沒有別台車用。 */
+export const SHUTTLE_PLATE = 'HYT-7147';
+
+/** 車牌：大小、顏色、字都和停著的車一樣（carFittings.ts），四周多一圈黑框。out 是牌面離鈑金多遠。 */
+export function licensePlate(parts: Parts, detail: VehicleDetail, place: Place, [u, v]: Uv, out: number): void {
+  const edge = rect(u - 0.59, u + 0.59, v - 0.19, v + 0.19);
+  const { frame, pane } = opening(detail, place, edge, edge, { radius: 0.05, frame: [0.03, out + 0.02], depth: -out });
+  const [x, y, z] = place(u, v, out + 0.02);
+  const { text } = createPlate(SHUTTLE_PLATE, 0, 0, Math.sign(z));
+  const scale = mToFt(1);
+  put(parts.enamel, VISUAL.plateColor, pane);
+  put(parts.matte, PAINT.black, frame, text.scale(scale, scale, scale).translate(x, y, z));
+}
 
 /** 鈑金上的縫：貼著鈑金的深色細帶。 */
 export function groove(place: Place, path: readonly Uv[], width = 0.035): BufferGeometry {

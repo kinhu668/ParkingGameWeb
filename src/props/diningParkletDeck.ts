@@ -38,7 +38,7 @@ function frame(parts: AlleyParts, low: boolean): void {
   const { x, z, notchX, notchZ } = EDGE;
   parts.matte.push(only(block(-notchX + 0.25, notchX - 0.25, 0, DECK - 0.04, -z + 0.25, z, 0x0c0b0a), 'back', 'left', 'right', 'up'));
   const channel = (x0: number, x1: number, z0: number, z1: number, ...faces: readonly BoxFace[]): BufferGeometry => only(block(x0, x1, 0.13, DECK - 0.02, z0, z1, STEEL), ...faces, 'down');
-  parts.trim.push(channel(-notchX, notchX, -z, STREET_FACE + 0.05, 'back', 'up'));
+  parts.trim.push(channel(-notchX, notchX, -z, STREET_FACE + 0.05, 'back', 'up'), channel(-x, x, z - 0.2, z, 'front'));
   for (const side of [-1, 1] as const) {
     const [outer, inner] = [side * x, side * notchX];
     const face = side < 0 ? 'left' : 'right';
@@ -56,7 +56,7 @@ function frame(parts: AlleyParts, low: boolean): void {
   }
 }
 
-/** 木地板：沿著路的長條，接頭錯開；走得最多的地方磨得比較淺。 */
+/** 木地板：沿著路的長條，接頭錯開；走得最多的地方磨得比較淺。最南邊的一條在兩端的花箱外面，一直鋪到鋼框。 */
 function deck(parts: AlleyParts, low: boolean, rng: Rng): void {
   const [z0, z1, gap] = [EDGE.notchZ, EDGE.z, 0.02];
   const rows = low ? 5 : 10;
@@ -64,15 +64,16 @@ function deck(parts: AlleyParts, low: boolean, rng: Rng): void {
   for (let row = 0; row < rows; row += 1) {
     const back = z0 + row * wide;
     const worn = 1 + 0.16 * Math.exp(-((row / rows - 0.72) ** 2) * 14);
+    const reach = (x: number): number => (row === rows - 1 && Math.abs(x) === END_X ? Math.sign(x) * END_FACE : x);
     for (let left = -END_X - 9 * rng(); left < END_X; left += 9.6) {
       const [from, to] = [Math.max(-END_X, left), Math.min(END_X, left + 9.6)];
       if (to - from > 0.3) {
-        parts.wood.push(timber([from + gap / 2, to - gap / 2], [DECK - 0.1, DECK], [back + gap, back + wide - gap], shade(0x85705d, worn), rng, 'up'));
+        parts.wood.push(timber([reach(from) + gap / 2, reach(to) - gap / 2], [DECK - 0.1, DECK], [back + gap, back + wide - gap], shade(0x85705d, worn), rng, 'up'));
       }
     }
   }
   // 地板與人行道之間的鋼踏板。
-  parts.metal.push(only(block(-END_X, END_X, DECK - 0.02, DECK + 0.02, z1 - 0.2, z1 + 0.03, 0x6d7170), 'up', 'front', 'back'));
+  parts.metal.push(only(block(-EDGE.x, EDGE.x, DECK - 0.02, DECK + 0.02, z1 - 0.2, z1 + 0.03, 0x6d7170), 'up', 'front', 'back'));
 }
 
 /** 花箱：黑的角鋼、一條一條橫的雪松板，板與板之間露出暗縫；上緣一圈壓條。 */
@@ -114,7 +115,7 @@ function pergola(parts: AlleyParts, low: boolean, rng: Rng): void {
     }
     if (!low) {
       const shoe = half + 0.02;
-      parts.trim.push(only(block(x - shoe, x + shoe, DECK, DECK + 0.42, POST_Z.south - shoe, POST_Z.south + shoe, STEEL), 'left', 'right', 'front', 'back', 'up'), only(block(x - 0.3, x + 0.3, DECK, DECK + 0.03, POST_Z.south - 0.22, POST_Z.south + 0.22, STEEL), 'left', 'right', 'back', 'up'));
+      parts.trim.push(only(block(x - shoe, x + shoe, DECK, DECK + 0.42, POST_Z.south - shoe, POST_Z.south + shoe, STEEL), 'left', 'right', 'front', 'back', 'up'), only(block(x - 0.3, x + 0.3, DECK, DECK + 0.04, POST_Z.south - 0.22, POST_Z.south + 0.22, STEEL), 'left', 'right', 'back', 'up'));
     }
   }
   for (const z of [POST_Z.north, POST_Z.south]) {

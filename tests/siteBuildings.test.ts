@@ -1,14 +1,18 @@
 // 基地上的建築（src/props/siteBuildings.ts）：佔的範圍、法線、招牌的字、繪製數與三角形數、鏡頭的擋塊。
 // 這裡沒有 DOM，跑得起來就代表招牌與貼圖都不靠 canvas。
-import { DoubleSide, InstancedMesh, Matrix4, Mesh, Vector3, type Group, type Material } from 'three';
+import { DoubleSide, InstancedMesh, Matrix4, Mesh, Raycaster, Vector3, type Group, type Material } from 'three';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { mToFt } from '../src/core/units';
+import { DEFAULT_SEED } from '../src/core/gameConfig';
+import { ftToM, mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
 import type { LevelEnvironment } from '../src/level/levelSchema';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
+import { parkedCarPlates } from '../src/props/parkedCars';
+import { SHUTTLE_PLATE } from '../src/props/shuttleBusKit';
 import { SITE_BUILDING_IDS, createSiteBuilding, lightOf, type SiteBuildingId } from '../src/props/siteBuildings';
 import { DRAW_ORDER } from '../src/render/drawOrder';
 import type { VehicleDetail } from '../src/render/quality';
+import { plateText } from '../src/vehicle/carFittings';
 import { SITE_LEVELS } from './siteLevels';
 
 vi.mock('../src/level/environmentSigns', async (importOriginal) => {
@@ -607,6 +611,63 @@ test('車庫的地坪排在車與牆之後畫，頂樓四周的城市再更後�
   expect(orderOf('apartmentBasement', 'basementFloor')).toBe(DRAW_ORDER.paving);
   expect(orderOf('garageRooftop', 'rooftopFloor')).toBe(DRAW_ORDER.paving);
   expect(orderOf('garageRooftop', 'rooftopCity:inside')).toBe(DRAW_ORDER.backdrop);
+});
+
+describe.each(['low', 'high'] as const)('4-5 餐館街與 4-6 機場的細節（%s）', (detail) => {
+  test('書店與冰淇淋店的掛牌在遠的跟車鏡頭上面：離街面至少 16 ft', () => {
+    // 牆外 1.9 ft 以外、雨遮以上只有掛牌；y = 0 是人行道，比街面高 0.5 ft。
+    const hanging = cornersOf(build('diningSouth', detail)).flatMap(({ position }) => (position.x > 7 && position.x < 21 && position.y > 8 && position.z > 1.9 ? [position] : []));
+    for (const at of [9.3, 19.25]) {
+      expect(hanging.some(({ x }) => Math.abs(x - at) < 0.3), `x = ${at}`).toBe(true);
+    }
+    expect(Math.min(...hanging.map(({ y }) => y))).toBeGreaterThan(15.5);
+  });
+
+  test('戶外座位的地板鋪到兩端的鋼框，看不到底下的地', () => {
+    const parklet = build('diningParklet', detail);
+    parklet.updateMatrixWorld(true);
+    const solid = meshesOf(parklet).filter((mesh) => !(mesh instanceof InstancedMesh));
+    const down = new Vector3(0, -1, 0);
+    for (const side of [-1, 1]) {
+      for (let x = 14.55; x < 15.95; x += 0.1) {
+        for (const z of [2.55, 2.75, 2.95]) {
+          const [hit] = new Raycaster(new Vector3(side * x, 0.62, z).multiplyScalar(ftToM(1)), down).intersectObjects(solid);
+          expect(mToFt(hit?.point.y ?? 0), `(${(side * x).toFixed(2)}, ${z})`).toBeGreaterThan(0.4);
+        }
+      }
+    }
+  });
+
+  test('接駁車前後的車牌是同一個號碼，從外面看都是正的；沒有別台車用', () => {
+    const corners = cornersOf(build('shuttleBus', detail));
+    /** 牌子框裡的字：從外面看，每個角離牌子的中心往右多少。end 是車頭（−1）或車尾（1），後兩個數是牌子中心的高度與左右。 */
+    const digits = (end: -1 | 1, middleY: number, middleZ: number): number[] =>
+      corners.flatMap(({ position: { x, y, z }, normal }) =>
+        end * x > 12.12 && end * normal.x > 0.99 && Math.abs(y - middleY) < 0.13 && Math.abs(z - middleZ) < 0.55 ? [-end * (z - middleZ)] : [],
+      );
+    const [front, rear] = [digits(-1, 1.96, 0), digits(1, 2.87, 1.4)];
+    const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+    expect(front.length).toBeGreaterThan(300);
+    expect(rear).toHaveLength(front.length);
+    // 字的左右不對稱：寫反了，重心就會跑到另一邊。
+    expect(Math.abs(mean(front))).toBeGreaterThan(0.005);
+    expect(mean(rear)).toBeCloseTo(mean(front), 3);
+    expect([plateText(DEFAULT_SEED), ...parkedCarPlates(60)]).not.toContain(SHUTTLE_PLATE);
+  });
+
+  test('滑行道的指示牌對著滑過來的飛機，不是對著停車場；站在巡邏道與滑行道之間', () => {
+    const corners = cornersOf(build('airfield', detail));
+    // 往西滑的飛機看的牌子朝東，往東的朝西。
+    for (const [at, facing] of [[-5, 1], [214, -1]] as const) {
+      const sign = corners.filter(({ position: { x, y, z } }) => Math.abs(x - at) < 4 && y > 0.8 && y < 4 && z > -52 && z < -28);
+      const seen = (side: number): number => sign.filter(({ normal }) => side * normal.x > 0.95).length;
+      // 字與箭頭都在正面，背面只有一片空白的鐵殼。
+      expect(seen(facing)).toBeGreaterThan(100);
+      expect(seen(-facing)).toBeLessThan(10);
+      expect(Math.min(...sign.map(({ position }) => position.z))).toBeGreaterThan(-49);
+      expect(Math.max(...sign.map(({ position }) => position.z))).toBeLessThan(-29);
+    }
+  });
 });
 
 describe('晚上的燈', () => {

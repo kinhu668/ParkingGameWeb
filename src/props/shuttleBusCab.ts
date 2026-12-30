@@ -6,7 +6,7 @@ import { bothSides, mirrored, type Place } from '../vehicle/carModelKit';
 import { blockOf, dyed, mix, moulding, sheet, tube, type Quad, type Uv } from '../vehicle/carSurferKit';
 import type { Point3 } from '../vehicle/facetBuilder';
 import { BELT, dusty } from './shuttleBusBody';
-import { BODY, FRONT_AXLE, PAINT, WHEEL_RADIUS, groove, layers, opening, patch, put, rect, welded, type Dye } from './shuttleBusKit';
+import { BODY, FRONT_AXLE, PAINT, WHEEL_RADIUS, groove, layers, licensePlate, opening, patch, put, rect, welded, type Dye } from './shuttleBusKit';
 import type { BuildingOptions, Parts } from './storefrontKit';
 
 type Curve = (u: number) => number;
@@ -246,11 +246,7 @@ function bumper(parts: Parts, { detail }: BuildingOptions): void {
   put(parts.matte, PAINT.rubber, sweepOf([[low ? 0.28 : 0.25, 2.23], [0.22, 2.3], [-0.02, 2.31]]), sweepOf([[-0.12, 0.98], [0.02, 1.38]]));
 
   put(parts.matte, 0x0c0d0e, patch(nosePlace, rect(-1.5, 1.5, 1.48, 1.68), 0.375));
-  // 沒有號碼的車牌。
-  const blank = rect(-0.48, 0.48, 1.73, 2.19);
-  const plate = opening(detail, nosePlace, blank, blank, { radius: 0.05, frame: [0.03, 0.44], depth: -0.41 });
-  put(parts.matte, PAINT.black, plate.frame);
-  put(parts.enamel, 0xcfcab9, plate.pane);
+  licensePlate(parts, detail, nosePlace, [0, 1.96], 0.41);
 }
 
 /** 後視鏡：兩支長臂撐著直的大鏡子，下面一面小的凸面鏡。 */

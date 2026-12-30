@@ -128,8 +128,8 @@ function build(shop: Shop): void {
   interior(shop);
   awning(shop, { x0: FRONT[0] - 0.4, x1: FRONT[1] + 0.4, wall: [11.75, 0.06], edge: [10.05, 3.7], valance: 0.5, stripe: 0.85, colors: [0xe6dfc9, 0x3a8a9a], scalloped: true });
   fascia(shop, { text: 'GELATO', box: [27.2, 41.4, 12.15, 14.15], board: TEAL, ink: CREAM, height: 1.24, tracking: 0.62, lamps: [30, 38.6] });
-  // 甜筒：餅皮、兩球冰淇淋。
-  blade(shop, 19.25, 11.7, 1.9, [[-0.98, -1.75], [0.98, -1.75], [0.98, 1.55], [-0.98, 1.55]], [CREAM, TILE], () => [
+  // 甜筒：餅皮、兩球冰淇淋。掛在二樓：掛低了，跟車鏡頭從人行道上看過去會被它擋住車。
+  blade(shop, 19.25, 17.9, 1.9, [[-0.98, -1.75], [0.98, -1.75], [0.98, 1.55], [-0.98, 1.55]], [CREAM, TILE], () => [
     polygons([[new Vector3(-0.5, -0.15, 0.03), new Vector3(0, -1.5, 0.03), new Vector3(0.5, -0.15, 0.03)]], 0xc8873f),
     cutout(oval(0, 0.18, 0.6, 0.48, 0, 360, low ? 8 : 16).slice(0, -1), 0.045, 0xd8748a),
     cutout(oval(0, 0.82, 0.48, 0.44, 0, 360, low ? 8 : 16).slice(0, -1), 0.06, 0x9ac08a),

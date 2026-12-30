@@ -11,7 +11,7 @@ import { tinge } from './backyardHouses';
 import { glowing, type Rgb } from './interiorKit';
 import { capFront, slotAt, tailFace } from './shuttleBusBody';
 import { LAMP, nosePlace } from './shuttleBusCab';
-import { BODY, PAINT, coated, opening, patch, put, rect } from './shuttleBusKit';
+import { BODY, PAINT, coated, licensePlate, opening, patch, put, rect } from './shuttleBusKit';
 import { lettering } from './signLetters';
 import type { BuildingOptions, Parts } from './storefrontKit';
 
@@ -87,9 +87,7 @@ function tailLamps(parts: Parts, options: BuildingOptions): void {
     }
   }
   lens(parts, options, boss(tailFace, [-0.7, 8.08], [0.7, 8.18], 0.05, 0.02), ...RED);
-  const plate = opening(detail, tailFace, rect(-1.9, -0.9, 2.62, 3.12), rect(-1.9, -0.9, 2.62, 3.12), { radius: 0.05, frame: [0.03, 0.04], depth: -0.025 });
-  put(parts.matte, PAINT.black, plate.frame);
-  put(parts.enamel, 0xcfcab9, plate.pane);
+  licensePlate(parts, detail, tailFace, [-1.4, 2.87], 0.025);
 }
 
 // ── 點陣燈牌 ──────────────────────────────────────────────

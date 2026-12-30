@@ -45,28 +45,37 @@ function runway(parts: FieldParts): void {
   }
 }
 
-/** 發亮的指示牌（FAA 的做法）：所在位置是黑底黃字，方向是黃底黑字加箭頭；兩隻折得斷的腳、水泥座。朝 +Z。 */
-function guidance(parts: FieldParts, [here, there]: readonly [string, string], x: number, z: number, turn: number): void {
+/**
+ * 發亮的指示牌（FAA 的做法）：站在巡邏道與滑行道之間的草地上，牌面對著滑過來的飛機，從停車場看過去是斜的。
+ * 所在位置是黑底黃字，方向是黃底黑字加箭頭：停機坪在北邊，往西滑的飛機（bound −1）看是右前方，往東的（1）是左前方。
+ * 折得斷的腳、水泥座。照著朝 +Z 做好再轉過去。
+ */
+function guidance(parts: FieldParts, [here, there]: readonly [string, string], x: number, bound: -1 | 1): void {
+  const z = -36.5;
+  const turn = -bound * (Math.PI / 2 - 0.2);
+  // 往東的那一塊左右相反：方向與箭頭在左邊。
+  const span = (from: number, to: number): [number, number] => (bound < 0 ? [from, to] : [-to, -from]);
   const [low, high, split] = [0.75, 3.35, -1.1];
   const yellow: Rgb = [0.98, 0.6, 0.04];
   const black: Rgb = [0.012, 0.011, 0.009];
-  const print = (text: string, at: number, color: Rgb): BufferGeometry => shining(lettering(text, { x: at, y: low + 0.45, z: 0.42, height: 1.7, depth: 0, color: 0 }, 'low'), color);
-  // 往右前方：三角的頭、一截桿子。
-  const arrow = polygons([[V(6.2, 3, 0.42), V(4.95, 2.75, 0.42), V(5.95, 1.75, 0.42)], [V(4.48, 0.92, 0.42), V(5.63, 2.07, 0.42), V(5.27, 2.43, 0.42), V(4.12, 1.28, 0.42)]], 0);
+  const print = (text: string, at: number, color: Rgb): BufferGeometry => shining(lettering(text, { x: -bound * at, y: low + 0.45, z: 0.42, height: 1.7, depth: 0, color: 0 }, 'low'), color);
+  // 箭頭朝上畫好，再往停機坪那一邊斜 45 度：三角的頭、一截桿子。
+  const arrow = polygons([[V(0, 1.34, 0), V(-0.71, 0.28, 0), V(0.71, 0.28, 0)], [V(-0.25, -1.34, 0), V(0.25, -1.34, 0), V(0.25, 0.28, 0), V(-0.25, 0.28, 0)]], 0);
   parts.solid.push(
     ...[
-      paint(only(block(-3.6, 6.9, low - 0.1, high + 0.1, -0.3, 0.3, 0x24272a), 'front', 'left', 'right', 'up', 'back'), 0.3),
-      shining(panel(-3.45, split, low, high, 0.33, 0), black),
-      shining(panel(split, 6.75, low, high, 0.33, 0), yellow),
-      ...[[-3.3, split - 0.12, low + 0.12, low + 0.24], [-3.3, split - 0.12, high - 0.24, high - 0.12], [-3.3, -3.18, low + 0.12, high - 0.12], [split - 0.24, split - 0.12, low + 0.12, high - 0.12]].map(([a = 0, b = 0, c = 0, d = 0]) => shining(panel(a, b, c, d, 0.42, 0), yellow)),
+      paint(only(block(...span(-3.6, 6.9), low - 0.1, high + 0.1, -0.3, 0.3, 0x24272a), 'front', 'left', 'right', 'up', 'back'), 0.3),
+      shining(panel(...span(-3.45, split), low, high, 0.33, 0), black),
+      shining(panel(...span(split, 6.75), low, high, 0.33, 0), yellow),
+      ...[[-3.3, split - 0.12, low + 0.12, low + 0.24], [-3.3, split - 0.12, high - 0.24, high - 0.12], [-3.3, -3.18, low + 0.12, high - 0.12], [split - 0.24, split - 0.12, low + 0.12, high - 0.12]].map(([a = 0, b = 0, c = 0, d = 0]) => shining(panel(...span(a, b), c, d, 0.42, 0), yellow)),
       print(here, (-3.45 + split) / 2, yellow),
       print(there, 1.7, black),
-      shining(arrow, black),
-      paint(only(block(-4.2, 7.5, -0.1, 0.22, -1.1, 1.1, 0x8a867b), 'front', 'up', 'left', 'right'), 0.1),
-      ...[-2.6, 1.6, 5.8].map((leg) => paint(tube(0.12, 0.12, 0.6, leg, 0.15, 0, 0x7e8284, 5), 0.2)),
+      shining(arrow.rotateZ((bound * Math.PI) / 4).translate(-bound * 5.25, 2.05, 0.42), black),
+      paint(only(block(...span(-4.2, 7.5), -0.1, 0.22, -1.1, 1.1, 0x8a867b), 'front', 'up', 'left', 'right', 'back'), 0.1),
+      ...[-2.6, 1.6, 5.8].map((leg) => paint(tube(0.12, 0.12, 0.6, -bound * leg, 0.15, 0, 0x7e8284, 5), 0.2)),
     ].map((piece) => piece.rotateY(turn).translate(x, GROUND, z)),
   );
-  parts.glints.push(glint([x + 2, 2.4, z + 0.9], 1.5, [0.055, 0.034, 0.004]));
+  const halo = V(-bound * 2, 2.4, 0.9).applyAxisAngle(V(0, 1, 0), turn);
+  parts.glints.push(glint([x + halo.x, halo.y, z + halo.z], 1.5, [0.055, 0.034, 0.004]));
 }
 
 /** 風向袋：柱子頂上一個會轉的框，橘色的布袋被風吹得半開、末端垂下來；上面四盞往下照的燈與一顆紅燈。 */
@@ -113,8 +122,8 @@ export function ground(parts: FieldParts, { here, there }: FieldWords, detail: V
   );
   taxiway(parts, detail);
   runway(parts);
-  guidance(parts, [here, there], -5, -47, -0.06);
-  guidance(parts, [here, there], 214, -48, -0.3);
+  guidance(parts, [here, there], -5, -1);
+  guidance(parts, [here, there], 214, 1);
   windSock(parts, -64, -44, detail);
   // 滑行道旁邊的水溝蓋、電力人孔與幾支標示管線的黃短樁。
   for (const [x, z] of [[-38, -40], [26, -38], [91, -42]] as const) {
