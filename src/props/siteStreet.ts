@@ -1,7 +1,7 @@
 // 基地旁邊的街道：路緣與溝緣連續通過車道開口（人行道在兩側往下斜到平）、中央分隔島或雙黃線、對面的路緣與人行道。
 // 斷面在 sitePlan.ts（STREET_SECTIONS）；照「街在南邊」蓋好，再整組轉到街在的那一邊。單位是英尺。
 import type { BufferGeometry } from 'three';
-import { DIP_RUN_FT, STREET_GUTTER_FT, sectionOf, type HedgePlan, type RectFt, type StreetPlan } from '../sites/sitePlan';
+import { CURB_BACK_FT, DIP_RUN_FT, STREET_GUTTER_FT, sectionOf, type HedgePlan, type RectFt, type StreetPlan } from '../sites/sitePlan';
 import {
   CURB_FLUSH_FT,
   CURB_HEIGHT_FT,
@@ -12,7 +12,7 @@ import {
   type ProfilePoint,
   type TraceOptions,
 } from './curbs';
-import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
+import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, JOINT, PAINT_COLORS, SLAB_LIFT_FT, paintStripe, pave } from './paving';
 
 /** 街道往兩頭畫多遠；路緣的伸縮縫只畫到 JOINTS_TO（再遠看不出來）。 */
 const HALF_FT = 420;
@@ -51,6 +51,10 @@ export const STREET_GUTTER: readonly ProfilePoint[] = [
   { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
   { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
 ];
+
+/** 路緣後面、人行道板前面的那條縫：跟板與板之間的縫一樣寬、一樣的顏色，遠看才不會變成一條虛線。 */
+const WALK_FRONT_FT = CURB_BACK_FT + 0.07;
+const BACK_JOINT: readonly ProfilePoint[] = [CURB_BACK_FT, WALK_FRONT_FT].map((inFt) => ({ inFt, rise: 1, color: JOINT }));
 
 /** 地面的零件，依材質分開。 */
 export interface GroundParts {
@@ -96,9 +100,10 @@ export function createStreetParts(
     concrete: [
       ...nearCurb([STREET_GUTTER, ...curb], plain),
       ...nearCurb([STREET_GUTTER], painted),
-      pave(across(near - section.walk - 0.1, near - 0.5), { heightAt: height, jointX: 5, breaksX: dips, skirt: true, holes: treeWells }),
-      ...curbLine(farCurb, -1, [STREET_GUTTER, ...curb], whole),
-      pave(across(farCurb + 0.5, farCurb + 0.5 + section.farWalk), { jointX: 5 }),
+      ...nearCurb([BACK_JOINT], [whole]),
+      pave(across(near - section.walk - 0.1, near - WALK_FRONT_FT), { heightAt: height, jointX: 5, breaksX: dips, skirt: true, holes: treeWells }),
+      ...curbLine(farCurb, -1, [STREET_GUTTER, ...curb, BACK_JOINT], whole),
+      pave(across(farCurb + WALK_FRONT_FT, farCurb + 0.5 + section.farWalk), { jointX: 5 }),
     ],
     paintedCurbs: [
       ...nearCurb(red, painted),

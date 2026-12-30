@@ -8,7 +8,7 @@ import { polygons } from './partShapes';
 export const CONCRETE = 0xbdb6a7;
 export const CONCRETE_GUTTER = 0xb0a99a;
 export const FLOW_LINE = 0x8d8679;
-const JOINT = 0x6d675c;
+export const JOINT = 0x6d675c;
 
 /** 貼在柏油上的水泥（溝緣、V 溝）比柏油高一點點；漆再高一點。 */
 export const SLAB_LIFT_FT = 0.008;
