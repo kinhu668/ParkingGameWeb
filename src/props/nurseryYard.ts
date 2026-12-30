@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { signText } from '../level/environmentSigns';
 import { benches } from './nurseryBenches';
 import { clutter } from './nurseryClutter';
-import { gate } from './nurseryGate';
+import { gate, GATE_BLOCK } from './nurseryGate';
 import { greenhouses } from './nurseryGreenhouses';
 import { ground } from './nurseryGround';
 import { assembleNursery, createNurseryParts } from './nurseryKit';
@@ -18,7 +18,7 @@ import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 const BLOCKS: readonly BuildingBlock[] = [
   { x0: 4, x1: 60, front: -27, back: -112, top: 12 },
   { x0: -36, x1: -4, front: -54, back: -98, top: 20 },
-  { x0: 56.8, x1: 59.2, front: 31.8, back: 6.2, base: 11.6, top: 16 },
+  GATE_BLOCK,
 ];
 
 export function createNurseryYard({ detail, lampsLit }: BuildingOptions): Group {
