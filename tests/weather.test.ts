@@ -137,8 +137,8 @@ describe('天氣預設值', () => {
     const { r, b } = new Color(dusk.sun.color);
     expect(r).toBeGreaterThan(b * 3);
     expect(dusk.ground).toMatchObject({ wetStart: GROUND_CONFIG.wetStart, fallback: null, reflection: 0 });
-    // 迎著低太陽看，帶油光的油漬會變成淺色的斑：只有黃昏的油漬不帶油光。
-    expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).ground.stainRoughness >= GROUND_CONFIG.roughness)).toEqual(['dusk']);
+    // 迎著低太陽或大燈看，帶油光的油漬會變成淺色的斑：黃昏與夜晚的油漬不帶油光。
+    expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).ground.stainRoughness >= GROUND_CONFIG.roughness)).toEqual(['dusk', 'night']);
     expect(dusk.rain).toBe(0);
     expect(dusk.lightning).toBe(false);
     expect(dusk.lampsOn).toBe(true);

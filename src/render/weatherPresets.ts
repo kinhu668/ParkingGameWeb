@@ -475,7 +475,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     sun: { color: 0x8ea6e8, intensity: 0.55, azimuthDeg: 40, elevationDeg: 38 },
     fog: { color: 0x0b1020, nearM: ftToM(70), farM: ftToM(420), groundColor: 0x07090f },
     hemisphere: { skyColor: 0x3a4a78, groundColor: 0x14141c, intensity: 0.32 },
-    ground: DRY_GROUND,
+    // 油漬不比柏油亮：迎面的大燈斜斜照過來，才不會變成一條一條淺色的帶子。
+    ground: { ...DRY_GROUND, stainRoughness: GROUND_CONFIG.roughness },
     rain: 0,
     lightning: false,
     lampsOn: true,
