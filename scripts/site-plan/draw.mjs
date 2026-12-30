@@ -8,9 +8,10 @@ import { createServer } from 'vite';
 
 const OUT = 'docs/site-plans';
 const PX_PER_FT = 9;
-/** 街道的圖往兩側的房子多畫一點；車庫四面多畫一圈牆。 */
+/** 街道的圖往兩側的房子多畫一點；車庫四面多畫一圈牆；海邊畫到水裡。 */
 const STREET_HALF_FT = 58;
 const GARAGE_EDGE_FT = 5;
+const SEA_EDGE_FT = 14;
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const load = (file) => vite.ssrLoadModule(`/src/${file}`);
@@ -36,7 +37,7 @@ const names = JSON.parse(fs.readFileSync('src/locale/zh-TW.json', 'utf8'));
 
 const COLOR = {
   asphalt: '#6b6966', cover: '#dedbd0', bed: '#92ab76', concrete: '#d0cbc0', joint: '#b3aca0', gutter: '#bab5aa', curb: '#8e887c', red: '#c42822',
-  white: '#f3f3ee', blue: '#4a78d8', yellow: '#e8bc3c', wall: '#a59b8c', car: '#9aa0a8', scenery: '#83878d', obstacle: '#f0a23c', water: '#6fb1d8', earth: '#93806a',
+  white: '#f3f3ee', blue: '#4a78d8', yellow: '#e8bc3c', wall: '#a59b8c', car: '#9aa0a8', scenery: '#83878d', obstacle: '#f0a23c', water: '#6fb1d8', sand: '#e6d6ae', earth: '#93806a',
   deck: '#a3a099', upperDeck: '#bcb9b1', ramp: '#8f8b83', column: '#4c4842', sky: '#cfe1ee',
 };
 const OBSTACLE_COLOR = { parked_car: COLOR.car, wall: 'rgba(120, 104, 84, 0.45)', garage_column: COLOR.column };
@@ -253,24 +254,30 @@ function routeShapes(trace) {
     .join('')}`;
 }
 
-/** 建築的外框：照遊戲裡的模型量；名字寫在圖裡看得到的那一塊中間。把基地圍起來的（籬笆）只畫框，車開得進去的只畫樓上（虛線）。 */
-function footprint(building, view, spot, garage) {
+/** 建築：擋得住鏡頭的大塊就是牆（跟遊戲裡一樣大），名字寫在圖裡看得到的最大一塊中間；屋頂與樓上畫虛線。都沒有登記的量模型的外框。車庫的車開得進去，只畫樓上。 */
+function footprint(building, view, garage) {
+  // 車庫的梁和屋頂很多：線畫細一點，才看得到底下。
+  const upstairs = garage ? 'fill="none" stroke="#4a443a" stroke-width="0.2"' : `fill="${COLOR.wall}" fill-opacity="0.2" stroke="#4a443a" stroke-width="0.5"`;
   const light = lightOf(building);
-  if (light !== undefined) {
-    // 車庫的梁和屋頂很多：線畫細一點，才看得到底下。
-    const upstairs = garage ? 'fill="none" stroke="#4a443a" stroke-width="0.2"' : `fill="${COLOR.wall}" fill-opacity="0.2" stroke="#4a443a" stroke-width="0.5"`;
-    return light.solids
-      .filter(({ base = 0 }) => base > 0)
-      .map(({ x0, x1, back, front }) => rect([x0, back, x1, front], `${upstairs} stroke-dasharray="3 1.6"`))
-      .join('');
+  const roofs = (light?.solids ?? [])
+    .filter(({ base = 0 }) => base > 0)
+    .map(({ x0, x1, back, front }) => rect([x0, back, x1, front], `${upstairs} stroke-dasharray="3 1.6"`));
+  if (garage) {
+    return roofs.join('');
   }
-  const { min, max } = new Box3().setFromObject(createSiteBuilding(building, { detail: 'low', lampsLit: false }));
-  const [x0, z0, x1, z1] = [min.x, min.z, max.x, max.z].map(mToFt);
-  const around = spot.centerXFt > x0 && spot.centerXFt < x1 && spot.centerZFt > z0 && spot.centerZFt < z1;
-  if (around) {
-    return rect([x0, z0, x1, z1], 'fill="none" stroke="#7a5230" stroke-width="0.6"');
+  const areas = housesOf(building).map(({ x0, z0, x1, z1 }) => [x0, z0, x1, z1]);
+  if (areas.length === 0 && light === undefined) {
+    const { min, max } = new Box3().setFromObject(createSiteBuilding(building, { detail: 'low', lampsLit: false }));
+    areas.push([min.x, min.z, max.x, max.z].map(mToFt));
   }
-  return `${rect([x0, z0, x1, z1], `fill="${COLOR.wall}" fill-opacity="0.55" stroke="#4a443a" stroke-width="0.5"`)}${label((Math.max(x0, view.minXFt) + Math.min(x1, view.maxXFt)) / 2, (Math.max(z0, view.minZFt) + Math.min(z1, view.maxZFt)) / 2, building.id)}`;
+  const seen = ([x0, z0, x1, z1]) => [Math.max(x0, view.minXFt), Math.max(z0, view.minZFt), Math.min(x1, view.maxXFt), Math.min(z1, view.maxZFt)];
+  const size = ([x0, z0, x1, z1]) => Math.max(x1 - x0, 0) * Math.max(z1 - z0, 0);
+  const [x0, z0, x1, z1] = areas.map(seen).reduce((a, b) => (size(b) > size(a) ? b : a), [0, 0, 0, 0]);
+  return [
+    ...areas.map((area) => rect(area, `fill="${COLOR.wall}" fill-opacity="0.55" stroke="#4a443a" stroke-width="0.5"`)),
+    ...roofs,
+    size([x0, z0, x1, z1]) === 0 ? '' : label((x0 + x1) / 2, (z0 + z1) / 2, building.id),
+  ].join('');
 }
 
 const inches = (meters) => {
@@ -285,7 +292,7 @@ function yard(building) {
 }
 
 /** 圖要畫哪一塊。 */
-function viewOf({ environment, boundsFt }, { street: road, shadow }) {
+function viewOf({ environment, boundsFt }, { street: road, shadow, sea }) {
   if (environment === 'parking_garage') {
     const { farCurb = 0, farWalk = 0 } = road === null ? {} : sectionOf(road);
     return {
@@ -294,6 +301,9 @@ function viewOf({ environment, boundsFt }, { street: road, shadow }) {
       minZFt: Math.min(shadow.minZFt, boundsFt.minZFt - GARAGE_EDGE_FT),
       maxZFt: road === null ? Math.max(shadow.maxZFt, boundsFt.maxZFt + GARAGE_EDGE_FT) : road.curb + farCurb + farWalk,
     };
+  }
+  if (sea !== undefined) {
+    return { ...shadow, maxZFt: sea.shoreZ + SEA_EDGE_FT };
   }
   return road === null ? { ...shadow, minZFt: -STREET_HALF_FT, maxZFt: STREET_HALF_FT } : shadow;
 }
@@ -325,11 +335,11 @@ function draw(level, plan) {
   const dressed = ({ centerXFt, centerZFt }) => plan.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt);
   const title = `${numberOf(level.id)} ${names[level.nameKey]}`;
   const curbGap = Number.isFinite(run.closestM.curb) ? `、離路緣 ${inches(run.closestM.curb)}` : '';
-  const facts = `${Math.round(run.feet)} ft・${run.seconds.toFixed(1)} 秒・碰撞 ${run.collisions} 次・最近離障礙物 ${inches(run.closestM.other)}${curbGap}・${run.status === 'parked' ? '停進去' : '沒有停進去'}`;
-  // 夠寬的圖標題與數字同一行、圖例一行；窄的一行一行往下排。
-  const wide = width >= 150;
-  const small = wide ? Math.min(3.4, width / 88) : 2.4;
-  const notes = wide ? [LEGEND.join('　')] : [...wrap(facts.split('・'), (width - 8) / small), ...wrap(LEGEND, (width - 8) / small)];
+  const facts = `${Math.round(run.feet)} ft・${run.seconds.toFixed(1)} 秒・碰撞 ${run.collisions} 次・最近離障礙物 ${inches(run.closestM.other)}${curbGap}・${run.status === 'parked' ? '' : '沒有'}${level.goal === 'exit' ? '開出去' : '停進去'}`;
+  // 夠寬的圖標題與數字同一行（名字太長的分兩行）、圖例一行；窄的一行一行往下排。
+  const small = width >= 150 ? Math.min(3.4, width / 88) : 2.4;
+  const wide = width >= 150 && title.length <= 11;
+  const notes = [...(wide ? [] : wrap(facts.split('・'), (width - 8) / small)), ...(width >= 150 ? [LEGEND.join('　')] : wrap(LEGEND, (width - 8) / small))];
   const headerFt = wide ? 20 : 14 + notes.length * small * 1.5;
   const height = (slope?.bottom ?? maxZFt) - minZFt + headerFt;
   const barX = minXFt + 6;
@@ -340,6 +350,7 @@ function draw(level, plan) {
     ...(terrain?.split === undefined ? [] : decks(terrain.split, plan.light.area)),
     ...plan.groundCover.map((area) => rect(area, `fill="${COLOR.cover}"`)),
     ...(plan.hill === undefined ? [] : plan.buildings.map(yard)),
+    ...(plan.sea === undefined ? [] : [rect([-420, boundsFt.maxZFt, 420, plan.sea.shoreZ], `fill="${COLOR.sand}"`), rect([-420, plan.sea.shoreZ, 420, 420], `fill="${COLOR.water}"`)]),
     ...(plan.street === null ? blocks(plan) : [street(plan.street)]),
     ...(plan.runoff ?? []).map(({ line: ends, width: across = 3 }) => line(ends, COLOR.water, across)),
     ...plan.walks.flatMap(({ rect: area, jointX, jointZ }) => {
@@ -362,7 +373,7 @@ function draw(level, plan) {
     ...[...plan.curbs, ...plan.blocks.flatMap(({ curbs }) => curbs)].map(curbLine),
     ...(plan.street === null
       ? plan.buildings.flatMap((building) => housesOf(building, level.layout.terrain)).map(({ x0, z0, x1, z1 }) => rect([x0, z0, x1, z1], `fill="${COLOR.wall}" stroke="#4a443a" stroke-width="0.4"`))
-      : plan.buildings.map((building) => footprint(building, view, spotFt, garage))),
+      : plan.buildings.map((building) => footprint(building, view, garage))),
     ...plan.bollards.map(({ x, z }) => `<circle cx="${x}" cy="${z}" r="0.6" fill="${COLOR.yellow}" stroke="#444" stroke-width="0.2"/>`),
     ...plan.posts.map(({ kind, x, z }) => rect([x - 0.9, z - 0.9, x + 0.9, z + 0.9], `rx="0.5" fill="${POST_COLOR[kind]}" stroke="#fff" stroke-width="0.25"`)),
     ...plan.cars.map((at) => car(at, COLOR.scenery)),
