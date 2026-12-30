@@ -8,20 +8,20 @@ import { signText } from '../level/environmentSigns';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { VehicleDetail } from '../render/quality';
 import { createWoodMaterial } from './backyardHouses';
-import { band, canopy, CONCRETE, frontWall, masonry, portal, siding, TOP } from './clubFront';
+import { band, canopy, CONCRETE, DOORS, frontWall, masonry, portal, siding, TOP } from './clubFront';
 import { fittings } from './clubSideFittings';
 import { gate, GATE_BLOCK } from './clubSideGate';
 import { createSideParts, fixed, NORTH, onWall, place, SOUTH, WALK_Y, WALL_X, type SideParts, type Words } from './clubSideKit';
 import { fireLane } from './clubSideLane';
 import { lanePallets, PALLET_BLOCKS } from './clubSidePallets';
-import { receiving } from './clubSideReceiving';
+import { CURTAIN, receiving, slats } from './clubSideReceiving';
 import { roof, WEST } from './clubSideRoof';
 import { transformer, TRANSFORMER_BLOCK } from './clubSideTransformer';
 import { yardTrucks } from './clubSideTrucks';
 import { trellis } from './clubSideVines';
 import { sideWall } from './clubSideWall';
 import { yard, YARD_BLOCKS } from './clubSideYard';
-import { assembleBuilding, type BuildingOptions } from './storefrontKit';
+import { assembleBuilding, panel, type BuildingOptions } from './storefrontKit';
 
 const words = (): Words => {
   const sign = (text: string): string => signText('warehouse_club', text);
@@ -44,14 +44,20 @@ const createFilm = (): MeshStandardMaterial =>
   new MeshStandardMaterial({ color: 0xe9edee, roughness: 0.22, transparent: true, depthWrite: false, side: DoubleSide, vertexColors: true });
 
 /**
- * 店的正面：在車道上看不到，空拍才看得到一眼，所以只用 1-4 的低細節版，店裡面不畫；遠的那一頭（輪胎中心）是一塊素的牆。
- * low 除了門廊全是素的。
+ * 店的正面：在車道上看不到，空拍才看得到一眼，所以只用 1-4 的低細節版；遠的那一頭（輪胎中心）是一塊素的牆。
+ * 店裡面不畫，所以一早卸貨、還沒開始營業：兩扇大捲門拉到底，推車的小門裡面是暗的。low 除了門廊全是素的。
  */
 function shopFront(front: SideParts, lampsLit: boolean, detail: VehicleDetail): void {
   portal(front, lampsLit, 'low');
   canopy(front, lampsLit, 'low');
+  // 拉下來的門片在兩側的滑軌中間，擋在 portal 畫的那一小截捲起來的門前面。
+  for (const [x0, x1, , head] of DOORS) {
+    const [a, b, z] = [x0 + 0.35, x1 - 0.35, -2.3];
+    front.trim.push(...(detail === 'low' ? [panel(a, b, 0, head, z, CURTAIN)] : [slats([a, b, 0.3, head], z, 0.3), fixed(a, b, 0.05, 0.32, z - 0.05, z + 0.07, 0x6d6f6a)]));
+  }
   if (detail === 'high') {
     frontWall(front, lampsLit, 'low');
+    front.matte.push(panel(3.7, 9.3, 0, 7.8, -3.1, 0x23282a));
     front.stucco.push(fixed(-61, -23, 0, 17.6, -2.5, -0.9, CONCRETE));
     return;
   }

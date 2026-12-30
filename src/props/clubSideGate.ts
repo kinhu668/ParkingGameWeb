@@ -82,17 +82,18 @@ function lock(parts: SideParts, detail: VehicleDetail): void {
   }
 }
 
-/** 門上的牌子：兩行字，框一圈線；一塊白底紅字、一塊紅底白字，不是同一批做的。 */
-function sign(parts: SideParts, x: number, y: number, [wide, high]: readonly [number, number], letter: number, lines: readonly string[], [board, ink]: readonly [number, number]): void {
-  const z = GATE_Z + 0.2;
+/** 門上的牌子：白底紅字兩行，框一圈紅線。兩扇門各一塊，一模一樣。 */
+function sign(parts: SideParts, x: number, lines: readonly string[]): void {
+  const [y, z] = [4.4, GATE_Z + 0.2];
+  const [wide, high, letter] = [4.6, 2, 0.56];
   parts.trim.push(
-    only(block(x - wide / 2, x + wide / 2, y, y + high, z - 0.06, z, board), 'front', 'back', 'left', 'right', 'up', 'down'),
-    ...[y + 0.07, y + high - 0.12].map((low) => panel(x - wide / 2 + 0.07, x + wide / 2 - 0.07, low, low + 0.05, z + 0.06, ink)),
-    ...[x - wide / 2 + 0.07, x + wide / 2 - 0.12].map((left) => panel(left, left + 0.05, y + 0.07, y + high - 0.07, z + 0.06, ink)),
+    only(block(x - wide / 2, x + wide / 2, y, y + high, z - 0.06, z, WHITE), 'front', 'back', 'left', 'right', 'up', 'down'),
+    ...[y + 0.07, y + high - 0.12].map((low) => panel(x - wide / 2 + 0.07, x + wide / 2 - 0.07, low, low + 0.05, z + 0.06, RED)),
+    ...[x - wide / 2 + 0.07, x + wide / 2 - 0.12].map((left) => panel(left, left + 0.05, y + 0.07, y + high - 0.07, z + 0.06, RED)),
   );
   const gap = (high - lines.length * letter) / (lines.length + 1);
   for (const [index, line] of lines.entries()) {
-    parts.trim.push(lettering(line, { x, y: y + high - (index + 1) * (gap + letter), z: z + 0.06, height: letter, depth: 0, color: ink }, 'low'));
+    parts.trim.push(lettering(line, { x, y: y + high - (index + 1) * (gap + letter), z: z + 0.06, height: letter, depth: 0, color: RED }, 'low'));
   }
 }
 
@@ -144,8 +145,9 @@ export function gate(parts: SideParts, words: Words, detail: VehicleDetail): voi
   leaf(parts, LEAVES[0], -1, detail);
   leaf(parts, LEAVES[1], 1, detail);
   lock(parts, detail);
-  sign(parts, 10.4, 4.4, [4.6, 2], 0.56, [words.fireLane, words.keepClear], [WHITE, RED]);
-  sign(parts, 29.8, 4.6, [3.3, 1.5], 0.4, [words.fireLane, words.keepClear], [RED, WHITE]);
+  for (const [x0, x1] of LEAVES) {
+    sign(parts, (x0 + x1) / 2, [words.fireLane, words.keepClear]);
+  }
   // 反光片釘在門框的立柱上。
   for (const x of [0.9, 10.4, 29.8, 39.3]) {
     parts.enamel.push(round(x, 1.55, GATE_Z + 0.16, 0.14, 0xc22a1e, detail === 'low' ? 6 : 12));

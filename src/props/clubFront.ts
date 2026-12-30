@@ -72,7 +72,7 @@ export const BAND = { orange: 18.6, teal: 19.2, top: 24.4 } as const;
 
 const TIRES = { x0: -61, x1: -23, z: -0.9, top: 17.6 } as const;
 const PORTAL = { x0: 11, x1: 51, z: -0.45, top: 37.5 } as const;
-const DOORS = [
+export const DOORS = [
   [19.4, 29.4, 0, 14],
   [32.6, 42.6, 0, 14],
 ] as const satisfies readonly Opening[];

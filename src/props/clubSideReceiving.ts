@@ -11,12 +11,28 @@ import { carton, emptyPallets } from './clubSidePallets';
 import { face, fluorescent, GROCERY, item, lightRoom, PAINT, plain, roomShell, stocked } from './interiorKit';
 import { bar, polygons, shade } from './partShapes';
 import { flatNumber, lettering } from './signLetters';
-import { gooseneck, panel, stain } from './storefrontKit';
+import { gooseneck, panel, stain, type Opening } from './storefrontKit';
 
 const [LEFT, RIGHT, , HEAD] = DOORS.receiving;
 /** 捲門停在這個高度：人彎腰就進得去，貨架看得到下半截。 */
 const HALFWAY = 5.9;
-const CURTAIN = 0xa7a89f;
+export const CURTAIN = 0xa7a89f;
+
+/** 捲門的門片：一節一節，節與節之間往後凹一道。 */
+export function slats([a, b, y0, y1]: Opening, z: number, pitch: number): BufferGeometry {
+  const faces: Vector3[][] = [];
+  const colors: number[] = [];
+  const row = (low: number, z0: number, high: number, z1: number, tone: number): void => {
+    faces.push([new Vector3(a, low, z0), new Vector3(b, low, z0), new Vector3(b, high, z1), new Vector3(a, high, z1)]);
+    colors.push(shade(CURTAIN, tone));
+  };
+  for (let y = y0; y < y1; y += pitch) {
+    row(y, z - 0.05, y + pitch * 0.24, z, 0.72);
+    row(y + pitch * 0.24, z, y + pitch * 0.86, z, 1);
+    row(y + pitch * 0.86, z, y + pitch, z - 0.05, 1.04);
+  }
+  return polygons(faces, colors);
+}
 
 /** 捲門：兩側的導軌刷成黃色、門片一節一節、最下面一根橡膠底條與手把。 */
 function rollDoor(parts: SideParts, detail: VehicleDetail): void {
@@ -31,20 +47,8 @@ function rollDoor(parts: SideParts, detail: VehicleDetail): void {
   parts.matte.push(...[LEFT + 0.03, RIGHT - 0.39].flatMap((x) => [0.9, 2.5].map((y) => fixed(x, x + 0.36, y, y + 0.9, FACE + 0.1, FACE + 0.42, 0x1f2021))));
 
   const [a, b, z] = [LEFT + 0.42, RIGHT - 0.42, -0.34];
-  const slat = detail === 'low' ? 0.9 : 0.3;
-  const faces: Vector3[][] = [];
-  const colors: number[] = [];
-  const row = (y0: number, z0: number, y1: number, z1: number, tone: number): void => {
-    faces.push([new Vector3(a, y0, z0), new Vector3(b, y0, z0), new Vector3(b, y1, z1), new Vector3(a, y1, z1)]);
-    colors.push(shade(CURTAIN, tone));
-  };
-  for (let y = HALFWAY; y < HEAD - 0.4; y += slat) {
-    row(y, z - 0.05, y + slat * 0.24, z, 0.72);
-    row(y + slat * 0.24, z, y + slat * 0.86, z, 1);
-    row(y + slat * 0.86, z, y + slat, z - 0.05, 1.04);
-  }
   parts.trim.push(
-    polygons(faces, colors),
+    slats([a, b, HALFWAY, HEAD - 0.4], z, detail === 'low' ? 0.9 : 0.3),
     fixed(a, b, HALFWAY - 0.22, HALFWAY + 0.02, z - 0.06, z + 0.09, 0x6d6f6a),
     fixed((a + b) / 2 - 0.35, (a + b) / 2 + 0.35, HALFWAY + 0.12, HALFWAY + 0.2, z, z + 0.16, 0x3b3d3b),
   );
