@@ -118,7 +118,7 @@ interface Flat {
   readonly steel?: Spot;
 }
 /** 窗框退進牆面多深；low 的牆沒有挖洞，窗貼在外面。 */
-export const FLAT_DEEP = 0.42;
+const FLAT_DEEP = 0.42;
 const LAMP: Rgb = [1.55, 0.8, 0.27];
 
 /** 上下拉的木窗：上面那扇在外、下面那扇退進去一點。 */

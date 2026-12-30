@@ -13,9 +13,6 @@ import type { Spot } from './plazaStores';
 export const chunk = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: number): BufferGeometry =>
   only(block(x0, x1, y0, y1, z0, z1, color), 'front', 'left', 'right', 'up');
 
-/** 朝上的一片，可以是任意的凸多邊形（從上面看逆時針）。 */
-export const flatTop = (outline: readonly Spot[], y: number, color: number): BufferGeometry => polygons([outline.map(([x, z]) => new Vector3(x, y, z))], color, new Vector3(0, -99, 0));
-
 /** 餐椅：turn 是坐的人面向哪裡（弧度，0 = +Z）。 */
 export function chair({ solid, low }: Room, [x, z]: Spot, turn: number, color: number): void {
   const pieces = [
