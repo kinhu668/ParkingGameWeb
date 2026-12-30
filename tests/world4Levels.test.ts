@@ -9,8 +9,10 @@ import { obbCorners, obbFromFt } from '../src/level/collision';
 import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel } from '../src/level/levelSchema';
+import { exitCrossed } from '../src/level/parkingJudge';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
+import { driveLegs } from './driveHelpers';
 import { cleanSweeps } from './sweeps';
 
 const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w4_*.json', {
@@ -145,6 +147,31 @@ describe.each(CASES)('%s 的官方路線', (id, level) => {
 
   test('20 Hz 決策（低幀率）仍然過關', () => {
     expect(drive(3).status).toBe('parked');
+  });
+});
+
+describe('倒著開到街上、再轉成車頭朝外：不算開出去', () => {
+  /** 每一段都零碰撞，把數也在上限以內；4-3 這一條只倒車一把。 */
+  const BACKWARDS: readonly (readonly [id: string, legs: string])[] = [
+    ['w4_l01', 'RL3.8 RR4.5 F-8.3 RL16.5 R-30 RR14.3 R-26.3 RL17.3'],
+    ['w4_l02', 'F-9.8 FR18.8 R-84 RR18.8'],
+    ['w4_l03', 'F-0.8 RR10.5 RL6.8 R-5.3 RR14.3 R-36 RR5.3 RL23.3'],
+    ['w4_l07', 'F-23.3 FL3.8 F-6.8 FR1.5 RL15 RR12.8 R-68 RR20 F-8'],
+  ];
+
+  test.each(BACKWARDS)('%s', (id, legs) => {
+    const level = WORLD_4.find((candidate) => candidate.id === id);
+    if (level === undefined) {
+      throw new Error(`沒有 ${id}`);
+    }
+    const { layout } = level;
+    const session = driveLegs(layout, legs);
+    // 停在街上，車頭朝外：只看現在的位置就像是開出去了。
+    expect(exitCrossed(session.vehicle, layout.spot)).toBe(true);
+    expect(session.collisions).toBe(0);
+    expect(session.moves).toBeLessThanOrEqual(level.maxMoves ?? 0);
+    expect(session.status).toBe('driving');
+    expect(session.backedOut).toBe(true);
   });
 });
 

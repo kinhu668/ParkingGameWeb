@@ -118,31 +118,48 @@ function headingAligned(vehicle: VehicleState, spot: ParkingSpot): boolean {
 }
 
 /**
- * 「開出去」的關卡：車身四個角是不是全部過了出口線。這時 spot 是出口帶（中心、開出去的方向、橫向寬、沿方向的深），
- * 出口線是帶子靠車那一邊的邊（沿 heading 的座標 = −深 ÷ 2）。四個角都在線上或已經過線，而且車身中心橫向在帶子的寬度以內才算
- * （貼著出口邊緣開出去、一個角壓在帶子外面也算；從帶子外面繞過去不算）。
+ * 「開出去」的關卡：車身四個角各超過出口線多遠（公尺，還沒過是負的）。這時 spot 是出口帶（中心、開出去的方向、
+ * 橫向寬、沿方向的深），出口線是帶子靠車那一邊的邊（沿 heading 的座標 = −深 ÷ 2）。
  */
-function pastExitLine(vehicle: VehicleState, spot: ParkingSpot): boolean {
-  const spotRight = right(spot.headingRad);
-  const spotForward = forward(spot.headingRad);
-  const centerLateralM = (vehicle.x - spot.x) * spotRight.x + (vehicle.z - spot.z) * spotRight.z;
-  if (Math.abs(centerLateralM) > spot.widthM / 2 + LENGTH_EPSILON_M) {
-    return false;
-  }
-  const lineM = -spot.lengthM / 2 - LENGTH_EPSILON_M;
-  return vehicleCorners(vehicle).every(
-    (corner) => (corner.x - spot.x) * spotForward.x + (corner.z - spot.z) * spotForward.z >= lineM,
+function cornersPastExitM(vehicle: VehicleState, spot: ParkingSpot): number[] {
+  const out = forward(spot.headingRad);
+  return vehicleCorners(vehicle).map(
+    (corner) => (corner.x - spot.x) * out.x + (corner.z - spot.z) * out.z + spot.lengthM / 2,
   );
 }
 
-/** 開出去了：過了出口線，而且車頭朝外（角度容許值是 90°）。不看車速，也不用停。 */
-export function exitCrossed(vehicle: VehicleState, spot: ParkingSpot): boolean {
-  return headingAligned(vehicle, spot) && pastExitLine(vehicle, spot);
+/** 四個角都在出口線上或已經過線。 */
+function pastExitLine(vehicle: VehicleState, spot: ParkingSpot): boolean {
+  return cornersPastExitM(vehicle, spot).every((pastM) => pastM >= -LENGTH_EPSILON_M);
 }
 
-/** 倒著過了出口線：不算開出去（車不能倒著上街），畫面上要說一聲。 */
-export function backedOut(vehicle: VehicleState, spot: ParkingSpot): boolean {
-  return !headingAligned(vehicle, spot) && pastExitLine(vehicle, spot);
+/** 車頭朝外（角度容許值是 90°），而且沒有在倒車。 */
+function noseFirst(vehicle: VehicleState, spot: ParkingSpot): boolean {
+  return headingAligned(vehicle, spot) && vehicle.speedMps >= 0;
+}
+
+/**
+ * 開出去了：車頭朝外、四個角過了出口線，而且車身中心橫向在帶子的寬度以內
+ * （貼著出口邊緣開出去、一個角壓在帶子外面也算；從帶子外面繞過去不算）。不看開多快，也不用停。
+ */
+export function exitCrossed(vehicle: VehicleState, spot: ParkingSpot): boolean {
+  const side = right(spot.headingRad);
+  const centerLateralM = (vehicle.x - spot.x) * side.x + (vehicle.z - spot.z) * side.z;
+  return (
+    noseFirst(vehicle, spot) &&
+    Math.abs(centerLateralM) <= spot.widthM / 2 + LENGTH_EPSILON_M &&
+    pastExitLine(vehicle, spot)
+  );
+}
+
+/**
+ * 倒著開過了出口線：不算開出去（車不能倒著上街），畫面上要說一聲。之後在街上怎麼轉都一樣，整台車開回線裡面才重新來過。
+ * @param before 上一步的答案
+ */
+export function backedOut(vehicle: VehicleState, spot: ParkingSpot, before: boolean): boolean {
+  return before
+    ? cornersPastExitM(vehicle, spot).some((pastM) => pastM > 0)
+    : !noseFirst(vehicle, spot) && pastExitLine(vehicle, spot);
 }
 
 /** 條件 3：車速夠慢。倒車是負值，看絕對值。 */

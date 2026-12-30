@@ -1,11 +1,13 @@
 // 第 4 世界（窄位脫困）開出去的關的 e2e：w4_l06（夾在兩台大車中間）。
 // HUD 沒有角度那一格，改成「目標：開出去」與指向出口的箭頭；用鍵盤把車從小車位開過出口線（e2e/driving.ts 的 W4_L06_EXIT），
 // 結算是「成功脫困！」：沒有角度，有「N 把／目標 4 把」那一行與三項挑戰（N 秒內、零碰撞、4 把內完成）；紀錄寫進存檔。
+// w4_l02（窄道出庫）：倒車上街不算開出去，畫面上要說一聲。
 // 開車時遊戲的時間走固定的節拍，而且由測試一幀一幀推進（見 e2e/driving.ts 的 STEPPED_FRAME_MS），機器多慢都走同一條路：零碰撞、3 顆星寫死在斷言裡。
 import {
   driveSteppedRoute,
   installSteppedFrames,
   STEPPED_FRAME_MS,
+  W4_L02_BACK_OUT,
   W4_L06_EXIT,
 } from './driving';
 import { challengeIdsInState, expect, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
@@ -76,4 +78,26 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
   // 英文的 HUD：同一格是 Drive out。
   await page.goto(URL.replace('zh-TW', 'en'));
   await expect(page.locator('#hud-goal .hud-goal-text')).toHaveText('Drive out');
+});
+
+test('w4_l02 倒車上街：不算開出去，畫面說要開回來；整台車回到出口線裡面，提示就收起來', async ({ page }) => {
+  test.slow();
+  await installSteppedFrames(page, STEPPED_FRAME_MS);
+  await page.goto(URL.replace('w4_l06', 'w4_l02'));
+  const hint = page.locator('#hud-exit-hint');
+  await expect(page.locator('#hud-goal')).toBeVisible();
+  await expect(hint).toBeHidden();
+
+  const street = await driveSteppedRoute(page, W4_L02_BACK_OUT, (snapshot) => snapshot.xFt < -44);
+  expect(street.status).toBe('driving');
+  expect(street.collisions).toBe(0);
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText('倒著出去不算：先開回來，車頭朝外再出去');
+  await page.screenshot({ path: `${OUTPUT_DIR}/x1-w4_l02-backed-out-zh.png` });
+
+  // 倒車停下、換回 D 檔往裡面開：出口線在 x = −35，車尾過線時車身中心在 x ≈ −27.5。
+  await page.keyboard.press('Space');
+  const back = await driveSteppedRoute(page, [{ kind: 'straight', axis: 'x', stopAtFt: -20 }], (snapshot) => snapshot.xFt > -26);
+  expect(back.status).toBe('driving');
+  await expect(hint).toBeHidden();
 });

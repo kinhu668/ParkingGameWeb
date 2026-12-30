@@ -17,7 +17,7 @@ import { SLOPE_RULES } from '../core/gameConfig';
 import { forward } from '../core/heading';
 import { degToRad, mphPerSToMps2, mpsToMph, radToDeg } from '../core/units';
 import type { HitWarning, HitWarningLook } from '../level/hitWarning';
-import { alignedInSpot, angleErrorRad, backedOut } from '../level/parkingJudge';
+import { alignedInSpot, angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session, SessionLayout } from '../level/session';
 import { slopeAccelMps2 } from '../level/terrain';
@@ -175,12 +175,6 @@ export function curbHint(session: Session): { readonly turned: boolean } | null 
   };
 }
 
-/** exit 關：倒著開過了出口線，不算開出去，要提示車頭朝外。 */
-export function backedOutHint(session: Session): boolean {
-  const { goal, spot } = session.layout;
-  return goal === 'exit' && session.status === 'driving' && backedOut(session.vehicle, spot);
-}
-
 /**
  * 「車位在後方」的提示要不要顯示：這一局還在進行、掛著前進檔，而且車位在車的後方（core/spotHint.ts）。
  * @param shown 上一幀有沒有在顯示（方位在門檻附近時維持原狀）
@@ -305,7 +299,7 @@ export function createHud(
     curbPanel.hidden = true;
   }
 
-  // exit 關：倒著過了出口線不算，說一聲要車頭朝外。
+  // exit 關：倒著過了出口線不算，說一聲要開回來、車頭朝外再出去。
   const nosePanel = exiting ? translatedElement('div', 'hud-panel hud-tip', root, 'hud.exitNoseFirst') : null;
   if (nosePanel !== null) {
     nosePanel.id = 'hud-exit-hint';
@@ -526,7 +520,7 @@ export function createHud(
         }
       }
       if (nosePanel !== null) {
-        const hidden = !backedOutHint(session);
+        const hidden = !session.backedOut || session.status !== 'driving';
         if (hidden !== nosePanel.hidden) {
           nosePanel.hidden = hidden;
         }

@@ -13,6 +13,7 @@ import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicy
 import { obbsOverlap, vehicleHits, vehicleObb, vehicleWithin, type Obb } from './collision';
 import {
   angleErrorRad,
+  backedOut,
   exitCrossed,
   isHoldComplete,
   nextHeldSteps,
@@ -29,7 +30,7 @@ import {
 } from './scoring';
 import { slopeAccelMps2, type Terrain } from './terrain';
 
-/** 過關條件：park = 停進目標車位（對齊、停 1 秒）；exit = 車身四個角全部開過出口線。 */
+/** 過關條件：park = 停進目標車位（對齊、停 1 秒）；exit = 車頭朝外、車身四個角全部開過出口線。 */
 export type SessionGoal = 'park' | 'exit';
 
 /** 一局的場景配置：要停的車位（或出口帶）、車的起始狀態，以及（選填）會撞到的東西與規則。 */
@@ -72,7 +73,7 @@ export interface SessionResult {
   /** 成績時間（步）：從第一次駕駛輸入到過關成立的那一步（停進去的關含判定的 1 秒）。 */
   readonly timeSteps: number;
   readonly collisions: number;
-  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）；exit 關不看角度，是 null。 */
+  /** 停妥當下車頭與車位 heading 的夾角（弧度，絕對值）；exit 關不評角度，是 null。 */
   readonly angleErrorRad: number | null;
 }
 
@@ -82,6 +83,8 @@ export interface Session {
   readonly vehicle: VehicleState;
   /** 判定條件已連續成立的物理步數。 */
   readonly heldSteps: number;
+  /** exit 關：倒著開過了出口線，還沒整台開回來。這時候怎麼過線都不算。 */
+  readonly backedOut: boolean;
   /** 已停妥。一旦成立就維持到重來為止。與 status === 'parked' 同義。 */
   readonly parked: boolean;
   readonly status: SessionStatus;
@@ -141,6 +144,7 @@ export function startSession(layout: SessionLayout): Session {
     layout,
     vehicle: layout.startState,
     heldSteps: 0,
+    backedOut: false,
     parked: false,
     status: 'ready',
     stepCount: 0,
@@ -281,6 +285,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       layout,
       vehicle: { ...vehicle, speedMps: 0 },
       heldSteps: 0,
+      backedOut: session.backedOut,
       parked: false,
       status: 'failed',
       stepCount,
@@ -295,19 +300,21 @@ export function stepSession(session: Session, input: DriveInput): Session {
     };
   }
 
-  // exit 關：車頭朝外、四個角過線的那一步就過關，沒有「連續成立」這回事。
+  // exit 關：車頭朝外、四個角過線的那一步就過關，沒有「連續成立」這回事；倒著出去的要先開回來。
   const exiting = layout.goal === 'exit';
+  const backwards = exiting && backedOut(vehicle, layout.spot, session.backedOut);
   const nextHeld = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
   const heldSteps = turningToCurb(session, input, vehicle)
     ? Math.min(nextHeld, session.heldSteps)
     : nextHeld;
-  if (exiting ? exitCrossed(vehicle, layout.spot) : isHoldComplete(heldSteps)) {
+  if (exiting ? !backwards && exitCrossed(vehicle, layout.spot) : isHoldComplete(heldSteps)) {
     const errorRad = exiting ? null : angleErrorRad(vehicle, layout.spot);
     return {
       layout,
       // 成立的那一步車速不是 0（停車是低於門檻的蠕行，exit 關是開著過線）；歸零，車停在那裡。
       vehicle: { ...vehicle, speedMps: 0 },
       heldSteps,
+      backedOut: false,
       parked: true,
       status: 'parked',
       stepCount,
@@ -335,6 +342,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
     layout,
     vehicle,
     heldSteps,
+    backedOut: backwards,
     parked: false,
     status: driving ? 'driving' : 'ready',
     stepCount,

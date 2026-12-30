@@ -33,7 +33,7 @@
   "hud.goal": "目標",
   "hud.driveOut": "開出去",
   "hud.exitBehind": "▼ 出口在後方",
-  "hud.exitNoseFirst": "車頭要朝外，倒著出去不算",
+  "hud.exitNoseFirst": "倒著出去不算：先開回來，車頭朝外再出去",
   "hud.exitPointer": "出口",
   "camera.chase_near": "近距離跟車",
   "camera.chase_far": "遠距離跟車",

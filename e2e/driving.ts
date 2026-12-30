@@ -427,15 +427,29 @@ export const W4_L06_EXIT: readonly RouteLeg[] = [
 ];
 
 /**
+ * w4_l02（src/levels/w4_l02.json，開出去的關）：起點車頭朝北停在車位裡 (0, 9.4) ft，出口在西邊。車頭開進車道右轉朝東，
+ * 再一路倒車上街：出口線在 x = −35，整台車過線時車身中心在 x ≈ −42.5。這樣不算開出去。
+ */
+export const W4_L02_BACK_OUT: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: -0.4 },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
+  { kind: 'straight', axis: 'x', stopAtFt: -46, reverse: true },
+];
+
+/**
  * 照路線把車開到停妥，機器多慢、多忙都走同一條路（要先 installSteppedFrames）。
  * 軟體算圖畫 1280×720 的關卡只有 1–3 FPS，照真實時間開，按鍵晚一幀就擦撞。所以開車那一段視窗縮小、畫面定住，由測試推進：
  * 送完按鍵 → 跑一幀（剛好 4 步物理）→ 讀狀態；tests/e2eRoutes.test.ts 在物理模型上驗證同一條路線、同一個節拍。
  * 停妥之後視窗放大回來、照原來的大小重畫過，畫面恢復自己跑。
  */
-export async function driveSteppedRoute(page: Page, legs: readonly RouteLeg[]): Promise<SessionSnapshot> {
+export async function driveSteppedRoute(
+  page: Page,
+  legs: readonly RouteLeg[],
+  until?: (snapshot: SessionSnapshot) => boolean,
+): Promise<SessionSnapshot> {
   await page.setViewportSize(DRIVE_VIEWPORT);
   await setFrozen(page, true);
-  const parked = await driveRoute(page, legs, (target) => stepFrame(target, STEPPED_FRAME_MS));
+  const parked = await driveRoute(page, legs, (target) => stepFrame(target, STEPPED_FRAME_MS), until);
   await page.setViewportSize(FULL_VIEWPORT);
   await setFrozen(page, false);
   await nextSnapshot(page);
@@ -447,11 +461,13 @@ export async function driveSteppedRoute(page: Page, legs: readonly RouteLeg[]): 
  * 進場時必須是 D 檔（新的一局）。回傳時已停妥，所有鍵都已放開；這一局失敗、路線走完或超過時間還沒停妥就丟例外。
  * 「超過時間」：照真實時間跑的（預設的 nextSnapshot）是 ROUTE_DEADLINE_MS；由測試推進畫面幀的是 ROUTE_MAX_STEPPED_FRAMES 幀。
  * @param next 等下一幀並讀狀態的方法；由測試自己推進畫面幀的規格檔（e2e/tightSqueeze.spec.ts、e2e/garage.spec.ts、e2e/levelFlow.spec.ts）換成「跑一幀再讀」
+ * @param until 開到什麼時候為止；預設是停妥
  */
 export async function driveRoute(
   page: Page,
   legs: readonly RouteLeg[],
   next: (page: Page) => Promise<SessionSnapshot> = nextSnapshot,
+  until: (snapshot: SessionSnapshot) => boolean = (snapshot) => snapshot.parked,
 ): Promise<SessionSnapshot> {
   const plan = createRoutePlanner(legs);
   const held = new Set<RouteKey>();
@@ -472,12 +488,12 @@ export async function driveRoute(
   let frames = 0;
   let reverse = false;
   let snapshot = await next(page);
-  while (!snapshot.parked) {
+  while (!until(snapshot)) {
     const step = plan(snapshot);
     const outOfTime = stepped ? frames >= ROUTE_MAX_STEPPED_FRAMES : performance.now() > deadlineMs;
     if (step === null || snapshot.status === 'failed' || outOfTime) {
       await hold([]);
-      throw new Error(`沒有停妥，最後狀態：${JSON.stringify(snapshot)}`);
+      throw new Error(`沒有開到，最後狀態：${JSON.stringify(snapshot)}`);
     }
     if (step.reverse !== reverse) {
       await page.keyboard.press(GEAR_TOGGLE_KEY);

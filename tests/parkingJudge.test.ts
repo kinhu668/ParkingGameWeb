@@ -518,18 +518,27 @@ describe('開出去的關：車頭朝外、四個角過出口線（exitCrossed�
     expect(exitCrossed(carInSpot(band, { headingDeg: 315, longitudinalFt: -2.6 }), band)).toBe(false);
   });
 
-  test('不看車速；車頭朝外、歪著也算（剛好 90° 算在內），車頭朝裡、倒著出去不算', () => {
+  test('不看開多快；車頭朝外、歪著也算（剛好 90° 算在內），車頭朝裡、倒著出去不算', () => {
     expect(exitCrossed(carInSpot(band, { headingDeg: 270, speedMph: 15 }), band)).toBe(true);
     expect(exitCrossed(carInSpot(band, { headingDeg: 340 }), band)).toBe(true);
     expect(exitCrossed(carInSpot(band, { headingDeg: 0 }), band)).toBe(true);
     expect(exitCrossed(carInSpot(band, { headingDeg: 1 }), band)).toBe(false);
     expect(exitCrossed(carInSpot(band, { headingDeg: 90, speedMph: -6 }), band)).toBe(false);
+    // 車頭朝外，可是正在倒車。
+    expect(exitCrossed(carInSpot(band, { headingDeg: 340, speedMph: -1 }), band)).toBe(false);
   });
 
-  test('倒著過了線（backedOut）：車頭朝裡而且四個角都過了才算，正常開出去的不算', () => {
-    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT, speedMph: -6 }), band)).toBe(true);
-    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT - 0.01 }), band)).toBe(false);
-    expect(backedOut(carInSpot(band, { headingDeg: 270 }), band)).toBe(false);
+  test('倒著過了線（backedOut）：四個角都過了才算，正常開出去的不算', () => {
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT, speedMph: -6 }), band, false)).toBe(true);
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: ON_LINE_FT - 0.01, speedMph: -6 }), band, false)).toBe(false);
+    expect(backedOut(carInSpot(band, { headingDeg: 270, speedMph: 6 }), band, false)).toBe(false);
+  });
+
+  test('倒著過線之後：在街上轉到車頭朝外、離開帶子的寬度、開回來一半都還算，整台車回到線裡面才清掉', () => {
+    expect(backedOut(carInSpot(band, { headingDeg: 270, speedMph: 6 }), band, true)).toBe(true);
+    expect(backedOut(carInSpot(band, { headingDeg: 0, lateralFt: 40 }), band, true)).toBe(true);
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: -10 }), band, true)).toBe(true);
+    expect(backedOut(carInSpot(band, { headingDeg: 90, longitudinalFt: -10 - HALF_CAR_LENGTH_FT - 0.01 }), band, true)).toBe(false);
   });
 
   test('橫向看車身中心：貼著出口邊緣、一個角壓在帶子外面也算；中心在帶子外面（從外面繞過去）不算', () => {

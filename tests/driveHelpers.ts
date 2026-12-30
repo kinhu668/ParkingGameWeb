@@ -1,6 +1,8 @@
-// 測試共用：產生「沿直線開到車位中心附近停下」的逐步輸入，讓判定與 session 測試都走真正的物理。
-import { FIXED_STEP_SECONDS } from '../src/core/gameConfig';
+// 測試共用：用真正的物理開車。產生「沿直線開到車位中心附近停下」的逐步輸入，或照寫好的幾段路開。
+import { FIXED_STEP_SECONDS, PHYSICS_HZ } from '../src/core/gameConfig';
+import { ftToM } from '../src/core/units';
 import type { ParkingSpot } from '../src/level/parkingJudge';
+import { startSession, stepSession, type Session, type SessionLayout } from '../src/level/session';
 import { stepVehicle, type DriveInput, type VehicleState } from '../src/vehicle/bicycleModel';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
@@ -36,4 +38,31 @@ export function inputsToStopAtSpotCenter(
     vehicle = stepVehicle(vehicle, input, FIXED_STEP_SECONDS);
   }
   throw new Error('車沒有在步數上限內停下');
+}
+
+/** 照著幾段路開的時候，車速到這裡就放開油門（m/s，約 5 mph）。 */
+const LEG_SPEED_MPS = 2.4;
+
+/**
+ * 從起點照著幾段路開，每一段停下來再換。一段 = 檔位（F 前進、R 倒車）＋方向盤（L、R 打到底，- 正中）＋幾英尺，
+ * 例如 "R-12.5 FL8"。
+ */
+export function driveLegs(layout: SessionLayout, legs: string): Session {
+  let session = startSession(layout);
+  for (const leg of legs.split(' ')) {
+    const throttle = leg.startsWith('F') ? 1 : -1;
+    const steer = leg[1] === 'L' ? -1 : leg[1] === 'R' ? 1 : 0;
+    // 車停著，先把方向盤轉好。
+    for (let step = 0; step < PHYSICS_HZ; step += 1) {
+      session = stepSession(session, { throttle: 0, steer, brake: true });
+    }
+    let leftM = ftToM(Number(leg.slice(2)));
+    do {
+      const speedMps = Math.abs(session.vehicle.speedMps);
+      const brake = speedMps ** 2 / (2 * VEHICLE_CONFIG_SI.brakeMps2) + speedMps * FIXED_STEP_SECONDS >= leftM;
+      session = stepSession(session, { throttle: brake || speedMps > LEG_SPEED_MPS ? 0 : throttle, steer, brake });
+      leftM -= Math.abs(session.vehicle.speedMps) * FIXED_STEP_SECONDS;
+    } while (session.vehicle.speedMps !== 0);
+  }
+  return session;
 }

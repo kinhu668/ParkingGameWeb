@@ -26,7 +26,7 @@ import {
   type SessionLayout,
 } from '../src/level/session';
 import { stepVehicle, type DriveInput } from '../src/vehicle/bicycleModel';
-import { IDLE, inputsToStopAtSpotCenter } from './driveHelpers';
+import { IDLE, driveLegs, inputsToStopAtSpotCenter } from './driveHelpers';
 
 const FULL_THROTTLE: DriveInput = { ...IDLE, throttle: 1 };
 const FULL_REVERSE: DriveInput = { ...IDLE, throttle: -1 };
@@ -1007,6 +1007,24 @@ describe('開出去的關（goal: exit）', () => {
     const past = repeat(startSession(backwards), FULL_REVERSE, 600);
     expect(mToFt(past.vehicle.z)).toBeLessThan(-30 - HALF_LENGTH_FT);
     expect(past.status).toBe('driving');
+    expect(past.backedOut).toBe(true);
+
+  });
+
+  test('倒著過線之後，在街上掉頭往外開不算；整台車開回線裡面、掉頭再出去才過關', () => {
+    const wide: SessionLayout = {
+      ...EXIT_LAYOUT,
+      spot: { ...EXIT_LAYOUT.spot, widthM: ftToM(60) },
+      startState: { ...EXIT_LAYOUT.startState, headingRad: Math.PI },
+    };
+    const onStreet = driveLegs(wide, 'R-45 FR40 F-20');
+    expect(exitCrossed(onStreet.vehicle, wide.spot)).toBe(true);
+    expect(onStreet.status).toBe('driving');
+    expect(onStreet.backedOut).toBe(true);
+
+    expect(driveLegs(wide, 'R-45 F-15').backedOut).toBe(true);
+    expect(driveLegs(wide, 'R-45 F-25').backedOut).toBe(false);
+    expect(driveLegs(wide, 'R-45 F-45 FR40 F-60').status).toBe('parked');
   });
 
   test('車頭過線、車尾沒過：停在那裡不論多久都不會過關', () => {
