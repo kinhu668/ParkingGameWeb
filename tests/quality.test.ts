@@ -363,6 +363,8 @@ describe('濕地／積水的倒影（ground.reflection）的畫質矩陣', () =>
     expect(medium.resolutionScale).toBeLessThan(high.resolutionScale);
     expect(high.resolutionScale).toBeLessThan(ultra.resolutionScale);
     expect(high.streakTaps).toBeLessThan(ultra.streakTaps);
+    // 霓虹燈管的倒影不會一階一階：high 靠多重取樣，ultra 的貼圖夠細；medium 沒有餘力。
+    expect([medium, high, ultra].map(({ msaaSamples }) => msaaSamples)).toEqual([0, 4, 0]);
     // 沒有一個級別是全解析度的倒影：那等於整個場景畫兩遍。
     for (const settings of [medium, high, ultra]) {
       expect(settings.resolutionScale).toBeGreaterThan(0);

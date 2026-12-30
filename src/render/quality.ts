@@ -95,6 +95,8 @@ export interface LensFlareSettings {
 export interface GroundReflectionSettings {
   /** 倒影貼圖的大小 = 繪圖緩衝區 × 這個比例（每一邊）。 */
   readonly resolutionScale: number;
+  /** 多重取樣：貼圖縮成一半時，倒影裡細的亮線（霓虹燈管、路燈）邊緣才不會一階一階。0 = 不做。 */
+  readonly msaaSamples: number;
   /** 每幾幀重畫一次（1 = 每幀）。隔幀重畫時，貼圖與它的投影矩陣一起留著，靜止的東西不會錯位。 */
   readonly updateEveryFrames: number;
   /** 濕柏油上把倒影沿畫面的上下方向拉長（路燈在濕地上的長條反光）的取樣數；1 = 不拉長，只取一次。 */

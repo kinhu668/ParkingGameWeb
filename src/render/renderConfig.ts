@@ -98,7 +98,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualitySettings>> = 
       maxAnisotropy: 4,
       normals: false,
       wetness: true,
-      reflection: { resolutionScale: 0.35, updateEveryFrames: 2, streakTaps: 1 },
+      reflection: { resolutionScale: 0.35, msaaSamples: 0, updateEveryFrames: 2, streakTaps: 1 },
     },
     vehicleDetail: 'low',
     props: {
@@ -141,7 +141,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualitySettings>> = 
       maxAnisotropy: 8,
       normals: true,
       wetness: true,
-      reflection: { resolutionScale: 0.5, updateEveryFrames: 1, streakTaps: 5 },
+      reflection: { resolutionScale: 0.5, msaaSamples: 4, updateEveryFrames: 1, streakTaps: 5 },
     },
     vehicleDetail: 'high',
     props: {
@@ -184,7 +184,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualitySettings>> = 
       maxAnisotropy: 16,
       normals: true,
       wetness: true,
-      reflection: { resolutionScale: 0.75, updateEveryFrames: 1, streakTaps: 9 },
+      reflection: { resolutionScale: 0.75, msaaSamples: 0, updateEveryFrames: 1, streakTaps: 9 },
     },
     vehicleDetail: 'high',
     props: {

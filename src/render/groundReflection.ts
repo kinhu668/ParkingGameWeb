@@ -173,6 +173,7 @@ export function createGroundReflection(
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
     generateMipmaps: true,
+    samples: settings.msaaSamples,
     anisotropy: 2 * settings.streakTaps,
   });
   // 鏡像鏡頭的位置、方向與投影矩陣每次都由 placeMirrorCamera 直接填（投影矩陣不是由 fov／aspect 算的）。
