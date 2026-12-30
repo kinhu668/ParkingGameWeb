@@ -31,7 +31,7 @@
     { "type": "parked_car", "model": "midsize", "pos": [-27, 0, 9.1], "heading": 180 },
     { "type": "parked_car", "model": "suv", "pos": [-18, 0, 10.1], "heading": 0 },
     { "type": "parked_car", "model": "crossover", "pos": [-9, 0, 9.1], "heading": 0.6 },
-    { "type": "parked_car", "model": "midsize", "pos": [9, 0, 9.1], "heading": 359.5 },
+    { "type": "parked_car", "model": "midsize", "paint": "#6b7076", "pos": [9, 0, 9.1], "heading": 359.5 },
     { "type": "parked_car", "model": "hatchback", "pos": [18, 0, 8.5], "heading": 180 },
     { "type": "parked_car", "model": "midsize", "pos": [27, 0, 9.1], "heading": 0 },
     { "type": "parked_car", "model": "minivan", "pos": [53, 0, 9.85], "heading": 0 },
