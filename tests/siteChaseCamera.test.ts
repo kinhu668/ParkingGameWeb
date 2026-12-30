@@ -1,12 +1,17 @@
 // 跟車鏡頭不會被基地的建築擋住：店面、雨棚、籬笆擋在中間時不會變半透明，鏡頭要自己讓開（建築登記的擋塊）。
 // 屋頂、樓上與柱子擋到車就看穿或淡掉（occlusionFade.test.ts），不算。
-// 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角。不開 WebGL。
+// 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角；再照官方路線開一趟，
+// 窄的東西（掛牌、燈桿）會從 4 ft 的格子中間溜過去。不開 WebGL。
 import { Box3, BufferGeometry, InstancedMesh, Mesh, Vector3, type PerspectiveCamera } from 'three';
 import { describe, expect, test } from 'vitest';
+import { FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, right } from '../src/core/heading';
 import { ftToM, mToFt, radToDeg } from '../src/core/units';
+import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
 import { obbCorners, obbFromFt, vehicleHits, vehicleObb } from '../src/level/collision';
+import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
+import { startSession, stepSession } from '../src/level/session';
 import { createSiteBuilding } from '../src/props/siteBuildings';
 import { collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
@@ -20,6 +25,8 @@ import { SITE_LEVELS } from './siteLevels';
 
 const STEP_FT = 4;
 const HEADINGS = 8;
+/** 照路線開的時候，每幾步（1/60 秒）看一次。 */
+const LOOK_EVERY_STEPS = 6;
 const LANDSCAPE = 16 / 9;
 const CELL_M = ftToM(12);
 /** 車身中心與往內縮一點的四角：往前、往右各佔半個車身的幾成。 */
@@ -100,21 +107,48 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const covered = (camera: PerspectiveCamera, point: Vector3): boolean =>
     behind(camera, point) && behind(camera, point.clone().setY(point.y + ftToM(1 / 3)));
 
+  /** 五個點裡有三個以上看不到：車在哪裡。 */
+  const hiddenAt = (camera: PerspectiveCamera, pose: VehiclePose): string[] => {
+    const [ahead, side, { lengthM, bodyWidthM, heightM }] = [forward(pose.headingRad), right(pose.headingRad), carOf(pose)];
+    const lost = POINTS.filter(([along, across]) => {
+      const [a, b] = [(along * lengthM) / 2, (across * bodyWidthM) / 2];
+      const [x, z] = [pose.x + ahead.x * a + side.x * b, pose.z + ahead.z * a + side.z * b];
+      return covered(camera, new Vector3(x, heightM * 0.6 + (decks?.heightAt(x, z) ?? 0), z));
+    });
+    return lost.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
+  };
+  const cameraAt = (view: 'chase_near' | 'chase_far', pose: VehiclePose) => {
+    const game = createGameCamera(view, pose, blockers, decks, chaseFarFor(level));
+    game.camera.aspect = LANDSCAPE;
+    game.snapTo(pose);
+    return game;
+  };
+
   test.each(['chase_near', 'chase_far'] as const)('%s：開得到的地方，車都沒有被建築擋住', (view) => {
     // 地下室的走道很短，也有三百多個。
     expect(poses.length).toBeGreaterThan(300);
-    const hidden = poses.flatMap((pose) => {
-      const game = createGameCamera(view, pose, blockers, decks, chaseFarFor(level));
-      game.camera.aspect = LANDSCAPE;
-      game.snapTo(pose);
-      const [ahead, side, { lengthM, bodyWidthM, heightM }] = [forward(pose.headingRad), right(pose.headingRad), carOf(pose)];
-      const lost = POINTS.filter(([along, across]) => {
-        const [a, b] = [(along * lengthM) / 2, (across * bodyWidthM) / 2];
-        const [x, z] = [pose.x + ahead.x * a + side.x * b, pose.z + ahead.z * a + side.z * b];
-        return covered(game.camera, new Vector3(x, heightM * 0.6 + (decks?.heightAt(x, z) ?? 0), z));
-      });
-      return lost.length < 3 ? [] : [`(${mToFt(pose.x).toFixed(0)}, ${mToFt(pose.z).toFixed(0)}) 朝 ${radToDeg(pose.headingRad).toFixed(0)}°`];
-    });
+    expect(poses.flatMap((pose) => hiddenAt(cameraAt(view, pose).camera, pose))).toEqual([]);
+  });
+
+  test.each(['chase_near', 'chase_far'] as const)('%s：照官方路線開一趟，車也都沒有被建築擋住', (view) => {
+    const route = routeForLevel(level.id);
+    if (route === undefined) {
+      throw new Error(`${level.id} 沒有參考路線`);
+    }
+    const game = cameraAt(view, level.layout.startState);
+    let session = startSession(level.layout);
+    let driver = INITIAL_DRIVER_STATE;
+    const hidden: string[] = [];
+    for (let step = 0; session.status !== 'parked' && session.status !== 'failed'; step += 1) {
+      const decision = autoDrive(route, driver, session.vehicle);
+      driver = decision.state;
+      session = stepSession(session, decision.input);
+      game.update(session.vehicle, session.vehicle.speedMps, FIXED_STEP_SECONDS);
+      if (step % LOOK_EVERY_STEPS === 0) {
+        hidden.push(...hiddenAt(game.camera, session.vehicle));
+      }
+    }
+    expect(session.status).toBe('parked');
     expect(hidden).toEqual([]);
   });
 });
