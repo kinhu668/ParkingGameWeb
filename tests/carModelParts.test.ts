@@ -2,6 +2,7 @@
 // 車上唯一的字是車牌號碼，面數不比轎車多太多。不開 WebGL。
 import { Box3, Color, Matrix4, Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
+import { ftToM, mToFt } from '../src/core/units';
 import { parkedCarPaint } from '../src/props/parkedCars';
 import { PARKED_CAR_PAINTS } from '../src/render/renderConfig';
 import {
@@ -90,6 +91,19 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       expect(Math.abs(box.max.z - dims.lengthM / 2)).toBeLessThan(ENVELOPE_TOLERANCE_M);
       expect(Math.abs(box.min.y)).toBeLessThan(ENVELOPE_TOLERANCE_M);
       expect(Math.abs(box.max.y - dims.heightM)).toBeLessThan(ENVELOPE_TOLERANCE_M);
+    });
+
+    test('外框的四個角旁邊都有東西：擦到的時候看得到撞到什麼', () => {
+      // 保險桿的高度：離地 0.3–2.5 ft。衝浪客的車尾沒有車身，是擺在地上的冰桶與水桶。
+      const points = [...parts.body.values()].flatMap((geometry) => {
+        const positions = geometry.getAttribute('position');
+        return Array.from({ length: positions.count }, (_, vertex) => new Vector3().fromBufferAttribute(positions, vertex));
+      }).filter(({ y }) => y > ftToM(0.3) && y < ftToM(2.5));
+      for (const [side, end] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        const [x, z] = [(side * dims.widthM) / 2, (end * dims.lengthM) / 2];
+        const nearestFt = mToFt(points.reduce((nearest, point) => Math.min(nearest, Math.hypot(point.x - x, point.z - z)), Infinity));
+        expect(nearestFt, `${side < 0 ? '左' : '右'}${end < 0 ? '前' : '後'}`).toBeLessThan(model === 'surfer' ? 0.8 : 1);
+      }
     });
 
     test('輪子在軸距上、著地、沒有超出車寬；輪圈在輪胎裡', () => {

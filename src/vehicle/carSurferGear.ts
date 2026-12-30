@@ -1,6 +1,6 @@
 // 衝浪客老休旅車的隨身東西：開著的尾窗裡面的後車廂（條紋毯子、帆布袋）、披在尾門上的潛水衣、晾在行李架上的浴巾、
-// 車窗貼紙，以及長板尾巴底下的冰桶、裝濕衣服的水桶、捲起來的草蓆、一雙拖鞋——碰撞盒的這一段是空的地面，
-// 放著東西才看得出來這裡不能壓過去。
+// 車窗貼紙，以及長板尾巴底下的冰桶與草蓆、裝濕衣服的水桶、一雙拖鞋——碰撞盒的這一段是空的地面，
+// 兩個後角都站著東西，才看得出來這裡不能壓過去。
 import { Color, type BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { box, createBeamGeometry, merged, steps } from './carFittings';
@@ -148,25 +148,26 @@ function createStickers(): BufferGeometry {
   ]);
 }
 
-/** 長板尾巴底下、地上的東西。 */
+/** 長板尾巴底下、地上的東西：冰桶在右後角，長的一面順著車側；水桶在左後角，中間留給人換衣服。 */
 function createGroundGear(detail: VehicleDetail): BufferGeometry {
-  return merged([...createCooler(detail), ...createTub(detail), ...createSandals(detail), ...createMat(detail)]);
+  const cooler = merged([...createCooler(detail), ...createMat(detail)]).rotateY(Math.PI / 2 + 0.08).translate(0.785, 0, 2.55);
+  return merged([cooler, ...createTub(detail), ...createSandals(detail)]);
 }
 
+/** 冰桶，以自己的中心為原點；搭扣朝 +Z。 */
 function createCooler(detail: VehicleDetail): BufferGeometry[] {
-  const [x, z] = [-0.52, 2.36];
   const pale = 0xcfc7b4;
   return [
-    dyed(blockOf(detail, [0.6, 0.29, 0.34], [x, 0.155, z], 0.03), 0x2c5d86),
-    dyed(blockOf(detail, [0.62, 0.075, 0.36], [x, 0.335, z], 0.025), pale),
-    dyed(merged([-1, 1].map((side) => box([0.03, 0.035, 0.2], [x + side * 0.31, 0.24, z]))), pale),
-    dyed(box([0.06, 0.06, 0.012], [x, 0.29, z + 0.178]), pale),
+    dyed(blockOf(detail, [0.6, 0.29, 0.34], [0, 0.155, 0], 0.03), 0x2c5d86),
+    dyed(blockOf(detail, [0.62, 0.075, 0.36], [0, 0.335, 0], 0.025), pale),
+    dyed(merged([-1, 1].map((side) => box([0.03, 0.035, 0.2], [side * 0.31, 0.24, 0]))), pale),
+    dyed(box([0.06, 0.06, 0.012], [0, 0.29, 0.178]), pale),
   ];
 }
 
 /** 橡膠水桶，裡面塞著一件捲起來的濕潛水衣。 */
 function createTub(detail: VehicleDetail): BufferGeometry[] {
-  const [x, z] = [0.42, 2.38];
+  const [x, z] = [-0.765, 2.655];
   const high = detail === 'high';
   /** [半徑, 高度] 的輪廓繞一圈，outward 是這一片朝桶外（1）或桶裡（−1）。 */
   const barrel = (profile: readonly Uv[], outward: number): BufferGeometry =>
@@ -190,7 +191,7 @@ function createTub(detail: VehicleDetail): BufferGeometry[] {
 
 /** 一雙脫在地上的拖鞋。 */
 function createSandals(detail: VehicleDetail): BufferGeometry[] {
-  return [[0, 2.66, 0.25], [0.13, 2.7, -0.1]].map(([x = 0, z = 0, turnRad = 0]) => {
+  return [[-0.3, 2.68, 0.25], [-0.17, 2.72, -0.1]].map(([x = 0, z = 0, turnRad = 0]) => {
     const at = (acrossM: number, alongM: number, yM: number): Point3 => [
       x + acrossM * Math.cos(turnRad) + alongM * Math.sin(turnRad),
       yM,
@@ -210,13 +211,13 @@ function createSandals(detail: VehicleDetail): BufferGeometry[] {
   });
 }
 
-/** 捲起來的草蓆，兩條帶子綁著。 */
+/** 捲起來的草蓆，兩條帶子綁著，順手擱在冰桶的蓋子上。 */
 function createMat(detail: VehicleDetail): BufferGeometry[] {
-  const [fromXM, toXM, yM, zM, radiusM] = [-0.92, -0.3, 0.064, 2.72, 0.058];
+  const [yM, zM, radiusM] = [0.434, -0.03, 0.058];
   const sides = detail === 'high' ? 10 : 6;
   return [
-    dyed(tube([[fromXM, yM, zM], [toXM, yM, zM]], radiusM, sides), 0xb59a62),
-    dyed(merged([-0.78, -0.44].map((xM) => tube([[xM - 0.012, yM, zM], [xM + 0.012, yM, zM]], radiusM + 0.004, sides, 'open'))), 0x6a2f27),
+    dyed(tube([[-0.31, yM, zM], [0.31, yM, zM]], radiusM, sides), 0xb59a62),
+    dyed(merged([-0.17, 0.17].map((xM) => tube([[xM - 0.012, yM, zM], [xM + 0.012, yM, zM]], radiusM + 0.004, sides, 'open'))), 0x6a2f27),
   ];
 }
 
