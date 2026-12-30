@@ -2,6 +2,7 @@
 // 都靠著玻璃擺（z 不超過 4），外面留 6 ft 以上給人走；右邊從坡道到門口的那一段空著。單位是英尺。
 import { SphereGeometry, Vector3 } from 'three';
 import type { Rng } from '../core/rng';
+import { signText } from '../level/environmentSigns';
 import type { VehicleDetail } from '../render/quality';
 import { createAlleyParts, type AlleyParts } from './alleyKit';
 import { grain, tinge } from './backyardHouses';
@@ -13,6 +14,7 @@ import { tinted } from './lotProps';
 import { flowerBush } from './mainSouthKit';
 import { GLASS_Z, price, type Span } from './otterbyMarketKit';
 import { block, lerp, mixed, only, polygons, rod, shade } from './partShapes';
+import { lettering } from './signLetters';
 import { iceChest } from './storefront';
 import { addParts, bench, litterBin, newspaperBox, propaneCage, tube, type BuildingOptions } from './storefrontKit';
 
@@ -29,9 +31,9 @@ function against(parts: AlleyParts, back: number, build: (group: AlleyParts) => 
 }
 
 /** 插在貨裡的價目牌：一根細棍子上一張卡片，只有數字。 */
-function priceCard(parts: AlleyParts, x: number, y: number, z: number, amount: number): void {
+function priceCard(parts: AlleyParts, x: number, y: number, z: number, amount: number, detail: VehicleDetail): void {
   parts.matte.push(
-    only(block(x - 0.02, x + 0.02, y, y + 0.6, z - 0.02, z + 0.02, 0x6b5a42), 'front', 'left', 'right'),
+    only(block(x - 0.02, x + 0.02, y, y + 0.6, z - 0.02, z + 0.02, 0x6b5a42), 'front', ...(detail === 'low' ? [] : ['left', 'right'] as const)),
     only(block(x - 0.45, x + 0.45, y + 0.5, y + 1.16, z - 0.03, z + 0.03, 0xe6dfcb), 'front', 'left', 'right', 'up'),
     ...price(amount, { x, y: y + 0.62, z: z + 0.05, height: 0.44, color: 0xa8281a }, 'low'),
   );
@@ -149,7 +151,7 @@ function pumpkins(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
   for (const [x, y, z, radius] of [[-18.5, 2.5, -1, 0.55], [-17.3, 2.5, -1.1, 0.42], [-19.5, 1.25, -0.14, 0.2], [-19, 0, 0.6, 0.6], [-17.6, 0, 0.75, 0.48], [-16.8, 0, 0.5, 0.36]] as const) {
     pumpkin(parts, [x, y, z], radius, detail, rng);
   }
-  priceCard(parts, -13.2, 2.9, 0.72, 499);
+  priceCard(parts, -13.2, 2.9, 0.72, 499, detail);
 }
 
 /** 藍色紙箱裡的西瓜。 */
@@ -163,7 +165,7 @@ function melons(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
       melon(parts, [x0 + 0.25 + pitch * (index + 0.5), y + 0.1 * rng(), z], 1.2 + 0.14 * rng(), Math.PI / 2 + 0.5 * (rng() - 0.5), detail, rng);
     }
   }
-  priceCard(parts, -5.4, 2.5, 0.55, 599);
+  priceCard(parts, -5.4, 2.5, 0.55, 599, detail);
 }
 
 /** 四箱柑橘：柳橙、檸檬、葡萄柚、萊姆；顏色、半徑、多長（檸檬是長的）、價錢。 */
@@ -220,7 +222,7 @@ function citrus(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
     for (let extra = 0; extra < (low ? 0 : 5); extra += 1) {
       fruit(lerp(left + 0.3, right - 0.3, rng()), 0.24 + size * 1.3, -lerp(0.7, deep - 0.3, rng()));
     }
-    priceCard(parts, (left + right) / 2, rear - 0.1, back + 0.35, amount);
+    priceCard(parts, (left + right) / 2, rear - 0.1, back + 0.35, amount, detail);
   }
   addParts(parts, bed, (piece) => piece.rotateX(tilt).translate(0, sill + 0.1, front));
 }
@@ -258,8 +260,16 @@ function flowerStand(parts: AlleyParts, detail: VehicleDetail, rng: Rng): void {
       );
     }
   }
-  priceCard(parts, -34.4, 0.6, 1.1, 279);
-  priceCard(parts, -29.2, 0.6, 1.1, 279);
+  priceCard(parts, -34.4, 0.6, 1.1, 279, detail);
+  priceCard(parts, -29.2, 0.6, 1.1, 279, detail);
+}
+
+/** 換瓦斯桶的鐵籠，紅牌上寫著是什麼、不准抽菸。 */
+function propane(parts: AlleyParts, x: number, detail: VehicleDetail): void {
+  propaneCage(parts, x, GLASS_Z + 0.1, detail);
+  for (const [words, y, height] of [['PROPANE', 4.83, 0.31], ['NO SMOKING', 4.54, 0.2]] as const) {
+    parts.matte.push(lettering(signText('open_lot', words), { x, y, z: GLASS_Z + 3.02, height, depth: 0, color: 0xefe6d2 }, detail));
+  }
 }
 
 /** 門前走道上的全部東西。 */
@@ -277,7 +287,7 @@ export function walkGoods(parts: AlleyParts, options: BuildingOptions, rng: Rng)
     newspaperBox(group, -50.4, 0x2f5a86);
     newspaperBox(group, -48.7, 0xc49a2c);
   });
-  propaneCage(parts, 35.2, GLASS_Z + 0.1, detail);
+  propane(parts, 35.2, detail);
   litterBin(parts, -23.4, -1, detail);
   // 腳踏車架在左邊石牆前面；車頭朝走道的外側斜一點。
   const { openings, ...rack } = createFurnitureParts();

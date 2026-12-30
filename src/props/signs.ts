@@ -10,6 +10,7 @@ import {
   type Texture,
 } from 'three';
 import { headingToRotationY } from '../core/heading';
+import { lettering } from './signLetters';
 
 /** 招牌的配色（CSS 顏色）。 */
 export interface SignStyle {
@@ -19,6 +20,8 @@ export interface SignStyle {
   readonly border?: string;
   /** 直接漆在車身上的字樣：貼圖只有字、沒有底，車身的烤漆從字的周圍透出來（background 寫車身的顏色，只有沒有 DOM 時退回的那片牌子用得到）。 */
   readonly painted?: true;
+  /** 用立體字的筆畫（signLetters.ts）寫：店名和屋頂上的立體字才是同一種字。 */
+  readonly strokes?: true;
 }
 
 /** 招牌樣式表。配色避開常見量販店的紅藍、郵政的藍紅白。 */
@@ -44,6 +47,8 @@ export const SIGN_STYLES = {
   parcel: { background: '#1f4e8c', color: '#f4f1e6', border: '#e8862e' },
   /** 救護車車身的字樣：青綠字直接漆在白色車身上。 */
   ambulance: { background: '#f2f1ea', color: '#0f6f6a', painted: true },
+  /** 社區超市 OTTERBY'S MARKET：米白底、暗紅字，和屋頂上的店名一樣。 */
+  otterby: { background: '#ddd8ca', color: '#961a10', strokes: true },
 } as const satisfies Readonly<Record<string, SignStyle>>;
 
 export type SignStyleId = keyof typeof SIGN_STYLES;
@@ -60,6 +65,24 @@ export function signTextureSize(aspect: number): { readonly width: number; reado
   return { width: Math.max(16, Math.round(maxHeight * aspect)), height: maxHeight };
 }
 
+/** 用立體字的筆畫在正中間寫一行，最寬 maxWidth。筆畫是一段一段的四邊形，一次填滿，相接的地方才沒有細縫。 */
+function fillStrokes(context: CanvasRenderingContext2D, text: string, width: number, height: number, maxWidth: number): void {
+  const line = lettering(text, { x: 0, y: -0.5, z: 0, height: 1, depth: 0, color: 0, tracking: 0.2 }, 'high');
+  line.computeBoundingBox();
+  const scale = Math.min(maxWidth / (2 * (line.boundingBox?.max.x ?? 1)), height * 0.5);
+  const corners = line.getAttribute('position');
+  context.beginPath();
+  for (let index = 0; index < corners.count; index += 1) {
+    const [x, y] = [width / 2 + corners.getX(index) * scale, height / 2 - corners.getY(index) * scale];
+    if (index % 4 === 0) {
+      context.moveTo(x, y);
+    } else {
+      context.lineTo(x, y);
+    }
+  }
+  context.fill();
+}
+
 const textureCache = new Map<string, Texture>();
 
 /** 畫一張招牌貼圖；沒有 DOM 就回傳 undefined。 */
@@ -68,7 +91,7 @@ function signTexture(text: string, style: SignStyle, aspect: number): Texture | 
     return undefined;
   }
   const { width, height } = signTextureSize(aspect);
-  const key = `${text}|${style.painted === true ? '' : style.background}|${style.color}|${style.border ?? ''}|${width}x${height}`;
+  const key = `${text}|${style.painted === true ? '' : style.background}|${style.color}|${style.border ?? ''}|${style.strokes === true ? 'strokes' : ''}|${width}x${height}`;
   const cached = textureCache.get(key);
   if (cached !== undefined) {
     return cached;
@@ -90,20 +113,24 @@ function signTexture(text: string, style: SignStyle, aspect: number): Texture | 
     context.lineWidth = borderPx;
     context.strokeRect(borderPx / 2, borderPx / 2, width - borderPx, height - borderPx);
   }
-  // 先用最大的字級量寬度，放不下就等比例縮小。
   const maxTextWidth = (width - 2 * borderPx) * 0.9;
-  let fontPx = Math.round((height - 2 * borderPx) * 0.68);
-  const fontOf = (px: number): string => `bold ${px}px sans-serif`;
-  context.font = fontOf(fontPx);
-  const measured = context.measureText(text).width;
-  if (measured > maxTextWidth) {
-    fontPx = Math.max(8, Math.floor((fontPx * maxTextWidth) / measured));
-    context.font = fontOf(fontPx);
-  }
   context.fillStyle = style.color;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(text, width / 2, height / 2 + fontPx * 0.04);
+  if (style.strokes === true) {
+    fillStrokes(context, text, width, height, maxTextWidth);
+  } else {
+    // 先用最大的字級量寬度，放不下就等比例縮小。
+    let fontPx = Math.round((height - 2 * borderPx) * 0.68);
+    const fontOf = (px: number): string => `bold ${px}px sans-serif`;
+    context.font = fontOf(fontPx);
+    const measured = context.measureText(text).width;
+    if (measured > maxTextWidth) {
+      fontPx = Math.max(8, Math.floor((fontPx * maxTextWidth) / measured));
+      context.font = fontOf(fontPx);
+    }
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, width / 2, height / 2 + fontPx * 0.04);
+  }
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

@@ -130,8 +130,15 @@ export function shoppingCartParts(offsetX = 0, offsetZ = 0): { readonly bars: Bu
   return { bars, wheels };
 }
 
+/** 回收架的招牌跟著店家：底板的顏色、字的樣式。 */
+const CORRAL_SIGNS = {
+  club: { board: 0x12706c, style: 'club' },
+  otterby: { board: 0x961a10, style: 'otterby' },
+} as const;
+type CorralSign = (typeof CORRAL_SIGNS)[keyof typeof CORRAL_SIGNS];
+
 /** 推車回收架：兩側欄杆、封閉的前端、門形的招牌架，裡面套著幾台推車。開口在後方（+Z）。 */
-function cartCorralParts(): BufferGeometry[] {
+function cartCorralParts(board: number): BufferGeometry[] {
   const rail = 0x8d99a6;
   const parts: BufferGeometry[] = [];
   for (const side of [-1, 1]) {
@@ -148,7 +155,7 @@ function cartCorralParts(): BufferGeometry[] {
     parts.push(box(6, 0.14, 0.14, 0, y, -7.93, rail));
   }
   // 招牌的底板（字另外貼在兩面）。
-  parts.push(box(5.9, 1.7, 0.16, 0, 5.4, -7.88, 0x12706c));
+  parts.push(box(5.9, 1.7, 0.16, 0, 5.4, -7.88, board));
   // 套在一起的推車：左邊三台、右邊兩台。
   for (const [x, z] of [
     [-1.3, -5.6],
@@ -221,7 +228,7 @@ export const DRAWN_OBSTACLE_TYPES = OBSTACLE_TYPES.filter(
 export type ModelObstacleType = Exclude<(typeof DRAWN_OBSTACLE_TYPES)[number], 'parked_car'>;
 
 /** 每一種的幾何（公尺）。 */
-export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry {
+export function createObstacleGeometry(type: ModelObstacleType, corral: CorralSign = CORRAL_SIGNS.club): BufferGeometry {
   switch (type) {
     case 'cone':
       return createTrafficConeGeometry();
@@ -232,7 +239,7 @@ export function createObstacleGeometry(type: ModelObstacleType): BufferGeometry 
       return assemble([...bars, ...wheels]);
     }
     case 'cart_corral':
-      return assemble(cartCorralParts());
+      return assemble(cartCorralParts(corral.board));
     case 'dumpster':
       return createDumpsterGeometry();
     case 'bollard':
@@ -299,7 +306,7 @@ function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry): Matrix4 {
  * 貨車車身兩側的字樣。其他種類沒有。
  * 每一片都有自己專用的材質，所以可以跟著它的模型一起淡（遮擋半透明）。
  */
-function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
+function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt, corral: CorralSign): Mesh[] {
   const headingRad = degToRad(obstacle.headingDeg);
   const ahead = forward(headingRad);
   const side = right(headingRad);
@@ -372,7 +379,7 @@ function obstacleLabels(type: ModelObstacleType, obstacle: ObbFt): Mesh[] {
       const outM = ftToM(obstacle.lengthFt / 2 - 0.12 + face * 0.1);
       return createSignMesh({
         text: signText('warehouse_club', 'CART RETURN'),
-        style: 'club',
+        style: corral.style,
         x: x + ahead.x * outM,
         y: ftToM(6.25),
         z: z + ahead.z * outM,
@@ -419,6 +426,7 @@ export function createObstacleMeshes(
     return created;
   };
   const site = sitePlanOf(source);
+  const corral = site?.monument?.rows[0]?.style === 'otterby' ? CORRAL_SIGNS.otterby : CORRAL_SIGNS.club;
   // 基地的設備就擺在障礙物的位置上（擋路的樹枝、「客滿」的牌子）：畫的是那一件，這裡不畫。
   const dressed = (x: number, z: number): boolean => site?.furniture.some((item) => item.x === x && item.z === z) ?? false;
   const indicesByType = new Map<ObstacleType, number[]>();
@@ -470,7 +478,7 @@ export function createObstacleMeshes(
       group.add(cars);
       continue;
     }
-    const geometry = createObstacleGeometry(type);
+    const geometry = createObstacleGeometry(type, corral);
     geometry.computeBoundingBox();
     const mesh = new InstancedMesh(geometry, materialFor(OBSTACLE_SURFACES[type]), indices.length);
     // 夠高、擋得住跟車鏡頭的才登記（子母車、回收架、貨車…）；交通錐、推車這些矮的不淡。
@@ -487,7 +495,7 @@ export function createObstacleMeshes(
       const matrix = obstacleMatrix(obstacle, geometry);
       mesh.setMatrixAt(instance, seated === undefined ? matrix : matrix.premultiply(seated));
       // 貼在模型上的字（回收架的 CART RETURN）：跟著這一個模型一起淡。
-      const labels = obstacleLabels(type, obstacle);
+      const labels = obstacleLabels(type, obstacle, corral);
       if (labels.length > 0) {
         // 這幾片字屬於哪個障礙物（被撞的車晃動時跟著走：effects/swayMeshes.ts）。
         for (const label of labels) {

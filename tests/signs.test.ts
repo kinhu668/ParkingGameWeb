@@ -2,6 +2,7 @@
 import { InstancedMesh } from 'three';
 import { describe, expect, test } from 'vitest';
 import { signText } from '../src/level/environmentSigns';
+import { COLORS } from '../src/props/otterbyMarketKit';
 import { SIGN_STYLES, SIGN_TEXTURE_MAX_PX, createSignMesh, signTextureSize } from '../src/props/signs';
 
 describe('招牌', () => {
@@ -37,5 +38,10 @@ describe('招牌', () => {
     expect(mesh.position.toArray()).toEqual([1, 2, 3]);
     expect(mesh.userData.signText).toBe('MAIL');
     expect(mesh).not.toBeInstanceOf(InstancedMesh);
+  });
+
+  test("OTTERBY'S MARKET 的牌子跟屋頂上的店名同樣的紅字與米白底，用同樣的筆畫寫", () => {
+    const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+    expect(SIGN_STYLES.otterby).toEqual({ background: css(COLORS.white), color: css(COLORS.red), strokes: true });
   });
 });

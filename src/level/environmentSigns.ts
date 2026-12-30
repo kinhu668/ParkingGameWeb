@@ -43,6 +43,8 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'BAKERY',
       'IN',
       'OUT',
+      'PROPANE',
+      'NO SMOKING',
       'DAPPLEFERN',
       'NURSERY',
       'LIFEGUARD',

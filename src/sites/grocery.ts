@@ -87,7 +87,7 @@ export const GROCERY: SitePlan = {
     { kind: 'stop', x: -64, z: 66.4, headingDeg: 0 },
     { kind: 'vanAccess', x: 36, z: -1.6, headingDeg: 180 },
   ],
-  monument: { x: -12, z: 64, rows: [{ text: signText('open_lot', "OTTERBY'S MARKET"), style: 'shopC', y: 3.6, height: 1.5 }] },
+  monument: { x: -12, z: 64, rows: [{ text: signText('open_lot', "OTTERBY'S MARKET"), style: 'otterby', y: 3.85, height: 2.4 }] },
   bollards: [26, 31].map((x) => ({ x, z: -1.6 })),
   furniture: [{ kind: 'hydrant', x: HYDRANT_X, z: 72.6, headingDeg: 180 }],
   trees: [

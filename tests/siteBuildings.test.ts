@@ -6,6 +6,17 @@ import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM, mToFt } from '../src/core/units';
 import { signText, signTextsFor } from '../src/level/environmentSigns';
 import type { LevelEnvironment } from '../src/level/levelSchema';
+import { bluffTerrain, PLATEAU } from '../src/props/beachBluffTerrain';
+import { POLES } from '../src/props/beachBluffTown';
+import { createBeachParts } from '../src/props/beachKit';
+import { headland, PIER } from '../src/props/beachPier';
+import { sandHeight } from '../src/props/beachProfile';
+import { RESTROOM } from '../src/props/beachRestroom';
+import { createVilla } from '../src/props/beachVilla';
+import { simple } from '../src/props/beachVillas';
+import { DOORS } from '../src/props/clubFront';
+import { GATE_Z, SOUTH, WALL_X } from '../src/props/clubSideKit';
+import { CURB_HEIGHT_FT } from '../src/props/curbs';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
 import { parkedCarPlates } from '../src/props/parkedCars';
 import { SHUTTLE_PLATE } from '../src/props/shuttleBusKit';
@@ -358,7 +369,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     back: -106,
     top: 35,
     bottom: -0.5,
-    signs: ["OTTERBY'S MARKET", 'PRODUCE', 'DAIRY', 'MEAT', 'BAKERY', 'IN', 'OUT', 'ICE'],
+    signs: ["OTTERBY'S MARKET", 'PRODUCE', 'DAIRY', 'MEAT', 'BAKERY', 'IN', 'OUT', 'ICE', 'PROPANE', 'NO SMOKING'],
     triangles: { low: 14_000, high: 50_000 },
     reach: { ground: 4, letters: 5, above: 5.5 },
   },
@@ -736,5 +747,129 @@ describe('招牌與鏡頭', () => {
         expect(high.z).toBeLessThanOrEqual((reach?.above ?? 0) + SLACK_FT);
       }
     }
+  });
+});
+
+describe.each(['low', 'high'] as const)('4-3 海邊，細節 %s：沒有東西懸在空中', (detail) => {
+  /** 模型的角換成關卡的座標（英尺）。 */
+  const placed = (id: SiteBuildingId): Corner[] => {
+    const z = SITE_LEVELS.flatMap(({ plan }) => plan.buildings).find((site) => site.id === id)?.z ?? NaN;
+    return cornersOf(build(id, detail)).map((corner) => ({ ...corner, position: corner.position.add(new Vector3(0, CURB_HEIGHT_FT, z)) }));
+  };
+  const [bluff, shore] = [placed('beachBluff'), placed('beachShore')];
+  const pick = (corners: readonly Corner[], mesh: string, inside: (at: Vector3) => boolean): Vector3[] =>
+    corners.flatMap(({ mesh: name, position }) => (name === mesh && inside(position) ? [position] : []));
+  const lowest = (points: readonly Vector3[]): number => points.reduce((low, { y }) => Math.min(low, y), Infinity);
+  const cliff = bluffTerrain(detail);
+  const ground = (x: number, z: number): number => Math.max(cliff.heightAt(x, z), sandHeight(x, z));
+
+  test('碼頭靠岸的那一頭擱在橋台上：牆腳埋在土裡，翼牆的後端插進山壁，樁與樓梯的柱子都站在地上', () => {
+    const under = ({ x }: Vector3, reach: number): boolean => Math.abs(x - PIER.x) < reach;
+    const walls = pick(bluff, 'stone', (at) => under(at, PIER.half + 1.7) && at.z < PIER.stair[0] + 0.2);
+    const rear = walls.reduce((back, { z }) => Math.min(back, z), Infinity);
+    expect(rear).toBeLessThan(PIER.from - 10);
+    for (const { x, y, z } of walls) {
+      if (z < rear + 0.01 || y < PIER.deck - 10) {
+        expect(y, `(${x.toFixed(1)}, ${z.toFixed(1)})`).toBeLessThan(ground(x, z));
+      }
+    }
+    // 板面厚 1 ft，底下是 1 ft 的墊木，再下面就是橋座。
+    expect(walls.some(({ y, z }) => Math.abs(y - PIER.deck + 2) < 0.01 && z > PIER.from)).toBe(true);
+    for (const z of [PIER.from + 12, PIER.from + 52]) {
+      expect(lowest(pick(shore, 'wood', (at) => under(at, PIER.half + 2) && Math.abs(at.z - z) < 1)), `樁 ${z}`).toBeLessThan(ground(PIER.x, z));
+    }
+    const feet = pick(bluff, 'wood', (at) => at.x > PIER.x + PIER.half && at.x < PIER.x + PIER.half + 7 && at.y < ground(at.x, at.z) - 0.5);
+    expect(new Set(feet.map(({ z }) => Math.round(z / 2))).size).toBeGreaterThanOrEqual(3);
+  });
+
+  test('電線桿的腳都在土裡，房子的草皮都鋪在崖頂上', () => {
+    for (const [x, z] of POLES) {
+      expect(lowest(pick(bluff, 'trim', (at) => Math.hypot(at.x - x, at.z - z) < 0.6)), `(${x}, ${z})`).toBeLessThan(cliff.heightAt(x, z));
+    }
+    const lawns = pick(bluff, 'land', ({ y }) => Math.abs(y - PLATEAU - 0.15) < 0.001);
+    expect(lawns.length).toBeGreaterThan(150);
+    for (const { x, z } of lawns) {
+      expect(cliff.heightAt(x, z), `(${x.toFixed(0)}, ${z.toFixed(0)})`).toBeGreaterThan(PLATEAU - 0.3);
+    }
+  });
+
+  test('岬角的起點埋在崖壁裡', () => {
+    const parts = createBeachParts();
+    headland(parts, detail);
+    const slope = parts.stucco[0]?.getAttribute('position');
+    // 一排一排，每一排的頭一點是起點。
+    const columns = detail === 'high' ? 105 : 22;
+    expect((slope?.count ?? 0) / columns).toBeGreaterThan(3);
+    expect((slope?.count ?? 1) % columns).toBe(0);
+    for (let index = 0; index < (slope?.count ?? 0); index += columns) {
+      const at = new Vector3().fromBufferAttribute(slope as NonNullable<typeof slope>, index);
+      expect(at.y).toBeLessThan(cliff.heightAt(at.x, at.z));
+    }
+  });
+
+  test('公廁：採光罩順著屋頂斜、底座坐在屋面上；椽子不比封簷板低；落水管從天溝通到地裡', () => {
+    const { west, east, north, south } = RESTROOM;
+    const above = ({ x, y, z }: Vector3): boolean => x > west - 2 && x < east + 2 && z > north - 3 && z < south + 3 && y > 7;
+    // 朝南的屋面是 5:12；離屋面多高。
+    const [up, roof] = [new Vector3(0, 12, 5).normalize(), shore.filter(({ mesh, position }) => mesh === 'trim' && above(position))];
+    const surface = Math.min(...roof.flatMap(({ position, normal }) => (normal.dot(up) > 0.999 ? [position.dot(up)] : [])));
+    const dome = pick(shore, 'enamel', above);
+    const heights = dome.map((at) => at.dot(up) - surface);
+    expect(Math.min(...heights)).toBeGreaterThan(0.8);
+    expect(Math.max(...heights)).toBeLessThan(1.6);
+    const [middle] = dome.map(({ x }) => x).sort((a, b) => a - b).slice(dome.length / 2);
+    expect(roof.some(({ position }) => Math.abs(position.x - (middle ?? NaN)) < 2.6 && Math.abs(position.dot(up) - surface) < 0.01)).toBe(true);
+
+    const eave = south + 2.2;
+    const board = roof.filter(({ position }) => Math.abs(position.z - eave) < 0.01).map(({ position }) => position);
+    const rafters = pick(shore, 'wood', (at) => above(at) && at.z > south + 1);
+    expect(lowest(rafters)).toBeGreaterThan(lowest(board));
+    for (const z of [south + 0.34, north - 0.34]) {
+      const pipe = pick(shore, 'trim', (at) => Math.hypot(at.x - west - 1, at.z - z) < 0.25);
+      expect(lowest(pipe)).toBeLessThan(CURB_HEIGHT_FT);
+      expect(Math.max(...pipe.map(({ y }) => y))).toBeGreaterThan(7);
+    }
+  });
+});
+
+test('4-3 崖頂後面幾排的房子：站在牆邊往上看是簷底，不會漏出天空', () => {
+  for (let seed = 0; seed < 12; seed += 1) {
+    const villa = createVilla('low', false, seed, () => 0);
+    simple(villa, { wide: 36, body: 0, trim: 0, accent: 0, tiles: [0, 0] });
+    const pieces = Object.values(villa.parts).flat().map((geometry) => new Mesh(geometry));
+    for (const [x, z] of [[18, 0.7], [-0.7, -10], [36.7, -10]] as const) {
+      expect(new Raycaster(new Vector3(x, 0.5, z), new Vector3(0, 1, 0)).intersectObjects(pieces).length, `${seed} (${x}, ${z})`).toBeGreaterThan(0);
+    }
+  }
+});
+
+describe.each(['low', 'high'] as const)('4-4 賣場側面，細節 %s', (detail) => {
+  const building = build('clubSide', detail);
+
+  test('店面的兩扇捲門關著，從停車場看不穿整棟樓', () => {
+    building.updateMatrixWorld();
+    for (const [x0, x1] of DOORS) {
+      for (const y of [1, 6, 12]) {
+        const from = new Vector3(WALL_X - 66.7 + (x0 + x1) / 2, y, SOUTH + 8).divideScalar(mToFt(1));
+        const [hit] = new Raycaster(from, new Vector3(0, 0, -1)).intersectObject(building);
+        expect(mToFt(hit?.point.z ?? -Infinity), `(${x0}, ${y})`).toBeGreaterThan(SOUTH);
+      }
+    }
+  });
+
+  test('鐵門上的兩塊牌子一樣大、一樣高、一樣的顏色', () => {
+    const trim = meshesOf(building).find(({ name }) => name === 'clubSide:trim');
+    const [positions, colors] = [trim?.geometry.getAttribute('position'), trim?.geometry.getAttribute('color')];
+    // 兩扇門的中間；門框與柵欄在牌子後面。
+    const [west = [], east = []] = [10.4, 29.8].map((middle) =>
+      Array.from({ length: positions?.count ?? 0 }, (_, index) => {
+        const { x, y, z } = new Vector3().fromBufferAttribute(positions as NonNullable<typeof positions>, index).multiplyScalar(mToFt(1));
+        const onPlate = Math.abs(x - middle) < 2.4 && y > 4.3 && y < 6.5 && z > GATE_Z + 0.13 && z < GATE_Z + 0.27;
+        return onPlate ? [x - middle, y, z, colors?.getX(index) ?? NaN, colors?.getY(index) ?? NaN, colors?.getZ(index) ?? NaN] : [];
+      }).flat(),
+    );
+    expect(west.length).toBeGreaterThan(300);
+    expect(east.length).toBe(west.length);
+    expect(east.every((value, index) => Math.abs(value - (west[index] ?? NaN)) < 0.002)).toBe(true);
   });
 });
