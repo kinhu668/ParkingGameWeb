@@ -881,6 +881,17 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       }
     });
 
+    test('消防栓左右各 15 ft 的路緣漆紅', () => {
+      const red = curbLines(CURBS.filter(({ paint }) => paint === 'red'));
+      for (const { x, z } of plan.furniture.filter(({ kind }) => kind === 'hydrant')) {
+        for (let along = -14.75; along < 15; along += 0.5) {
+          const beside = (lines: readonly LineFt[]): boolean =>
+            lines.some(([x0, z0, x1, z1]) => Math.abs((z0 + z1) / 2 - z) < 6 && Math.min(x0, x1) <= x + along && Math.max(x0, x1) >= x + along);
+          expect(!beside(curbs) || beside(red), `消防栓 (${x}, ${z}) 旁邊的 x = ${x + along} 沒有漆紅`).toBe(true);
+        }
+      }
+    });
+
     test('離消防栓至少 15 ft；行人穿越道前面空出 20 ft', () => {
       const hydrants = plan.furniture.filter(({ kind }) => kind === 'hydrant');
       const crossings = plan.stripes.filter(({ color, width }) => color === 'white' && width === 2).map(({ line: [x0, , x1] }) => [Math.min(x0, x1), Math.max(x0, x1)] as const);

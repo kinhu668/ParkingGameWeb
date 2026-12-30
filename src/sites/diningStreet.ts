@@ -13,7 +13,7 @@ const BLUE_STALL = [99, 121] as const;
 /** 前面兩格改成的戶外座位：擋車塊、4 ft 空地、32 ft 的平台（props/diningParklet.ts）；圍著平台中心。 */
 const PARKLET = { x: 30.235, z: 16 } as const;
 
-const SOUTH = streetSide({ corner: CORNER_X, curb: CURB_Z, end: -HORIZON, walk: 12, redFrom: 114, driveways: [] });
+const SOUTH = streetSide({ corner: CORNER_X, curb: CURB_Z, end: -HORIZON, walk: 12, redFrom: 111, driveways: [] });
 const NORTH = streetSide({ corner: CORNER_X, curb: -CURB_Z, end: -HORIZON, walk: 12, redFrom: 122, driveways: [], painted: [[...BLUE_STALL, 'blue']] });
 const CROSS = junction({ corner: CORNER_X, curbs: [-CURB_Z, CURB_Z], lane: 11, from: 90, reach: HORIZON });
 
@@ -41,7 +41,7 @@ export const DINING_STREET: SitePlan = {
     ...parkingTees(-CURB_Z, [-121, -99, -77, -55, -33, -11, 11, 33, 55, 77, 99]),
   ],
   marks: [{ kind: 'access', x: 110, z: -14.6, headingDeg: 270 }],
-  posts: [{ kind: 'access', x: 110, z: -20.8, headingDeg: 0 }],
+  posts: [{ kind: 'access', x: 110, z: -20.8, headingDeg: 180 }],
   monument: null,
   bollards: [],
   furniture: [
@@ -97,8 +97,8 @@ export const DINING_STREET: SitePlan = {
     { line: [-140, 110, 140, 110], count: 8, width: 24, height: 36 },
   ],
   backdrops: [
-    { x: 210, z: -92, facingX: -1, facingZ: 0, width: 110, depth: 70, height: 34, wall: 0xb39a7c, accent: 0x35584f, lit: true },
-    { x: 210, z: 92, facingX: -1, facingZ: 0, width: 110, depth: 70, height: 30, wall: 0x9d6b52, accent: 0x3b4650, lit: true },
+    { x: 210, z: -92, facingX: -1, facingZ: 0, width: 110, depth: 70, height: 34, wall: 0xb39a7c, accent: 0x35584f, lit: true, windows: true },
+    { x: 210, z: 92, facingX: -1, facingZ: 0, width: 110, depth: 70, height: 30, wall: 0x9d6b52, accent: 0x3b4650, lit: true, windows: true },
   ],
   // 店的後面。
   groundCover: [
@@ -106,6 +106,7 @@ export const DINING_STREET: SitePlan = {
     [-HORIZON, 92, 138, HORIZON],
   ],
   raised: [...NORTH.raised, ...SOUTH.raised],
+  afterglow: true,
   shadow: { minXFt: -130, maxXFt: 130, minZFt: -60, maxZFt: 60 },
   litCars: [
     // 並排停在旁邊送貨的那一台、開過去的、跟在後面等著的。

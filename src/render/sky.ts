@@ -92,23 +92,38 @@ const BAKE_FAR = 10;
 const SKY_BOX_SCALE = 8;
 const COLOR_ITEM_SIZE = 4;
 
-/** 包在鏡頭外面的一顆球：地平線以上是往上漸淡的霾，以下是不透明的地面反彈色。 */
-function createHazeDome(material: MeshBasicMaterial, sky: SkyPreset, fog: FogPreset): Mesh {
+/** 晚霞在某個仰角的不透明度；toward 是那個方向朝著太陽多少（0 = 背對，1 = 正對）：背對的那一面淡一些，也沒那麼高。 */
+export function afterglowOpacityAt(elevationDeg: number, toward: number, topDeg: number): number {
+  const remaining = 1 - Math.max(elevationDeg, 0) / (topDeg * (0.65 + 0.35 * toward));
+  return remaining <= 0 ? 0 : (0.7 + 0.2 * toward) * remaining ** 1.5;
+}
+
+/** 包在鏡頭外面的一顆球：地平線以上是往上漸淡的霾（後面可以有晚霞），以下是不透明的地面反彈色。 */
+function createHazeDome(material: MeshBasicMaterial, sky: SkyPreset, fog: FogPreset, sun: Direction3): Mesh {
   const geometry = new SphereGeometry(1, SPHERE_WIDTH_SEGMENTS, SPHERE_HEIGHT_SEGMENTS);
   const positions = geometry.getAttribute('position');
   // 穹頂畫出來時會整張乘上 SKY_CONFIG.intensity；先除回來，地平線那一圈才剛好是霧色。
   const haze = new Color(fog.color).multiplyScalar(1 / sky.intensity);
   const ground = new Color(fog.groundColor).multiplyScalar(1 / sky.intensity);
+  const { afterglow } = sky;
+  const [sunward, opposite] = [afterglow?.sunward ?? 0, afterglow?.opposite ?? 0].map((color) => new Color(color).multiplyScalar(1 / sky.intensity));
+  const glow = new Color();
   const mixed = new Color();
   const colors = new Float32Array(positions.count * COLOR_ITEM_SIZE);
   for (let index = 0; index < positions.count; index += 1) {
     // 球半徑是 1，所以 y 就是仰角的正弦。
     const elevationDeg = (Math.asin(Math.min(Math.max(positions.getY(index), -1), 1)) * 180) / Math.PI;
     mixed.copy(haze).lerp(ground, groundBlendAt(elevationDeg));
-    colors.set(
-      [mixed.r, mixed.g, mixed.b, hazeOpacityAt(elevationDeg, sky.overcast)],
-      index * COLOR_ITEM_SIZE,
-    );
+    let opacity = hazeOpacityAt(elevationDeg, sky.overcast);
+    if (afterglow !== undefined && sunward !== undefined && opposite !== undefined) {
+      const [x, z] = [positions.getX(index), positions.getZ(index)];
+      const toward = 0.5 + (0.5 * (x * sun.x + z * sun.z)) / Math.max(Math.hypot(x, z) * Math.hypot(sun.x, sun.z), 1e-6);
+      // 晚霞在霾的後面：兩層疊成一層，顏色照各自蓋住多少混。
+      const behind = (1 - opacity) * afterglowOpacityAt(elevationDeg, toward, afterglow.topDeg);
+      mixed.lerp(glow.copy(opposite).lerp(sunward, toward), behind / (opacity + behind || 1));
+      opacity += behind;
+    }
+    colors.set([mixed.r, mixed.g, mixed.b, opacity], index * COLOR_ITEM_SIZE);
   }
   geometry.setAttribute('color', new BufferAttribute(colors, COLOR_ITEM_SIZE));
 
@@ -282,7 +297,7 @@ export function createSkyEnvironment(
   const bakeScene = new Scene();
   // 霾要畫在天空之後（兩者都不寫深度，靠 renderOrder 決定先後）。
   const hazeMaterial = createHazeMaterial();
-  const haze = createHazeDome(hazeMaterial, skyPreset, fogPreset);
+  const haze = createHazeDome(hazeMaterial, skyPreset, fogPreset, sunDirection);
   haze.renderOrder = 1;
   bakeScene.add(haze);
   // 整片都是霧色的（四面都是牆的車庫）不畫天空：疊在下面會透出一點點雜訊，全黑的地方看得出一圈一圈。

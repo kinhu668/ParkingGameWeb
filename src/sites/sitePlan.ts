@@ -331,6 +331,8 @@ export interface SitePlan {
   readonly openHorizon?: 'north' | 'all';
   /** 霾比這種天氣原本的退遠幾倍：從坡上才看得到坡底的海灣，從頂樓才看得到四周的樓。不填 = 1。 */
   readonly hazeScale?: number;
+  /** 黃昏的天邊有晚霞。 */
+  readonly afterglow?: true;
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
   readonly outdoors?: false;
 }

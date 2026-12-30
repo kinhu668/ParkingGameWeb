@@ -12,6 +12,7 @@ import { LEVEL_WEATHERS } from '../src/level/levelSchema';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import {
+  FOG_CONFIG,
   GROUND_CONFIG,
   LOT_PROPS_CONFIG,
   POST_CONFIG,
@@ -29,6 +30,7 @@ import {
   weatherPreset,
   weatherQuality,
 } from '../src/render/weatherPresets';
+import { sitePlanOf } from '../src/sites';
 
 describe('?weather= 的解析', () => {
   test('七種天氣', () => {
@@ -119,6 +121,13 @@ describe('天氣預設值', () => {
     expect(garage.fog.color).toBe(0x000000);
     expect(garage.sun.intensity).toBe(0);
     expect(garage.hemisphere.intensity).toBe(0);
+  });
+
+  test('晚霞只在寫了 afterglow 的基地；寫了的關卡都是黃昏', () => {
+    expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).sky.afterglow !== undefined)).toEqual([]);
+    expect(weatherPreset('dusk', { afterglow: true }).sky.afterglow?.topDeg).toBeGreaterThan(FOG_CONFIG.hazeTopDeg);
+    const glowing = LEVELS.filter((level) => sitePlanOf(level)?.afterglow);
+    expect(glowing.map(({ id, weather }) => [id, weather])).toEqual([['w4_l05', 'dusk']]);
   });
 
   test('黃昏：太陽很低而暖、影子長；乾地上沒有倒影；路燈亮著；太陽從原型關的樓讓開的方位來', () => {

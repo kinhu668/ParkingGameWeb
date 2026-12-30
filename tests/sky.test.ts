@@ -4,7 +4,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { describe, expect, test } from 'vitest';
 import { degToRad } from '../src/core/units';
 import { FOG_CONFIG, SKY_CONFIG, SUN_CONFIG } from '../src/render/renderConfig';
-import { SUN_DIRECTION, directionToSun, groundBlendAt, hazeOpacityAt, refineClouds } from '../src/render/sky';
+import { SUN_DIRECTION, afterglowOpacityAt, directionToSun, groundBlendAt, hazeOpacityAt, refineClouds } from '../src/render/sky';
 
 const DIGITS = 9;
 
@@ -100,6 +100,24 @@ describe('地平線的霾（遠處的地面融進天空）', () => {
   test('沒有硬邊：地平線上方第一度只淡一點，頂端附近已經幾乎透明', () => {
     expect(hazeOpacityAt(1)).toBeGreaterThan(0.7);
     expect(hazeOpacityAt(FOG_CONFIG.hazeTopDeg - 0.5)).toBeLessThan(0.02);
+  });
+
+  test('晚霞：往上變淡，到頂端以上沒有；朝太陽的那一面比較濃，也比較高', () => {
+    const top = 40;
+    for (const toward of [0, 0.5, 1]) {
+      let previous = 1;
+      for (let elevationDeg = 0; elevationDeg <= 25; elevationDeg += 1) {
+        const opacity = afterglowOpacityAt(elevationDeg, toward, top);
+        expect(opacity).toBeLessThan(previous);
+        expect(opacity).toBeGreaterThan(0);
+        previous = opacity;
+      }
+      expect(afterglowOpacityAt(top, toward, top)).toBe(0);
+      expect(afterglowOpacityAt(90, toward, top)).toBe(0);
+    }
+    expect(afterglowOpacityAt(10, 1, top)).toBeGreaterThan(afterglowOpacityAt(10, 0, top));
+    expect(afterglowOpacityAt(30, 0, top)).toBe(0);
+    expect(afterglowOpacityAt(30, 1, top)).toBeGreaterThan(0);
   });
 
   test('地平線以上是霧色，以下漸漸換成地面反彈色', () => {

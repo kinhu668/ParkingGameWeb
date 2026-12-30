@@ -5,6 +5,7 @@
 import type { Scene } from 'three';
 import type { WeatherId } from '../core/weather';
 import { ftToM } from '../core/units';
+import type { SitePlan } from '../sites/sitePlan';
 import type { BloomSettings, QualityLevel, QualitySettings } from './quality';
 import {
   FOG_CONFIG,
@@ -37,6 +38,15 @@ export interface SkyPreset {
    * Preetham 天空畫不出陰天，用這一層把天空壓成灰的。
    */
   readonly overcast: number;
+  /** 晚霞：地平線上面的一圈橘色，朝太陽的那一面最亮、也最高；不給 = 沒有。 */
+  readonly afterglow?: AfterglowPreset;
+}
+
+/** 晚霞的顏色（朝太陽、背太陽）與最高到幾度。 */
+export interface AfterglowPreset {
+  readonly sunward: number;
+  readonly opposite: number;
+  readonly topDeg: number;
 }
 
 /** 主光：太陽，夜晚是月亮。方位用 heading 約定（0 = 北，順時針為正）。 */
@@ -280,6 +290,9 @@ const DUSK: WeatherPreset = {
   // 天光比畫面上看到的天空亮：陰影裡的柏油才不會黑成一片。
   surroundings: { skyTint: [1.95, 1.8, 1.55], fill: 0.3 },
 };
+
+/** 黃昏的晚霞：太陽那一面橘色，對面是粉的。 */
+const AFTERGLOW: AfterglowPreset = { sunward: 0xff9a46, opposite: 0xf59f80, topDeg: 40 };
 
 /** 門檻放在噪聲值域（0–1）之外：整片都不濕。 */
 const DRY_GROUND: GroundWetnessPreset = {
@@ -565,11 +578,11 @@ export function sunAzimuthDeg(weather: WeatherId, levelId?: string): number {
   return override ?? WEATHER_PRESETS[weather].sun.azimuthDeg;
 }
 
-/** 這種天氣的數值；hazeScale：霾退遠幾倍（SitePlan 的 hazeScale）。 */
-export function weatherPreset(weather: WeatherId, hazeScale = 1): WeatherPreset {
+/** 這種天氣的數值；hazeScale：霾退遠幾倍，afterglow：天邊有晚霞（都在 SitePlan 裡）。 */
+export function weatherPreset(weather: WeatherId, { hazeScale = 1, afterglow }: Pick<SitePlan, 'hazeScale' | 'afterglow'> = {}): WeatherPreset {
   const preset = WEATHER_PRESETS[weather];
-  const { fog } = preset;
-  return { ...preset, fog: { ...fog, nearM: fog.nearM * hazeScale, farM: fog.farM * hazeScale } };
+  const { fog, sky } = preset;
+  return { ...preset, sky: afterglow ? { ...sky, afterglow: AFTERGLOW } : sky, fog: { ...fog, nearM: fog.nearM * hazeScale, farM: fog.farM * hazeScale } };
 }
 
 /**
