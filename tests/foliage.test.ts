@@ -1,11 +1,12 @@
 // 有葉子的樹與灌木：貼圖可重現、遠處不變稀，樹冠大致填滿單位球。
-import { Box3, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, type BufferAttribute, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { createRng } from '../src/core/rng';
 import {
   createBranchedTrunk,
   createLeafCluster,
   createLeafMaterial,
+  createShrub,
   createShrubCluster,
   createTreeCrown,
   finishLeaves,
@@ -63,6 +64,25 @@ test('灌木：同一個種子長出同一叢，大致填滿半徑 1 的球；�
   const mean = (part: typeof lights): number => part.reduce((sum, { light }) => sum + light, 0) / part.length;
   const half = lights.length / 2;
   expect(mean(lights.slice(0, half))).toBeLessThan(0.8 * mean(lights.slice(half)));
+});
+
+test('高細節的灌木裡面墊著一層葉片：從哪個方向往縫裡看都有葉子，而且不黑', () => {
+  const [position, color] = (['position', 'color'] as const).map((name) => createShrub('high').getAttribute(name));
+  const core: Vector3[] = [];
+  for (let first = 0; first < (position?.count ?? 0); first += 4) {
+    const middle = [0, 1, 2, 3].reduce((sum, corner) => sum.add(new Vector3().fromBufferAttribute(position as BufferAttribute, first + corner)), new Vector3()).divideScalar(4);
+    if (middle.length() < 0.55) {
+      core.push(middle.normalize());
+      expect(color?.getY(first)).toBeGreaterThan(0.5);
+    }
+  }
+  for (let y = -0.35; y <= 1; y += 0.15) {
+    for (let around = 0; around < 6.28; around += 0.4) {
+      const flat = Math.sqrt(1 - y * y);
+      const toward = new Vector3(Math.cos(around) * flat, y, Math.sin(around) * flat);
+      expect(Math.max(...core.map((middle) => middle.dot(toward))), `${y} ${around}`).toBeGreaterThan(Math.cos((33 * Math.PI) / 180));
+    }
+  }
 });
 
 test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () => {

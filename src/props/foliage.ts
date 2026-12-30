@@ -407,9 +407,24 @@ export function createTreeCrown(detail: VehicleDetail): BufferGeometry {
   );
 }
 
+/** 灌木裡面墊著的大葉片：葉面之間的縫看進去是暗一點的葉子，不是黑的洞。 */
+function createShrubCore(rng: Rng): BufferGeometry {
+  return cardGeometry(
+    Array.from({ length: 40 }, (_, index) => {
+      const y = 1 - (index + 0.5) / 28;
+      const flat = Math.sqrt(1 - y * y);
+      const normal = new Vector3(Math.cos(index * 2.39996) * flat, y, Math.sin(index * 2.39996) * flat);
+      const across = new Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(normal).normalize();
+      const up = normal.clone().cross(across);
+      return { middle: normal.clone().multiplyScalar(0.52), across: across.multiplyScalar(0.34), up: up.multiplyScalar(0.34), normal, light: () => 0.62, warm: 0.05 };
+    }),
+  );
+}
+
 /** 灌木的單位幾何。 */
 export function createShrub(detail: VehicleDetail): BufferGeometry {
-  return detail === 'high' ? createShrubCluster(createRng(SHRUB_SEED), 420, 0.36) : createShrubCluster(createRng(SHRUB_SEED), 80, 0.66);
+  const rng = createRng(SHRUB_SEED);
+  return detail === 'high' ? mergeGeometries([createShrubCluster(rng, 420, 0.36), createShrubCore(rng)]) : createShrubCluster(rng, 80, 0.66);
 }
 
 /** 開花的灌木用的花色：`shrub` 拿到它，只有一部分是花，其餘還是綠葉。 */
