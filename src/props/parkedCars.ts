@@ -33,6 +33,7 @@ import {
   LOT_PROPS_CONFIG as LOT,
   PARKED_CAR_PAINTS,
 } from '../render/renderConfig';
+import { addCabSeats } from '../vehicle/cabSeats';
 import { plateText } from '../vehicle/carFittings';
 import {
   createCarModelParts,
@@ -69,6 +70,8 @@ const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, Res
   upholstery: { color: LOT.carUpholsteryColor, roughness: LAMP_ROUGHNESS, metalness: 0 },
   cargo: { roughness: 0.75, metalness: 0 },
 };
+/** 玻璃又高又大的工作車：車窗後面的駕駛室另外做（vehicle/cabSeats.ts）。 */
+const CAB_MODELS: ReadonlySet<CarModelId> = new Set<CarModelId>(['van', 'camper', 'flatbed', 'landscaper']);
 const TIRE_LOOK: RestLook = {
   color: VISUAL.tireColor,
   roughness: VISUAL.tireRoughness,
@@ -258,6 +261,8 @@ export function createParkedCars(
   // 車殼沒有底：影子要兩面都投，只投背面的話陽光會從車底漏到車子旁邊的地上，車像浮著。
   paintMaterial.shadowSide = DoubleSide;
   const restMaterial = createRestMaterial();
+  const cabMaterial = createRestMaterial();
+  addCabSeats(cabMaterial);
   // 車牌上的字：與玩家車的黑飾條同一種塑膠。
   const trim = createSurfaceMaterial('plastic', {
     space: 'local',
@@ -318,7 +323,7 @@ export function createParkedCars(
       return cars[index]?.curbside === true && Math.abs(climb) > 0.01 ? -Math.sign(climb) * CURBED_WHEEL_RAD : 0;
     }), 1));
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
-    const body = add('rest', rest, restMaterial);
+    const body = add('rest', rest, CAB_MODELS.has(model) ? cabMaterial : restMaterial);
     body.userData.body = parts.body;
     // 車斗、樹苗、車頂的板子不是烤漆，也要有影子。
     body.castShadow = parts.body.has('cargo');

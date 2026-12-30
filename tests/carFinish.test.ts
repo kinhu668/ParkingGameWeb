@@ -85,6 +85,18 @@ describe('著色器', () => {
   });
 });
 
+describe('工作車的駕駛室（vehicle/cabSeats.ts）', () => {
+  test('快遞車、露營車、兩台平頭貨車換成有形狀的座椅；其他車款的著色器照舊', () => {
+    const cabs = CAR_MODEL_IDS.filter((model) => {
+      const { fragmentShader } = compiled(instancedPart(parked(model, 1, 'low'), `parkedCars:${model}:rest`).material as Material);
+      const [shaped, plain] = ['seeCab', 'seeCabin'].map((name) => fragmentShader.includes(`${name}( diffuseColor.rgb, carThrough );`));
+      expect(shaped, model).toBe(!plain);
+      return shaped;
+    });
+    expect([...cabs].sort()).toEqual(['camper', 'flatbed', 'landscaper', 'van']);
+  });
+});
+
 describe('每台車的亂數', () => {
   test('各台不同，和車的位置無關（被撞得晃動時不會閃）；淡掉時的替身拿到同一個值', () => {
     const cars = parked('suv', 3);

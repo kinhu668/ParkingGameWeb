@@ -212,7 +212,7 @@ function createWindows(detail: VehicleDetail): Piece[] {
   const [a, bend_, low, high_, top] = DOOR_GLASS as readonly [Uv, Uv, Uv, Uv, Uv];
   const slant = (y: number): number => low[0] + ((high_[0] - low[0]) * (y - low[1])) / (high_[1] - low[1]) + 0.012;
   const sill = (y: number): number => Math.min(a[0] - 0.012, low[0] + ((bend_[0] - low[0]) * (y - low[1])) / (bend_[1] - low[1]) - 0.02);
-  const door = [1.21, 1.265, 1.325].map((y) => [y, [slant(y), sill(y)]] as const);
+  const door = [1.225, 1.265, 1.325].map((y) => [y, [slant(y), sill(y)]] as const);
   return [
     ['trim', createRim(wrap, roundedLoop(windscreen, 0.07, arcs, step), RUBBER_M, 0.013, high)],
     ['glass', createPane(wrap, front)],

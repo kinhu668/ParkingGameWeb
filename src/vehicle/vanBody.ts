@@ -148,8 +148,8 @@ export function createVanShell(rearZM: number, detail: VehicleDetail): VanShell 
   };
 }
 
-/** 看不見的一小片玻璃，藏在駕駛座後面：著色器照著全部玻璃的範圍算座椅的位置，少了它座椅會擠在前擋後面。 */
-const createCabinMark = (): BufferGeometry => new PlaneGeometry(0.01, 0.01).translate(0, 1.6, -0.2);
+/** 看不見的一小片玻璃，藏在駕駛座後面：著色器照著全部玻璃的範圍算座椅的位置（cabSeats.ts），這裡是駕駛室的後壁。 */
+const createCabinMark = (): BufferGeometry => new PlaneGeometry(0.01, 0.01).translate(0, 1.6, -0.72);
 
 /** 加工完的車身、配件、輪子、車牌（rearPlate：後車牌的牌面中心）依材質分區併起來。 */
 export function assembleVan(shell: VanShell, extras: Pieces, wheel: VanWheelStyle, rearPlate: Point3, detail: VehicleDetail): CarModelParts {
