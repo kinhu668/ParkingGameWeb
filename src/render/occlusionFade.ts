@@ -11,6 +11,7 @@ import {
   Color,
   EqualDepth,
   InstancedBufferAttribute,
+  InstancedMesh,
   LessEqualDepth,
   Matrix4,
   Mesh,
@@ -389,6 +390,12 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
     if (sources.some((mesh) => !prepared.has(mesh))) {
       group.standIns = createStandIns(group.occluder);
       sources.forEach((mesh) => prepared.add(mesh));
+    }
+  }
+  // 整批的外框先算好：three 第一次畫才算，那時候已經藏起來的車不在裡面，之後小畫面畫它的本尊會被當成在鏡頭外面。
+  for (const mesh of prepared) {
+    if (mesh instanceof InstancedMesh) {
+      mesh.computeBoundingSphere();
     }
   }
 

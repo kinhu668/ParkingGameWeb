@@ -489,6 +489,8 @@ describe('背景車', () => {
       expect(standIns(mesh)).toHaveLength(1);
       expect(instanceScale(mesh, 0)).toBe(0);
       expect(instanceScale(mesh, 1)).toBeGreaterThan(1);
+      // 藏起來的那一台還算在整批的外框裡：後視鏡、倒車鏡頭畫它的本尊時，才不會被當成在鏡頭外面。
+      expect(mesh.boundingSphere?.containsPoint(new Vector3(0, 0, ftToM(13)))).toBe(true);
     }
     // 烤漆的替身帶著這台車自己的車色。
     const paint = cars.getObjectByName('parkedCars:sedan:paint');
