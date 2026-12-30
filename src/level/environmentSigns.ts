@@ -88,7 +88,7 @@ export const ENVIRONMENT_SIGNS: Readonly<Record<LevelEnvironment, EnvironmentSig
       'CLOSED',
       'CLEARANCE 9 FT',
       'BURGERS',
-      'ROCKET BURGER',
+      'PICKLE BURGER',
       'DOUBLE ORBIT',
       'CHEESE COMET',
       'CHILI DOG',

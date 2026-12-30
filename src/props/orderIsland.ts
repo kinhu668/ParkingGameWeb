@@ -48,7 +48,7 @@ const sign = (text: string): string => signText('open_lot', text);
 
 function menuPanels(): readonly MenuPanel[] {
   return [
-    { title: sign('BURGERS'), items: [[sign('ROCKET BURGER'), 8, 95], [sign('DOUBLE ORBIT'), 10, 50], [sign('CHEESE COMET'), 7, 75], [sign('CHILI DOG'), 6, 25]], hero: 'burger', pair: ['hotDog', 'fries'] },
+    { title: sign('BURGERS'), items: [[sign('PICKLE BURGER'), 8, 95], [sign('DOUBLE ORBIT'), 10, 50], [sign('CHEESE COMET'), 7, 75], [sign('CHILI DOG'), 6, 25]], hero: 'burger', pair: ['hotDog', 'fries'] },
     { title: sign('SHAKES'), items: [[sign('STRAWBERRY'), 5, 95], [sign('MINT CHIP'), 5, 95], [sign('VANILLA MALT'), 6, 45], [sign('DILL FLOAT'), 4, 75]], hero: 'strawberry', pair: ['mint', 'vanilla'] },
     { title: sign('SIDES'), items: [[sign('FRENCH FRIES'), 3, 95], [sign('PICKLE SPEAR'), 1, 50], [sign('ONION RINGS'), 4, 25], [sign('SODA POP'), 2, 75]], hero: 'pickle', pair: ['fries', 'soda'] },
   ];

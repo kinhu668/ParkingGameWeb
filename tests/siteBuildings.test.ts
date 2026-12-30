@@ -462,7 +462,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     back: -28.8,
     top: 12.2,
     signs: [
-      'BURGERS', 'ROCKET BURGER', 'DOUBLE ORBIT', 'CHEESE COMET', 'CHILI DOG',
+      'BURGERS', 'PICKLE BURGER', 'DOUBLE ORBIT', 'CHEESE COMET', 'CHILI DOG',
       'SHAKES', 'STRAWBERRY', 'MINT CHIP', 'VANILLA MALT', 'DILL FLOAT',
       'SIDES', 'FRENCH FRIES', 'PICKLE SPEAR', 'ONION RINGS', 'SODA POP',
       'THANK YOU', 'ORDER HERE', 'CLOSED', 'PICK UP', 'EXIT', 'CLEARANCE 9 FT',
