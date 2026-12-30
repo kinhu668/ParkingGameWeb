@@ -367,6 +367,9 @@ export const INTRO_FLIGHT_CONFIG = {
   holdSeconds: 0.9,
   /** 第一眼：離車位中心多遠、多高，看著地上的車位。 */
   opening: { backM: ftToM(34), heightM: ftToM(14), lookYM: ftToM(2) },
+  /** 第一眼的鏡頭底下有比這高的東西就往前挪，最近到這裡為止（再近車位就裝不進畫面）。 */
+  openingOverM: ftToM(8),
+  openingNearestM: ftToM(16),
   /** 路邊的車位：從車道這一側斜斜看向路緣，轉這麼多。 */
   curbsideTurnRad: degToRad(28),
   /** 飛到一段路的中間時的擺位；有 PerLength 的跟著這一段的長度加。 */

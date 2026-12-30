@@ -9,10 +9,10 @@ import { LEVELS } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import type { ParkingSpot } from '../src/level/parkingJudge';
 import { PROTOTYPE_LEVEL } from '../src/level/prototypeLayout';
-import { collectCameraBlockers } from '../src/render/cameraBlockers';
+import { blockerTopM, collectCameraBlockers } from '../src/render/cameraBlockers';
 import { createGameCamera } from '../src/render/gameCamera';
 import { createIntroCamera, type IntroShot } from '../src/render/introCamera';
-import { pointInBox, type SightBox } from '../src/render/occlusionFade';
+import { pointInBox, segmentHitsBox, type SightBox } from '../src/render/occlusionFade';
 import { INTRO_FLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { chaseFarFor } from '../src/render/siteCamera';
 import { viewHeightAt } from '../src/render/terrainView';
@@ -121,6 +121,11 @@ describe.each(LEVELS)('$id', (level) => {
       });
       // 出口的框比直式的畫面寬：左右兩邊會在外面。
       expect(seen.length).toBeGreaterThanOrEqual(layout.goal === 'exit' ? 3 : 7);
+      // 畫面下緣的中間是地面，不是廂型車、貨車的車頂。
+      const eye = onFlat(camera?.position ?? stage.arrival.position);
+      const low = onFlat(new Vector3(0, -0.8, 0.5).unproject(camera ?? stage.arrival)).sub(eye);
+      const ground = eye.clone().addScaledVector(low, -eye.y / low.y);
+      expect(blockers.filter((box) => mToFt(blockerTopM(box)) > 8 && segmentHitsBox(eye, ground, box))).toEqual([]);
     });
 
     test('一路不穿過東西，不會太快，五秒上下就到', () => {
