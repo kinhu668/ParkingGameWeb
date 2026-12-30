@@ -400,8 +400,35 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   diningNorth: { environment: 'city_street', left: -150, right: 138, back: -60, top: 34, signs: [], triangles: { low: 16_000, high: 55_000 }, reach: { ground: 3, letters: 3, above: 6 } },
   diningSouth: { environment: 'city_street', left: -138, right: 150, back: -60, top: 34, signs: [], triangles: { low: 16_000, high: 55_000 }, reach: { ground: 3, letters: 3, above: 6 } },
   diningParklet: { environment: 'city_street', left: -20, right: 20, back: -3.5, top: 10, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 3.5 },
-  airfield: { environment: 'open_lot', left: -420, right: 501, back: -540, top: 173, signs: [], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 5 },
-  airportBooth: { environment: 'open_lot', left: -6.5, right: 27, back: -17, top: 17.5, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 15 },
+  // 整座機場：五架飛機、航廈、塔台、停機坪都在同一塊遠景裡，三角形比一間店多。
+  airfield: {
+    environment: 'open_lot',
+    left: -420,
+    right: 501,
+    back: -540,
+    top: 173,
+    bottom: -0.5,
+    signs: ['AIRPORT PROPERTY', 'NO TRESPASSING', 'A', 'B2', 'TERMINAL PARKING', 'HOTEL'],
+    triangles: { low: 21_000, high: 50_000 },
+    reach: null,
+    front: 5,
+  },
+  // 車道比島低 0.5 ft；價目牌站在西南邊的花圃裡，雨棚蓋住兩條車道。
+  airportBooth: {
+    environment: 'open_lot',
+    left: -10.6,
+    right: 32.1,
+    back: -16.5,
+    top: 17.5,
+    bottom: -0.5,
+    signs: [
+      'LONG TERM PARKING', 'EXIT', 'PAY HERE', 'OPEN', 'INSERT TICKET', 'HELP', 'TAKE TICKET', 'CAMERAS IN USE',
+      'RATES', 'FIRST HOUR', 'EACH DAY', 'EACH WEEK', 'LOST TICKET',
+    ],
+    triangles: { low: 6_000, high: 20_000 },
+    reach: null,
+    front: 19.3,
+  },
   shuttleBus: { environment: 'open_lot', left: -13.5, right: 13, back: -5, top: 11, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 5 },
   // 垃圾間伸到西邊、野餐桌在門前、取餐窗的雨棚伸到北邊的車道旁。
   pickleRocket: { environment: 'open_lot', left: -29, right: 32.3, back: -66.5, top: 35.3, signs: ['PICKLE ROCKET', 'OPEN', 'PICK UP', 'DRIVE THRU'], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 15.5 },
@@ -472,8 +499,6 @@ const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
   'diningNorth',
   'diningSouth',
   'diningParklet',
-  'airfield',
-  'airportBooth',
   'shuttleBus',
 ]);
 const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));

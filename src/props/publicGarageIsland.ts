@@ -43,7 +43,7 @@ function rim({ x0, x1, back, front }: BuildingBlock, radius: number, steps: numb
  * 圓角長方體的外皮：profile 是由下往上、由外往內的 [往內縮多少, 高度]，最後一圈裡面封起來。
  * @param paint 第幾段、第幾點的顏色；不給就是同一個顏色
  */
-function rounded(box: BuildingBlock, radius: number, steps: number, profile: readonly (readonly [inset: number, y: number])[], color: number, paint?: (band: number, x: number, z: number) => number, spacing = 1e3): BufferGeometry[] {
+export function rounded(box: BuildingBlock, radius: number, steps: number, profile: readonly (readonly [inset: number, y: number])[], color: number, paint?: (band: number, x: number, z: number) => number, spacing = 1e3): BufferGeometry[] {
   const outline = rim(box, radius, steps, spacing);
   const at = ([x, z, nx, nz]: readonly [number, number, number, number], [inset, y]: readonly [number, number]): readonly [number, number, number] => [x - nx * inset, y, z - nz * inset];
   const bands = profile.slice(1).map((upper, band) => {
