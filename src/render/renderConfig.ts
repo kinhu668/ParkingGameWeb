@@ -1430,18 +1430,18 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0x611a1c, 0x611a1c],
     [0x59624f, 0x59624f],
   ],
-  // 工程貨車與露營車：第二車色是車門上的字與腰線。
+  // 工程貨車與露營車：第二車色是車門上的字與腰線。4-2 用的是造景公司的第三組（綠）、送土的第四組（白）。
   landscaper: [
-    [0x2f5d43, 0xe8e2cf],
-    [0xe6e4dc, 0x2f5d43],
-    [0x33506b, 0xe8e2cf],
-    [0x7d2b22, 0xe8e2cf],
+    [0x2f5d43, 0xe0dac6],
+    [0xdedbd1, 0x2f5d43],
+    [0x2a563c, 0xe0dac6],
+    [0x33506b, 0xe0dac6],
   ],
   flatbed: [
-    [0xd8d6cd, 0x7a4a28],
+    [0xd6d3c9, 0x7a4a28],
     [0x8f9aa1, 0x24313a],
-    [0x2b3f5c, 0xe6e4dc],
-    [0xb5611d, 0x2a2420],
+    [0x2b3f5c, 0xe0ddd4],
+    [0xdcd9cf, 0x6b3c1f],
   ],
   camper: [
     [0xe9e6dc, 0xb8622f],
