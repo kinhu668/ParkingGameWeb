@@ -176,10 +176,15 @@ export const DRIVE_THRU: SitePlan = {
     streetCar(STREET, 30, 'far', 'midsize', 0.2),
   ],
   hedges: [
-    { line: [16.6, 6, 16.6, 58], step: 3.3, size: 2.5 },
+    // 點餐車道的東邊：靠路邊的一排跟著彎道轉到店的後面，中間一排矮的，最外面一排高的。
+    { line: [16.6, -7, 16.6, 58], step: 3.3, size: 2.5 },
+    { line: [17.7, -12.3, 6.1, -32.4], step: 3.3, size: 2.5 },
+    { line: [21, -16, 21, 32], step: 4.2, size: 2 },
     { line: [25.6, -40, 25.6, 50], step: 4, size: 3.2 },
     { line: [-80, -38, 0, -38], step: 3.4, size: 2.7 },
-    { line: [-16.2, -4, -16.2, 56], step: 3, size: 2.3 },
+    // z 23 是左邊菜單牌的柱子。
+    { line: [-16.2, -4, -16.2, 20], step: 3, size: 2.3 },
+    { line: [-16.2, 26, -16.2, 56], step: 3, size: 2.3 },
     { line: [-20, 112, 74, 112], step: 3.6, size: 2.7 },
     { line: [-96, -30, -96, 84], step: 4, size: 3 },
   ],

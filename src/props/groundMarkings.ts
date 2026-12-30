@@ -224,7 +224,7 @@ function createExitSign(x: number, z: number, facingRad: number, lit: boolean): 
   const plateY = ftToM(sign.topFt - sign.heightFt / 2);
   const back = new Mesh(
     new BoxGeometry(ftToM(sign.widthFt), ftToM(sign.heightFt), ftToM(sign.plateFt)),
-    metal,
+    new MeshStandardMaterial({ color: sign.backColor, roughness: 0.5, metalness: 0.35 }),
   );
   back.position.set(x + toward.x * plateOutM, plateY, z + toward.z * plateOutM);
   back.rotation.y = headingToRotationY(facingRad);

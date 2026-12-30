@@ -947,6 +947,8 @@ export const GROUND_MARKING_CONFIG = {
     heightFt: 1.3,
     plateFt: 0.08,
     metalColor: 0x5b6066,
+    /** 牌子的背面：沒有上漆的鋁板。 */
+    backColor: 0xa9adb0,
     /** 黃昏與夜晚牌面自己亮的強度。 */
     glow: 0.5,
   },
