@@ -151,7 +151,8 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       const plate = parts.body.get('plate');
       const box = plate === undefined ? new Box3() : boundsOf(plate);
       expect(box.min.z).toBeLessThan(-dims.lengthM / 2 + 0.25);
-      expect(box.max.z).toBeGreaterThan(dims.lengthM / 2 - 0.25);
+      // 衝浪客的長板伸出車尾：後牌在尾門上，離外框的最後面將近 1 公尺。
+      expect(box.max.z).toBeGreaterThan(dims.lengthM / 2 - (model === 'surfer' ? 1 : 0.25));
     });
 
     test('車上唯一的字是車牌號碼：字貼在牌面上，車身的幾何與號碼無關', () => {

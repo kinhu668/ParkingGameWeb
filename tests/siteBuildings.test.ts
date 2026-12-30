@@ -429,7 +429,8 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     reach: null,
     front: 19.3,
   },
-  shuttleBus: { environment: 'open_lot', left: -13.5, right: 13, back: -5, top: 11, signs: [], triangles: { low: 6_000, high: 20_000 }, reach: null, front: 5 },
+  // 接駁車：整台在碰撞盒（25 × 8 ft）裡，後視鏡也是。
+  shuttleBus: { environment: 'open_lot', left: -12.5, right: 12.5, back: -4, top: 10, signs: ['SHUTTLE', 'AIRPORT SHUTTLE'], triangles: { low: 6_000, high: 18_000 }, reach: null, front: 4 },
   // 垃圾間伸到西邊、野餐桌在門前、取餐窗的雨棚伸到北邊的車道旁。
   pickleRocket: { environment: 'open_lot', left: -29, right: 32.3, back: -66.5, top: 35.3, signs: ['PICKLE ROCKET', 'OPEN', 'PICK UP', 'DRIVE THRU'], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 15.5 },
   orderIsland: {
@@ -499,7 +500,6 @@ const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
   'diningNorth',
   'diningSouth',
   'diningParklet',
-  'shuttleBus',
 ]);
 const BUILT = SITE_BUILDING_IDS.filter((id) => !DRAFTS.has(id));
 
