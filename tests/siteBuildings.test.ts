@@ -358,7 +358,19 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     triangles: { low: 14_000, high: 50_000 },
     reach: { ground: 4, letters: 5, above: 5.5 },
   },
-  nurseryYard: { environment: 'open_lot', left: -38, right: 60.5, back: -113, top: 26, bottom: -0.5, signs: [], triangles: { low: 16_000, high: 55_000 }, reach: null, front: 32 },
+  nurseryYard: {
+    environment: 'open_lot',
+    left: -38,
+    right: 60.6,
+    back: -119,
+    top: 26,
+    bottom: -0.5,
+    signs: ['DAPPLEFERN', 'NURSERY', 'SEEDS', 'PAY HERE', 'HOUSE PLANTS', 'PERENNIALS', 'SOIL AND BARK', 'LOAMWORTH', 'POTTING SOIL', 'GROUND BARK', 'COMPOST', 'PEBBLES'],
+    // 這一關唯一的一座房子：貼著車道的二十一棧板（近七百袋）、八座花台、兩座看得穿的溫室都在裡面。
+    triangles: { low: 30_000, high: 100_000 },
+    reach: null,
+    front: 32,
+  },
   beachBluff: { environment: 'open_lot', left: -420, right: 420, back: -190, top: 64, bottom: -1.8, signs: [], triangles: { low: 23_000, high: 55_000 }, reach: null, front: 21 },
   beachShore: { environment: 'open_lot', left: -1500, right: 1500, back: -49, top: 17, bottom: -1.5, signs: [], triangles: { low: 14_000, high: 50_000 }, reach: null, front: 1500 },
   clubSide: {
@@ -455,7 +467,6 @@ function cornersOf(building: Group): Corner[] {
 
 /** 還是灰色草圖的房子（src/props/world4Draft.ts）：換成真的模型以後從這裡拿掉。 */
 const DRAFTS: ReadonlySet<SiteBuildingId> = new Set([
-  'nurseryYard',
   'beachBluff',
   'beachShore',
   'diningNorth',
