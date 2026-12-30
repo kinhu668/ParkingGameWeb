@@ -97,10 +97,7 @@ export function parkedCarPaint(model: CarModelId, variant: number): { paint: Col
 /** 產生背景車車牌種子的亂數種子：與玩家車牌（DEFAULT_SEED）錯開。 */
 const PLATE_SEED = DEFAULT_SEED + 7919;
 
-/**
- * 每台背景車的車牌號碼：固定種子，同樣的數量每次都是同一組；彼此不重複，也不與玩家車的號碼相同。
- * @param count 背景車的數量
- */
+/** 每台背景車的車牌號碼（前 count 個）：固定種子，每次都是同一組；彼此不重複，也不與玩家車的號碼相同。 */
 export function parkedCarPlates(count: number): string[] {
   const rng = createRng(PLATE_SEED);
   const used = new Set<string>([plateText(DEFAULT_SEED)]);
@@ -234,11 +231,13 @@ function createRestMaterial(): MeshStandardMaterial {
  * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；烤漆投影，載著東西的車整台都投。
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
+ * @param firstPlate 從第幾個車牌號碼開始用：同一關分兩批建的車，號碼才不會一樣
  */
 export function createParkedCars(
-  cars: readonly Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model' | 'curbside'>[],
+  cars: readonly (Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model' | 'curbside'> & { readonly paint?: string })[],
   detail: VehicleDetail = 'high',
   seat?: Seat,
+  firstPlate = 0,
 ): Group {
   const group = new Group();
   group.name = 'parkedCars';
@@ -270,7 +269,7 @@ export function createParkedCars(
     const matrix = carMatrix(car);
     return seat === undefined ? matrix : matrix.premultiply(seat(car.x, car.z));
   });
-  const plates = parkedCarPlates(cars.length);
+  const plates = parkedCarPlates(firstPlate + cars.length).slice(firstPlate);
   /** 每台車車牌上的字（已擺到各自的位置）；依 cars 的順序。 */
   const plateGeometries: BufferGeometry[] = [];
   /** 每台車在「它那一款」的 InstancedMesh 裡是第幾個，以及那一款的全部網格。 */
@@ -308,7 +307,8 @@ export function createParkedCars(
       const mesh = add(part, geometry, paintMaterial);
       mesh.castShadow = part === 'paint';
       members.forEach((car, instance) => {
-        mesh.setColorAt(instance, parkedCarPaint(model, cars[car]?.variant ?? 0)[part]);
+        const { paint, variant = 0 } = cars[car] ?? {};
+        mesh.setColorAt(instance, paint === undefined ? parkedCarPaint(model, variant)[part] : new Color(paint));
       });
     }
     const rest = createRestGeometry(parts);

@@ -149,6 +149,8 @@ export interface LevelObstacleFt {
   readonly lengthFt: number;
   /** 停放車輛（parked_car）是哪一款車：碰撞盒就是這款車的外框。其他類型沒有這個欄位。 */
   readonly model?: CarModelId;
+  /** 停放車輛的車色（#rrggbb）；不寫 = 從這款車的配色裡挑一組。 */
+  readonly paint?: string;
 }
 
 /**
@@ -754,6 +756,7 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   const heading = fields.optional('heading');
   const size = fields.optional('size');
   const model = fields.optional('model');
+  const paint = fields.optional('paint');
   fields.done();
 
   const typeName = readString(typeField.value, typeField.at);
@@ -763,8 +766,12 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
   if (typeName === 'parked_car' && size !== undefined) {
     return fail(size.at, '不能用在 parked_car：碰撞盒就是車款的外框');
   }
-  if (typeName !== 'parked_car' && model !== undefined) {
-    return fail(model.at, '只能用在 parked_car');
+  const carOnly = model ?? paint;
+  if (typeName !== 'parked_car' && carOnly !== undefined) {
+    return fail(carOnly.at, '只能用在 parked_car');
+  }
+  if (paint !== undefined && !/^#[0-9a-f]{6}$/.test(readString(paint.value, paint.at))) {
+    return fail(paint.at, `要寫成 #rrggbb，${got(paint.value)}`);
   }
   // 指定車款的停放車（比轎車大的休旅車、MPV 只能這樣放）；不寫 = 由關卡 id 隨機配車。
   const modelId = model === undefined ? undefined : readOneOf(model.value, model.at, CAR_MODEL_IDS);
@@ -783,6 +790,7 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
     widthFt: footprint.widthFt,
     lengthFt: footprint.lengthFt,
     ...(modelId === undefined ? {} : { model: modelId }),
+    ...(paint === undefined ? {} : { paint: readString(paint.value, paint.at) }),
   };
 }
 

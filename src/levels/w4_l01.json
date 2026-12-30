@@ -43,8 +43,8 @@
     { "type": "parked_car", "model": "midsize", "pos": [18, 0, 50.9], "heading": 0 },
     { "type": "parked_car", "model": "crossover", "pos": [27, 0, 50.9], "heading": 180 },
     { "type": "parked_car", "model": "hatchback", "pos": [45, 0, 51.5], "heading": 180 },
-    { "type": "cart_corral", "pos": [36, 0, 51], "heading": 0 },
-    { "type": "parked_car", "model": "suv", "pos": [0, 0, 32.2], "heading": 90 },
+    { "type": "cart_corral", "pos": [36, 0, 51], "heading": 180 },
+    { "type": "parked_car", "model": "suv", "paint": "#c8c1b0", "pos": [0, 0, 32.2], "heading": 90 },
     { "type": "parked_car", "model": "crossover", "pos": [-42.4, 0, 53], "heading": 0 }
   ],
   "rows": [

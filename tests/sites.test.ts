@@ -16,7 +16,7 @@ import { createSitePlanting } from '../src/props/sitePlanting';
 import { createSiteSigns } from '../src/props/siteSigns';
 import { createStreetFurniture } from '../src/props/streetFurniture';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { HEADLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
+import { GROUND_MARKING_CONFIG, HEADLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
 import { sectionOf, type BlockPlan, type CurbRun, type LineFt, type PointFt, type SitePlan, type StreetPlan } from '../src/sites/sitePlan';
 import type { ObstacleType } from '../src/level/obstacleTypes';
@@ -334,6 +334,38 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const gap = Math.hypot(cone.centerXFt - last.centerXFt, cone.centerZFt - last.centerZFt) - cone.widthFt;
       expect(gap, `第 ${index + 2} 個`).toBeLessThan(mToFt(bodyWidthM));
     });
+  });
+
+  test('同一關的車，車牌號碼都不一樣', () => {
+    const platesOf = (scene: Object3D): string[] => {
+      const plates: string[] = [];
+      scene.traverse(({ userData }) => plates.push(...((userData['plates'] as string[] | undefined) ?? [])));
+      return plates;
+    };
+    const props = QUALITY_PRESETS.high.props;
+    const plates = [...platesOf(createObstacleMeshes(level, 'low')), ...platesOf(createSiteProps(createSiteLayout(plan, props), props, false))];
+    expect(plates.length).toBeGreaterThan(0);
+    expect(new Set(plates).size).toBe(plates.length);
+  });
+
+  test.runIf(level.goal === 'exit')('EXIT 牌立在出口右手邊的路緣後面：牌面不伸到車道上，也不挨著別的東西', () => {
+    const { exitSign } = plan;
+    if (exitSign === undefined) {
+      throw new Error('沒有 EXIT 牌');
+    }
+    const { x, z, headingRad, widthM, lengthM } = level.layout.spot;
+    const [widthFt, lengthFt] = [mToFt(widthM), mToFt(lengthM)];
+    const { across, along } = within({ centerXFt: mToFt(x), centerZFt: mToFt(z), widthFt, lengthFt, headingDeg: (headingRad * 180) / Math.PI }, exitSign.x, exitSign.z);
+    expect(Math.abs(along)).toBeLessThanOrEqual(lengthFt / 2);
+    expect(across - widthFt / 2).toBeGreaterThan(1);
+    expect(across - widthFt / 2).toBeLessThan(12);
+    const half = GROUND_MARKING_CONFIG.sign.widthFt / 2;
+    for (const edge of [-half, 0, half]) {
+      expect(openFt(exitSign.x + Math.cos(headingRad) * edge, exitSign.z + Math.sin(headingRad) * edge)).toBeLessThanOrEqual(-1);
+    }
+    for (const other of [...plan.posts, ...plan.trees, ...plan.lamps, ...plan.furniture]) {
+      expect(Math.hypot(other.x - exitSign.x, other.z - exitSign.z), `(${other.x}, ${other.z})`).toBeGreaterThan(2.5);
+    }
   });
 
   describe('路緣', () => {

@@ -66,6 +66,8 @@ const LAMP_ARM_BOX_HEIGHT_M = ftToM(1.2);
 
 /** 路燈沒亮時燈罩的顏色。 */
 const LAMP_OFF_LENS_COLOR = 0xd8d4c8;
+/** 背景的車從第幾個車牌號碼開始：前面的是關卡檔裡的車（obstacleMeshes.ts），同一關不會有兩台同號。 */
+const FIRST_BACKGROUND_PLATE = 100;
 
 /** 一個實例的位置、繞 Y 的旋轉、縮放。 */
 interface InstanceTransform {
@@ -856,7 +858,7 @@ export function createLotProps(
     );
   };
 
-  frame.add(createParkedCars(layout.parkedCars, props.meshDetail, seat));
+  frame.add(createParkedCars(layout.parkedCars, props.meshDetail, seat, FIRST_BACKGROUND_PLATE));
   addLamps(frame, layout.lamps, props, hdr, lampsLit, lampStyle, shafts, lampLightScale);
 
   // 混凝土柱與柱頂的橫梁：同一個材質，一個 draw call。

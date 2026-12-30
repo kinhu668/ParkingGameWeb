@@ -49,10 +49,11 @@ import { CART_COLORS, createWheeledCartGeometry } from './wheeledCart';
 /** 要畫的東西：關卡的障礙物。LevelDefinition 本身就符合這個形狀。 */
 export interface ObstacleSource {
   readonly id?: string;
-  /** model：停放車輛的車款（關卡解析時決定）；不給 = 轎車。 */
+  /** model：停放車輛的車款（關卡解析時決定）；不給 = 轎車。paint：車色；不給 = 從那款車的配色裡挑一組。 */
   readonly obstaclesFt: readonly (ObbFt & {
     readonly type: ObstacleType;
     readonly model?: CarModelId;
+    readonly paint?: string;
   })[];
 }
 
@@ -443,7 +444,7 @@ export function createObstacleMeshes(
       continue;
     }
     if (type === 'parked_car') {
-      // 與背景車同一套車款；車色由障礙物在 JSON 裡的索引決定（固定，不用亂數）。
+      // 與背景車同一套車款；車色照 JSON 寫的，沒寫就由障礙物在 JSON 裡的索引決定（固定，不用亂數）。
       const placements = indices.map((index) => {
         const car = obstacleAt(index);
         return {
@@ -453,6 +454,7 @@ export function createObstacleMeshes(
           headingRad: degToRad(car.headingDeg),
           variant: ((index * 0.381966 + 0.07) % 1 + 1) % 1,
           model: car.model ?? 'sedan',
+          ...(car.paint === undefined ? {} : { paint: car.paint }),
           curbside: site !== undefined && besideCurb(site, car.centerXFt, car.centerZFt, car.headingDeg),
         };
       });

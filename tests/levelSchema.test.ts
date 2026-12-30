@@ -304,6 +304,15 @@ describe('parseLevel：指定停放車的車款（obstacles[].model）', () => {
       errorOf(sampleWith({ obstacles: [{ type: 'cone', pos: [0, 0, 30], model: 'suv' }] })),
     ).toBe('sample.json: obstacles[0].model 只能用在 parked_car');
   });
+
+  test('paint 是車色：寫了就照寫的；格式不對、用在不是車的障礙物上都不行', () => {
+    const painted = (paint: unknown, type = 'parked_car') => sampleWith({ obstacles: [{ type, pos: [0, 0, 30], paint }] });
+    expect(parseLevel(painted('#c8c1b0'), SOURCE).obstaclesFt[0]?.paint).toBe('#c8c1b0');
+    expect(parseLevel(sampleWith({ obstacles: cars([undefined]) }), SOURCE).obstaclesFt[0]).not.toHaveProperty('paint');
+    expect(errorOf(painted('white'))).toContain('sample.json: obstacles[0].paint 要寫成 #rrggbb');
+    expect(errorOf(painted(3))).toContain('sample.json: obstacles[0].paint');
+    expect(errorOf(painted('#c8c1b0', 'cone'))).toBe('sample.json: obstacles[0].paint 只能用在 parked_car');
+  });
 });
 
 describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
