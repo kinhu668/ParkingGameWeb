@@ -121,7 +121,7 @@ export const DINING_STREET: SitePlan = {
   light: {
     area: [-166, -64, 206, 64],
     height: 32,
-    brightness: 0.8,
+    brightness: 0.4,
     reflectionAt: { x: -6, z: 2 },
   },
   // 對向車道上往回看：南邊的餐廳與開走了的那一格。
