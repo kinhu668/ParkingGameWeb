@@ -15,6 +15,7 @@ import { DEFAULT_SEED } from '../core/gameConfig';
 import type { GroundVector } from '../core/heading';
 import { degToRad } from '../core/units';
 import { isNight, type WeatherId } from '../core/weather';
+import { addCarShade } from '../effects/carShade';
 import { createLightning } from '../effects/lightning';
 import { createLightningArcs } from '../effects/lightningArc';
 import type { StrikeArea } from '../effects/lightningBolt';
@@ -243,6 +244,8 @@ export interface SceneLights {
 export interface KeyLight {
   readonly color: number;
   readonly intensity: number;
+  /** 影子多深（0–1）；不給 = 1。 */
+  readonly shadow?: number;
 }
 
 /** 沒有指定陰影範圍時用的：以目標點為中心的正方形。 */
@@ -281,6 +284,7 @@ function createSun(keyLight: KeyLight, shadowMapSize: number, box: ShadowBox): D
   sun.shadow.camera.bottom = box.bottom;
   sun.shadow.camera.near = box.near;
   sun.shadow.camera.far = box.far;
+  sun.shadow.intensity = keyLight.shadow ?? 1;
   sun.shadow.bias = SUN_CONFIG.shadowBias;
   sun.shadow.normalBias = shadowNormalBias(box.right - box.left, shadowMapSize);
   return sun;
@@ -812,6 +816,9 @@ export function createGameScene(
   } else {
     carSeat.matrixAutoUpdate = false;
     scene.add(carSeat.add(car.root));
+  }
+  if (preset.rain > 0 && !quality.ground.wetness) {
+    addCarShade(scene, car.root);
   }
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
   // 晴天與雨後的白天不開大燈，車頭前方沒有光。

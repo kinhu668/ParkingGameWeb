@@ -176,7 +176,8 @@ export function createGroundMaterial(
         ),
       },
       uGroundStain: {
-        value: new Vector4(config.stainStart, config.stainEnd, wetness.stainRoughness, 0),
+        // 整片都濕了的地上，油漬不會比旁邊乾。
+        value: new Vector4(config.stainStart, config.stainEnd, Math.min(wetness.stainRoughness, fallback?.roughness ?? 1), 0),
       },
       uGroundStainTint: {
         value: new Vector3(config.stainTint.r, config.stainTint.g, config.stainTint.b),

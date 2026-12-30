@@ -55,6 +55,8 @@ export interface SunPreset {
   readonly intensity: number;
   readonly azimuthDeg: number;
   readonly elevationDeg: number;
+  /** 影子多深（0–1）；不給 = 1。下雨時光從整片天空來，影子很淡。 */
+  readonly shadow?: number;
 }
 
 /** 霧與地平線的霾；意義同 FOG_CONFIG。 */
@@ -382,7 +384,7 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
   // 雨天：灰雲蓋滿、太陽很弱偏冷、近而灰的霧、全面潮濕＋積水、雨絲、路燈亮。
   rain: {
     sky: RAIN_SKY,
-    sun: { color: 0xc3ccd8, intensity: 0.9, azimuthDeg: -32, elevationDeg: 40 },
+    sun: { color: 0xc3ccd8, intensity: 0.9, azimuthDeg: -32, elevationDeg: 40, shadow: 0.3 },
     fog: { color: 0x838a90, nearM: ftToM(80), farM: ftToM(460), groundColor: 0x30343a },
     hemisphere: { skyColor: 0xa9b6c6, groundColor: 0x4c4f55, intensity: 0.75 },
     ground: { ...RAINY_GROUND, fallback: { colorScale: 0.45, roughness: 0.3 }, film: { reflectance: 0.05, grazing: 0.85, streak: 0.18, glints: 4, ripples: 3 } },

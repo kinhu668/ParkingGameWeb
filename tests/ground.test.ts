@@ -738,6 +738,8 @@ describe('濕地／積水的倒影', () => {
     );
     expect(low.fragmentShader).not.toContain('#define GROUND_MIRROR');
     expect(low.uniforms.uGroundReflection).toBeUndefined();
+    // 整片都濕了，油漬不能比旁邊粗：看起來會像一塊一塊乾的。
+    expect((low.uniforms.uGroundStain?.value as Vector4).z).toBe(rain.fallback?.roughness);
   });
 
   test('著色器：倒影接在打光之後，取樣座標來自世界座標，強度是 0 時退回環境貼圖', () => {

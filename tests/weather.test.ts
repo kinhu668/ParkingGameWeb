@@ -216,6 +216,9 @@ describe('天氣預設值', () => {
       expect(ground.fallback?.colorScale, weather).toBeLessThan(1);
       expect(ground.fallback?.roughness, weather).toBeLessThan(GROUND_CONFIG.roughness);
     }
+    // 白天下雨，光從整片天空來：影子比雨後的淡得多。
+    expect(weatherPreset('rain').sun.shadow).toBeLessThan(0.5);
+    expect(weatherPreset('wet').sun.shadow).toBeUndefined();
     // 積水的倒影只出現在有積水的天氣；乾的天氣（晴天、黃昏、夜晚）不會無故多出水窪與倒影。
     expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).ground.reflection > 0)).toEqual(
       ['rain', 'wet', 'storm', 'rain_night'],
