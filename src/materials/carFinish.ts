@@ -230,9 +230,18 @@ export function addPaintFinish(material: Material, parked: boolean): void {
         '#include <lights_physical_fragment>',
         '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - 0.85 * dust;\n#endif',
       ],
+      ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n${parked ? PARKED_GLARE : ''}`],
     ]);
   });
 }
+
+/** 停放的車：太陽與車燈在漆面上的亮點有上限（顏色不變），光暈才不會把整塊車門蓋成一片白。 */
+const PARKED_GLARE = /* glsl */ `
+reflectedLight.directSpecular *= min( 1.0, 0.7 / max( max3( reflectedLight.directSpecular ), 1e-4 ) );
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect *= min( 1.0, 1.0 / max( max3( clearcoatSpecularDirect ), 1e-4 ) );
+#endif
+`;
 
 /** 玻璃、鍍鉻：只有街道倒影。 */
 export function addStreetReflection(material: Material): void {
