@@ -127,8 +127,8 @@ test.describe('直拿的手機', () => {
   });
 
   test('日本的關、英文：開場寫出日文路牌的意思，字都在畫面裡', async ({ page }) => {
-    await openFrozen(page, 'level=w5_l02&lang=en');
-    await expect(page.locator('.intro-signs')).toHaveText('60分Parking up to 60 minutes一方通行One way');
+    await openFrozen(page, 'level=w5_l01&lang=en');
+    await expect(page.locator('.intro-signs')).toHaveText('左側通行Japan drives on the left前向き駐車Park nose-in, facing the store');
     for (const text of [page.locator('.intro-signs'), page.locator('.intro-title'), page.getByText('Tap to skip')]) {
       await expect(text).toBeInViewport({ ratio: 1 });
     }

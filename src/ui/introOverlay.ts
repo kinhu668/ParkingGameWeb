@@ -13,9 +13,12 @@ import { createUiBuilder } from './dom';
  */
 const HUD_HIDDEN = 0.001;
 
-/** 日本的關：路牌上寫的字，和它的意思。 */
+/** 日本的關：路牌上寫的字，和它的意思；第一關先說日本靠左走。 */
 const SIGNS: Readonly<Record<string, readonly (readonly [text: string, meaning: TranslationKey])[]>> = {
-  w5_l01: [['前向き駐車', 'sign.noseIn']],
+  w5_l01: [
+    ['左側通行', 'sign.keepLeft'],
+    ['前向き駐車', 'sign.noseIn'],
+  ],
   w5_l02: [
     ['60分', 'sign.sixtyMinutes'],
     ['一方通行', 'sign.oneWay'],
