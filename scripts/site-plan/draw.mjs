@@ -12,12 +12,14 @@ const PX_PER_FT = 9;
 const STREET_HALF_FT = 58;
 const GARAGE_EDGE_FT = 5;
 const SEA_EDGE_FT = 14;
+/** 離障礙物比這個遠就不寫（公尺）。 */
+const FAR_M = 10;
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const load = (file) => vite.ssrLoadModule(`/src/${file}`);
 const { sitePlanOf } = await load('sites/index.ts');
 const { DIP_RUN_FT, RAMP_RUN_FT, STREET_GUTTER_FT, sectionOf } = await load('sites/sitePlan.ts');
-const { traceCurb } = await load('props/curbs.ts');
+const { traceCurb } = await load('sites/curbPath.ts');
 const { createSiteBuilding, lightOf } = await load('props/siteBuildings.ts');
 const { createStreetFurniture } = await load('props/streetFurniture.ts');
 const { cameraBlockerBoxesOf } = await load('props/occluders.ts');
@@ -27,8 +29,8 @@ const { routeForLevel } = await load('level/levelRoutes.ts');
 const { autoDrive, INITIAL_DRIVER_STATE } = await load('level/autoDriver.ts');
 const { startSession, stepSession } = await load('level/session.ts');
 const { rampSlope } = await load('level/terrain.ts');
-const { obbDistanceM, obbCorners, vehicleObb } = await load('level/collision.ts');
-const { carOf } = await load('vehicle/playerCars.ts');
+const { obbCorners, vehicleObb, vehicleWithin } = await load('level/collision.ts');
+const { WHEEL_STOP_FT } = await load('level/obstacleOutlines.ts');
 const { PHYSICS_HZ } = await load('core/gameConfig.ts');
 const { ftToM, mToFt } = await load('core/units.ts');
 const { CAR_MODEL_DIMS_FT } = await load('vehicle/carModels.ts');
@@ -209,11 +211,17 @@ function rampSection(level, plan, view, top) {
   };
 }
 
-/** 車身（圓角矩形，同 level/collision.ts 的 vehicleWithin）離一個障礙物多遠。 */
-function gapM(vehicle, solid) {
-  const { cornerRadiusM: radius } = carOf(vehicle);
-  const body = vehicleObb(vehicle);
-  return obbDistanceM({ ...body, halfWidthM: body.halfWidthM - radius, halfLengthM: body.halfLengthM - radius }, solid) - radius;
+/** 車身離一個障礙物多遠（跟遊戲算碰撞用同一個外形）；比 limit 遠就回傳 limit。 */
+function gapM(vehicle, solid, limit) {
+  if (!vehicleWithin(vehicle, solid, limit)) {
+    return limit;
+  }
+  let [near, far] = [0, limit];
+  for (let step = 0; step < 16; step += 1) {
+    const middle = (near + far) / 2;
+    [near, far] = vehicleWithin(vehicle, solid, middle) ? [near, middle] : [middle, far];
+  }
+  return far;
 }
 
 /** 照官方路線開一遍：每一步的位置，與離路緣、離其他障礙物最近的時候（可以開的範圍的邊界不算）。 */
@@ -223,15 +231,15 @@ function drive(level) {
   const [curbs, others] = [true, false].map((curb) => solids.filter((_, index) => (level.obstaclesFt[index].type === 'lamp_island') === curb));
   let session = startSession(level.layout);
   let driver = INITIAL_DRIVER_STATE;
-  const closestM = { curb: Infinity, other: Infinity };
+  const closestM = { curb: FAR_M, other: FAR_M };
   const trace = [session.vehicle];
   while (route !== undefined && session.status !== 'parked' && session.status !== 'failed') {
     const decision = autoDrive(route, driver, session.vehicle);
     driver = decision.state;
     session = stepSession(session, decision.input);
     trace.push(session.vehicle);
-    closestM.curb = Math.min(closestM.curb, ...curbs.map((solid) => gapM(session.vehicle, solid)));
-    closestM.other = Math.min(closestM.other, ...others.map((solid) => gapM(session.vehicle, solid)));
+    closestM.curb = curbs.reduce((closest, solid) => gapM(session.vehicle, solid, closest), closestM.curb);
+    closestM.other = others.reduce((closest, solid) => gapM(session.vehicle, solid, closest), closestM.other);
   }
   const feet = trace.reduce((sum, at, index) => sum + (index === 0 ? 0 : mToFt(Math.hypot(at.x - trace[index - 1].x, at.z - trace[index - 1].z))), 0);
   return { trace, feet, seconds: session.elapsedSteps / PHYSICS_HZ, collisions: session.collisions, closestM, status: session.status };
@@ -292,7 +300,7 @@ function yard(building) {
 }
 
 /** 圖要畫哪一塊。 */
-function viewOf({ environment, boundsFt }, { street: road, shadow, sea }) {
+function viewOf({ environment, boundsFt }, { street: road, shadow, sea, japan }) {
   if (environment === 'parking_garage') {
     const { farCurb = 0, farWalk = 0 } = road === null ? {} : sectionOf(road);
     return {
@@ -305,7 +313,7 @@ function viewOf({ environment, boundsFt }, { street: road, shadow, sea }) {
   if (sea !== undefined) {
     return { ...shadow, maxZFt: sea.shoreZ + SEA_EDGE_FT };
   }
-  return road === null ? { ...shadow, minZFt: -STREET_HALF_FT, maxZFt: STREET_HALF_FT } : shadow;
+  return road === null && japan === undefined ? { ...shadow, minZFt: -STREET_HALF_FT, maxZFt: STREET_HALF_FT } : shadow;
 }
 
 /** 一串話排成幾行，每行最多 length 個字：窄的圖多排幾行，字才看得清楚。 */
@@ -334,7 +342,7 @@ function draw(level, plan) {
   // 遊戲裡畫成街上設備的障礙物（斷掉的樹枝、客滿的牌子）：寫設備的名字。
   const dressed = ({ centerXFt, centerZFt }) => plan.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt);
   const title = `${numberOf(level.id)} ${names[level.nameKey]}`;
-  const curbGap = Number.isFinite(run.closestM.curb) ? `、離路緣 ${inches(run.closestM.curb)}` : '';
+  const curbGap = run.closestM.curb < FAR_M ? `、離路緣 ${inches(run.closestM.curb)}` : '';
   const facts = `${Math.round(run.feet)} ft・${run.seconds.toFixed(1)} 秒・碰撞 ${run.collisions} 次・最近離障礙物 ${inches(run.closestM.other)}${curbGap}・${run.status === 'parked' ? '' : '沒有'}${level.goal === 'exit' ? '開出去' : '停進去'}`;
   // 夠寬的圖標題與數字同一行（名字太長的分兩行）、圖例一行；窄的一行一行往下排。
   const small = width >= 150 ? Math.min(3.4, width / 88) : 2.4;
@@ -351,13 +359,14 @@ function draw(level, plan) {
     ...plan.groundCover.map((area) => rect(area, `fill="${COLOR.cover}"`)),
     ...(plan.hill === undefined ? [] : plan.buildings.map(yard)),
     ...(plan.sea === undefined ? [] : [rect([-420, boundsFt.maxZFt, 420, plan.sea.shoreZ], `fill="${COLOR.sand}"`), rect([-420, plan.sea.shoreZ, 420, 420], `fill="${COLOR.water}"`)]),
+    ...(plan.river === undefined ? [] : [rect([plan.river.x0, -420, plan.river.x1, 420], `fill="${COLOR.water}"`)]),
     ...(plan.street === null ? blocks(plan) : [street(plan.street)]),
     ...(plan.runoff ?? []).map(({ line: ends, width: across = 3 }) => line(ends, COLOR.water, across)),
-    ...plan.walks.flatMap(({ rect: area, jointX, jointZ }) => {
+    ...plan.walks.flatMap(({ rect: area, jointX, jointZ, color }) => {
       const [x0, z0, x1, z1] = area;
       const every = (step, from, to) => (step === undefined ? [] : Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => (Math.floor(from / step) + 1 + index) * step).filter((at) => at < to));
       return [
-        rect(area, `fill="${COLOR.concrete}"`),
+        rect(area, `fill="${color === undefined ? COLOR.concrete : `#${color.toString(16)}`}"`),
         ...every(jointX, x0, x1).map((x) => line([x, z0, x, z1], COLOR.joint, 0.12)),
         ...every(jointZ, z0, z1).map((z) => line([x0, z, x1, z], COLOR.joint, 0.12)),
       ];
@@ -367,8 +376,11 @@ function draw(level, plan) {
     ...[...plan.beds, ...plan.planters].map((bed) => `<path d="${path(traceCurb(bed, { closed: true }))}Z" fill="${COLOR.bed}" stroke="${COLOR.curb}" stroke-width="0.4"/>`),
     // 往兩側斜的坡道只畫坡底那一塊：斜的那兩段就是人行道本身。
     ...plan.ramps.map(({ x, z, half }) => rect([x - half, z - RAMP_RUN_FT, x + half, z], `fill="${COLOR.concrete}" stroke="${COLOR.joint}" stroke-width="0.3"`)),
-    ...plan.warningTiles.map((area) => rect(area, `fill="${COLOR.yellow}"`)),
+    ...[...plan.warningTiles, ...(plan.tactile ?? [])].map((area) => rect(area, `fill="${COLOR.yellow}"`)),
+    ...(plan.gutterLids ?? []).map(({ z, x0, x1 }) => line([x0, z, x1, z], COLOR.gutter, 1.3)),
     ...plan.stripes.map((stripe) => line(stripe.line, COLOR[stripe.color], stripe.width)),
+    ...(plan.curvedLines ?? []).map(({ points, width: across, color }) => `<path d="${path(points)}" fill="none" stroke="${COLOR[color]}" stroke-width="${across}"/>`),
+    ...(plan.wheelStops ?? []).map(({ x, z, headingDeg }) => box(x, z, WHEEL_STOP_FT.length, WHEEL_STOP_FT.depth, headingDeg, COLOR.concrete)),
     ...plan.marks.map(markShape),
     ...[...plan.curbs, ...plan.blocks.flatMap(({ curbs }) => curbs)].map(curbLine),
     ...(plan.street === null
