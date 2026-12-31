@@ -168,15 +168,19 @@ describe('河', () => {
     expect([west, east]).toEqual([plainWest, plainEast]);
   });
 
-  test.each(['low', 'high'] as const)('%s：水面剛好填滿兩岸之間，著色器接得進 three 的原始碼', (detail) => {
-    const river = createRiver(plan, detail, { value: 0 });
+  test.each([['low', true], ['high', true], ['low', false], ['high', false]] as const)('%s、落櫻 %s：水面剛好填滿兩岸之間，著色器接得進 three 的原始碼', (detail, petals) => {
+    const river = createRiver(plan, petals, detail, { value: 0 });
     const corners = cornersOf(river.geometry as BufferGeometry, mToFt(1));
     expect(range(corners.map(({ x }) => x)).map((x) => Number(x.toFixed(3)))).toEqual([14.2, 56.4]);
     expect(corners.every(({ y }) => Math.abs(y + 7.9) < 1e-3)).toBe(true);
     const shader = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
     (river.material as MeshStandardMaterial).onBeforeCompile(shader as never, undefined as never);
     expect(shader.fragmentShader).toContain('petalCover( drift, raft( drift ) )');
+    expect(shader.fragmentShader.includes('#define RIVER_PETALS')).toBe(petals);
     expect(shader.fragmentShader.includes('#define RIVER_HIGH')).toBe(detail === 'high');
     expect(Object.keys(shader.uniforms)).toEqual(['time']);
+    // 有花瓣與沒有的是兩支程式，快取不能混用。
+    const keyOf = (withPetals: boolean): string => (createRiver(plan, withPetals, detail, { value: 0 }).material as MeshStandardMaterial).customProgramCacheKey();
+    expect(keyOf(true)).not.toBe(keyOf(false));
   });
 });

@@ -691,7 +691,7 @@ export function createGameScene(
     onGround.add(createSea(quality.props.meshDetail, rippleTime));
   }
   if (site?.river !== undefined) {
-    onGround.add(createRiver(site.river, quality.props.meshDetail, rippleTime));
+    onGround.add(createRiver(site.river, site.petals !== undefined, quality.props.meshDetail, rippleTime));
   }
   const petals = site === undefined || !ambientFx ? undefined : createPetals(site, quality.props.meshDetail, DEFAULT_SEED, rippleTime);
   if (petals !== undefined) {
