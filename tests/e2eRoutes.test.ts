@@ -1,6 +1,6 @@
 // e2e 用鍵盤照路線開車（e2e/driving.ts 的 driveRoute）：這裡用同一份規劃邏輯在物理模型上跑，
 // 確認第 1 關的車頭入庫與倒車入庫、第 3 關的倒車出庫再倒車入庫，在各種幀率下都停得進去、不碰到任何東西；
-// 還有第 4 世界 w4_l06 開出去的那一條，在各種幀率下都過得了出口線。
+// 還有第 4 世界 w4_l06 開出去的那一條，在各種幀率下都過得了出口線；第 5 世界（日本）的四關靠左走也停得進去。
 // e2e 一次要幾十秒；路線或關卡改了，先在這裡知道。
 import { describe, expect, it } from 'vitest';
 import {
@@ -63,6 +63,16 @@ function drive(levelId: string, legs: readonly RouteLeg[], stepsPerFrame: number
   return session;
 }
 
+const to = (axis: 'x' | 'z', stopAtFt: number, reverse = false): RouteLeg => ({ kind: 'straight', axis, stopAtFt, reverse });
+const arc = (steer: 'left' | 'right', untilHeadingDeg: number, reverse = false): RouteLeg => ({ kind: 'arc', steer, untilHeadingDeg, reverse });
+/** 日本的四關：左轉進便利商店；開過頭再往左後方倒進車格；從對面切進店旁邊的空位；左轉進停車場、倒進去。 */
+const JAPAN: readonly (readonly [string, readonly RouteLeg[]])[] = [
+  ['w5_l01', [to('x', -46), arc('left', 50), to('x', -2.9), arc('left', 0), to('z', 8.2)]],
+  ['w5_l02', [to('z', -19), arc('left', 40, true), to('x', -4.9, true), arc('right', 0, true), to('z', 0)]],
+  ['w5_l03', [to('x', 10), arc('right', 298), arc('left', 230), arc('right', 180, true), to('z', -18.8, true)]],
+  ['w5_l04', [to('z', 29.1), arc('left', 270), to('x', 12.4), arc('right', 0), to('z', -15.1), arc('left', 90, true), to('x', -10.2, true)]],
+];
+
 describe('e2e 的鍵盤路線', () => {
   const routes: readonly (readonly [string, string, readonly RouteLeg[], 'head_in' | 'back_in'])[] = [
     ['w1_l01 車頭入庫', 'w1_l01', W1_L01_HEAD_IN, 'head_in'],
@@ -101,6 +111,12 @@ describe('e2e 的鍵盤路線', () => {
 
   it.each(framesSteps)('w3_l06 借坡道調頭：每幀 %i 步物理都停妥、零碰撞', (stepsPerFrame) => {
     const session = drive('w3_l06', W3_L06_RAMP_MOUTH, stepsPerFrame);
+    expect(session.status).toBe('parked');
+    expect(session.collisions).toBe(0);
+  });
+
+  it.each(JAPAN.flatMap(([levelId, legs]) => framesSteps.map((steps) => [levelId, steps, legs] as const)))('%s 靠左走：每幀 %i 步物理都停妥、零碰撞', (levelId, stepsPerFrame, legs) => {
+    const session = drive(levelId, legs, stepsPerFrame);
     expect(session.status).toBe('parked');
     expect(session.collisions).toBe(0);
   });

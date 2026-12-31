@@ -165,6 +165,21 @@ describe.each(CASES)('玩家的跑車 %s（%s，開大燈：%s）', (id, detail,
   });
 });
 
+test.each(['softtop', 'hothatch', 'turbosedan', 'boxersedan', 'keiroadster'] as const)('%s：右駕的前雨刷是左駕的鏡射', (id) => {
+  const paint = PLAYER_CARS[id].paints[0];
+  /** 黑飾條的每一個頂點（0.1 mm），x 乘上 side。 */
+  const points = (japan: string | undefined, side: 1 | -1): Set<string> => {
+    const trim = createCarMesh(id, 'low', { paint, lampsOn: false, japan }).root.getObjectByName('body:trim') as Mesh;
+    const at = trim.geometry.getAttribute('position');
+    return new Set(Array.from({ length: at.count }, (_, index) => [side * at.getX(index), at.getY(index), at.getZ(index)].map((value) => Math.round(value * 1e4)).join()));
+  };
+  const onlyIn = (some: Set<string>, others: Set<string>): string[] => [...some].filter((point) => !others.has(point));
+  // 右駕才有的點鏡射過去，全部是左駕才有的（左駕的還多了加州車牌的字）。
+  const right = onlyIn(points('東都', -1), points(undefined, -1));
+  expect(right.length).toBeGreaterThan(30);
+  expect(onlyIn(points(undefined, 1), points('東都', 1))).toEqual(expect.arrayContaining(right));
+});
+
 describe.each(IDS)('玩家的跑車 %s 的外觀', (id) => {
   test('車款表的每一種漆色都做得出來，而且不一樣', () => {
     const { paints } = PLAYER_CARS[id];

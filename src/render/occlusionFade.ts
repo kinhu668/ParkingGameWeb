@@ -270,8 +270,12 @@ function createStandIn(source: Mesh, part?: OccluderPart): StandIn | undefined {
   }
   const material = own.clone();
   // clone 不會帶著著色器掛鉤：庫材質（三面投影）與標線的替身要長得跟原本一樣，淡掉時紋路才不會突然消失。
+  // 開關（#define）也不會：日本的停放車少了右駕的那一個，淡掉時方向盤會跳到左邊。
   material.onBeforeCompile = own.onBeforeCompile;
   material.customProgramCacheKey = own.customProgramCacheKey;
+  if (own.defines !== undefined) {
+    material.defines = { ...own.defines };
+  }
   material.transparent = true;
   // 分兩遍畫的葉子（foliage.ts）：替身沒有先畫的那一遍，照平常的方式比深度、寫深度。
   if (material.depthFunc === EqualDepth) {

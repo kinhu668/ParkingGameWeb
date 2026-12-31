@@ -123,6 +123,18 @@ describe('每台車的亂數', () => {
   });
 });
 
+test('日本的停放車座椅與方向盤在右邊，擋住鏡頭淡掉時也是；加州的照舊在左邊', () => {
+  const [here, there] = ['東都', undefined].map((japan) => {
+    const cars = createParkedCars([{ x: 0, y: 0, z: 0, headingRad: 0, variant: 0.3, model: 'jptaxi' }], 'high', undefined, 0, japan);
+    const source = instancedPart(cars, 'parkedCars:jptaxi:rest');
+    createOcclusionFade(cars).update({ x: 0, y: 1.4, z: 8 }, { x: 0, z: -8, headingRad: 0, steerRad: 0 }, true, FRAME_SECONDS);
+    const standIn = source.children.find((child): child is Mesh => child instanceof Mesh && child.visible);
+    return [source.material, standIn?.material].map((material) => 'RIGHT_HAND_DRIVE' in ((material as Material).defines ?? {}));
+  });
+  expect(here).toEqual([true, true]);
+  expect(there).toEqual([false, false]);
+});
+
 describe('車窗後面的車艙', () => {
   test.each(CAR_MODEL_IDS.flatMap((model) => (['low', 'high'] as const).map((detail) => [model, detail] as const)))(
     '%s（%s）：範圍就是玻璃的範圍',

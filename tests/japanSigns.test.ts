@@ -121,7 +121,7 @@ describe('寫字', () => {
 test('日本世界的店名、車上的字都是虛構的：程式裡沒有真的品牌', () => {
   const sources: Record<string, string> = import.meta.glob(['../src/props/*.ts', '../src/sites/*.ts', '../src/vehicle/**/*.ts'], { query: '?raw', import: 'default', eager: true });
   const real =
-    /セブン|イレブン|ローソン|ファミリーマート|ファミマ|ミニストップ|デイリーヤマザキ|タイムズ|リパーク|コカ・?コーラ|サントリー|キリン|アサヒ|サッポロ|ポカリ|ダイドー|伊藤園|マクドナルド|スターバックス|ドトール|すき家|吉野家|松屋|なか卯|日高屋|鳥貴族|ビックカメラ|ヨドバシ|ヤマダ電機|ドン・?キホーテ|マツモトキヨシ|TOHO|SEGA|セガ|タイトー|ナムコ|カラオケ館|ビッグエコー|SONY|ソニー|パナソニック|ナショナル|東芝|日立|三菱|トヨタ|日産|ニッサン|ホンダ|スズキ|ダイハツ|マツダ|スバル|いすゞ|日野|クロネコ|ヤマト運輸|佐川|日本郵便|藤原|オロナミン|ボンカレー|金鳥|カルピス|明治|森永|雪印|グリコ|ほろよい|JR/;
+    /セブン|イレブン|ローソン|ファミリーマート|ファミマ|ミニストップ|デイリーヤマザキ|タイムズ|リパーク|コカ・?コーラ|サントリー|キリン|アサヒ|サッポロ|ポカリ|ダイドー|伊藤園|マクドナルド|スターバックス|ドトール|すき家|吉野家|松屋|なか卯|日高屋|鳥貴族|ビックカメラ|ヨドバシ|ヤマダ電機|ドン・?キホーテ|マツモトキヨシ|TOHO|SEGA|セガ|タイトー|ナムコ|カラオケ館|ビッグエコー|SONY|ソニー|パナソニック|ナショナル|東芝|日立|三菱|トヨタ|日産|ニッサン|ホンダ|スズキ|ダイハツ|マツダ|スバル|いすゞ|日野|クロネコ|ヤマト運輸|佐川|日本郵便|藤原|オロナミン|ボンカレー|金鳥|カルピス|明治|森永|雪印|グリコ|ほろよい|JR|LAWSON|Lawson|(?:7|SEVEN|Seven).?(?:ELEVEN|Eleven)|FAMILY ?MART|Family ?Mart|MINI ?STOP|TIMES ?24|Times ?24|COCA|Coca|SUNTORY|Suntory|KIRIN|ASAHI|SAPPORO|POCARI|DyDo|McDonald|STARBUCKS|Starbucks|DOUTOR|YODOBASHI|BIC ?CAMERA|QUIJOTE|PANASONIC|Panasonic|NATIONAL|TOSHIBA|HITACHI|MITSUBISHI|TOYOTA|NISSAN|HONDA|SUZUKI|DAIHATSU|MAZDA|SUBARU|ISUZU|HINO\b|NINTENDO|TAITO|NAMCO|GLICO|UNIQLO|MUJI|DAISO/;
   for (const [path, source] of Object.entries(sources)) {
     expect(real.exec(source)?.[0], path).toBeUndefined();
   }
