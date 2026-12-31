@@ -443,6 +443,13 @@ export const W4_L02_BACK_OUT: readonly RouteLeg[] = [
   { kind: 'straight', axis: 'x', stopAtFt: -46, reverse: true },
 ];
 
+/** w5_l06（src/levels/w5_l06.json，機械停車塔）：起點在單行的巷子裡朝北，左打到底轉朝西，直線開上塔裡的鐵板 (0, 0)。 */
+export const W5_L06_HEAD_IN: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: 7.5 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 270 },
+  { kind: 'straight', axis: 'x', stopAtFt: 0 },
+];
+
 /**
  * 照路線把車開到停妥，機器多慢、多忙都走同一條路（要先 installSteppedFrames）。
  * 軟體算圖畫 1280×720 的關卡只有 1–3 FPS，照真實時間開，按鍵晚一幀就擦撞。所以開車那一段視窗縮小、畫面定住，由測試推進：

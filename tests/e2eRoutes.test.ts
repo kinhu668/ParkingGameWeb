@@ -13,6 +13,7 @@ import {
   W3_L06_RAMP_MOUTH,
   STEPPED_FRAME_MS,
   W4_L06_EXIT,
+  W5_L06_HEAD_IN,
   createRoutePlanner,
   type RouteLeg,
 } from '../e2e/driving';
@@ -73,7 +74,7 @@ const JAPAN: readonly (readonly [string, readonly RouteLeg[]])[] = [
   ['w5_l03', [to('x', 10), arc('right', 298), arc('left', 230), arc('right', 180, true), to('z', -18.8, true)]],
   ['w5_l04', [to('z', 29.1), arc('left', 270), to('x', 12.4), arc('right', 0), to('z', -15.1), arc('left', 90, true), to('x', -10.2, true)]],
   ['w5_l05', [to('z', 9.4), arc('right', 90), to('x', 52.7), arc('left', 45), arc('right', 0, true), to('z', 19.4, true)]],
-  ['w5_l06', [to('z', 7.5), arc('left', 270), to('x', 0)]],
+  ['w5_l06', W5_L06_HEAD_IN],
   ['w5_l07', [to('z', -20.6), arc('left', 59, true), to('x', -16.5, true)]],
 ];
 
