@@ -59,9 +59,10 @@ export const RIVERSIDE: SitePlan = {
   raised: [],
   shadow: { minXFt: -40, maxXFt: 62, minZFt: -96, maxZFt: 100 },
   resultShot: {
-    eyeFt: [6, 5, 15],
-    landscape: { carX: 0.09, carY: -0.4, fovDeg: 50 },
-    portrait: { carX: 0, carY: 0.24, fovDeg: 76 },
+    // 書店門口：車子後面是整排的櫻花與河。
+    eyeFt: [-22.2, 5, 13.2],
+    landscape: { carX: 0.12, carY: -0.34, fovDeg: 50 },
+    portrait: { carX: -0.06, carY: 0.28, fovDeg: 78 },
   },
   openHorizon: 'all',
   river: { x0: 14.6, x1: 56, dropFt: 8.4 },

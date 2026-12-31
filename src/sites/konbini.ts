@@ -108,9 +108,9 @@ export const KONBINI: SitePlan = {
   raised: [],
   shadow: { minXFt: -100, maxXFt: 100, minZFt: -50, maxZFt: 84 },
   resultShot: {
-    eyeFt: [4, 14.5, 54],
+    eyeFt: [4, 14.5, 46],
     landscape: { carX: -0.15, carY: -0.5, fovDeg: 44 },
-    portrait: { carX: -0.1, carY: 0.15, fovDeg: 62 },
+    portrait: { carX: -0.1, carY: 0.2, fovDeg: 62 },
   },
   hazeScale: 3,
   openHorizon: 'all',

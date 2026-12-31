@@ -189,7 +189,7 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
   // 限時停車的標誌、票亭、單行道標誌、掛燈籠的柱子。
   riverStreet: {
     solid: [
-      post(-15.3, 26, 0.2), post(-15.3, -39.6, 0.2), block(-15.75, 9.4, 1.5, 1.6), post(8.9, 38, 0.25),
+      post(-15.3, 26, 0.2), post(-15.3, -39.6, 0.2), block(-15.75, 18, 1.5, 1.6), post(8.9, 38, 0.25),
       ...[0, 1, 2, 3, 4, 5, 6, 7].map((lantern) => post(8.9, -98 + 26 * lantern, 0.4)),
     ],
   },
