@@ -146,7 +146,7 @@ export const createNeonCrossing = draft('neonCrossing', [
   [82, 200, 0, 140, -250, -196, 0x55585f],
 ]);
 export const createCoinLot = draft('coinLot', [], [
-  [-19.4, -18.9, 0, 6.6, -27, 32, 0xa9a49a],
+  [-19.4, -18.9, 0, 1.3, -27, 32, 0xa9a49a],
   [14.4, 14.9, 0.5, 3.4, -27, 15, 0xe8e8e2],
   [-18.4, -16.6, 0, 5.2, 24.9, 27, 0xf0f0ea],
   [-18.5, -15.5, 0, 6.1, 27.3, 32.15, 0xc8372a],

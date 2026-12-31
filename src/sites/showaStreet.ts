@@ -47,9 +47,9 @@ export const SHOWA_STREET: SitePlan = {
   raised: [],
   shadow: { minXFt: -90, maxXFt: 100, minZFt: -34, maxZFt: 34 },
   resultShot: {
-    eyeFt: [22, 6.5, 6],
-    landscape: { carX: -0.05, carY: -0.3, fovDeg: 44 },
-    portrait: { carX: 0, carY: -0.3, fovDeg: 62 },
+    eyeFt: [7, 5.2, 8.6],
+    landscape: { carX: 0.12, carY: -0.35, fovDeg: 48 },
+    portrait: { carX: 0, carY: 0.2, fovDeg: 62 },
   },
   openHorizon: 'all',
   hazeScale: 2,

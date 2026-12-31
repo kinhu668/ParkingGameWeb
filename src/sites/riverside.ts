@@ -59,9 +59,9 @@ export const RIVERSIDE: SitePlan = {
   raised: [],
   shadow: { minXFt: -40, maxXFt: 62, minZFt: -96, maxZFt: 100 },
   resultShot: {
-    eyeFt: [5.6, 6, 32],
-    landscape: { carX: 0.1, carY: -0.35, fovDeg: 42 },
-    portrait: { carX: 0, carY: -0.35, fovDeg: 60 },
+    eyeFt: [6, 5, 15],
+    landscape: { carX: 0.09, carY: -0.4, fovDeg: 50 },
+    portrait: { carX: 0, carY: 0.24, fovDeg: 76 },
   },
   openHorizon: 'all',
   river: { x0: 14.6, x1: 56, dropFt: 8.4 },

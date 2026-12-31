@@ -13,7 +13,7 @@ import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { createResultCamera, type ResultShot } from '../src/render/resultCamera';
 import { chaseFarFor } from '../src/render/siteCamera';
-import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
+import { carOf } from '../src/vehicle/playerCars';
 import { buildLevelWorld, decksOf } from './levelWorld';
 import { SITE_LEVELS } from './siteLevels';
 
@@ -34,9 +34,14 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const { spot } = level.layout;
   const shot = plan.resultShot;
 
-  test('遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種', () => {
+  test(plan.japan === undefined ? '遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種' : '遠距離跟車：在日本全程都是低的擺位，一直看得到遠方', () => {
     const rigAt = chaseFarFor(level);
     const { startState } = level.layout;
+    if (plan.japan !== undefined) {
+      expect(rigAt?.(startState)).toMatchObject({ heightM: ftToM(13), lookAtHeightM: ftToM(6) });
+      expect(rigAt?.(spot)).toEqual(rigAt?.(startState));
+      return;
+    }
     // 每 1.7 ft 看一次。
     const steps = Math.round(Math.hypot(spot.x - startState.x, spot.z - startState.z) / ftToM(1.7));
     const heights = Array.from({ length: steps + 1 }, (_, step) => {
@@ -115,7 +120,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     ['手機直式', 390 / 844, shot.portrait],
   ])('%s', (_, aspect, framing) => {
     test.each([0, 180])('車頭轉 %d° 停：車在說好的位置，整台在畫面裡、不在面板那一側', (turnDeg) => {
-      const { terrain } = level.layout;
+      const { terrain, startState } = level.layout;
+      const { lengthM, widthM, heightM } = carOf(startState);
       const ground = (x: number, z: number): number => terrain?.heightAt(x, z) ?? 0;
       const camera = createResultCamera(shot, terrain).update(gameCamera(aspect, spot, shot), true, spot, 1, true);
       camera.updateMatrixWorld(true);
@@ -127,9 +133,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const side = right(heading);
       for (const along of [-0.5, 0.5]) {
         for (const across of [-0.5, 0.5]) {
-          for (const y of [0, VEHICLE_CONFIG_SI.heightM]) {
-            const x = spot.x + ahead.x * along * VEHICLE_CONFIG_SI.lengthM + side.x * across * VEHICLE_CONFIG_SI.widthM;
-            const z = spot.z + ahead.z * along * VEHICLE_CONFIG_SI.lengthM + side.z * across * VEHICLE_CONFIG_SI.widthM;
+          for (const y of [0, heightM]) {
+            const x = spot.x + ahead.x * along * lengthM + side.x * across * widthM;
+            const z = spot.z + ahead.z * along * lengthM + side.z * across * widthM;
             const corner = new Vector3(x, y + ground(x, z), z).project(camera);
             expect(Math.abs(corner.y)).toBeLessThan(0.95);
             expect(corner.x).toBeLessThan(0.95);

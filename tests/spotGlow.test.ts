@@ -201,8 +201,8 @@ describe('不擋鏡頭：鏡頭不可能在標記裡面', () => {
       for (const view of GAME_CAMERA_VIEWS) {
         const camera = createGameCamera(view, level.layout.startState).camera;
         expect(box.containsPoint(camera.position), `${level.id} ${view}`).toBe(false);
-        // 近平面也碰不到牆頂。
-        expect(camera.position.y - camera.near, `${level.id} ${view}`).toBeGreaterThan(box.max.y);
+        // 近平面也碰不到牆頂；駕駛座的四周是車身，看眼睛的高度就好。
+        expect(camera.position.y - (view === 'cockpit' ? 0 : camera.near), `${level.id} ${view}`).toBeGreaterThan(box.max.y);
       }
     }
   });

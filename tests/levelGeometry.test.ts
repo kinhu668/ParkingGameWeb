@@ -18,8 +18,8 @@ import { rulesFromLevel } from '../src/level/scoring';
 import { sitePlanOf } from '../src/sites';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
-/** 車位至少要比車身大這麼多，否則停不進去；小車位只有 16 ft 長。 */
-const MIN_SPOT_MARGIN_FT = { width: 1.5, length: 1 };
+/** 車位至少要比車身大這麼多，否則停不進去；小車位只有 16 ft 長。日本的路邊車格只有 2 m 寬，輕型車左右各剩 19 公分。 */
+const MIN_SPOT_MARGIN_FT = { width: 1.5, kerbsideJapan: 1.25, length: 1 };
 
 const CASES: readonly (readonly [string, LevelDefinition])[] = LEVELS.map(
   (level) => [level.id, level] as const,
@@ -41,10 +41,12 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
   const obstacles = level.layout.obstacles ?? [];
   const wallCount = level.boundsFt === undefined ? 0 : 4;
 
-  test('會擋車的東西依序是 JSON 的障礙物、四面邊界、基地的路緣與街上的東西；規則由秒換成步', () => {
+  test('會擋車的東西依序是 JSON 的障礙物、四面邊界、基地的路緣與街上的東西、車輪擋；規則由秒換成步', () => {
     const rest = obstacles.slice(level.obstaclesFt.length);
-    // 沒有基地資料的關，邊界就是牆。
-    expect(rest.map(({ limit }) => limit === true)).toEqual(rest.map((_, index) => index < wallCount && sitePlanOf(level) !== undefined));
+    const plan = sitePlanOf(level);
+    // 邊界與車輪擋只是停住，不算碰撞；沒有基地資料的關，邊界就是牆。
+    const firstStop = rest.length - (plan?.wheelStops?.length ?? 0);
+    expect(rest.map(({ limit }) => limit === true)).toEqual(rest.map((_, index) => plan !== undefined && (index < wallCount || index >= firstStop)));
     level.obstaclesFt.forEach(({ type, centerXFt, centerZFt, widthFt, lengthFt }, index) => {
       const obstacle = obstacles[index];
       // 花圃的框只是車不能去的地方；牆連在一起的併成一個；其他的，外框與 JSON 寫的一樣。
@@ -105,9 +107,11 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
     }
   });
 
-  test('車位比車身大：寬至少 1.5 ft、長至少 1 ft', () => {
-    expect(level.spotFt.widthFt - VEHICLE_CONFIG_US.widthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT.width);
-    expect(level.spotFt.lengthFt - VEHICLE_CONFIG_US.lengthFt).toBeGreaterThanOrEqual(MIN_SPOT_MARGIN_FT.length);
+  test('車位比這一關的車大：寬至少 1.5 ft（日本的路邊車格 1.25 ft）、長至少 1 ft', () => {
+    const { halfWidthM, halfLengthM } = vehicleObb(level.layout.startState);
+    const { width, kerbsideJapan, length } = MIN_SPOT_MARGIN_FT;
+    expect(level.spotFt.widthFt - mToFt(halfWidthM * 2)).toBeGreaterThanOrEqual(level.id === 'w5_l02' ? kerbsideJapan : width);
+    expect(level.spotFt.lengthFt - mToFt(halfLengthM * 2)).toBeGreaterThanOrEqual(length);
   });
 
   test('bounds 至少放得下一台車迴轉（比邊界厚度大得多）', () => {

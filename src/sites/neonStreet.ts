@@ -141,9 +141,10 @@ export const NEON_STREET: SitePlan = {
   ],
   shadow: { minXFt: -24, maxXFt: 96, minZFt: -80, maxZFt: 100 },
   resultShot: {
-    eyeFt: [13, 7, 22],
-    landscape: { carX: -0.1, carY: -0.3, fovDeg: 46 },
-    portrait: { carX: 0, carY: -0.3, fovDeg: 64 },
+    // 車尾後面、矮牆外面：四個圓尾燈，再過去是馬路對面整排的招牌。
+    eyeFt: [-37, 9, 7.5],
+    landscape: { carX: 0.05, carY: -0.4, fovDeg: 48 },
+    portrait: { carX: 0, carY: 0.28, fovDeg: 62 },
   },
   openHorizon: 'all',
   litCars: [

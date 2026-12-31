@@ -127,7 +127,7 @@ describe('天氣預設值', () => {
     expect(WEATHER_IDS.filter((weather) => weatherPreset(weather).sky.afterglow !== undefined)).toEqual([]);
     expect(weatherPreset('dusk', { afterglow: true }).sky.afterglow?.topDeg).toBeGreaterThan(FOG_CONFIG.hazeTopDeg);
     const glowing = LEVELS.filter((level) => sitePlanOf(level)?.afterglow);
-    expect(glowing.map(({ id, weather }) => [id, weather])).toEqual([['w4_l05', 'dusk']]);
+    expect(glowing.map(({ id, weather }) => [id, weather])).toEqual([['w4_l05', 'dusk'], ['w5_l03', 'dusk']]);
   });
 
   test('黃昏：太陽很低而暖、影子長；乾地上沒有倒影；路燈亮著；太陽從原型關的樓讓開的方位來', () => {
