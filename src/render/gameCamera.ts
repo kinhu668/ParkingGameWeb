@@ -12,12 +12,11 @@ import {
   headingFromDirection,
   normalizeHeading,
   right,
-  type GroundVector,
 } from '../core/heading';
 import type { TargetView } from '../core/targetPointer';
 import type { Terrain } from '../level/terrain';
 import { degToRad, mToFt } from '../core/units';
-import type { VehiclePose } from '../vehicle/bicycleModel';
+import type { VehiclePlacement, VehiclePose } from '../vehicle/bicycleModel';
 import { carOf } from '../vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { blockerTopM, clearFraction, firstBlocker } from './cameraBlockers';
@@ -309,7 +308,7 @@ export function createGameCamera(
   initialPose: VehiclePose,
   blockers: readonly SightBox[] = [],
   terrain?: Terrain,
-  chaseFar: (car: GroundVector, aspect: number) => ChaseRig = () => CONFIG.chaseFar,
+  chaseFar: (car: VehiclePlacement, aspect: number) => ChaseRig = () => CONFIG.chaseFar,
 ): GameCamera {
   // 視角與近平面由 applyLens 依模式設定；長寬比由 fitRendererToCanvas 依畫布大小設定。
   const camera = new PerspectiveCamera();

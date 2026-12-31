@@ -1,10 +1,12 @@
 // 有基地的關，開場的遠距離跟車（docs/web-golden-plan.md §3）。過關鏡頭在基地資料裡（SitePlan.resultShot）。
 import { MathUtils } from 'three';
-import type { GroundVector } from '../core/heading';
+import { forward, type GroundVector } from '../core/heading';
 import { ftToM, mToFt } from '../core/units';
 import type { LevelDefinition } from '../level/levelSchema';
 import { sitePlanOf } from '../sites';
 import type { RectFt } from '../sites/sitePlan';
+import type { VehiclePlacement } from '../vehicle/bicycleModel';
+import { carOf } from '../vehicle/playerCars';
 import type { ChaseRig } from './gameCamera';
 import { GAME_CAMERA_CONFIG } from './renderConfig';
 
@@ -50,8 +52,15 @@ function awayM(car: GroundVector, [x0, z0, x1, z1]: RectFt): number {
   return ftToM(Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)));
 }
 
+/** 鏡頭在哪裡：車尾後面。 */
+function lensBehind(car: VehiclePlacement): GroundVector {
+  const ahead = forward(car.headingRad);
+  const backM = carOf(car).lengthM / 2 + JAPAN.behindRearM;
+  return { x: car.x - ahead.x * backM, z: car.z - ahead.z * backM };
+}
+
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
-export function chaseFarFor(level: LevelDefinition): ((car: GroundVector, aspect: number) => ChaseRig) | undefined {
+export function chaseFarFor(level: LevelDefinition): ((car: VehiclePlacement, aspect: number) => ChaseRig) | undefined {
   const site = sitePlanOf(level);
   if (site === undefined) {
     return undefined;
@@ -70,6 +79,8 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector, aspect
   return (car, aspect) => {
     // 直立的手機，下面三分之一是方向盤與踏板：靠近車位時一樣要升高，不然車位藏在按鈕後面。停車塔的門很矮，只能放低。
     const open = aspect < 1 && lowView === undefined ? between(JAPAN, parking, arrived(car)) : JAPAN;
-    return between(between(open, TIGHT, inside(car, tightView)), LOW, inside(car, lowView));
+    // 倒車進停車塔的時候，鏡頭比車先進門：一樣要先低下來。
+    const low = Math.max(inside(car, lowView), inside(lensBehind(car), lowView));
+    return between(between(open, TIGHT, inside(car, tightView)), LOW, low);
   };
 }

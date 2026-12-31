@@ -43,6 +43,8 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     if (plan.lowView !== undefined) {
       // 停車塔裡降到門楣底下。
       expect(rigAt?.(spot, aspect).heightM).toBeCloseTo(ftToM(5.5), 6);
+      // 倒車進塔：車還在外面，鏡頭已經進門了，也是低的。
+      expect(rigAt?.({ ...startState, x: ftToM(30), z: 0, headingRad: Math.PI / 2 }, aspect).heightM).toBeCloseTo(ftToM(5.5), 6);
       return;
     }
     if (plan.japan !== undefined && aspect > 1) {
@@ -54,7 +56,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const heights = Array.from({ length: steps + 1 }, (_, step) => {
       const along = step / steps;
       const x = startState.x + (spot.x - startState.x) * along;
-      return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }, aspect).heightM ?? NaN;
+      return rigAt?.({ ...startState, x, z: startState.z + (spot.z - startState.z) * along }, aspect).heightM ?? NaN;
     });
     heights.slice(1).forEach((height, index) => {
       const rise = height - (heights[index] ?? NaN);
