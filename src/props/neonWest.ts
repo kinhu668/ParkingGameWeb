@@ -6,7 +6,7 @@ import { createSigns } from './japanSigns';
 import { createBuild, smallTiles } from './neonKit';
 import { arcade } from './neonWestArcade';
 import { izakaya, ramen } from './neonWestFood';
-import { AD_LAMP, FLOODS, FLOOD_OUT, LOT_LAMPS, STAIR, lotWalls } from './neonWestLot';
+import { AD_LAMP, FLOODS, FLOOD_OUT, LOT_LAMPS, REAR, REAR_LAMP, STAIR, lotWalls } from './neonWestLot';
 import { appliance, corner, drugstore } from './neonWestStores';
 import { DEEP, FIN_SIGNS, MASSES, towers } from './neonWestTowers';
 import { assembleBuilding, dimGlassAtNight, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
@@ -72,6 +72,7 @@ export const NEON_WEST_LIGHTS: readonly LightPanel[] = [
   lotLamp(MASSES.ramen.x0, AD_LAMP, 1.4, 2.4),
   lotLamp(MASSES.drugstore.x1, LOT_LAMPS.drugstore, 2.8),
   ...STAIR.floors.slice(0, 2).map((floor) => lotLamp(MASSES.drugstore.x1, { x: STAIR.x, y: floor + STAIR.lamp }, 1.4, 2.4)),
+  { at: [REAR_LAMP.x, REAR_LAMP.y - 0.1, REAR + 0.52], facing: 180, size: [0.84, 0.7], color: 0xfff0d8, strength: 4 },
   // 拉麵：熱騰騰的黃光、燈籠、紅招牌、旁邊的電梯口。
   front([28.2, 44.4], [2, 9.2], 0.4, 0xffc484, 3),
   under([29.6, 43.6], 7.4, [1, 2], 0xff7a48, 0.9),
@@ -98,7 +99,7 @@ export function createNeonWest(options: BuildingOptions): Group {
   const blocks: readonly BuildingBlock[] = [
     ...Object.values(MASSES).map(({ x0, x1, top }) => block(x0, x1, top)),
     // 停在車格裡的時候，鏡頭在這一排的牆前面：離地的那一段才擋。
-    { x0: -60, x1: 60, base: 9.5, front: -66, back: -100, top: 46 },
+    { x0: -60, x1: 60, base: 9.5, front: REAR, back: -100, top: 46 },
   ];
   const group = assembleBuilding('neonWest', build.parts, { ...options, blocks });
   resurface(group, 'brick', smallTiles());

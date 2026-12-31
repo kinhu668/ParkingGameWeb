@@ -115,6 +115,9 @@ function wallLamp({ parts, options }: Build, x: number, y: number): void {
 /** 燈具在哪裡（各面牆自己的 x、高度）；neonWest.ts 的燈照著同一個位置。 */
 export const LOT_LAMPS = { ramen: { x: -17.4, y: 12.4 }, drugstore: { x: 17.2, y: 12.4 } } as const;
 export const AD_LAMP = { x: -31.6, y: 31.6 } as const;
+/** 後面那排公寓一樓的燈：照停車場矮牆朝外的那一面，停好以後鏡頭從那邊看過來。 */
+export const REAR = -66;
+export const REAR_LAMP = { x: -2, y: 8.4 } as const;
 /** 投光器離牆多遠。 */
 export const FLOOD_OUT = 1.65;
 /** 投光器要裝得高：25 ft 以下的燈全被旁邊車格的車擋住，目標車位的地上一點都照不到。 */
@@ -236,7 +239,7 @@ function southSide(build: Build): void {
 }
 
 /** 後面那一排的背面：四棟，高度與料都不一樣。 */
-const REAR = [
+const BACK_ROW = [
   { x0: -60, x1: -26, top: 43, skin: 'stucco', color: 0x9a9484, tank: [-36, -24], units: [-56, -8, 4] },
   { x0: -26, x1: 6, top: 46, skin: 'stucco', color: 0xa9a496, house: [-12, 0, -30, -20, 9] },
   { x0: 6, x1: 32, top: 38, skin: 'brick', color: 0x8a6450, tank: [24, -22] },
@@ -300,14 +303,14 @@ function balcony({ parts, low }: Build, [x0, x1]: readonly [number, number], y: 
 
 function backRow(build: Build): void {
   const { parts, low } = build;
-  for (const { skin, ...roof } of REAR) {
+  for (const { skin, ...roof } of BACK_ROW) {
     const { x0, x1, top, color } = roof;
     parts[skin].push(panel(x0, x1, 0, 9.4, 0, shade(color, 0.92)));
     parts.stucco.push(only(block(x0, x1, 0, top - 3.2, -34, 0, shade(color, 0.85)), 'left', 'right', 'back'));
     parts.matte.push(joint(x0, x1, 9.34, 9.46, 0, color));
     roofTop(build, { ...roof, skin, back: -34 });
   }
-  const [flats, homes, tiles, office] = REAR;
+  const [flats, homes, tiles, office] = BACK_ROW;
   // 南邊的公寓：陽台、落地窗、冷氣。
   storeys(build, {
     ...flats, from: 9.4, storey: 10, window: [0.3, 7], frame: SASH, bays: [[-57.6, -51.8], [-46.4, -40.6], [-35, -29.2]],
@@ -330,6 +333,7 @@ function backRow(build: Build): void {
     pipeRun(build, [[x, 43, 0.24], [x, 0, 0.24]], 0.16, 0x8f8c80, [9, 17.6, 26, 34.6, 42.6].map((y): Point => [x, y, 0.24]));
   }
   duct(build, 4.4, [8, homes.top - 3.6], 1.4, 1.2);
+  wallLamp(build, REAR_LAMP.x, REAR_LAMP.y);
   // 小磚的老樓：一格一格的窗，外面掛冷氣。
   storeys(build, {
     ...tiles, from: 9.4, storey: 8.4, window: [2.4, 6.4], frame: SASH, bays: [[8.4, 12], [15, 18.6], [21.6, 25.2], [27.6, 30.6]],
@@ -367,6 +371,6 @@ function cables({ parts, options }: Build): void {
 export function lotWalls(build: Build): void {
   placed(build, 270, [MASSES.ramen.x0, 0, 0], northSide);
   placed(build, 90, [MASSES.drugstore.x1, 0, 0], southSide);
-  placed(build, 180, [0, 0, -66], backRow);
+  placed(build, 180, [0, 0, REAR], backRow);
   cables(build);
 }
