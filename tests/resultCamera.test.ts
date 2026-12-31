@@ -1,6 +1,6 @@
 // 有基地資料的關自己的兩個鏡頭。過關鏡頭：停妥才動、慢慢移過去（在車的另一邊就直接切），到位時車在說好的位置、
 // 整台在畫面裡，沒有東西擋在中間；重來立刻回到遊戲鏡頭。遠距離跟車：開場低、靠近車位時升到一般的高度。
-import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, Quaternion, Vector3, type Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
@@ -35,12 +35,12 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const { spot } = level.layout;
   const shot = plan.resultShot;
 
-  test(plan.japan === undefined ? '遠距離跟車：起點是低的擺位，往車位開時一路升高，到車位就是一般的那一種' : '遠距離跟車：在日本全程都是低的擺位，一直看得到遠方', () => {
+  test.each([['橫的', 16 / 9], ['直立的手機', 390 / 844]] as const)('遠距離跟車，%s畫面：起點是低的擺位，往車位開時慢慢升高；日本只有直立的手機才升高', (_name, aspect) => {
     const rigAt = chaseFarFor(level);
     const { startState } = level.layout;
-    if (plan.japan !== undefined) {
-      expect(rigAt?.(startState)).toMatchObject({ heightM: ftToM(13), lookAtHeightM: ftToM(6) });
-      expect(rigAt?.(spot)).toEqual(rigAt?.(startState));
+    expect(rigAt?.(startState, aspect).heightM).toBeCloseTo(ftToM(plan.japan === undefined ? 14.5 : 13), 6);
+    if (plan.japan !== undefined && aspect > 1) {
+      expect(rigAt?.(spot, aspect)).toEqual(rigAt?.(startState, aspect));
       return;
     }
     // 每 1.7 ft 看一次。
@@ -48,14 +48,17 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     const heights = Array.from({ length: steps + 1 }, (_, step) => {
       const along = step / steps;
       const x = startState.x + (spot.x - startState.x) * along;
-      return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }).heightM ?? NaN;
+      return rigAt?.({ x, z: startState.z + (spot.z - startState.z) * along }, aspect).heightM ?? NaN;
     });
-    expect(heights[0]).toBeCloseTo(ftToM(14.5), 6);
     heights.slice(1).forEach((height, index) => {
-      expect(height).toBeGreaterThanOrEqual(heights[index] ?? NaN);
-      expect(height - (heights[index] ?? NaN)).toBeLessThan(ftToM(1.1));
+      const rise = height - (heights[index] ?? NaN);
+      expect(Math.abs(rise)).toBeLessThan(ftToM(1.1));
+      // 停車場口（tightView）會先放低一點。
+      if (plan.tightView === undefined) {
+        expect(rise).toBeGreaterThanOrEqual(0);
+      }
     });
-    expect(rigAt?.(spot)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
+    expect(rigAt?.(spot, aspect)).toEqual(GAME_CAMERA_CONFIG.chaseFar);
   });
 
   test('還沒停妥、剛重來：就是遊戲鏡頭那一台，而且沒有被動過', () => {
@@ -140,12 +143,12 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
             const corner = new Vector3(x, y + ground(x, z), z).project(camera);
             expect(Math.abs(corner.y)).toBeLessThan(0.95);
             expect(corner.x).toBeLessThan(0.95);
-            // 橫式的面板在左邊三成、直式的在下面。
+            // 橫式的面板在左邊三成；直式的在下面，手機矮一點（375 × 667）就蓋到 −0.207。
             if (aspect > 1) {
               expect(corner.x).toBeGreaterThan(-0.4);
             } else {
               expect(corner.x).toBeGreaterThan(-0.95);
-              expect(corner.y).toBeGreaterThan(-0.05);
+              expect(corner.y).toBeGreaterThan(-0.205);
             }
           }
         }
@@ -168,6 +171,25 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       expect(fade.fadedCount()).toBe(0);
     }
   });
+});
+
+test.each([['橫式', 16 / 9], ['平板橫式 4:3', 4 / 3], ['手機橫式', 844 / 390], ['手機直式', 390 / 844], ['矮的手機直式', 375 / 667]])('5-1 停好之後，%s的畫面裡看得到整座富士山', (_, aspect) => {
+  const { level, plan } = SITE_LEVELS.find(({ id }) => id === 'w5_l01') as (typeof SITE_LEVELS)[number];
+  const { spot } = level.layout;
+  const world = buildLevelWorld(level, QUALITY_PRESETS.low);
+  const camera = createResultCamera(plan.resultShot, undefined).update(gameCamera(aspect, spot, plan.resultShot), true, spot, 1, true);
+  camera.updateMatrixWorld(true);
+  // 遠景那一圈正北 ±10° 裡最高的一點就是山頂。
+  const backdrop = world.getObjectByName('fujiView:inside') as Mesh;
+  const at = backdrop.geometry.getAttribute('position');
+  const points = Array.from({ length: at.count }, (__, index) => new Vector3().fromBufferAttribute(at, index));
+  const summit = points.filter(({ x, z }) => z < 0 && Math.abs(x) < -0.17 * z).reduce((top, point) => (point.y > top.y ? point : top));
+  const { x, y } = summit.clone().project(camera);
+  expect(x).toBeGreaterThan(aspect > 1 ? -0.3 : -0.9);
+  expect(x).toBeLessThan(0.9);
+  // 直拿的手機右上角有按鈕，蓋到 0.83。
+  expect(y).toBeLessThan(aspect > 1 ? 0.95 : 0.83);
+  expect(clearFraction(camera.position.clone().lerp(summit, 0.5), camera.position, collectCameraBlockers(world), 0.1)).toBe(1);
 });
 
 const FIRST_LOOKS = SITE_LEVELS.flatMap(({ level, plan }) => (plan.parkedLook === undefined ? [] : [{ id: level.id, level, shot: plan.resultShot, look: plan.parkedLook }]));

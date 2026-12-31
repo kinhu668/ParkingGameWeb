@@ -302,14 +302,14 @@ export function targetView(
  * 建立鏡頭，一開始就在 initialView 對準 initialPose 的位置（已經避開擋塊，不是從別處滑過來）。
  * @param blockers 跟車鏡頭要避開的擋塊（cameraBlockers.ts 的 collectCameraBlockers）；不給 = 空地，鏡頭照固定的擺位走
  * @param terrain 地形；不給 = 平地。擺位與避讓一律照平地算（擋塊也是平地上的），最後才把鏡頭搬到坡面上
- * @param chaseFar 車在這裡時遠距離跟車的擺位；不給 = 一般的
+ * @param chaseFar 車在這裡、畫面是這個長寬比時遠距離跟車的擺位；不給 = 一般的
  */
 export function createGameCamera(
   initialView: GameCameraView,
   initialPose: VehiclePose,
   blockers: readonly SightBox[] = [],
   terrain?: Terrain,
-  chaseFar: (car: GroundVector) => ChaseRig = () => CONFIG.chaseFar,
+  chaseFar: (car: GroundVector, aspect: number) => ChaseRig = () => CONFIG.chaseFar,
 ): GameCamera {
   // 視角與近平面由 applyLens 依模式設定；長寬比由 fitRendererToCanvas 依畫布大小設定。
   const camera = new PerspectiveCamera();
@@ -427,7 +427,7 @@ export function createGameCamera(
         placeChase(CONFIG.chaseNear, dtSeconds);
         break;
       case 'chase_far':
-        placeChase(chaseFar(pose), dtSeconds);
+        placeChase(chaseFar(pose, camera.aspect), dtSeconds);
         break;
       case 'hood':
         placeMounted(carOf(pose).hoodEyeM, CONFIG.hood.pitchDownRad);
@@ -452,7 +452,7 @@ export function createGameCamera(
   }
 
   function applyLens(): void {
-    const lens = view === 'chase_far' ? chaseFar(pose) : LENSES[view];
+    const lens = view === 'chase_far' ? chaseFar(pose, camera.aspect) : LENSES[view];
     fovDeg = lens.fovDeg;
     camera.fov = fovDeg;
     camera.near = lens.nearM;

@@ -4,6 +4,7 @@ import type { GroundVector } from '../core/heading';
 import { ftToM, mToFt } from '../core/units';
 import type { LevelDefinition } from '../level/levelSchema';
 import { sitePlanOf } from '../sites';
+import type { RectFt } from '../sites/sitePlan';
 import type { ChaseRig } from './gameCamera';
 import { GAME_CAMERA_CONFIG } from './renderConfig';
 
@@ -17,7 +18,7 @@ const ARRIVAL: ChaseRig = {
   tightDistanceM: ftToM(13),
 };
 
-/** 日本的關全程放低、放平：升高的話，屋頂後面的富士山、櫻花與樓上的招牌都在畫面外面。 */
+/** 日本的關全程放低、放平（直立的手機除外，見 chaseFarFor）：升高的話，屋頂後面的富士山、櫻花與樓上的招牌都在畫面外面。 */
 const JAPAN: ChaseRig = { ...ARRIVAL, fovDeg: 50, behindRearM: ftToM(26), heightM: ftToM(13), lookAtHeightM: ftToM(6) };
 
 /** 開進 SitePlan.tightView 裡面時收近、放低一點；fromM 以外開始慢慢換過去。 */
@@ -40,29 +41,31 @@ function between(from: ChaseRig, to: ChaseRig, share: number): ChaseRig {
   };
 }
 
+/** 離這一塊多遠（公尺）；在裡面是 0。 */
+function awayM(car: GroundVector, [x0, z0, x1, z1]: RectFt): number {
+  const [x, z] = [mToFt(car.x), mToFt(car.z)];
+  return ftToM(Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)));
+}
+
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
-export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => ChaseRig) | undefined {
+export function chaseFarFor(level: LevelDefinition): ((car: GroundVector, aspect: number) => ChaseRig) | undefined {
   const site = sitePlanOf(level);
   if (site === undefined) {
     return undefined;
-  }
-  if (site.japan !== undefined) {
-    if (site.tightView === undefined) {
-      return () => JAPAN;
-    }
-    const [x0, z0, x1, z1] = site.tightView;
-    return (car) => {
-      const [x, z] = [mToFt(car.x), mToFt(car.z)];
-      const awayFt = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
-      return between(JAPAN, TIGHT, 1 - MathUtils.smoothstep(ftToM(awayFt), 0, TIGHT_FROM_M));
-    };
   }
   const { spot, startState } = level.layout;
   const parking = GAME_CAMERA_CONFIG.chaseFar;
   const farM = Math.min(APPROACH.farM, Math.hypot(startState.x - spot.x, startState.z - spot.z));
   const nearM = (farM * APPROACH.nearM) / APPROACH.farM;
-  return (car) => {
-    const distanceM = Math.hypot(car.x - spot.x, car.z - spot.z);
-    return between(ARRIVAL, parking, MathUtils.smoothstep(farM - distanceM, 0, farM - nearM));
+  const arrived = (car: GroundVector): number =>
+    MathUtils.smoothstep(farM - Math.hypot(car.x - spot.x, car.z - spot.z), 0, farM - nearM);
+  if (site.japan === undefined) {
+    return (car) => between(ARRIVAL, parking, arrived(car));
+  }
+  const { tightView } = site;
+  return (car, aspect) => {
+    // 直立的手機，下面三分之一是方向盤與踏板：靠近車位時一樣要升高，不然車位藏在按鈕後面。
+    const open = aspect < 1 ? between(JAPAN, parking, arrived(car)) : JAPAN;
+    return tightView === undefined ? open : between(open, TIGHT, 1 - MathUtils.smoothstep(awayM(car, tightView), 0, TIGHT_FROM_M));
   };
 }
