@@ -1,5 +1,6 @@
 // 日本世界的灰盒子：真的模型做好之前先站在那裡，位置與大小是定案的（docs/web-japan-plan.md）。做好一個就換掉一個，最後刪掉這個檔。
 import { Box3, BufferGeometry, Group } from 'three';
+import { createSigns, fillBox, flat, write, type SignPainter } from './japanSigns';
 import { block, cylinder } from './partShapes';
 import { assembleBuilding, createParts, type BuildingOptions } from './storefrontKit';
 
@@ -43,7 +44,7 @@ const each = <T, Made extends Thing>(values: readonly T[], make: (value: T, inde
 const every = (from: number, step: number, count: number): number[] => Array.from({ length: count }, (_, index) => from + index * step);
 
 // ── 5-1 ──
-export const createHinodeMart = draft(
+const hinodeMart = draft(
   'hinodeMart',
   [[-29.35, 29.35, 0, 13.3, -38, 0, 0xe2dccf]],
   [
@@ -52,6 +53,21 @@ export const createHinodeMart = draft(
     ...each([15.25, 17.35, 19.45, 21.55], (x) => [x - 0.95, x + 0.95, 0, 3.4, 0.2, 2.1, 0x8f9698]),
   ],
 );
+/** 店招：靛藍的帶子、白字、朱紅的半個太陽。 */
+const storeBand: SignPainter = (pen, w, h) => {
+  fillBox(pen, '#1f2d68', 0, 0, w, h);
+  fillBox(pen, '#fbf6ea', 0, h * 0.74, w, h * 0.1);
+  fillBox(pen, '#e2452c', 0, h * 0.84, w, h * 0.16);
+  const middle = w * 0.42;
+  pen.fillStyle = '#ff5a36';
+  pen.beginPath();
+  pen.arc(middle - h * 1.7, h * 0.66, h * 0.34, Math.PI, 0);
+  pen.fill();
+  write(pen, 'ひのでマート', [middle - h * 0.9, h * 0.08, h * 5.2, h * 0.6]);
+  write(pen, 'HINODE MART', [middle + h * 4.8, h * 0.24, h * 2.9, h * 0.32], { color: '#fbf6ea', weight: 700 });
+};
+export const createHinodeMart = (options: BuildingOptions): Group =>
+  hinodeMart(options).add(...createSigns('hinodeMart', [{ size: [58.7, 4.2], shape: flat([58.7, 4.2], [0, 11.25, 1.66]), paint: storeBand, glow: 1.5 }], options));
 export const createHinodeRoadside = draft('hinodeRoadside', [], [
   pole(-47, 42.5, 1.3, 30),
   [-47.6, -46.4, 21.3, 29.9, 38.2, 46.8, 0x1c55a8],
