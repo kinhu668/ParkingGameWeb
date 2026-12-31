@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeMart', 'hinodeRoadside', 'teaFields', 'fujiView',
+  'hinodeRoadside', 'teaFields', 'fujiView',
   'riverShops', 'riverBanks', 'cherryTrees', 'riverStreet',
   'showaNorth', 'showaSouth', 'showaStreetside',
   'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
@@ -509,6 +509,17 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 6_000, high: 20_000 },
     reach: null,
     front: 29,
+  },
+  // 日本的便利商店：走道上的防撞欄站在 z = 6.3；兩側牆邊的室外機凸出 1.6 ft，背面的在店後的草地上。
+  hinodeMart: {
+    environment: 'open_lot',
+    left: -31,
+    right: 31,
+    back: -39.7,
+    top: 18.2,
+    signs: [],
+    triangles: { low: 14_000, high: 55_000 },
+    reach: { ground: 6.6, letters: 1.7, above: 2.9 },
   },
 };
 

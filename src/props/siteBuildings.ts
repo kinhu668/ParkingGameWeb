@@ -30,7 +30,7 @@ import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import {
-  createCherryTrees, createCoinLot, createFujiView, createHinodeMart, createHinodeRoadside, createNeonCrossing, createNeonEast, createNeonStreetside,
+  createCherryTrees, createCoinLot, createFujiView, createHinodeRoadside, createNeonCrossing, createNeonEast, createNeonStreetside,
   createRiverBanks, createRiverShops, createRiverStreet, createShowaNorth, createShowaSouth, createShowaStreetside, createTeaFields, createUmbrellaPeople,
 } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
@@ -49,6 +49,7 @@ import { createRainNorth, createRainPark } from './rainHomes';
 import { SHUTTLE_BUS_LIGHTS, SHUTTLE_BUS_SOLIDS, createShuttleBus } from './shuttleBus';
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
+import { createHinodeMart } from './hinodeMart';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
