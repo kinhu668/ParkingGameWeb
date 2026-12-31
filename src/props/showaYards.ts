@@ -45,9 +45,6 @@ const PARKING: SignPainter = (pen, width, height) => {
   pen.fillRect(0, 0, width, height);
 };
 
-/** 掛燈的那根柱子。 */
-const LAMP_POST = 3.6;
-
 /** 直的木板一片一片高低不齊、兩道橫木、三根柱子；整組淡得掉，倒車時不擋車。 */
 function slotFence({ parts, faces, low, rng }: ShowaShop): void {
   const xs = spread(-SLOT, SLOT, low ? 9 : 15);
@@ -64,30 +61,31 @@ function slotFence({ parts, faces, low, rng }: ShowaShop): void {
   for (const y of [1.2, 4.4]) {
     parts.wood.push(timber([-SLOT, SLOT], [y - 0.14, y + 0.14], [FENCE - 0.3, FENCE - 0.12], shade(PLANK, 0.82), rng, 'front', 'back', 'up', 'down'));
   }
-  for (const x of [-3.6, 0, LAMP_POST]) {
-    parts.wood.push(timber([x - 0.17, x + 0.17], [0, x === LAMP_POST ? 8.3 : 5.5], [FENCE - 0.64, FENCE - 0.3], shade(PLANK, 0.76), rng, 'front', 'back', 'left', 'right', 'up'));
+  for (const x of [-3.6, 0, 3.6]) {
+    parts.wood.push(timber([x - 0.17, x + 0.17], [0, 5.5], [FENCE - 0.64, FENCE - 0.3], shade(PLANK, 0.76), rng, 'front', 'back', 'left', 'right', 'up'));
   }
   parts.wood.push(timber([-2.62, 2.62], [2.42, 4.38], [FENCE - 0.05, FENCE - 0.01], 0x7a6248, rng, 'front', 'left', 'right', 'up', 'down', 'back'));
   const size = [5.1, 1.82] as const;
   faces.push({ size, shape: flat(size, [0, 3.4, FENCE + 0.02]), paint: PARKING, glow: 0.92, always: true, px: 100 });
 }
 
-/** 圍籬上那盞燈的燈罩口。 */
-const LAMP = [2.1, 7.15, FENCE + 0.35] as const;
+/** 圍籬前面那盞燈的燈罩口。燈從理髮店的側牆伸出來：掛在圍籬上的話，圍籬淡掉時它會浮在半空中，又正好擋著車。 */
+const LAMP = [3, 7.15, FENCE + 0.9] as const;
 
-/** 圍籬柱子上的一盞燈泡，與圍籬底下的水泥。 */
+/** 側牆上的一盞燈泡，與圍籬底下的水泥。 */
 function parkingLamp(shop: ShowaShop): void {
   const { parts, low } = shop;
   parts.stone.push(only(block(-SLOT, SLOT, 0, 0.16, FENCE - 0.5, FENCE - 0.02, 0x8b877b), 'front', 'back', 'up'));
-  // 燈從邊上的柱子伸出來：柱子立在中間的話，倒車時正好擋在車的前面。
   const [x, y, z] = LAMP;
-  const post = FENCE - 0.35;
-  parts.metal.push(pipe(
-    low ? [[LAMP_POST, y + 0.7, post], [x, y + 0.3, z]] : [
-      [LAMP_POST, y + 0.5, post], [LAMP_POST - 0.3, y + 0.78, post + 0.2], [x + 0.3, y + 0.78, z - 0.2], [x, y + 0.6, z], [x, y + 0.22, z],
-    ],
-    0.045, 0x2f2b27, low ? 3 : 6, 'open',
-  ));
+  parts.metal.push(
+    only(block(SLOT - 0.05, SLOT, y + 0.3, y + 0.75, z - 0.12, z + 0.12, 0x2f2b27), 'left', 'front', 'back', 'up', 'down'),
+    pipe(
+      low ? [[SLOT, y + 0.6, z], [x, y + 0.3, z]] : [
+        [SLOT, y + 0.5, z], [SLOT - 0.25, y + 0.76, z], [x + 0.25, y + 0.8, z], [x, y + 0.6, z], [x, y + 0.22, z],
+      ],
+      0.045, 0x2f2b27, low ? 3 : 6, 'open',
+    ),
+  );
   parts.enamel.push(
     lathe(low, [[0.42, 0], [0.4, 0.04], [0.16, 0.16], [0.09, 0.26]], x, y, z, 0x3f5f52, 14),
     lathe(low, [[0.11, 0.24], [0.16, 0.13], [0.4, 0.01]], x, y, z, 0xe6e0d0, 14),
@@ -187,9 +185,10 @@ function yardFences({ parts, low, rng }: ShowaShop): void {
     const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const count = Math.max(1, Math.round(long / (low ? 9 : 1.6)));
     const at = (t: number, y: number): Vector3 => new Vector3(from[0] + (to[0] - from[0]) * t, y, from[1] + (to[1] - from[1]) * t);
+    const gap = 0.04 / long;
     const faces = Array.from({ length: count }, (_, index) => {
       const top = high - 0.18 * rng();
-      return [at(index / count + 0.004, 0.1), at((index + 1) / count - 0.004, 0.1), at((index + 1) / count - 0.004, top), at(index / count + 0.004, top)];
+      return [at(index / count + gap, 0.1), at((index + 1) / count - gap, 0.1), at((index + 1) / count - gap, top), at(index / count + gap, top)];
     });
     const colors = faces.map(() => shade(color, 0.8 + 0.4 * rng()));
     const fence = polygons([...faces, ...faces.map((face) => [...face].reverse())], [...colors, ...colors.map((tone) => shade(tone, 0.85))]);
@@ -289,7 +288,7 @@ function home(shop: ShowaShop, { x: [x0, x1], z: [back, front], eave, wall, tone
     const seen = x0 < 0 && x1 > 0;
     woodWindow(
       { ...shop, low: true }, front + 0.33,
-      { hole, life, leaves: 2, rows: 2, color: 0x4b3a2c, bright: 0.8, ...(seen ? {} : { plain: true }), ...(seen && hole[2] > 9 ? { rail: 1.1 } : {}) },
+      { hole, life, leaves: 2, rows: 2, color: 0x4b3a2c, bright: 0.8, flush: true, ...(seen ? {} : { plain: true }), ...(seen && hole[2] > 9 ? { rail: 1.1 } : {}) },
     );
   }
   parts.wood.push(only(bar([x0, 9.4, front + 0.06], [x1, 9.4, front + 0.06], 0.3, shade(wall, 0.6)), 'left', 'right', 'up', 'down'));
@@ -315,10 +314,7 @@ export const YARDS: ShowaHouse = { build, blocks: HOMES.map(homeBlock), lights: 
 
 export const SLOT_FENCE: ShowaFence = {
   build: slotFence,
-  blocks: [
-    { x0: -SLOT, x1: SLOT, front: FENCE, back: FENCE - 0.65, top: 5.6 },
-    { x0: LAMP_POST - 0.2, x1: LAMP_POST + 0.2, front: FENCE - 0.25, back: FENCE - 0.65, base: 5.6, top: 8.3 },
-  ],
+  blocks: [{ x0: -SLOT, x1: SLOT, front: FENCE, back: FENCE - 0.65, top: 5.6 }],
 };
 export const YARD_FENCES: ShowaFence = {
   build: yardFences,

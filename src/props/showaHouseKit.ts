@@ -69,7 +69,7 @@ export function timberShell(shop: ShowaShop, house: TimberHouse): void {
   for (const each of windows) {
     woodWindow(shop, 0.02, { ...each, color: frame });
   }
-  const side = shade(color, 0.84);
+  const side = clad === 'boards' ? 0x9a8f80 : shade(color, 0.84);
   // 兩側的牆比角落的柱子退進去一點點，不疊在同一個平面上閃爍。
   const inset = 0.02;
   if (gabled) {

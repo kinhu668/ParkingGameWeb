@@ -227,7 +227,7 @@ function build(shop: ShowaShop): void {
   parts.stone.push(only(block(DOOR[0], DOOR[1], 0, 0.12, -0.7, -0.02, 0x97928a), 'front', 'up'));
   showroom(shop);
   signBoard(shop, [X0 + 0.5, X1 - 0.5, 8.95, 11.5], 0.44, SIGN, 0x6a2a22, { px: 64 });
-  bladeSign(shop, 25.7, [12, 18.7], [0.6, 3.1], BLADE, 0x34506e, { glow: 0.95, px: 56 });
+  bladeSign(shop, 25.7, [14.6, 18.7], [0.5, 2.1], BLADE, 0x34506e, { glow: 0.95, px: 56 });
   for (const x of [31, 40.4]) {
     shadeLamp(shop, [x, 12.1, 1.65], 0, 0x3f5f52);
   }

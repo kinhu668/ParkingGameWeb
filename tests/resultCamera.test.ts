@@ -14,6 +14,7 @@ import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { FIRST_SECONDS, createResultCamera, type ResultShot } from '../src/render/resultCamera';
 import { chaseFarFor } from '../src/render/siteCamera';
+import { viewHeightAt } from '../src/render/terrainView';
 import { carOf } from '../src/vehicle/playerCars';
 import { buildLevelWorld, decksOf } from './levelWorld';
 import { SITE_LEVELS } from './siteLevels';
@@ -154,6 +155,25 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
         }
       }
     });
+  });
+
+  test.each(['chase_near', 'chase_far'] as const)('從 %s 飛過去的路上不穿過東西', (view) => {
+    const world = buildLevelWorld(level, QUALITY_PRESETS.high);
+    const blockers = collectCameraBlockers(world);
+    const { terrain, startState } = level.layout;
+    for (const aspect of [16 / 9, 390 / 844]) {
+      for (const turnRad of [0, Math.PI]) {
+        const game = createGameCamera(view, startState, blockers, terrain, chaseFarFor(level));
+        game.camera.aspect = aspect;
+        game.snapTo({ ...startState, x: spot.x, z: spot.z, headingRad: spot.headingRad + turnRad });
+        const result = createResultCamera(shot, terrain, plan.parkedLook);
+        for (let frame = 0; frame < 90; frame += 1) {
+          const { x, y, z } = result.update(game.camera, true, spot, 1 / 60, false).position;
+          const eye = new Vector3(x, y - (terrain === undefined ? 0 : viewHeightAt(terrain, x, z)), z);
+          expect(blockers.some((box) => pointInBox(eye, box, 0)), `${aspect.toFixed(1)}、車頭轉 ${turnRad.toFixed(1)}、第 ${frame} 幀`).toBe(false);
+        }
+      }
+    }
   });
 
   test.each(QUALITY_LEVELS)('%s：鏡頭不在實心的東西裡，看得到停好的車，前面沒有東西要變半透明', (quality) => {

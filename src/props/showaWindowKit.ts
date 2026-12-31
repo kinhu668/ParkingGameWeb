@@ -15,6 +15,8 @@ import { panel, type Opening } from './storefrontKit';
 export type Upstairs = 'paper' | 'curtain' | 'dark';
 
 export interface WoodWindow {
+  /** 貼在沒有開洞的牆上：low 亮的那一片不往兩邊多伸，不然會從框的旁邊露出來。 */
+  readonly flush?: true;
   readonly hole: Opening;
   readonly life: Upstairs;
   /** 幾扇拉窗，每一扇分幾列。 */
@@ -42,7 +44,7 @@ function glowQuad([x0, x1, y0, y1]: Opening, z: number, lit: readonly Rgb[]): Bu
 }
 
 /** 木框的拉窗，後面是透光的障子（或窗簾、暗的房間），外面一道木欄杆。牆上沒有留洞的話，z 要在牆面外 0.22 以上，而且用 low 的做法。 */
-export function woodWindow(shop: ShowaShop, z: number, { hole, life, leaves, rows = 3, color, rail, hood, bright = 1, plain: bare }: WoodWindow): void {
+export function woodWindow(shop: ShowaShop, z: number, { hole, life, leaves, rows = 3, color, rail, hood, bright = 1, plain: bare, flush }: WoodWindow): void {
   const { parts, low, rng } = shop;
   const [x0, x1, y0, y1] = hole;
   const [wide, tall] = [x1 - x0, y1 - y0];
@@ -75,7 +77,7 @@ export function woodWindow(shop: ShowaShop, z: number, { hole, life, leaves, row
   const [lamp, power] = [x0 + wide * (0.2 + 0.6 * rng()), powerOf(shop) * bright * (0.85 + 0.25 * rng())];
   const at = (x: number, y: number): number => power * (1 - 0.42 * Math.min(1, Math.abs(x - lamp) / 6)) * (0.72 + 0.3 * ((y - y0) / tall));
   // low 的窗框只有正面：亮的那一片往前靠、往兩邊多伸一點，斜著看才不會從框的旁邊看穿。
-  const [back, west, east] = low ? [z - 0.2, x0 - 0.7, x1 + 0.7] : [z - 0.42, x0, x1];
+  const [back, west, east] = low ? [z - 0.2, x0 - (flush ? 0 : 0.7), x1 + (flush ? 0 : 0.7)] : [z - 0.42, x0, x1];
   if (life === 'dark') {
     parts.inside.push(glowQuad([west, east, y0, y1], back, [[0.05, 0.055, 0.07], [0.05, 0.055, 0.07], [0.12, 0.13, 0.16], [0.12, 0.13, 0.16]]));
   } else if (life === 'paper') {
