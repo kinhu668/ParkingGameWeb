@@ -83,7 +83,7 @@ function facade(shop: ShowaShop): void {
   }
   parts.stucco.push(
     only(block(X0, X1, ROOF_HIGH - 0.6, PARAPET, -0.9, 0, WALL), 'back', 'left', 'right'),
-    only(block(8.8, 18.6, PARAPET, 22.5, -0.9, 0.05, shade(WALL, 1.02)), 'front', 'back', 'left', 'right'),
+    only(block(8.8, 18.6, PARAPET, 22.5, -0.9, 0.05, shade(WALL, 1.02)), 'front', 'back', 'left', 'right', 'down'),
   );
   for (const [x0, x1, y] of [[X0 - 0.03, 8.8, PARAPET], [8.65, 18.75, 22.5], [18.6, X1 + 0.03, PARAPET]] as const) {
     parts.stone.push(only(block(x0, x1, y, y + 0.22, -1.05, 0.2, 0x9b9c92), 'front', 'back', 'left', 'right', 'up', 'down'));

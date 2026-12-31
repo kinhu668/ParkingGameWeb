@@ -140,7 +140,7 @@ export function billboardShell(shop: ShowaShop, { x: [x0, x1], depth, top, step,
   if (step === undefined) {
     cap(x0 - 0.03, x1 + 0.03, top);
   } else {
-    parts.stucco.push(only(block(step[0], step[1], top, step[3], -0.9, 0.05, shade(color, 1.02)), 'front', 'back', 'left', 'right'));
+    parts.stucco.push(only(block(step[0], step[1], top, step[3], -0.9, 0.05, shade(color, 1.02)), 'front', 'back', 'left', 'right', 'down'));
     cap(x0 - 0.03, step[0], top);
     cap(step[1], x1 + 0.03, top);
     cap(step[0] - 0.15, step[1] + 0.15, step[3]);
