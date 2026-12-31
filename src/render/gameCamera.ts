@@ -54,6 +54,8 @@ export interface ChaseLens {
 const AVOID = CONFIG.avoidance;
 /** 找到「剛好夠遠」的仰角之後，再對半逼近幾次（牆慢慢靠近時鏡頭才不會一格一格跳）。 */
 const ELEVATION_REFINE_STEPS = 5;
+/** 每一幀抬高越過擋塊時，一次試多少（弧度）：要細，鏡頭才不會一格一格往上跳。 */
+const LIFT_STEP_RAD = degToRad(0.5);
 /** 避讓的位移小於這個（公尺）、又沒有東西擋著，就當作已經回到理想位置。 */
 const AVOID_SETTLED_M = 1e-3;
 /** 視角離目標不到這麼多（度）就直接到位。 */
@@ -183,6 +185,20 @@ export function resolveChasePlacement(
       ? Math.min(Math.max((widenFromM - reachM) / (widenFromM - needM), 0), 1)
       : 1;
   return lens.fovDeg + Math.max(AVOID.squeezedFovDeg - lens.fovDeg, 0) * widen;
+}
+
+/** 離 pivot 和 position 一樣遠、抬高到剛好越過擋塊的位置；抬到最高還是被擋著就沒有。 */
+function liftedOver(pivot: Vector3, position: Vector3, blockers: readonly SightBox[]): Vector3 | undefined {
+  const boom = position.clone().sub(pivot);
+  const [lengthM, levelM] = [boom.length(), Math.hypot(boom.x, boom.z)];
+  for (let angleRad = Math.atan2(boom.y, levelM); angleRad <= AVOID.maxElevationRad; angleRad += LIFT_STEP_RAD) {
+    const level = (Math.cos(angleRad) * lengthM) / levelM;
+    const lifted = new Vector3(boom.x * level, Math.sin(angleRad) * lengthM, boom.z * level).add(pivot);
+    if (clearFraction(pivot, lifted, blockers, AVOID.clearanceM) >= 1) {
+      return lifted;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -361,16 +377,17 @@ export function createGameCamera(
     }
     camera.position.copy(chasePosition).add(avoidOffset);
     // 平滑到一半的位置可能被擋住（牆正在逼近而鏡頭還沒讓開、桿子剛擦到旁邊那台車的車頂、剛繞過牆角）。
-    // 這時有兩個一定沒被擋的位置：avoidTarget，或是沿「看向點 → 鏡頭」把這個位置拉回擋塊前面；取離它近的那一個，
-    // 跳動最小。所以鏡頭任何一幀都不在擋塊裡、也不隔著擋塊看車。
+    // 這時有三個一定沒被擋的位置：avoidTarget、沿「看向點 → 鏡頭」拉回擋塊前面、同樣遠但抬高到剛好越過擋塊；
+    // 取離它最近的，跳動最小。所以鏡頭任何一幀都不在擋塊裡、也不隔著擋塊看車。
     const clear = clearFraction(chaseLookAt, camera.position, blockers, AVOID.clearanceM);
     if (clear < 1) {
-      const pulledBackM = (1 - clear) * camera.position.distanceTo(chaseLookAt);
-      avoidTarget.add(chasePosition);
-      if (pulledBackM < camera.position.distanceTo(avoidTarget)) {
-        camera.position.lerpVectors(chaseLookAt, camera.position, clear);
-      } else {
-        camera.position.copy(avoidTarget);
+      const smoothed = camera.position.clone();
+      const pulledBack = new Vector3().lerpVectors(chaseLookAt, smoothed, clear);
+      camera.position.copy(avoidTarget.add(chasePosition));
+      for (const free of [pulledBack, liftedOver(chaseLookAt, smoothed, blockers)]) {
+        if (free !== undefined && free.distanceTo(smoothed) < camera.position.distanceTo(smoothed)) {
+          camera.position.copy(free);
+        }
       }
       avoidOffset.subVectors(camera.position, chasePosition);
     }
