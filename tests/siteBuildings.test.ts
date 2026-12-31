@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeRoadside', 'riverShops', 'riverStreet', 'showaSouth', 'showaStreetside', 'coinLot', 'neonStreetside', 'umbrellaPeople',
+  'riverShops', 'riverStreet', 'showaSouth', 'coinLot', 'neonStreetside', 'umbrellaPeople',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -583,6 +583,28 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 10_000, high: 40_000 },
     reach: null,
     front: 353,
+  },
+  showaStreetside: {
+    environment: 'city_street',
+    left: -197,
+    right: 167,
+    back: -11.4,
+    top: 34.2,
+    front: 10.3,
+    signs: [],
+    triangles: { low: 11_000, high: 40_000 },
+    reach: null,
+  },
+  hinodeRoadside: {
+    environment: 'open_lot',
+    left: -421,
+    right: 421,
+    back: 37,
+    top: 38.8,
+    front: 91.2,
+    signs: [],
+    triangles: { low: 8_000, high: 30_000 },
+    reach: null,
   },
 };
 

@@ -30,8 +30,8 @@ import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import {
-  createCoinLot, createHinodeRoadside, createNeonStreetside,
-  createRiverShops, createRiverStreet, createShowaSouth, createShowaStreetside, createUmbrellaPeople,
+  createCoinLot, createNeonStreetside,
+  createRiverShops, createRiverStreet, createShowaSouth, createUmbrellaPeople,
 } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
@@ -57,6 +57,8 @@ import { createRiverBanks } from './riverBanks';
 import { SHOWA_NORTH_LIGHTS, SHOWA_NORTH_SOLIDS, createShowaNorth } from './showaNorth';
 import { NEON_CROSSING_LIGHTS, NEON_CROSSING_SOLIDS, createNeonCrossing } from './neonCrossing';
 import { NEON_EAST_LIGHTS, NEON_EAST_SOLIDS, createNeonEast } from './neonEast';
+import { SHOWA_STREETSIDE_LIGHTS, SHOWA_STREETSIDE_SOLIDS, createShowaStreetside } from './showaStreetside';
+import { createHinodeRoadside } from './hinodeRoadside';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
@@ -126,7 +128,7 @@ const BUILDERS = {
   riverStreet: { create: createRiverStreet, baseFt: 0 },
   showaNorth: { create: createShowaNorth, baseFt: 0, light: { lights: SHOWA_NORTH_LIGHTS, solids: SHOWA_NORTH_SOLIDS } },
   showaSouth: { create: createShowaSouth, baseFt: 0 },
-  showaStreetside: { create: createShowaStreetside, baseFt: 0 },
+  showaStreetside: { create: createShowaStreetside, baseFt: 0, light: { lights: SHOWA_STREETSIDE_LIGHTS, solids: SHOWA_STREETSIDE_SOLIDS } },
   neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_WEST_LIGHTS, solids: NEON_WEST_SOLIDS } },
   neonEast: { create: createNeonEast, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_EAST_LIGHTS, solids: NEON_EAST_SOLIDS } },
   neonCrossing: { create: createNeonCrossing, baseFt: 0, light: { lights: NEON_CROSSING_LIGHTS, solids: NEON_CROSSING_SOLIDS } },

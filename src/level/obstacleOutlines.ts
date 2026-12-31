@@ -118,6 +118,9 @@ interface BuildingOutlines {
   readonly low?: readonly Outline[];
 }
 
+/** 5-1 灌木裡的七面旗子站在哪裡：從對面看過來，要讓開空的那一格、店門與玻璃上的商品牌。 */
+export const HINODE_FLAGS = { x: [-14.5, -9.3, -4.5, 5.85, 17.1, 25.5, 33.5], z: 42.4 } as const;
+
 /** 站在車道旁邊、車碰得到的東西。沒列的建築，車只碰得到外牆與柱子，那些寫在關卡 JSON（wall、garage_column）。 */
 export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, BuildingOutlines>>> = {
   // 兩座一頭是半圓的花台、防撞柱、菜單燈箱與對講機；店那一側的花圃裡也有一座燈箱（與它的水泥墩）、一支對講機。
@@ -176,13 +179,13 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
   },
   // 店的外牆；店前走道上、每一格車頭前面的ㄇ字形防撞柱。
   hinodeMart: { solid: [block(0, -19, 58.7, 38), ...[-26.25, -18.05, -9.85, -1.65, 18.05, 26.25].map((x) => block(x, 6.3, 2.95, 0.25))] },
-  // 高招牌的柱子、七面旗子的桿子與水桶座；對面的護欄、電線桿與站牌；路標的柱子。
+  // 高招牌的柱子、七面旗子的桿子與水桶座；對面的護欄、電線桿與站牌（底下是水泥座）；路標的柱子。
   hinodeRoadside: {
     solid: [
-      post(-47, 42.5, 1.3), ...[0, 1, 2, 3, 4, 5, 6].map((flag) => post(-14.5 + 8 * flag, 42.4, 0.12)),
+      post(-47, 42.5, 1.3), ...HINODE_FLAGS.x.map((x) => post(x, HINODE_FLAGS.z, 0.12)),
       block(-76.25, 79.6, 119.5, 0.3), block(60, 79.6, 112, 0.3), post(-40, 81.6, 1.2), post(58, 81.6, 1.2), post(-6, 80.4, 0.25), post(84, 49, 0.75),
     ],
-    low: [0, 1, 2, 3, 4, 5, 6].map((flag) => post(-14.5 + 8 * flag, 42.4, 1.2)),
+    low: [...HINODE_FLAGS.x.map((x) => post(x, HINODE_FLAGS.z, 1.2)), post(-6, 80.4, 1.24)],
   },
   // 樹幹（河邊的那一排）。
   cherryTrees: { solid: [0, 1, 2, 3, 4, 5, 6, 7].map((tree) => post(10.8, -83.5 + 25.5 * tree, 1.7)) },
@@ -193,11 +196,11 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
       ...[0, 1, 2, 3, 4, 5, 6, 7].map((lantern) => post(8.9, -98 + 26 * lantern, 0.4)),
     ],
   },
-  // 拱門的兩根柱子、電線桿（包著黃黑的護套）、郵筒、菜攤、木箱與花盆。
+  // 拱門的兩根柱子、電線桿（包著黃黑的護套）、郵筒、菜攤、木箱、防火水桶的架子與花盆。
   showaStreetside: {
     solid: [
       post(-62, -9.78, 0.72), post(-62, 9.78, 0.72), post(-4.89, -9.1, 1.18), post(94, -9.1, 1.18), post(24.6, 9.35, 1.46),
-      block(58, -9.6, 19.5, 1.2), block(-21.95, -9.6, 2.5, 1.1),
+      block(58, -9.6, 19.5, 1.2), block(-21.95, -9.6, 2.5, 1.1), block(-47.3, -9.72, 1.8, 0.86),
       ...[-42, -38.4, -34.8, -31.2].map((x) => post(x, -9.58, 1.2)), post(-31, 9.55, 1.25), post(58, 9.55, 1.25),
     ],
   },

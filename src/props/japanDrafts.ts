@@ -42,20 +42,6 @@ const pole = (x: number, z: number, diameter: number, height: number, color = 0x
 const each = <T, Made extends Thing>(values: readonly T[], make: (value: T, index: number) => Made): Made[] => values.map(make);
 const every = (from: number, step: number, count: number): number[] => Array.from({ length: count }, (_, index) => from + index * step);
 
-// ── 5-1 ──
-export const createHinodeRoadside = draft('hinodeRoadside', [], [
-  pole(-47, 42.5, 1.3, 30),
-  [-47.6, -46.4, 21.3, 29.9, 38.2, 46.8, 0x1c55a8],
-  [-47.6, -46.4, 17.6, 20.8, 38.2, 46.8, 0xf0f0ea],
-  ...each(every(-14.5, 8, 7), (x) => [x - 0.03, x + 1.5, 4.1, 10, 42.36, 42.44, 0xd8402c]),
-  [-420, -16.5, 0.5, 3.2, 79.5, 79.7, 0xf2f2ee],
-  [4, 420, 0.5, 3.2, 79.5, 79.7, 0xf2f2ee],
-  ...each([-238, -139, -40, 58, 157, 256], (x) => pole(x, 81.6, 1.15, 38, 0xa9a79f)),
-  pole(-6, 80.4, 0.2, 9),
-  pole(84, 49, 0.7, 23),
-  [83.4, 83.6, 16, 23.6, 51.75, 64.25, 0x1f4f9c],
-]);
-
 // ── 5-2（店：正面朝東，自己的 x 往北） ──
 export const createRiverShops = draft('riverShops', each([[-104, 30, 24], [-73.5, 26, 27], [-47, 32, 22], [-14.5, 28, 30], [14, 30, 25], [44.5, 34, 29], [79, 28, 23]] as const, ([x, width, height], index) => [x, x + width, 0, height, -40, 0, [0xa4553f, 0xd9ceb8, 0x9d978a][index % 3]]));
 export const createRiverStreet = draft('riverStreet', [], [
@@ -70,16 +56,6 @@ export const createRiverStreet = draft('riverStreet', [], [
 
 // ── 5-3 ──
 export const createShowaSouth = draft('showaSouth', each(every(-190, 26, 15), (x, index) => [x, x + 25.5, 0, 19 + 4 * (index % 3), -32, 0, [0x5f8574, 0xd9c9a6, 0x6a4a34][index % 3]]));
-export const createShowaStreetside = draft('showaStreetside', [], [
-  ...each([-9.78, 9.78], (z) => pole(-62, z, 0.7, 19, 0x2f6a5a)),
-  [-62.2, -61.8, 14.2, 18.7, -9.8, 9.8, 0xc8372a],
-  ...each([150, 94, -4.89, -92, -176], (x) => pole(x, -9.1, 1.16, 34, 0xa9a79f)),
-  pole(24.6, 9.35, 1.44, 4.6, 0xc4271c),
-  ...each(every(50, 4, 5), (x) => [x - 1.75, x + 1.75, 0, 2.3, -10.2, -9, 0x8a6238]),
-  [-23.2, -20.7, 0, 2.25, -10.15, -9.05, 0xb08a58],
-  ...each(every(-42, 3.6, 4), (x) => pole(x, -9.58, 1.15, 1.9, 0x4d7238)),
-  ...each([-31, 58], (x) => pole(x, 9.55, 1.2, 1.9, 0x4d7238)),
-]);
 
 // ── 5-4 ──
 export const createCoinLot = draft('coinLot', [], [
