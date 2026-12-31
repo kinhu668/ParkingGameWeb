@@ -4,16 +4,20 @@ import { ftToM, mToFt } from '../src/core/units';
 import {
   CAR_MODEL_DIMS_FT,
   CAR_MODEL_IDS,
+  CAR_MODEL_OUTLINES_FT,
   carModelDimsM,
   carModelMix,
   type CarModelId,
 } from '../src/vehicle/carModels';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI, VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
 /** 第 4 世界擋路的大車。 */
 const WORK_VEHICLES: readonly CarModelId[] = ['landscaper', 'flatbed', 'camper', 'van', 'surfer'];
+/** 停在休息站的展示車：主角車的 id。 */
+const SHOWN = ['liftback', 'softtop', 'gtcoupe', 'hothatch', 'turbosedan', 'boxersedan', 'keiroadster'] as const;
 /** 日本當地的車：真車的長、車身寬、高、軸距（公尺，docs/web-japan-plan.md §3）；計程車的高含車頂燈。 */
 const JAPANESE: Partial<Record<CarModelId, readonly [lengthM: number, bodyM: number, heightM: number, wheelbaseM: number]>> = {
   keiwagon: [3.395, 1.475, 1.79, 2.52],
@@ -51,6 +55,13 @@ describe('車款表', () => {
       'boxtruck',
       'bubble',
       'trike',
+      'show_liftback',
+      'show_softtop',
+      'show_gtcoupe',
+      'show_hothatch',
+      'show_turbosedan',
+      'show_boxersedan',
+      'show_keiroadster',
     ]);
   });
 
@@ -88,7 +99,24 @@ describe('車款表', () => {
     expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
   });
 
-  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model) && !WORK_VEHICLES.includes(model) && JAPANESE[model] === undefined))(
+  test.each(SHOWN)('show_%s：大小、軸距、從上面看的外形就是主角車的，外形另外加上後視鏡', (id) => {
+    const { lengthM, widthM, heightM, wheelbaseM, frontAxleM, rearAxleM, bodyM } = PLAYER_CARS[id];
+    const dims = carModelDimsM(`show_${id}`);
+    for (const [shown, own] of [[dims.lengthM, lengthM], [dims.widthM, widthM], [dims.heightM, heightM], [dims.wheelbaseM, wheelbaseM], [dims.axlesZM[0], -frontAxleM], [dims.axlesZM[1], rearAxleM]] as const) {
+      expect(shown).toBeCloseTo(own, 9);
+    }
+    const [body, mirrors, ...others] = CAR_MODEL_OUTLINES_FT[`show_${id}`];
+    expect(others).toEqual([]);
+    expect(body?.map(([across, along]) => [ftToM(across), ftToM(along)].map((value) => value.toFixed(6)))).toEqual(bodyM.map((point) => point.map((value) => value.toFixed(6))));
+    // 鏡子兩邊剛好到車寬，前後 0.4–0.8 ft。
+    const [across, along] = [0, 1].map((axis) => (mirrors ?? []).map((point) => point[axis] ?? NaN));
+    expect(Math.max(...across!)).toBeCloseTo(mToFt(widthM) / 2, 9);
+    expect(Math.min(...across!)).toBeCloseTo(-mToFt(widthM) / 2, 9);
+    expect(Math.max(...along!) - Math.min(...along!)).toBeGreaterThan(0.4);
+    expect(Math.max(...along!) - Math.min(...along!)).toBeLessThan(0.8);
+  });
+
+  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model) && !WORK_VEHICLES.includes(model) && !model.startsWith('show_') && JAPANESE[model] === undefined))(
     '%s：只由關卡指定的車款比轎車高，大小與比例像一台車',
     (model) => {
       const dims = CAR_MODEL_DIMS_FT[model];

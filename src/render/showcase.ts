@@ -93,7 +93,7 @@ function centered(object: Object3D): Object3D {
 
 /** 只在日本世界出現的車：展示時也掛日本的車牌。 */
 const JAPANESE = new Set<string>(['keiroadster', 'keiwagon', 'keitruck', 'jptaxi', 'boxvan', 'boxtruck', 'bubble', 'trike']);
-const plateRegion = (id: string): string | undefined => (JAPANESE.has(id) ? '日の出' : undefined);
+const plateRegion = (id: string): string | undefined => (JAPANESE.has(id) || id.startsWith('show_') ? '日の出' : undefined);
 
 /** 展示登錄表：id → 建立物件（擺在原點、車頭／車位前方朝 −Z）。用 Map，`toString` 之類的 id 才不會誤中。 */
 const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D> = new Map([

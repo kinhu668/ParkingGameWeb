@@ -1,5 +1,6 @@
 // 每台車都有的配件：車窗、燈、輪拱的內襯、車底、雨刷、車牌、排氣管。尺寸由車子給，樣子在這裡。
-import { Matrix4, Vector3, type Group, type Material } from 'three';
+import { Matrix4, Vector3, type BufferGeometry, type Group, type Material } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEFAULT_SEED } from '../../core/gameConfig';
 import { createPlate, plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
@@ -292,6 +293,22 @@ export function numberPlate(
   if (car.japan !== undefined) {
     sheet('plateFace', PLATE_FACE);
   }
+}
+
+/** 停著的主角車（showCars.ts）掛加州的牌子時，每台車自己的號碼：貼在 numberPlate 做的牌面 faces 上。 */
+export function plateLettering(faces: BufferGeometry, text: string): BufferGeometry {
+  const position = faces.getAttribute('position');
+  const corner = (vertex: number): Vector3 => new Vector3().fromBufferAttribute(position, vertex);
+  return mergeGeometries(
+    Array.from({ length: position.count / 4 }, (_, plate) => {
+      const from = corner(4 * plate);
+      const across = corner(4 * plate + 1).sub(from).divideScalar(2 * PLATE_FACE[0]);
+      const up = corner(4 * plate + 3).sub(from).divideScalar(2 * PLATE_FACE[1]);
+      const middle = corner(4 * plate + 2).add(from).divideScalar(2);
+      const { text: letters } = createPlate(text, 0, 0, 1);
+      return letters.applyMatrix4(new Matrix4().makeBasis(across, up, across.clone().cross(up).normalize()).setPosition(middle));
+    }),
+  );
 }
 
 /** 排氣管：沿 points 走，管口是空的，裡面黑。 */

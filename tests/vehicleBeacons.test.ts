@@ -374,7 +374,8 @@ describe('燈周圍的光暈', () => {
       expect(point.sizeM).toBeLessThanOrEqual(ftToM(3.4) + 1e-9);
       // 本地 −Z 是車頭。
       if (point.position.z < 0) {
-        expect(point.color.g).toBeGreaterThan(point.color.r * 0.5);
+        // 大燈收著的三門掀背、沒有另外做燈泡的水平對置房車：車頭只有橘色的方向燈在閃。
+        expect(point.color.g).toBeGreaterThan(point.color.r * (['show_liftback', 'show_boxersedan'].includes(model) ? 0.4 : 0.5));
       } else {
         expect(point.color.r).toBeGreaterThan(point.color.b * 2);
         // 光暈在尾燈上，不在它與保險桿反光片的中間；輕型卡車的尾燈掛在貨斗的橫樑底下（0.57 m）。
@@ -420,7 +421,7 @@ describe('亮起來的鏡片的幾何', () => {
     expect(heights(false, true)).toEqual([]);
     expect(heights(true, false)).toEqual(heights(false, false));
     // 這幾款有第三煞車燈（別款的在擾流板上，或者那個年代還沒有）。
-    expect(heights(true, true).length > 0).toBe(['sedan', 'suv', 'minivan', 'pickup', 'crossover', 'hatchback', 'landscaper', 'flatbed', 'van', 'camper', 'keiwagon', 'jptaxi', 'boxvan'].includes(model));
+    expect(heights(true, true).length > 0).toBe(['sedan', 'suv', 'minivan', 'pickup', 'crossover', 'hatchback', 'landscaper', 'flatbed', 'van', 'camper', 'keiwagon', 'jptaxi', 'boxvan', 'show_softtop', 'show_gtcoupe', 'show_turbosedan', 'show_boxersedan'].includes(model));
   });
 
   test.each([

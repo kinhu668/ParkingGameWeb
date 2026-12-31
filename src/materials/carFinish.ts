@@ -43,7 +43,7 @@ vFluteAt = abs( normal.x ) > 0.9 ? transformed.z : transformed.x;
 `;
 
 const COMMON_FRAGMENT = /* glsl */ `
-varying vec4 vCarPos; // xyz 是車子自己的座標，w 是這台車的亂數（0–1）
+varying vec4 vCarPos; // xyz 是車子自己的座標，w 是這台車的亂數（0–1；展示車 1–2）
 varying vec3 vCarStreet; // 相對於車子中心的水平位置（世界方向），以及車子開到哪裡
 varying float vFluteAt;
 float carHash( float n ) { return fract( sin( n * 127.1 ) * 43758.5453 ); }
@@ -78,8 +78,8 @@ float carDust() {
     // 玩家車的烤漆在 0.12 m 以下只有後視鏡（它的座標以自己為原點），不算。
     low *= step( 0.12, vCarPos.y );
   #endif
-  if ( low <= 0.0 ) {
-    return 0.0; // 車身上半部沒有路塵：噪聲不必算
+  if ( low <= 0.0 || vCarPos.w > 1.0 ) {
+    return 0.0; // 車身上半部沒有路塵，展示車洗得乾乾淨淨：噪聲不必算
   }
   float patches = 0.45 + 0.9 * carNoise( vCarPos.xyz * vec3( 5.0, 9.0, 5.0 ) ) * carNoise( vCarPos.xyz * 23.0 );
   return clamp( low * patches * mix( 0.12, 0.6, vCarPos.w ), 0.0, 1.0 );

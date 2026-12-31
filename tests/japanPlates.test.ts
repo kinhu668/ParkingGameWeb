@@ -73,11 +73,13 @@ describe('日本的車牌', () => {
 
   test('停著的車：前後各一塊 33 × 16.5 公分，位置和加州的一樣；原本的牌面不畫', () => {
     for (const model of CAR_MODEL_IDS) {
-      const blanks = createCarModelParts(model, 'low').body.get('plate')!;
-      const boxes = japanPlateBoxes(blanks);
-      expect(boxes.getAttribute('position').count, model).toBe(48);
-      const [width, , length] = sizeOf(boxes);
-      expect(length, model).toBeCloseTo(sizeOf(blanks)[2]!, 5);
+      // 展示車的牌子照主角車貼：兩個平面，仰角跟著車身，貼在牌框的外面。
+      const { body, plateFaces } = createCarModelParts(model, 'low');
+      const plates = plateFaces ?? japanPlateBoxes(body.get('plate')!);
+      expect(plateFaces !== undefined, model).toBe(model.startsWith('show_'));
+      expect(plates.getAttribute('position').count, model).toBe(plateFaces === undefined ? 48 : 8);
+      const [width, , length] = sizeOf(plates);
+      expect(Math.abs(length! - sizeOf(body.get('plate')!)[2]!), model).toBeLessThan(plateFaces === undefined ? 1e-5 : 0.03);
       expect(width, model).toBeGreaterThan(0.329);
     }
     const models: CarModelId[] = ['midsize', 'jptaxi'];
@@ -88,6 +90,24 @@ describe('日本的車牌', () => {
     const bodyVertices = (cars: ReturnType<typeof createParkedCars>): number =>
       (cars.getObjectByName('parkedCars:midsize:rest') as Mesh).geometry.getAttribute('position').count;
     expect(bodyVertices(there) - bodyVertices(here)).toBe(48);
+  });
+
+  test('展示車的牌子：前後各一塊，朝外，貼圖不是反的；掛的牌和主角車同一種', () => {
+    for (const model of CAR_MODEL_IDS.filter((each) => each.startsWith('show_'))) {
+      const [at, normal, uv] = ['position', 'normal', 'uv'].map((name) => createCarModelParts(model, 'high').plateFaces!.getAttribute(name));
+      for (const first of [0, 4]) {
+        const facing = Math.sign(normal!.getZ(first));
+        expect(facing * at!.getZ(first), model).toBeGreaterThan(0);
+        // 站在牌子前面看，字的開頭（u = 0）在左邊：車頭那塊的左邊是 +X，車尾的是 −X；頂邊是 v = 1。
+        expect([uv!.getX(first), uv!.getX(first + 1), uv!.getY(first + 1), uv!.getY(first + 2)], model).toEqual([0, 1, 0, 1]);
+        expect((at!.getX(first + 1) - at!.getX(first)) * facing, model).toBeCloseTo(0.331, 2);
+        expect(at!.getY(first + 2) - at!.getY(first + 1), model).toBeGreaterThan(0.1);
+      }
+    }
+    const [kei, boxer, coupe] = parkedPlates(['show_keiroadster', 'show_boxersedan', 'show_gtcoupe'], 0, '東都');
+    expect(kei).toMatchObject({ kind: 'kei', classNumber: playerPlate('keiroadster', '東都').classNumber });
+    expect(boxer).toMatchObject({ kind: 'private', classNumber: playerPlate('boxersedan', '東都').classNumber });
+    expect(coupe).toMatchObject({ kind: 'private', classNumber: '300' });
   });
 
   test('玩家的車：在日本才有貼圖的牌面，前後各一塊，朝外', () => {

@@ -1522,6 +1522,40 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0x9fbac8, 0xe9dfc4],
     [0xb88a3e, 0xe9dfc4],
   ],
+  // 展示車：主角車自己的漆色（vehicle/hero/ 的 PAINTS，順序也一樣）；第二車色只有雙色的三門掀背有，是黑色的下半。
+  show_liftback: [
+    [0xeceae4, 0x0c0d0f],
+    [0x900610, 0x0c0d0f],
+  ],
+  show_softtop: [
+    [0xe0a800, 0xe0a800],
+    [0x900610, 0x900610],
+    [0x9a9da1, 0x9a9da1],
+  ],
+  show_gtcoupe: [
+    [0x0a2f8c, 0x0a2f8c],
+    [0x2a1238, 0x2a1238],
+    [0xb5b9bb, 0xb5b9bb],
+  ],
+  show_hothatch: [
+    [0xeceae4, 0xeceae4],
+    [0xe0a90c, 0xe0a90c],
+    [0x0b0c0e, 0x0b0c0e],
+  ],
+  show_turbosedan: [
+    [0x900610, 0x900610],
+    [0xeceae4, 0xeceae4],
+    [0x0f3f9e, 0x0f3f9e],
+  ],
+  show_boxersedan: [
+    [0x0b2f9e, 0x0b2f9e],
+    [0xeceae4, 0xeceae4],
+  ],
+  show_keiroadster: [
+    [0xe8ad00, 0xe8ad00],
+    [0x900610, 0x900610],
+    [0x9a9da1, 0x9a9da1],
+  ],
 };
 
 /**

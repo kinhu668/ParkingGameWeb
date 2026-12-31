@@ -2,9 +2,10 @@
 // 所以「看到的車有多大」與「會撞到的範圍」是同一組數字；撞不撞得到，看的是外框裡面的真實外形（CAR_MODEL_OUTLINES_FT）。
 // 外框 = 整台車最外緣（含車外後視鏡、保險桿、尾翼、輪胎）；模型必須剛好填滿長與寬。
 // 隨機配車的車款（carModelMix）長寬都不超過轎車（15 × 6 ft）：照轎車大小排好的車位與路線，換成哪一款都開得過。
-import { circle, mirrored, rect, type Outline } from '../core/outline';
+import { circle, mirrored, rect, scaled, type Outline } from '../core/outline';
 import { createRng, type Rng } from '../core/rng';
-import { ftToM } from '../core/units';
+import { ftToM, mToFt } from '../core/units';
+import { PLAYER_CARS, type PlayerCarId } from './playerCars';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
 /** 停放的車款；原型關（第 0 世界）的玩家也開 sedan。新車款加在最後面。 */
@@ -32,6 +33,14 @@ export const CAR_MODEL_IDS = [
   'boxtruck',
   'bubble',
   'trike',
+  // 展示車：停在那裡的主角車（showCars.ts），id 是 show_ 加上那台車的 id。
+  'show_liftback',
+  'show_softtop',
+  'show_gtcoupe',
+  'show_hothatch',
+  'show_turbosedan',
+  'show_boxersedan',
+  'show_keiroadster',
 ] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
@@ -51,6 +60,22 @@ export interface CarModelDimsFt {
   readonly wheelbaseFt: number;
   /** 兩根車軸的中點在車長中點的後面多遠（負 = 前面）；不給 = 正中間。貨車的後懸長，衝浪客的板子伸出車尾。 */
   readonly axleShiftFt?: number;
+}
+
+/** 展示車的外框、外形都是主角車的（playerCars.ts）；外形另外加上兩邊的後視鏡（前後的範圍，英尺）：停著的車，擦到鏡子也是碰到。 */
+function shownDims(id: PlayerCarId): CarModelDimsFt {
+  const { lengthM, widthM, heightM, wheelbaseM, frontAxleM } = PLAYER_CARS[id];
+  return {
+    lengthFt: mToFt(lengthM),
+    widthFt: mToFt(widthM),
+    heightFt: mToFt(heightM),
+    wheelbaseFt: mToFt(wheelbaseM),
+    axleShiftFt: mToFt(wheelbaseM / 2 - frontAxleM),
+  };
+}
+function shownOutlines(id: PlayerCarId, mirrorBack: number, mirrorFront: number): readonly Outline[] {
+  const half = mToFt(PLAYER_CARS[id].widthM) / 2;
+  return [scaled(PLAYER_CARS[id].bodyM, mToFt(1)), rect(-half, mirrorBack, half, mirrorFront)];
 }
 
 /**
@@ -180,6 +205,13 @@ export const CAR_MODEL_OUTLINES_FT: Readonly<Record<CarModelId, readonly Outline
     ]),
     rect(-2.3, 2.54, 2.3, 2.78),
   ],
+  show_liftback: shownOutlines('liftback', 1.52, 1.93),
+  show_softtop: shownOutlines('softtop', 0.09, 0.81),
+  show_gtcoupe: shownOutlines('gtcoupe', 1.27, 1.79),
+  show_hothatch: shownOutlines('hothatch', 0.98, 1.68),
+  show_turbosedan: shownOutlines('turbosedan', 1.34, 1.85),
+  show_boxersedan: shownOutlines('boxersedan', 1.42, 1.86),
+  show_keiroadster: shownOutlines('keiroadster', 1.12, 1.68),
 };
 
 export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
@@ -234,6 +266,13 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   bubble: { lengthFt: 9.83, widthFt: 4.5, heightFt: 4.46, wheelbaseFt: 5.91 },
   /** 昭和的三輪貨車：前面只有一輪，在鼻子正下方；後懸比前懸長。 */
   trike: { lengthFt: 9.74, widthFt: 4.6, heightFt: 4.774, wheelbaseFt: 6.4, axleShiftFt: -0.607 },
+  show_liftback: shownDims('liftback'),
+  show_softtop: shownDims('softtop'),
+  show_gtcoupe: shownDims('gtcoupe'),
+  show_hothatch: shownDims('hothatch'),
+  show_turbosedan: shownDims('turbosedan'),
+  show_boxersedan: shownDims('boxersedan'),
+  show_keiroadster: shownDims('keiroadster'),
 };
 
 /** 一款車的外框與軸距（公尺）。 */

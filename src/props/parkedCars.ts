@@ -41,6 +41,7 @@ import {
   type CarModelParts,
 } from '../vehicle/carModelParts';
 import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../vehicle/carModels';
+import { createWindowGlass } from '../vehicle/hero/finish';
 import { drawPlates, japanPlateBoxes, parkedPlates } from '../vehicle/japanPlates';
 import { TRUCK_LIVERY, truckLivery } from '../vehicle/truckLivery';
 import type { ParkedCar, PropPlacement } from './lotLayout';
@@ -59,7 +60,7 @@ interface RestLook {
 const LAMP_ROUGHNESS = 0.2;
 
 /** 烤漆與第二車色以外的分區：每款車全部併成一個 rest 網格，各自的顏色與光澤如下。 */
-const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, RestLook>> = {
+const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent' | 'windscreen'>, RestLook>> = {
   glass: { color: VISUAL.glassColor, roughness: VISUAL.minGlossRoughness, metalness: 0, finish: FINISH.glass },
   trim: { color: VISUAL.trimColor, roughness: VISUAL.trimRoughness, metalness: 0 },
   chrome: { color: VISUAL.chromeColor, roughness: VISUAL.chromeRoughness, metalness: 1 },
@@ -147,7 +148,7 @@ function instanced(
 
 /**
  * rest 的一塊：只留位置與法線（可以先擺到車上的某個位置），加上頂點顏色與 gloss（粗糙度、金屬度、FINISH）。
- * 一律帶索引，原本共用的頂點照樣共用。
+ * 自己帶著 gloss 的（展示車的零件）顏色與光澤都用它自己的。一律帶索引，原本共用的頂點照樣共用。
  * @param kingpin 前輪：輪心的 x、z，打方向時繞著它轉；其他部位是 0
  */
 function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kingpin: readonly [number, number] = [0, 0]): BufferGeometry {
@@ -162,12 +163,14 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kin
   if (matrix !== undefined) {
     piece.applyMatrix4(matrix);
   }
+  const ownGloss = source.getAttribute('gloss') as BufferAttribute | undefined;
+  const ownColor = look.color === undefined || ownGloss !== undefined;
   const color = new Color(look.color);
-  const colors = look.color === undefined ? Float32Array.from(source.getAttribute('color').array) : new Float32Array(positions.count * 3);
+  const colors = ownColor ? Float32Array.from(source.getAttribute('color').array) : new Float32Array(positions.count * 3);
   const gloss = new Float32Array(positions.count * 3);
   const pins = new Float32Array(positions.count * 2);
   for (let vertex = 0; vertex < positions.count; vertex += 1) {
-    if (look.color !== undefined) {
+    if (!ownColor) {
       color.toArray(colors, vertex * 3);
     }
     pins.set(kingpin, vertex * 2);
@@ -176,7 +179,7 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kin
     gloss[vertex * 3 + 2] = look.finish ?? 0;
   }
   piece.setAttribute('color', new BufferAttribute(colors, 3));
-  piece.setAttribute('gloss', new BufferAttribute(gloss, 3));
+  piece.setAttribute('gloss', ownGloss ?? new BufferAttribute(gloss, 3));
   piece.setAttribute('kingpin', new BufferAttribute(pins, 2));
   return piece;
 }
@@ -188,13 +191,13 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kin
 function createRestGeometry(parts: CarModelParts, plates: boolean): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   for (const [part, geometry] of parts.body) {
-    if (part !== 'paint' && part !== 'accent' && (plates || part !== 'plate')) {
+    if (part !== 'paint' && part !== 'accent' && part !== 'windscreen' && (plates || part !== 'plate')) {
       pieces.push(restPiece(geometry, REST_LOOKS[part]));
     }
   }
   const { wheel } = parts;
   const rimLook: RestLook = {
-    color: wheel.rimColor,
+    ...(wheel.rimColor === undefined ? {} : { color: wheel.rimColor }),
     roughness: VISUAL.rimRoughness,
     metalness: VISUAL.rimMetalness,
   };
@@ -244,7 +247,7 @@ function createRestMaterial(rightHandDrive: boolean): MeshStandardMaterial {
 
 /**
  * 建立全部停放的車。回傳的群組用車位本地座標，要加進車位的座標框裡。
- * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；
+ * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；敞篷的展示車多一片 `:windscreen`；
  * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；烤漆投影，載著東西的車整台都投。
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
@@ -279,6 +282,9 @@ export function createParkedCars(
   const restMaterial = createRestMaterial(japan !== undefined);
   const cabMaterial = createRestMaterial(japan !== undefined);
   addCabSeats(cabMaterial);
+  // 展示車的燈罩、車窗也投影，車身是一片一片的薄殼：影子兩面都投，陽光才不會穿過車窗照在地上。
+  const showMaterial = createRestMaterial(japan !== undefined);
+  showMaterial.shadowSide = DoubleSide;
   const models = cars.map(({ model }) => model);
   const japanese = japan === undefined ? undefined : drawPlates(parkedPlates(models, firstPlate, japan), models.includes('boxtruck') ? TRUCK_LIVERY : []);
   // 車牌上的字：與玩家車的黑飾條同一種塑膠；日本的是整塊牌子連字一起貼。
@@ -305,10 +311,11 @@ export function createParkedCars(
       continue;
     }
     const parts = createCarModelParts(model, detail);
+    const onShow = model.startsWith('show_');
     const matrices = members.map((index) => carMatrices[index] ?? new Matrix4());
-    // 每台車一個固定的亂數（黃金比例，前後台差得開）：車有多髒、座椅的顏色。
+    // 每台車一個固定的亂數（黃金比例，前後台差得開）：車有多髒、座椅的顏色。展示車加 1：洗得乾乾淨淨、黑色的座椅。
     const seeds = new InstancedBufferAttribute(
-      Float32Array.from(members, (index) => (0.3 + index * 0.618034) % 1),
+      Float32Array.from(members, (index) => ((0.3 + index * 0.618034) % 1) + (onShow ? 1 : 0)),
       1,
     );
     const add = (name: string, geometry: BufferGeometry, material: Material): InstancedMesh => {
@@ -341,13 +348,17 @@ export function createParkedCars(
       return cars[index]?.curbside === true && Math.abs(climb) > 0.01 ? -Math.sign(climb) * CURBED_WHEEL_RAD : 0;
     }), 1));
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
-    const body = add('rest', rest, CAB_MODELS.has(model) ? cabMaterial : restMaterial);
+    const body = add('rest', rest, onShow ? showMaterial : CAB_MODELS.has(model) ? cabMaterial : restMaterial);
     body.userData.body = parts.body;
     // 車斗、樹苗、車頂的板子不是烤漆，也要有影子。
     body.castShadow = parts.body.has('cargo');
+    const windscreen = parts.body.get('windscreen');
+    if (windscreen !== undefined) {
+      add('windscreen', windscreen, createWindowGlass());
+    }
     const blanks = parts.body.get('plate');
     members.forEach((car) => {
-      const plate = japanese === undefined || blanks === undefined ? parts.plateText(plates[car] ?? '') : japanese.on(japanPlateBoxes(blanks), car);
+      const plate = japanese === undefined || blanks === undefined ? parts.plateText(plates[car] ?? '') : japanese.on(parts.plateFaces ?? japanPlateBoxes(blanks), car);
       const lettering = model === 'boxtruck' && japanese !== undefined ? mergeGeometries([plate, truckLivery((shape, cell) => japanese.on(shape, cars.length + cell))]) : plate;
       plateGeometries[car] = lettering.applyMatrix4(carMatrices[car] ?? new Matrix4());
     });

@@ -142,7 +142,8 @@ describe('車窗後面的車艙', () => {
       const { geometry } = instancedPart(parked(model, 1, detail), `parkedCars:${model}:rest`);
       const cabin = geometry.getAttribute('cabin');
       const [sill, roof, front, rear] = [cabin.getX(0), cabin.getY(0), cabin.getZ(0), cabin.getW(0)];
-      if (model === 'roadster') {
+      // 敞篷的車看得到做好的座椅，玻璃後面不必另外算。
+      if (['roadster', 'show_softtop', 'show_keiroadster'].includes(model)) {
         expect([sill, roof, front, rear]).toEqual([0, 0, 0, 0]);
         return;
       }

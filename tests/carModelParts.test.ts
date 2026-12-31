@@ -1,10 +1,11 @@
 // 停放用的車款幾何：每一款的外框剛好是車款表的長寬高（碰撞盒讀的就是那張表），輪子在軸距上，
 // 車上唯一的字是車牌號碼，面數不比轎車多太多。不開 WebGL。
-import { Box3, Color, Matrix4, Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
+import { Box3, BoxGeometry, Color, Matrix4, Mesh, Raycaster, Triangle, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { parkedCarPaint } from '../src/props/parkedCars';
 import { PARKED_CAR_PAINTS } from '../src/render/renderConfig';
+import { createCarMesh } from '../src/vehicle/carMesh';
 import {
   CAR_MODEL_PARTS,
   createCarModelParts,
@@ -16,10 +17,17 @@ import {
   carModelDimsM,
   type CarModelId,
 } from '../src/vehicle/carModels';
+import { STRIPE } from '../src/vehicle/hero/liftbackPanels';
+import { PLAYER_CARS, type PlayerCarId } from '../src/vehicle/playerCars';
+import { splitAtStripe } from '../src/vehicle/showCars';
 import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 
 const DETAILS = ['low', 'high'] as const;
-const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan');
+/** 展示車就是停著的主角車：面數、車色、少了哪些零件都跟著那一台。 */
+const SHOW_MODELS = CAR_MODEL_IDS.filter((model) => model.startsWith('show_'));
+const playerIdOf = (model: CarModelId): PlayerCarId => model.replace('show_', '') as PlayerCarId;
+const OPEN_SHOW_MODELS: readonly CarModelId[] = ['show_softtop', 'show_keiroadster'];
+const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan' && !SHOW_MODELS.includes(model));
 /** 外框對車款表的容許誤差。 */
 const ENVELOPE_TOLERANCE_M = 0.002;
 
@@ -94,7 +102,7 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
     });
 
     test('外框的四個角旁邊都有東西：擦到的時候看得到撞到什麼', () => {
-      // 保險桿的高度：離地 0.3–2.5 ft。衝浪客的車尾沒有車身，是擺在地上的冰桶與水桶；三輪貨車的船頭往前收窄，前面兩個角空得比較多。
+      // 保險桿的高度：離地 0.3–2.5 ft。衝浪客的車尾沒有車身，是擺在地上的冰桶與水桶；三輪貨車的船頭往前收窄，長鼻敞篷的車頭是圓的，前面兩個角空得比較多。
       const points = [...parts.body.values()].flatMap((geometry) => {
         const positions = geometry.getAttribute('position');
         return Array.from({ length: positions.count }, (_, vertex) => new Vector3().fromBufferAttribute(positions, vertex));
@@ -102,7 +110,7 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       for (const [side, end] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
         const [x, z] = [(side * dims.widthM) / 2, (end * dims.lengthM) / 2];
         const nearestFt = mToFt(points.reduce((nearest, point) => Math.min(nearest, Math.hypot(point.x - x, point.z - z)), Infinity));
-        expect(nearestFt, `${side < 0 ? '左' : '右'}${end < 0 ? '前' : '後'}`).toBeLessThan(model === 'surfer' ? 0.8 : model === 'trike' && end < 0 ? 1.4 : 1);
+        expect(nearestFt, `${side < 0 ? '左' : '右'}${end < 0 ? '前' : '後'}`).toBeLessThan(model === 'surfer' ? 0.8 : model === 'trike' && end < 0 ? 1.4 : model === 'show_softtop' ? 1.1 : 1);
       }
     });
 
@@ -128,8 +136,8 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       const rim = boundsOf(wheel.rim);
       expect(rim.max.y).toBeLessThanOrEqual(wheel.radiusM);
       expect(wheel.rimRadiusM).toBeLessThan(wheel.radiusM);
-      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）；輕型卡車是 12 吋的小輪子（半徑 0.268 m），高頂的輕型車是 14 吋（0.279 m），圓頂小車 10 吋（0.245 m），三輪貨車 9 吋（0.25 m）。
-      const smallestM: Partial<Record<CarModelId, number>> = { keitruck: 0.26, keiwagon: 0.278, bubble: 0.24, trike: 0.245 };
+      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）；輕型卡車是 12 吋的小輪子（半徑 0.268 m），高頂的輕型車是 14 吋（0.279 m），圓頂小車 10 吋（0.245 m），三輪貨車 9 吋（0.25 m），輕型敞篷車 13 吋（0.266 m）。
+      const smallestM: Partial<Record<CarModelId, number>> = { keitruck: 0.26, keiwagon: 0.278, bubble: 0.24, trike: 0.245, show_keiroadster: 0.26 };
       expect(wheel.radiusM).toBeGreaterThan(smallestM[model] ?? 0.28);
       expect(wheel.radiusM).toBeLessThan(MIXED_CAR_MODEL_IDS.includes(model) ? 0.37 : 0.42);
     });
@@ -164,7 +172,10 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
     });
 
     test('有烤漆、玻璃、黑飾條、頭燈、尾燈、前後牌面', () => {
-      for (const part of ['paint', 'glass', 'trim', 'headlight', 'taillight', 'plate'] as const) {
+      // 敞篷的展示車只有透明的擋風玻璃；三門掀背的大燈收著，水平對置房車的 low 沒有另外做燈泡。
+      const glass = OPEN_SHOW_MODELS.includes(model) ? 'windscreen' : 'glass';
+      const noBulbs = model === 'show_liftback' || (model === 'show_boxersedan' && detail === 'low');
+      for (const part of ['paint', glass, 'trim', ...(noBulbs ? [] : ['headlight' as const]), 'taillight', 'plate'] as const) {
         expect(parts.body.has(part), part).toBe(true);
       }
       // 牌面前後各一塊：車頭、車尾兩端都有。
@@ -359,10 +370,45 @@ describe('日常的兩款：跨界休旅車與小掀背', () => {
   });
 });
 
+describe('展示車', () => {
+  test.each(SHOW_MODELS)('%s：車色就是主角車的車漆，順序也一樣', (model) => {
+    const { paints } = PLAYER_CARS[playerIdOf(model)];
+    const colors = paints.map((paint) => createCarMesh(playerIdOf(model), 'low', { paint, lampsOn: false, japan: '' }).paint.color);
+    expect(PARKED_CAR_PAINTS[model].map(([paint]) => paint)).toEqual(colors);
+  });
+
+  test.each(SHOW_MODELS)('%s：low 不超過 2 萬個三角形，high 不超過 13 萬個', (model) => {
+    expect(totalTriangles(createCarModelParts(model, 'low'))).toBeLessThanOrEqual(20_000);
+    expect(totalTriangles(createCarModelParts(model, 'high'))).toBeLessThanOrEqual(130_000);
+  });
+
+  test('敞篷的看得到座椅；有車頂的不帶車艙，由著色器算', () => {
+    expect(SHOW_MODELS.filter((model) => createCarModelParts(model, 'low').body.has('upholstery'))).toEqual(OPEN_SHOW_MODELS);
+  });
+
+  test('雙色車漆沿著分界線切開：上半、下半各在線的一邊，切完面積不變', () => {
+    const area = (geometry: BufferGeometry): number => {
+      const at = geometry.getAttribute('position');
+      const corner = (vertex: number): Vector3 => new Vector3().fromBufferAttribute(at, vertex);
+      return Array.from({ length: at.count / 3 }, (_, triangle) => new Triangle(corner(3 * triangle), corner(3 * triangle + 1), corner(3 * triangle + 2)).getArea()).reduce((sum, each) => sum + each, 0);
+    };
+    const panel = new BoxGeometry(1.6, 1, 3.8).translate(0, 0.6, 0).toNonIndexed();
+    const [above, below] = splitAtStripe(panel);
+    const side = (geometry: BufferGeometry): number[] => {
+      const at = geometry.getAttribute('position');
+      return Array.from({ length: at.count }, (_, vertex) => at.getY(vertex) - STRIPE.topYM - STRIPE.risePerM * at.getZ(vertex));
+    };
+    expect(Math.min(...side(above))).toBeGreaterThan(-1e-6);
+    expect(Math.max(...side(below))).toBeLessThan(1e-6);
+    expect(area(above) + area(below)).toBeCloseTo(area(panel), 5);
+    expect(area(below)).toBeGreaterThan(0.2 * area(panel));
+  });
+});
+
 describe('停放車輛的配色', () => {
-  test.each(CAR_MODEL_IDS)('%s：至少四種車色，variant 0–1 每一種都抽得到', (model) => {
+  test.each(CAR_MODEL_IDS)('%s：至少四種車色（展示車跟著主角車），variant 0–1 每一種都抽得到', (model) => {
     const paints = PARKED_CAR_PAINTS[model];
-    expect(new Set(paints.map(([paint]) => paint)).size).toBeGreaterThanOrEqual(4);
+    expect(new Set(paints.map(([paint]) => paint)).size).toBeGreaterThanOrEqual(SHOW_MODELS.includes(model) ? 2 : 4);
     const picked = new Set<number>();
     for (let step = 0; step < 100; step += 1) {
       picked.add(parkedCarPaint(model, step / 100).paint.getHex());

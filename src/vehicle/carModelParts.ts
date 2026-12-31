@@ -36,16 +36,19 @@ import { createTrikeParts } from './carTrike';
 import { createVanParts } from './carVan';
 import { createWidebodyParts } from './carWidebody';
 import type { Point3 } from './facetBuilder';
+import { createShowCarParts } from './showCars';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /**
  * 停放車輛的材質分區。paint、accent 的顏色每台車各自決定（accent：條紋之類的第二個車色，沒有就不給）；
- * glass 不透明（看不進車艙）；upholstery 是敞篷車看得到的座椅與內裝；cargo 是車上載的東西，顏色在自己的頂點上（color 屬性）。
+ * glass 不透明（看不進車艙）；windscreen 是敞篷的展示車透明的擋風玻璃；upholstery 是敞篷車看得到的座椅與內裝；cargo 是車上載的東西，顏色在自己的頂點上（color 屬性）。
+ * 展示車的零件連粗糙度與金屬度也在自己的頂點上（gloss 屬性，showCars.ts）。
  */
 export const CAR_MODEL_PARTS = [
   'paint',
   'accent',
   'glass',
+  'windscreen',
   'trim',
   'chrome',
   'headlight',
@@ -64,8 +67,8 @@ export interface CarModelWheel {
   readonly radiusM: number;
   readonly widthM: number;
   readonly rimRadiusM: number;
-  /** 輪圈的顏色（sRGB）。 */
-  readonly rimColor: number;
+  /** 輪圈的顏色（sRGB）；不給 = 幾何自己的頂點顏色。 */
+  readonly rimColor?: number;
   readonly tire: BufferGeometry;
   readonly rim: BufferGeometry;
   /** 右前輪、右後輪的輪心（車的本地座標）；左側鏡射。x = 0 的在中線上，只有一個（三輪貨車的前輪）。 */
@@ -78,6 +81,8 @@ export interface CarModelParts {
   readonly wheel: CarModelWheel;
   /** 前後兩塊車牌上的字（車的本地座標，只有位置與法線、有索引）。 */
   readonly plateText: (text: string) => BufferGeometry;
+  /** 日本的牌子貼在哪裡：每塊四個頂點、有貼圖座標，仰角跟著車身。不給 = 照 plate 分區做直立的牌子。 */
+  readonly plateFaces?: BufferGeometry;
 }
 
 /** 轎車：玩家車的車殼併入後視鏡、拿掉車牌上的字與車艙內襯。 */
@@ -133,6 +138,13 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   boxtruck: createBoxtruckParts,
   bubble: createBubbleParts,
   trike: createTrikeParts,
+  show_liftback: (detail) => createShowCarParts('liftback', detail),
+  show_softtop: (detail) => createShowCarParts('softtop', detail),
+  show_gtcoupe: (detail) => createShowCarParts('gtcoupe', detail),
+  show_hothatch: (detail) => createShowCarParts('hothatch', detail),
+  show_turbosedan: (detail) => createShowCarParts('turbosedan', detail),
+  show_boxersedan: (detail) => createShowCarParts('boxersedan', detail),
+  show_keiroadster: (detail) => createShowCarParts('keiroadster', detail),
 };
 
 /**

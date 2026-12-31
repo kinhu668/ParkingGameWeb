@@ -46,7 +46,8 @@ const SIZE_M = [0.33, 0.165, 0.008] as const;
 const SIZE_PX = { width: 256, height: 128 } as const;
 
 function registered(id: CarModelId | PlayerCarId, region: string, serial: number, letter: number): JapanPlate {
-  const [kind, classNumber] = REGISTRATIONS[id] ?? ['private', '300'];
+  // 展示車（show_ 開頭）掛的牌跟主角車一樣。
+  const [kind, classNumber] = REGISTRATIONS[id.replace('show_', '') as PlayerCarId] ?? ['private', '300'];
   const letters = kind === 'business' ? KANA.business : KANA.others;
   return { kind, region, classNumber, kana: letters.charAt(Math.floor(letter * letters.length)), serial };
 }
@@ -124,13 +125,17 @@ export function japanPlateBoxes(blanks: BufferGeometry): BufferGeometry {
   return mergeGeometries(boxes);
 }
 
-/** 玩家的車：faces 是牌面前面的平面，一塊四個頂點，從左下角逆時針（hero/fittings.ts 的 numberPlate）。 */
-export function playerPlateMesh(faces: BufferGeometry, { id, japan = '' }: PlayerCar): Mesh {
+/** 主角車的牌面：一塊四個頂點，從左下角逆時針（hero/fittings.ts 的 numberPlate）；貼圖座標蓋滿整塊。 */
+export function facedPlates(faces: BufferGeometry): BufferGeometry {
   const corners = [0, 0, 1, 0, 1, 1, 0, 1];
   const { count } = faces.getAttribute('position');
-  faces.setAttribute('uv', new BufferAttribute(Float32Array.from({ length: 2 * count }, (_, index) => corners[index % 8] ?? 0), 2));
+  return faces.setAttribute('uv', new BufferAttribute(Float32Array.from({ length: 2 * count }, (_, index) => corners[index % 8] ?? 0), 2));
+}
+
+/** 玩家的車。 */
+export function playerPlateMesh(faces: BufferGeometry, { id, japan = '' }: PlayerCar): Mesh {
   const { material, on } = drawPlates([playerPlate(id, japan)]);
-  const mesh = new Mesh(on(faces, 0), material);
+  const mesh = new Mesh(on(facedPlates(faces), 0), material);
   mesh.name = 'body:plateFace';
   mesh.receiveShadow = true;
   return mesh;

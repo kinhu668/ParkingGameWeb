@@ -147,13 +147,8 @@ const TAILLIGHT_COLOR = 0x78070c;
 const INDICATOR_COLOR = 0xcf6a08;
 const TAILLIGHT_OFF_INTENSITY = 0.04;
 
-/** @param lampsOn 大燈開著：燈泡與反光碗發光，尾燈微亮；關著的時候每一種燈都要像沒通電 */
-export function createHeroMaterials(
-  paint: CarPaint,
-  lampsOn: boolean,
-  lower?: LowerPaint,
-): HeroMaterials {
-  // 沒有指紋與灰塵的貼圖：車庫的頂燈照上去會變成一團白煙。
+/** 看得到裡面的車窗。沒有指紋與灰塵的貼圖：車庫的頂燈照上去會變成一團白煙。 */
+export function createWindowGlass(): MeshStandardMaterial {
   const glass = new MeshStandardMaterial({
     color: VISUAL.glassColor,
     roughness: GLOSS_ROUGHNESS,
@@ -162,6 +157,17 @@ export function createHeroMaterials(
     depthWrite: false,
     side: DoubleSide,
   });
+  addStreetReflection(glass);
+  addSurfaceReflection(glass);
+  return glass;
+}
+
+/** @param lampsOn 大燈開著：燈泡與反光碗發光，尾燈微亮；關著的時候每一種燈都要像沒通電 */
+export function createHeroMaterials(
+  paint: CarPaint,
+  lampsOn: boolean,
+  lower?: LowerPaint,
+): HeroMaterials {
   const gloss = new MeshStandardMaterial({ color: 0x060708, roughness: GLOSS_ROUGHNESS });
   const chrome = createSurfaceMaterial('chrome', {
     space: 'local',
@@ -176,10 +182,9 @@ export function createHeroMaterials(
     opacity: 0.12,
     depthWrite: false,
   });
-  for (const material of [glass, gloss, chrome, lens]) {
+  for (const material of [gloss, chrome, lens]) {
     addStreetReflection(material);
   }
-  addSurfaceReflection(glass);
   addSurfaceReflection(lens);
   addRadianceLimit(gloss);
   const materials = {
@@ -190,7 +195,7 @@ export function createHeroMaterials(
     trim: new MeshStandardMaterial({ color: VISUAL.trimColor, roughness: 0.75 }),
     // 沒有高光：板縫裡照到天空也要是黑的。
     dark: new MeshLambertMaterial({ color: 0x050506 }),
-    glass,
+    glass: createWindowGlass(),
     chrome,
     lens,
     smoke: new MeshLambertMaterial({
