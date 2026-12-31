@@ -13,6 +13,7 @@ describe('哪一首', () => {
       ['storm', 'night'],
       ['night', 'night'],
       ['rain_night', 'night'],
+      ['snow_night', 'night'],
     ]);
     // 地下室：看不到天空，播晚上的。
     expect(musicTrackFor('garage')).toBe('night');

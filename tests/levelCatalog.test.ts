@@ -574,7 +574,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
   test('六種環境都用到；天氣除了雷雨（只能用 `?weather=storm` 看）都用到', () => {
     expect(new Set(LEVELS.map((level) => level.environment)).size).toBe(6);
     const used = new Set(LEVELS.map((level) => level.weather));
-    expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm']);
+    expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm', 'snow_night']);
   });
 
   test('路邊平行停車都在第 2 世界與日本', () => {

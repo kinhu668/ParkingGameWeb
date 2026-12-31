@@ -44,8 +44,8 @@ export type LevelEnvironment = (typeof LEVEL_ENVIRONMENTS)[number];
 /** 車庫：燈與日光照關卡自己的天氣算好，網址換不掉；只有它有上下兩層（split）。 */
 export const GARAGE_ENVIRONMENT = 'parking_garage' satisfies LevelEnvironment;
 
-/** 戶外的七種天氣。 */
-export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night'] as const;
+/** 戶外的八種天氣。 */
+export const OUTDOOR_WEATHERS = ['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night', 'snow_night'] as const;
 
 /** 日光燈的「天氣」：只能配 `parking_garage`。 */
 export const INDOOR_WEATHER = 'garage';

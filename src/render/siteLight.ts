@@ -186,7 +186,7 @@ vec3 siteLamp( vec3 at, out vec3 way ) {
 	}
 	return sum;
 }
-// 一滴雨吃到的光：六個方向平均，再加上自己的車燈（在烘好的光之外）。車庫裡沒有雨。
+// 一滴雨（一片雪）吃到的光：六個方向平均，再加上自己的車燈（在烘好的光之外）。車庫裡沒有雨。
 vec3 siteRainLight( vec3 at ) {
 ${rooms
   .map((room) => `	if ( all( greaterThan( at, ${vec(room.low)} ) ) && all( lessThan( at, ${vec(room.high)} ) ) ) {\n		return vec3( 0.0 );\n	}`)
@@ -274,6 +274,8 @@ export interface SiteLight {
   readonly uniforms: Readonly<Record<string, IUniform>>;
   /** 光算好了：裝進貼圖。要在第一次畫之前。 */
   upload(): void;
+  /** 雪片自己算多亮用的 GLSL：vec3 siteRainLight( vec3 at )，at 是英尺；要的 uniform 在 uniforms。 */
+  readonly dropLight: string;
   /** 雨只在光裡看得到：這個材質的線段照它那裡的光決定多亮，沒有光的地方看不見。 */
   lightRain(material: LineBasicMaterial): void;
   /** 房子裡面拍到的四周（localReflection.ts）：裡面的車漆與玻璃映它，不映外面的那一張。 */
@@ -327,8 +329,10 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, dayli
   for (const shader of LIT_SHADERS) {
     Object.assign(shader.uniforms, uniforms);
   }
+  const dropLight = lookupGlsl(baked);
   return {
     uniforms,
+    dropLight,
     upload() {
       fill(cells, texels);
       fill(ground, floor);
@@ -339,7 +343,7 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, dayli
       material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = replaceOnce(
-          replaceOnce(shader.vertexShader, '#include <common>', `#include <common>\n${lookupGlsl(baked)}\nvarying vec3 vRainLight;`),
+          replaceOnce(shader.vertexShader, '#include <common>', `#include <common>\n${dropLight}\nvarying vec3 vRainLight;`),
           '#include <project_vertex>',
           // 每一條的亮度不同，尾巴（第二個頂點）淡掉。
           `#include <project_vertex>

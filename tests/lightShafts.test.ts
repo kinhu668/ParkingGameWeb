@@ -45,7 +45,7 @@ import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
 const { spot, startState } = PROTOTYPE_LAYOUT;
-const MISTY: readonly WeatherId[] = ['rain', 'storm', 'night', 'rain_night'];
+const MISTY: readonly WeatherId[] = ['rain', 'storm', 'night', 'rain_night', 'snow_night'];
 
 /** 與 scene.ts 相同的組法：這種天氣、這個畫質級別的光柱設定。 */
 function setupFor(level: QualityLevel, strength: number, time = { value: 0 }): ShaftSetup {
@@ -399,7 +399,7 @@ describe('光柱的式子', () => {
     }
   });
 
-  test('七種天氣都列到了', () => {
-    expect(WEATHER_IDS).toHaveLength(7);
+  test('八種天氣都列到了', () => {
+    expect(WEATHER_IDS).toHaveLength(8);
   });
 });

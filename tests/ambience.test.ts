@@ -9,6 +9,7 @@ import {
   createRainBuffer,
   startAmbience,
   thunderPlan,
+  type AmbienceKind,
 } from '../src/audio/ambience';
 import { WEATHER_IDS } from '../src/core/weather';
 import { FakeAudioContext, FakeBuffer, FakeNode, FakeParam, asContext, asNode, downstream } from './fakeAudio';
@@ -35,7 +36,7 @@ function rms(samples: Float32Array): number {
 }
 
 /** 開始一種環境聲；回傳假的 context、主音量節點與環境聲匯流排。 */
-function start(kind: 'rain' | 'storm' | 'drips') {
+function start(kind: AmbienceKind) {
   const context = new FakeAudioContext();
   const master = context.createGain();
   const ambience = startAmbience(asContext(context), asNode(master), kind);
@@ -53,7 +54,7 @@ function filterAfter(node: FakeNode, type: string): FakeNode | undefined {
 }
 
 describe('哪種天氣有哪種環境聲', () => {
-  test('雨（白天、晚上）、雷雨、雨後各一種；晴天、黃昏、夜晚沒有', () => {
+  test('雨（白天、晚上）、雷雨、雨後、雪夜各一種；晴天、黃昏、夜晚沒有', () => {
     expect(WEATHER_IDS.map((weather) => [weather, ambienceFor(weather)])).toEqual([
       ['clear', null],
       ['dusk', null],
@@ -62,6 +63,7 @@ describe('哪種天氣有哪種環境聲', () => {
       ['storm', 'storm'],
       ['night', null],
       ['rain_night', 'rain'],
+      ['snow_night', 'snow'],
     ]);
     // 室內車庫（日光燈）：沒有天氣，沒有環境聲。
     expect(ambienceFor('garage')).toBeNull();

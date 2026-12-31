@@ -1,14 +1,15 @@
-// 天氣的環境聲：雨（rain、rain_night）、雷雨（storm，更大的雨加雷聲）、雨後（wet，只有零星的滴水聲）。
+// 天氣的環境聲：雨（rain、rain_night）、雷雨（storm，更大的雨加雷聲）、雨後（wet，只有零星的滴水聲）、
+// 下雪的夜晚（snow_night，很小聲的水流與融雪的滴水）。
 // 只用 Web Audio 合成，沒有音檔；雜訊與雨滴都來自固定種子（core/rng.ts），每次都是同一段。
 // 雨聲不是一條白雜訊：底層是粉紅雜訊濾成中頻的「沙——」，上面疊一層很多顆短促雨滴的「啪搭」，再加緩慢的起伏。
 // 聲音 → 環境聲匯流排 → 主音量（audioEngine.ts 接）。可調的數字都在 AMBIENCE_SETTINGS。
 import { createRng, type Rng } from '../core/rng';
 import type { WeatherId } from '../core/weather';
 
-/** 環境聲的種類：雨、雷雨、雨後的滴水。 */
-export type AmbienceKind = 'rain' | 'storm' | 'drips';
+/** 環境聲的種類：雨、雷雨、雨後的滴水、雪夜。 */
+export type AmbienceKind = 'rain' | 'storm' | 'drips' | 'snow';
 
-const AMBIENCE_OF: Partial<Record<WeatherId, AmbienceKind>> = { rain: 'rain', rain_night: 'rain', storm: 'storm', wet: 'drips' };
+const AMBIENCE_OF: Partial<Record<WeatherId, AmbienceKind>> = { rain: 'rain', rain_night: 'rain', storm: 'storm', wet: 'drips', snow_night: 'snow' };
 
 /** 這種天氣的環境聲；晴天、黃昏、乾的夜晚（以及車庫）沒有。 */
 export function ambienceFor(weather: WeatherId): AmbienceKind | null {
@@ -35,6 +36,8 @@ export const AMBIENCE_SETTINGS = {
   /** 各種雨的音量與密度：底層、啪搭、低頻；每秒幾顆雨滴；緩慢起伏的頻率（Hz）與深度（佔底層音量的比例）。 */
   rain: { bedGain: 0.23, patterGain: 0.42, roarGain: 0, dropsPerS: 70, gustHz: 0.11, gustDepth: 0.12 },
   storm: { bedGain: 0.34, patterGain: 0.5, roarGain: 0.22, dropsPerS: 130, gustHz: 0.17, gustDepth: 0.22 },
+  /** 雪夜沒有雨滴：只剩底層那一點沙沙的水聲，加上 drips 的滴水。 */
+  snow: { bedGain: 0.06, patterGain: 0, roarGain: 0.05, dropsPerS: 0, gustHz: 0.09, gustDepth: 0.2 },
   /**
    * 雨後的滴水：兩段長度不同的循環（7 秒與 11 秒，合起來 77 秒才重複），每段裡零星幾滴。
    * 一滴是一個音高很快往上滑的正弦（水滴的「咚」），衰減很快。沒有底噪：雨已經停了。
@@ -361,24 +364,21 @@ export function startAmbience(context: BaseAudioContext, master: AudioNode, kind
   bus.connect(master);
 
   let noise: AudioBuffer | undefined;
-  if (kind === 'drips') {
+  if (kind === 'drips' || kind === 'snow') {
     const { loopsS, gain, lowpassHz } = settings.drips;
     for (const loopS of loopsS) {
       loopLayer(context, bus, createDripBuffer(context, loopS), [['lowpass', lowpassHz]], gain);
     }
-  } else {
+  }
+  if (kind !== 'drips') {
     const rain = settings[kind];
     const { highpassHz, lowpassHz } = settings.bed;
     const { bandpassHz, bandpassQ } = settings.patter;
     noise = createRainBuffer(context);
     const bed = loopLayer(context, bus, noise, [['highpass', highpassHz], ['lowpass', lowpassHz]], rain.bedGain);
-    loopLayer(
-      context,
-      bus,
-      createPatterBuffer(context, rain.dropsPerS),
-      [['bandpass', bandpassHz, bandpassQ]],
-      rain.patterGain,
-    );
+    if (rain.patterGain > 0) {
+      loopLayer(context, bus, createPatterBuffer(context, rain.dropsPerS), [['bandpass', bandpassHz, bandpassQ]], rain.patterGain);
+    }
     if (rain.roarGain > 0) {
       const [roarFromHz, roarToHz] = settings.roarBandHz;
       loopLayer(context, bus, noise, [['highpass', roarFromHz], ['lowpass', roarToHz]], rain.roarGain);

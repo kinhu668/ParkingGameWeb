@@ -8,17 +8,17 @@ import {
   type LevelWeather,
 } from '../level/levelSchema';
 
-/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的七種，加上地下車庫的 garage）。 */
+/** 天氣的 id：與關卡 JSON 的 `weather` 欄位是同一組值（戶外的八種，加上地下車庫的 garage）。 */
 export type WeatherId = LevelWeather;
 
-/** 戶外的七種天氣（clear、dusk、rain、wet、storm、night、rain_night）：`?weather=` 選得到的就是這幾種。地下車庫的 garage 不在裡面。 */
+/** 戶外的八種天氣（clear、dusk、rain、wet、storm、night、rain_night、snow_night）：`?weather=` 選得到的就是這幾種。地下車庫的 garage 不在裡面。 */
 export const WEATHER_IDS: readonly WeatherId[] = OUTDOOR_WEATHERS;
 
 const WEATHER_PARAM = 'weather';
 
 /** 天黑的天氣。 */
 export function isNight(weather: WeatherId): boolean {
-  return weather === 'night' || weather === 'rain_night';
+  return weather === 'night' || weather === 'rain_night' || weather === 'snow_night';
 }
 
 function isWeatherId(value: string): value is WeatherId {

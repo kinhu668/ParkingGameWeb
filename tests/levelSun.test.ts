@@ -13,7 +13,7 @@ import {
 import { SITE_LEVELS } from './siteLevels';
 
 /** 有基地資料、而且有太陽的關；晚上的（1-5、1-6）是月光，照天氣的預設，地下室什麼都沒有。 */
-const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => !['night', 'rain_night', 'garage'].includes(level.weather));
+const SUNLIT_SITES = SITE_LEVELS.filter(({ level }) => !['night', 'rain_night', 'snow_night', 'garage'].includes(level.weather));
 
 describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
   test('白天有基地的關有覆寫；其餘關卡與原型關都是這種天氣的預設', () => {

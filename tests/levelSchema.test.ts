@@ -233,7 +233,7 @@ describe('parseLevel：合法關卡', () => {
       'narrow_alley',
       'parking_garage',
     ]);
-    expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night']);
+    expect(OUTDOOR_WEATHERS).toEqual(['clear', 'dusk', 'rain', 'wet', 'storm', 'night', 'rain_night', 'snow_night']);
     expect(LEVEL_WEATHERS).toEqual([...OUTDOOR_WEATHERS, 'garage']);
     expect(GARAGE_ENVIRONMENT).toBe('parking_garage');
     expect(INDOOR_WEATHER).toBe('garage');

@@ -1,7 +1,7 @@
 // 每種天氣的數值表：天空、太陽（夜晚是月亮）、霧、半球補光、地面的潮濕與積水、雨量、閃電（閃光＋電弧）、路燈開關、
 // 空氣（貼地的霧氣與光柱的亮度）、倒車輔助小畫面的暗部增益。地下車庫的日光燈（garage）也是其中一筆。
 // 雷雨以外的照 1-1 的做法調過（surroundings、weatherQuality）；雷雨現在沒有關卡用，只有 `?weather=storm` 看得到，還是原來的數值。展示台的光是 SKY_CONFIG／SUN_CONFIG／FOG_CONFIG／HEMISPHERE_LIGHT_CONFIG，不跟著這裡變。
-// 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨、夜晚、雨夜才換，其餘用 three 原本的）。
+// 只有「有沒有貼地霧氣」會換霧的著色器片段（render/heightFog.ts：雨、雷雨與晚上才換，其餘用 three 原本的）。
 import type { Scene } from 'three';
 import type { WeatherId } from '../core/weather';
 import { ftToM } from '../core/units';
@@ -111,7 +111,7 @@ export interface GroundWetnessPreset {
 
 /**
  * 空氣：貼地的霧氣（高度霧，render/heightFog.ts）與光在空氣裡散射出來的程度（光柱，render/lightShaft.ts）。
- * 雨、雷雨、夜晚才有；晴天、黃昏、雨後的空氣是乾淨的（只有原本那一層很淡的遠霧）。
+ * 雨、雷雨、晚上才有；晴天、黃昏、雨後的空氣是乾淨的（只有原本那一層很淡的遠霧）。
  */
 export interface AirPreset {
   /** 貼地霧氣在地面的濃度（每公尺的消光量）；0 = 沒有，霧就是原本的線性遠霧，一個像素都不變。 */
@@ -182,6 +182,8 @@ export interface WeatherPreset {
   readonly ground: GroundWetnessPreset;
   /** 雨量：雨絲數 = 這個畫質級別的上限 × 這個比例；0 = 不下雨。下雨時不揚灰塵、不飄落葉。 */
   readonly rain: number;
+  /** 下雪（effects/snow.ts）；不給 = 沒有。 */
+  readonly snow?: true;
   /** 有沒有閃電（閃光＋電弧）。 */
   readonly lightning: boolean;
   /** 路燈亮不亮（白天不亮）。 */
@@ -507,6 +509,25 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
     assistView: { darkGain: 5, kneeLuma: 0.24 },
     post: LAMP_LIT_POST,
     look: RAIN_NIGHT_LOOK,
+    spotGlow: 0.6,
+    surroundings: { skyTint: [1, 1, 1], fill: 0.7 },
+  },
+  // 下雪的夜晚：低雲與地上的雪把燈光散開，暗處比雨夜亮、偏藍；融雪的水讓路面一直是濕的，但沒有雨滴的漣漪。
+  snow_night: {
+    sky: { ...RAIN_SKY, intensity: 0.03, environmentIntensity: 0.05, overcast: 0.95 },
+    sun: { color: 0x9db4e6, intensity: 0.34, azimuthDeg: 215, elevationDeg: 50 },
+    fog: { color: 0x27303f, nearM: ftToM(60), farM: ftToM(560), groundColor: 0x10141c },
+    hemisphere: { skyColor: 0x5b6c94, groundColor: 0x2b3040, intensity: 0.5 },
+    ground: { ...RAINY_GROUND, film: { reflectance: 0.045, grazing: 0.6, streak: 0.25, glints: 6, ripples: 0 } },
+    rain: 0,
+    snow: true,
+    lightning: false,
+    lampsOn: true,
+    surfaceWetness: 0.7,
+    air: { mistDensityPerM: 0.01, mistHeightM: ftToM(12), lampShaft: 1.6, headlightShaft: 0.9 },
+    assistView: { darkGain: 5, kneeLuma: 0.24 },
+    post: LAMP_LIT_POST,
+    look: NIGHT_LOOK,
     spotGlow: 0.6,
     surroundings: { skyTint: [1, 1, 1], fill: 0.7 },
   },

@@ -24,6 +24,7 @@ import { createLitCars, createTailGlow } from '../effects/litCars';
 import { createLockPlate } from '../effects/lockPlate';
 import { createPetals } from '../effects/petals';
 import { createSceneEffects } from '../effects/sceneEffects';
+import { createSnow } from '../effects/snow';
 import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
@@ -874,7 +875,7 @@ export function createGameScene(
   }
   let reversingLit = false;
 
-  // 倒車輪胎痕、灰塵、落葉、雨絲：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
+  // 倒車輪胎痕、灰塵、落葉、雨絲、雪：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
   // 車庫的水泥地坪上也沒有灰塵與落葉。
   const dusty = preset.rain === 0 && level?.environment !== GARAGE_ENVIRONMENT;
   // 晚上的雨只在光裡看得到，大半是看不見的：多下幾倍，燈下才夠密。
@@ -889,6 +890,9 @@ export function createGameScene(
   });
   // 輪胎痕貼地，雨絲、灰塵、落葉很細：縮小畫進倒影只是雜訊，整組都不畫。
   effects.root.userData[SKIP_GROUND_REFLECTION] = true;
+  if (preset.snow && ambientFx) {
+    effects.root.add(createSnow(quality.level, DEFAULT_SEED, rippleTime, siteLight));
+  }
   onGround.add(effects.root);
 
   // 閃電：依固定的時間表，短暫提高補光、環境光與天空，霧色往閃光色靠；同時在場地外面的天空畫出電弧。
