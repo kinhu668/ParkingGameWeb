@@ -60,9 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeRoadside', 'riverShops', 'riverStreet',
-  'showaNorth', 'showaSouth', 'showaStreetside',
-  'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
+  'hinodeRoadside', 'riverShops', 'riverStreet', 'showaSouth', 'showaStreetside', 'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -447,6 +445,18 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     signs: ['FLORIST', 'GALLERY', 'PIZZA', 'RAMEN', 'TAILOR', 'CAFE', 'NOODLE BAR', 'RECORDS', 'HARDWARE'],
     triangles: { low: 26_000, high: 100_000 },
     reach: { ground: 3, letters: 3, above: 6 },
+  },
+  // 木造店屋一整排，一樓都看得進店裡；後面有院子與第二排住家。招牌都是漢字假名（japanSigns.test.ts 檢查）。
+  showaNorth: {
+    environment: 'city_street',
+    left: -197,
+    right: 130,
+    back: -85.5,
+    top: 32,
+    signs: [],
+    triangles: { low: 16_000, high: 62_000 },
+    reach: null,
+    front: 3.35,
   },
   diningSouth: {
     environment: 'city_street',

@@ -69,10 +69,6 @@ export const createRiverStreet = draft('riverStreet', [], [
 ]);
 
 // ── 5-3 ──
-export const createShowaNorth = draft('showaNorth', [...each(
-  [[-196, 28, 32], [-167, 26, 32], [-140, 24, 32], [-115, 26, 32], [-88, 18, 32], [-69.4, 23, 32], [-45.9, 19.4, 19.7], [-25.94, 22, 19.7], [3.94, 20, 19.7], [24.44, 22, 19.7], [46.94, 25, 19.7], [72.44, 26, 32], [98.94, 30, 32]] as const,
-  ([x, width, depth], index) => [x, x + width, 0, 20 + 3 * (index % 3), -depth, 0, [0x7a5a40, 0xd9c9a6, 0x9d978a][index % 3]],
-), [-60, 60, 0, 19, -84, -50, 0x8a8578]], [[-3.94, 3.94, 0, 5.6, -18.8, -17.8, 0x6e4d33]]);
 export const createShowaSouth = draft('showaSouth', each(every(-190, 26, 15), (x, index) => [x, x + 25.5, 0, 19 + 4 * (index % 3), -32, 0, [0x5f8574, 0xd9c9a6, 0x6a4a34][index % 3]]));
 export const createShowaStreetside = draft('showaStreetside', [], [
   ...each([-9.78, 9.78], (z) => pole(-62, z, 0.7, 19, 0x2f6a5a)),
