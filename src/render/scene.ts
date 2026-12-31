@@ -598,6 +598,7 @@ export function createGameScene(
   const baked = lightInput === undefined ? undefined : layOutLight(lightInput);
   // 四周要拍一張當環境光的畫質；車庫裡面另外一張。
   const capturesSurroundings = preset.surroundings !== null && usesHdrChain(quality);
+  const shade = capturesSurroundings ? undefined : site?.shade;
   /** 站在 (x, z) 拍四周的位置（英尺）：離地 1.5 m。 */
   const eyeAt = ({ x, z }: PointFt): Vec3 => [x, mToFt((terrain?.heightAt(ftToM(x), ftToM(z)) ?? 0) + 1.5), z];
   const indoors = capturesSurroundings ? site?.light?.indoor?.reflectionAt : undefined;
@@ -623,8 +624,9 @@ export function createGameScene(
     quality,
     { ...preset.sun, intensity: preset.sun.intensity * (site?.light?.moon ?? 1) },
     shadowBox,
-    preset.hemisphere,
+    shade?.fill ?? preset.hemisphere,
   );
+  scene.environmentIntensity *= shade?.sky ?? 1;
   // 車開出這個範圍（世界座標的外框）才讓陰影範圍跟著車移動。
   const { minX: lotMinX, maxX: lotMaxX, minZ: lotMinZ, maxZ: lotMaxZ } = drivableRect(spot, bounds);
 
@@ -727,7 +729,7 @@ export function createGameScene(
   if (level?.goal === 'exit') {
     targetDeck.add(createExitMarking(spot, site?.exitSign, preset.lampsOn));
   } else {
-    for (const paint of [createSpotMarkings(spot), ...(site === undefined ? [] : [createSpotArrow(spot)])]) {
+    for (const paint of [...(site?.spotOutlined === true ? [] : [createSpotMarkings(spot)]), ...(site === undefined ? [] : [createSpotArrow(spot)])]) {
       paint.userData[SKIP_GROUND_REFLECTION] = true;
       targetDeck.add(paint);
     }

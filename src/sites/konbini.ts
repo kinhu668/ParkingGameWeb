@@ -80,6 +80,7 @@ export const KONBINI: SitePlan = {
     ...dashes((from, to) => [from, 65.32, to, 65.32], -418, 418),
   ],
   curvedLines: [LINES[1], LINES[2], LINES[3], LINES[6]].map((x) => uLine(x, NEAR, HEAD)),
+  spotOutlined: true,
   marks: [{ kind: 'access', x: 16.55, z: 9.5, headingDeg: 0 }],
   posts: [],
   monument: null,
@@ -109,8 +110,8 @@ export const KONBINI: SitePlan = {
   shadow: { minXFt: -100, maxXFt: 100, minZFt: -50, maxZFt: 84 },
   resultShot: {
     eyeFt: [4, 14.5, 46],
-    landscape: { carX: -0.15, carY: -0.5, fovDeg: 44 },
-    portrait: { carX: -0.1, carY: 0.2, fovDeg: 62 },
+    landscape: { carX: -0.09, carY: -0.5, fovDeg: 44 },
+    portrait: { carX: -0.1, carY: 0, fovDeg: 67 },
   },
   hazeScale: 3,
   openHorizon: 'all',

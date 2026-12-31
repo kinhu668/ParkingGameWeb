@@ -109,6 +109,7 @@ export const NEON_STREET: SitePlan = {
     ...zebra('x', [WEST_CURB + 1, ZEBRA[0], EAST_CURB - 1, ZEBRA[1]]),
     ...zebra('z', [SIDE_ZEBRA[0], CROSS_N + 1, SIDE_ZEBRA[1], CROSS - 1]),
   ],
+  spotOutlined: true,
   marks: [],
   posts: [],
   monument: null,

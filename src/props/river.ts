@@ -1,5 +1,6 @@
 // 5-2 的河：兩岸石牆中間一片平的水，慢慢往南流。花瓣順著水漂成一條一條的，牆腳下積得最多。
 // 還是標準材質：天空與兩岸的倒影來自環境貼圖，太陽、霧與色調分級照常作用。著色器裡的座標是世界的公尺。
+// 低、中畫質的環境貼圖只有天空，倒影會是一整片深藍：調成花與石牆的灰粉色。
 import { Mesh, MeshStandardMaterial, PlaneGeometry, type IUniform } from 'three';
 import { ftToM } from '../core/units';
 import { PETAL_RGB, petalPattern } from '../materials/petalLitter';
@@ -55,6 +56,13 @@ const NORMAL = /* glsl */ `
 }
 `;
 
+const LOW_REFLECTION = /* glsl */ `
+#include <lights_fragment_maps>
+#ifndef RIVER_HIGH
+	radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.6, 0.1 ) ) ), radiance, 0.25 ) * vec3( 1.0, 0.88, 0.86 );
+#endif
+`;
+
 function createRiverMaterial({ x0, x1 }: RiverPlan, detail: VehicleDetail, time: IUniform<number>): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ color: 0x33443a, roughness: 0.07 });
   const banks = `#define WEST ${glslFloat(ftToM(x0))}\n#define EAST ${glslFloat(ftToM(x1))}\n${detail === 'high' ? '#define RIVER_HIGH\n' : ''}`;
@@ -70,6 +78,7 @@ function createRiverMaterial({ x0, x1 }: RiverPlan, detail: VehicleDetail, time:
       ['#include <color_fragment>', COLOR],
       ['#include <roughnessmap_fragment>', ROUGHNESS],
       ['#include <normal_fragment_maps>', NORMAL],
+      ['#include <lights_fragment_maps>', LOW_REFLECTION],
     ].reduce((source, [anchor = '', replacement = '']) => replaceOnce(source, anchor, replacement), shader.fragmentShader);
   };
   material.customProgramCacheKey = () => `river ${detail}`;

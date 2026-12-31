@@ -9,6 +9,7 @@ import type { SiteBuildingId } from '../props/siteBuildings';
 import type { FurnitureKind } from '../props/streetFurniture';
 import type { LightOpening } from '../render/lightBake';
 import type { ResultShot } from '../render/resultCamera';
+import type { HemispherePreset } from '../render/weatherPresets';
 import type { CarModelId } from '../vehicle/carModels';
 
 export interface PointFt {
@@ -318,6 +319,8 @@ export interface SitePlan {
   readonly inlets: readonly (PointFt & { readonly depth?: number })[];
   readonly stripes: readonly StripePlan[];
   readonly curvedLines?: readonly CurvedLinePlan[];
+  /** 目標車位的線已經畫在 stripes、curvedLines 裡，不再另外畫一圈。 */
+  readonly spotOutlined?: true;
   readonly marks: readonly GroundMark[];
   readonly posts: readonly SignPost[];
   readonly monument: MonumentPlan | null;
@@ -360,6 +363,8 @@ export interface SitePlan {
   readonly exitSign?: PointFt;
   /** 黃昏的天邊有晚霞。 */
   readonly afterglow?: true;
+  /** 整條街都在樹蔭底下：低、中畫質不拍四周，陰影只照到藍天會變成深藍，改用這組補光（sky = 天空那一份留幾成）。 */
+  readonly shade?: { readonly sky: number; readonly fill: HemispherePreset };
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
   readonly outdoors?: false;
   /** 日本的街，靠左走：玩家的車是右駕，路緣一塊 60 公分，遠的跟車鏡頭全程放低，看得到天空與招牌。值是車牌上的地名（編的）。 */
