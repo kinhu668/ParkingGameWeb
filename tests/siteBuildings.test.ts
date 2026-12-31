@@ -1,6 +1,6 @@
 // 基地上的建築（src/props/siteBuildings.ts）：佔的範圍、法線、招牌的字、繪製數與三角形數、鏡頭的擋塊。
-// 這裡沒有 DOM，跑得起來就代表招牌與貼圖都不靠 canvas。
-import { DoubleSide, InstancedMesh, Matrix4, Mesh, Raycaster, Vector3, type Group, type Material } from 'three';
+// 這裡沒有 DOM，跑得起來就代表模型都不靠 canvas；日本世界的招牌這時只有形狀（tests/japanSigns.test.ts）。
+import { DoubleSide, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Group, type Material } from 'three';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { ftToM, mToFt } from '../src/core/units';
@@ -34,6 +34,9 @@ vi.mock('../src/level/environmentSigns', async (importOriginal) => {
 const MAX_DRAW_CALLS = 17;
 /** 浮點數的誤差（英尺）。 */
 const SLACK_FT = 0.001;
+
+/** 日本世界的招牌（src/props/japanSigns.ts）：影子由後面的板子投，自己發光的不受影。 */
+const SIGN_KINDS: readonly string[] = ['signs', 'glow', 'screens', 'neon'];
 
 interface Rules {
   readonly environment: LevelEnvironment;
@@ -591,9 +594,9 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
     expect(meshes.length).toBeLessThanOrEqual(MAX_DRAW_CALLS + cars);
     expect(corners.length / 3).toBeLessThanOrEqual(triangles[detail]);
     for (const { name, castShadow, receiveShadow, material } of meshes) {
-      const solid = !['inside', 'glass', 'stains', 'wires'].includes(kindOf(name));
+      const solid = !['inside', 'glass', 'stains', 'wires', ...SIGN_KINDS].includes(kindOf(name));
       expect(castShadow, name).toBe(solid);
-      expect(receiveShadow, name).toBe(solid || kindOf(name) === 'stains');
+      expect(receiveShadow, name).toBe(solid || kindOf(name) === 'stains' || (SIGN_KINDS.includes(kindOf(name)) && material instanceof MeshStandardMaterial));
       // 屋頂與後牆只有一面：背面也要投影，不然陽光會從背後穿過去。
       if (['stucco', 'brick', 'stone', 'gravel', 'trim'].includes(kindOf(name))) {
         expect((material as Material).shadowSide, name).toBe(DoubleSide);
@@ -696,7 +699,7 @@ describe('晚上的燈', () => {
   const withLights = FINISHED.filter((id) => lightsOf(id).length > 0);
 
   test.each(withLights.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail }))))('$id（$detail）：每一片發光的面都看得到燈具', ({ id, detail }) => {
-    const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' ? [position] : []));
+    const glowing = cornersOf(build(id, detail, true)).flatMap(({ mesh, position }) => (mesh === 'inside' || SIGN_KINDS.includes(mesh) ? [position] : []));
     // 陽光照在地上反射回來的光，本來就沒有燈具。
     for (const { at, facing, size } of lightsOf(id).filter(({ facing, at: [, y] }) => facing !== 'up' || y > 0.2)) {
       const [x, y, z] = at;

@@ -61,10 +61,14 @@ describe('排進大圖', () => {
 });
 
 describe('一個模組的招牌', () => {
-  test('照場景的光、自己發光、布與鏤空的字分開；沒有的不畫。白天燈箱不亮，螢幕照樣亮', () => {
+  test('照場景的光、燈箱、螢幕、布與鏤空的字分開；沒有的不畫。白天只有螢幕自己發光，網格不變', () => {
     const faces = [face(), face({ glow: 2 }), face({ glow: 1.5, always: true }), face({ cloth: true }), face({ cloth: true, glow: 3 })];
-    expect(kinds(createSigns('shop', faces, NIGHT)).sort()).toEqual(['shop:cloth', 'shop:glow', 'shop:neon', 'shop:signs']);
-    expect(kinds(createSigns('shop', faces, DAY)).sort()).toEqual(['shop:cloth', 'shop:glow', 'shop:signs']);
+    const selfLit = (meshes: readonly Mesh[]): string[] => kinds(meshes.filter(({ material }) => material instanceof MeshBasicMaterial));
+    const [day, night] = [createSigns('shop', faces, DAY), createSigns('shop', faces, NIGHT)];
+    expect(kinds(night)).toEqual(['shop:signs', 'shop:glow', 'shop:screens', 'shop:cloth', 'shop:neon']);
+    expect(kinds(day)).toEqual(kinds(night));
+    expect(selfLit(night)).toEqual(['shop:glow', 'shop:screens', 'shop:neon']);
+    expect(selfLit(day)).toEqual(['shop:screens']);
     expect(kinds(createSigns('shop', [face()], NIGHT))).toEqual(['shop:signs']);
   });
 

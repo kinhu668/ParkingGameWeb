@@ -1,5 +1,5 @@
 // 日本世界的招牌（docs/web-japan-plan.md）：漢字假名沒有立體字型，用系統字型畫在畫布上，專案裡不放字型檔。
-// 一個模組的招牌排進同一張大圖，最多四個網格。店名都是虛構的；測試裡沒有 DOM，就只有形狀、沒有貼圖。
+// 一個模組的招牌排進同一張大圖，照會不會亮、看不看得穿分成幾個網格。店名都是虛構的；測試裡沒有 DOM，就只有形狀、沒有貼圖。
 import {
   BufferAttribute,
   CanvasTexture,
@@ -110,20 +110,23 @@ function paintAtlas(faces: readonly SignFace[], regions: readonly Region[], side
   return texture;
 }
 
-/** 一塊招牌搬到大圖上自己的那一格；亮度寫在頂點顏色裡。 */
-function placed({ shape, glow = 1 }: SignFace, lit: boolean, { x, y, width, height }: Region, side: number): BufferGeometry {
-  const geometry = shape.index === null ? shape.clone() : shape.toNonIndexed();
+/** 一塊招牌搬到大圖上自己的那一格；brightness 寫在頂點顏色裡。 */
+function placed(shape: BufferGeometry, brightness: number, { x, y, width, height }: Region, side: number): BufferGeometry {
+  const geometry = shape.clone();
   const uv = geometry.getAttribute('uv');
+  if (geometry.index === null) {
+    geometry.setIndex(Array.from({ length: uv.count }, (_, index) => index));
+  }
   for (let index = 0; index < uv.count; index += 1) {
     uv.setXY(index, (x + uv.getX(index) * width) / side, 1 - (y + (1 - uv.getY(index)) * height) / side);
   }
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(uv.count * 3).fill(lit ? glow : 1), 3));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(uv.count * 3).fill(brightness), 3));
   return geometry;
 }
 
 /**
- * 一個模組的全部招牌。
- * @param name 模組的名字；網格叫 `name:signs`、`name:glow`（自己發光）、`name:cloth`、`name:neon`（鏤空而且發光）
+ * 一個模組的全部招牌。開燈只換材質與亮度，哪一塊在哪個網格不變。
+ * @param name 模組的名字；網格叫 `name:signs`、`name:glow`（燈箱）、`name:screens`（白天也亮）、`name:cloth`、`name:neon`（鏤空的燈箱）
  */
 export function createSigns(name: string, faces: readonly SignFace[], { detail, lampsLit }: BuildingOptions): Mesh[] {
   const side = SIDE_PX[detail];
@@ -138,30 +141,26 @@ export function createSigns(name: string, faces: readonly SignFace[], { detail, 
 
   const groups = new Map<string, BufferGeometry[]>();
   faces.forEach((face, index) => {
-    const lit = face.glow !== undefined && (lampsLit || face.always === true);
-    const kind = face.cloth === true ? (lit ? 'neon' : 'cloth') : lit ? 'glow' : 'signs';
+    const { shape, glow, always = false, cloth = false } = face;
+    const kind = glow === undefined ? (cloth ? 'cloth' : 'signs') : cloth ? 'neon' : always ? 'screens' : 'glow';
     const region = regions[cells[index] ?? 0];
     if (region !== undefined) {
-      groups.set(kind, [...(groups.get(kind) ?? []), placed(face, lit, region, side)]);
+      groups.set(kind, [...(groups.get(kind) ?? []), placed(shape, lampsLit || always ? (glow ?? 1) : 1, region, side)]);
     }
   });
 
-  const [open, common] = [{ side: DoubleSide, alphaTest: 0.5, alphaToCoverage: true }, { map, vertexColors: true }];
-  const material: Readonly<Record<string, () => Material>> = {
-    signs: () => new MeshStandardMaterial({ ...common, roughness: 0.55 }),
-    glow: () => new MeshBasicMaterial(common),
-    cloth: () => new MeshStandardMaterial({ ...common, ...open, roughness: 0.9 }),
-    neon: () => new MeshBasicMaterial({ ...common, ...open }),
-  };
   const scale = ftToM(1);
   return [...groups].map(([kind, geometries]) => {
-    const mesh = new Mesh(mergeGeometries(geometries).scale(scale, scale, scale), material[kind]?.());
+    const [selfLit, cloth] = [kind === 'screens' || (lampsLit && (kind === 'glow' || kind === 'neon')), kind === 'cloth' || kind === 'neon'];
+    const common = { map, vertexColors: true, ...(cloth ? { side: DoubleSide, alphaTest: 0.5, alphaToCoverage: true } : {}) };
+    const material: Material = selfLit ? new MeshBasicMaterial(common) : new MeshStandardMaterial({ ...common, roughness: cloth ? 0.9 : 0.55 });
+    const mesh = new Mesh(mergeGeometries(geometries).scale(scale, scale, scale), material);
     mesh.name = `${name}:${kind}`;
     // 牌子的影子由後面的板子投；布自己投。
     mesh.castShadow = kind === 'cloth';
-    mesh.receiveShadow = kind === 'cloth' || kind === 'signs';
-    mesh.userData[SKIP_AMBIENT_OCCLUSION] = kind === 'cloth' || kind === 'neon';
-    if (kind === 'glow') {
+    mesh.receiveShadow = !selfLit;
+    mesh.userData[SKIP_AMBIENT_OCCLUSION] = cloth;
+    if (selfLit && !cloth) {
       // 自己發光的不吃環境光遮蔽（與 storefrontKit.ts 的 inside 一樣）。
       mesh.userData[AMBIENT_OCCLUSION_MATERIAL] = new MeshNormalMaterial({ opacity: 0, blending: NoBlending, allowOverride: false });
     }
