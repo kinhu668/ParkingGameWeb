@@ -10,7 +10,7 @@ import { block, lerp, mixed, only, polygons, rod, shade, type Point } from './pa
 import { spread, type Spot } from './plazaStores';
 import { at, createRainParts, flight, put, rubble, warmed, type Look, type Pool, type RainParts, type Rubble, type Sill } from './rainKit';
 import { blades, fallenLeaves, fern, ivy, LEAF, thicket } from './rainPlants';
-import { addParts, bench, disc, litterBin, stain, tube } from './storefrontKit';
+import { addParts, bench, disc, litterBin, stain, tube, type BuildingBlock } from './storefrontKit';
 import { meshOf, pipe } from './tubes';
 import { shrub } from './foliage';
 
@@ -21,6 +21,16 @@ const TREES: readonly Spot[] = [[-22, -13], [47, -13], [16, -16], [86, -13], [-6
 
 const WALL_FT = 5.4;
 const THICK_FT = 1.5;
+/** 階梯兩邊的矮牆，一段一段跟著坡走：車橫在路上、車尾懸到人行道上時，鏡頭要抬高越過它。 */
+export const parkWallBlocks = (sill: Sill): BuildingBlock[] =>
+  ([[PARK[0], STAIR[0]], [STAIR[1], PARK[1]]] as const).flatMap(([from, to]) => {
+    const stops = spread(from, to, Math.round((to - from) / 25));
+    return stops.slice(1).map((x1, index) => {
+      const x0 = stops[index] ?? x1;
+      const base = sill((x0 + x1) / 2);
+      return { x0, x1, front: 0, back: -THICK_FT, base, top: base + WALL_FT };
+    });
+  });
 const FIELD: Rubble = { palette: [0x716d62, 0x7d766a, 0x625f58, 0x87806f, 0x6e6455, 0x5b5b57], mortar: 0x45433c, size: [1.55, 0.7], relief: 0.13 };
 const MOSS = 0x55633a;
 

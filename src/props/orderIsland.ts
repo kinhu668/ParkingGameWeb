@@ -44,6 +44,9 @@ export const ORDER_ISLAND_LIGHTS: readonly LightPanel[] = [
 /** 燈箱是斜的、又薄，擋光的盒子只有花台的矮牆。 */
 export const ORDER_ISLAND_SOLIDS: readonly BuildingBlock[] = [PLANTERS.north, PLANTERS.south].map(([from, to]) => ({ x0: -1.4, x1: 1.4, back: Math.min(from, to), front: Math.max(from, to), top: 0.5 }));
 
+/** 兩座燈箱對鏡頭來說是方的一塊：不可以隔著它們看車。 */
+const BOARD_BLOCKS: readonly BuildingBlock[] = BOARDS.map(({ x, z }) => ({ x0: x - 1.6, x1: x + 1.6, back: z - BOARD.half, front: z + BOARD.half, top: BOARD.y1 }));
+
 const sign = (text: string): string => signText('open_lot', text);
 
 function menuPanels(): readonly MenuPanel[] {
@@ -90,7 +93,7 @@ export function createOrderIsland(options: BuildingOptions): Group {
   const mulch = createScenerySurface('mulch', { color: 0xffffff, parameters: { vertexColors: true, shadowSide: DoubleSide } });
   const { x, half, y0, arm } = CLEARANCE;
   island.add(
-    resurface(assembleAlley('islandPosts', ground, { ...options, blocks: ORDER_ISLAND_SOLIDS }), 'gravel', mulch),
+    resurface(assembleAlley('islandPosts', ground, { ...options, blocks: [...ORDER_ISLAND_SOLIDS, ...BOARD_BLOCKS] }), 'gravel', mulch),
     // 車從底下開過去的時候整個看穿。
     assembleAlley('clearanceBar', above, { ...options, blocks: [{ x0: -x - half, x1: x + half, back: BAR_Z - 0.2, front: BAR_Z + 0.2, base: y0, top: arm + 0.2 }], roof: true }),
   );

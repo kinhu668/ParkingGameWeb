@@ -9,14 +9,17 @@ import { backSides } from './pickleBack';
 import { interior } from './pickleInterior';
 import { createPaintedSteel } from './pickleKit';
 import { PICKLE_ROCKET_SOLIDS } from './pickleLights';
-import { rocketPylon } from './picklePylon';
+import { PYLON, PYLON_SIGN, rocketPylon } from './picklePylon';
 import { foldedRoof } from './pickleRoof';
 import { roofSigns } from './pickleSigns';
 import { walls } from './pickleWalls';
 import { yard } from './pickleYard';
-import { dimGlassAtNight, resurface, type BuildingOptions } from './storefrontKit';
+import { dimGlassAtNight, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 export { PICKLE_ROCKET_LIGHTS, PICKLE_ROCKET_SOLIDS } from './pickleLights';
+
+/** 高招牌對鏡頭來說從地上就是一塊：不可以隔著它看車。 */
+const PYLON_BLOCK: BuildingBlock = { x0: PYLON.x - PYLON_SIGN.half, x1: PYLON.x + PYLON_SIGN.half, back: PYLON.z - 1, front: PYLON.z + 1, top: PYLON.pickle[1] };
 
 export function createPickleRocket(options: BuildingOptions): Group {
   const parts = createAlleyParts();
@@ -32,6 +35,6 @@ export function createPickleRocket(options: BuildingOptions): Group {
       pieces.forEach(thinned);
     }
   }
-  const building = assembleAlley('pickleRocket', parts, { ...options, blocks: PICKLE_ROCKET_SOLIDS });
+  const building = assembleAlley('pickleRocket', parts, { ...options, blocks: [...PICKLE_ROCKET_SOLIDS, PYLON_BLOCK] });
   return dimGlassAtNight(resurface(building, 'trim', createPaintedSteel()), options);
 }

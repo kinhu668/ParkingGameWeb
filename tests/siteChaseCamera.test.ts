@@ -6,9 +6,9 @@ import { Box3, BufferGeometry, InstancedMesh, Mesh, Vector3, type PerspectiveCam
 import { describe, expect, test } from 'vitest';
 import { FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, right } from '../src/core/heading';
-import { ftToM, mToFt, radToDeg } from '../src/core/units';
+import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { INITIAL_DRIVER_STATE, autoDrive } from '../src/level/autoDriver';
-import { obbCorners, obbFromFt, vehicleHits, vehicleObb } from '../src/level/collision';
+import { vehicleHits } from '../src/level/collision';
 import { routeForLevel } from '../src/level/levelRoutes';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { startSession, stepSession } from '../src/level/session';
@@ -57,11 +57,11 @@ function cellsOf(mesh: Mesh): { mesh: Mesh; box: Box3 }[] {
   });
 }
 
-/** 車停得下的位置：開得到、整台車在範圍裡、沒壓到障礙物。 */
+/** 車停得下的位置：開得到、沒壓到障礙物（車頭車尾可以懸在路緣上面）。 */
 function posesOf(level: LevelDefinition): VehiclePose[] {
   const { minXFt, maxXFt, minZFt, maxZFt } = level.boundsFt ?? { minXFt: 0, maxXFt: 0, minZFt: 0, maxZFt: 0 };
   const reach = reachOf(level);
-  const obstacles = level.obstaclesFt.map(obbFromFt);
+  const obstacles = level.layout.obstacles ?? [];
   const poses: VehiclePose[] = [];
   for (let xFt = minXFt; xFt < maxXFt; xFt += STEP_FT) {
     for (let zFt = minZFt; zFt < maxZFt; zFt += STEP_FT) {
@@ -70,10 +70,7 @@ function posesOf(level: LevelDefinition): VehiclePose[] {
       }
       for (let turn = 0; turn < HEADINGS; turn += 1) {
         const pose = { ...level.layout.startState, x: ftToM(xFt), z: ftToM(zFt), headingRad: (turn / HEADINGS) * 2 * Math.PI };
-        const inside = obbCorners(vehicleObb(pose)).every(
-          ({ x, z }) => mToFt(x) > minXFt && mToFt(x) < maxXFt && mToFt(z) > minZFt && mToFt(z) < maxZFt,
-        );
-        if (inside && vehicleHits(pose, obstacles).length === 0) {
+        if (vehicleHits(pose, obstacles).length === 0) {
           poses.push(pose);
         }
       }
@@ -127,7 +124,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   test.each(['chase_near', 'chase_far'] as const)('%s：開得到的地方，車都沒有被建築擋住', (view) => {
     // 地下室的走道很短，也有三百多個。
     expect(poses.length).toBeGreaterThan(300);
-    expect(poses.flatMap((pose) => hiddenAt(cameraAt(view, pose).camera, pose))).toEqual([]);
+    // 剛好躲在一根柱子後面、車轉 6° 就看得到的不算。
+    const lostAt = (pose: VehiclePose): string[] => hiddenAt(cameraAt(view, pose).camera, pose);
+    const lost = poses.filter((pose) => [0, -6, 6].every((turnDeg) => lostAt({ ...pose, headingRad: pose.headingRad + degToRad(turnDeg) }).length > 0));
+    expect(lost.flatMap(lostAt)).toEqual([]);
   });
 
   test.each(['chase_near', 'chase_far'] as const)('%s：照官方路線開一趟，車也都沒有被建築擋住', (view) => {

@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { createRng } from '../core/rng';
 import { farHouse, HOUSES } from './rainHouses';
 import { assembleRain, createRainParts, put, type Look } from './rainKit';
-import { rainParkParts } from './rainPark';
+import { parkWallBlocks, rainParkParts } from './rainPark';
 import { garageRoof, rainWalls, SOIL_FT, stairPlan } from './rainWalls';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 
@@ -53,7 +53,8 @@ export function createRainNorth(options: BuildingOptions): Group {
 /** 南側轉了 180°：本地的 x 是世界的 −x；階梯在世界的 x 38 到 50。 */
 export function createRainPark(options: BuildingOptions): Group {
   const { rise = 0, detail, lampsLit } = options;
+  const sill = (x: number): number => rise * x;
   const parts = createRainParts();
-  rainParkParts(parts, (x) => rise * x, { detail, lampsLit, rng: createRng(0x25bb) });
-  return assembleRain('rainPark', parts, { ...options, blocks: [] });
+  rainParkParts(parts, sill, { detail, lampsLit, rng: createRng(0x25bb) });
+  return assembleRain('rainPark', parts, { ...options, blocks: parkWallBlocks(sill) });
 }
