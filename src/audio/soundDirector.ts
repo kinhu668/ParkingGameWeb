@@ -77,6 +77,8 @@ export interface DirectorFrame {
   readonly rearDistanceFt: number;
   /** 這一幀計入的碰撞（level/hitEvents.ts）。 */
   readonly hits: readonly CountedHit[];
+  /** 這一幀車輪頂到車輪擋的車速（level/hitEvents.ts 的 wheelStopBumpMps）；沒有是 0。 */
+  readonly bumpMps: number;
   /** 這一幀之後的警報狀態。 */
   readonly alarms: AlarmState;
   /** 場景到這一幀為止打過幾道閃電（與畫面上的閃光同一份時間表；沒有閃電的天氣是 0）。 */
@@ -168,6 +170,8 @@ export function directSound(
   if (frame.hits.length > 0) {
     const fastestMps = Math.max(...frame.hits.map((hit) => hit.impactSpeedMps));
     commands.push({ type: 'thud', gain: thudGain(fastestMps) });
+  } else if (frame.bumpMps > 0) {
+    commands.push({ type: 'thud', gain: VOICE_SETTINGS.thud.wheelStopShare * thudGain(frame.bumpMps) });
   }
 
   const active = frame.running ? frame.alarms.active : [];

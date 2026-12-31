@@ -27,6 +27,8 @@ export const VOICE_SETTINGS = {
     /** 音量依撞擊車速：幾乎沒有速度時是 minGain，fullSpeedMph 以上是 1。 */
     minGain: 0.4,
     fullSpeedMph: 6,
+    /** 車輪頂到車輪擋是同一種聲音，只有撞到東西的幾成：再快也比最輕的碰撞小聲。 */
+    wheelStopShare: 0.3,
   },
   /** 車輛警報（喇叭型）：兩個方波過低通，跟著燈號一響一停。 */
   horn: { tonesHz: [420, 525], lowpassHz: 1800, gain: 0.14 },
