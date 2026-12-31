@@ -38,7 +38,7 @@ const FLOWERS: readonly Flower[] = [
 
 /** 一排三階的花桶：前面的矮、後面的高；每一桶一種花，掛著小價牌。 */
 function tiers(shop: Shop, [left, right]: Span, seed: number): void {
-  const { parts, options, low } = shop;
+  const { parts, low } = shop;
   const rng = createRng(seed);
   let last = -1;
   for (const [y, z] of [[0.02, 2.75], [0.72, 1.85], [1.42, 0.95]] as const) {
@@ -56,7 +56,7 @@ function tiers(shop: Shop, [left, right]: Span, seed: number): void {
       parts.metal.push(tube(radius, radius * 0.76, tall, x, y, z, pail, low ? 5 : 11));
       if (flower !== undefined) {
         const { tall: high, ...kind } = flower;
-        flowerBush(parts, { ...kind, at: [x, y + tall + high * 0.62, z], radii: [0.5, high, 0.46], cards: low ? 6 : 11 }, options.detail, rng);
+        flowerBush(parts, { ...kind, at: [x, y + tall + high * 0.62, z], radii: [0.5, high, 0.46], cards: low ? 6 : 11 }, 'high', rng);
       }
       if (rng() < 0.45) {
         plaque(shop, [0.62, 0.36], [x, y + 0.52, z + radius + 0.05], pick(rng, PRICES, PRICES[0]), 64);

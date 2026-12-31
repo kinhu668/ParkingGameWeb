@@ -621,10 +621,10 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   },
   // 一排七間店，由南往北；最高的是書店屋頂上的水塔。人行道上的東西離店面不超過 3.6 ft，樓上的陽台伸出來比較多。
   riverShops: {
-    environment: 'city_street', left: -104.4, right: 107.4, back: -42, top: 35, signs: [], triangles: { low: 15_000, high: 60_000 }, reach: { ground: 3.6, letters: 1, above: 4.2 },
+    environment: 'city_street', left: -104.4, right: 107.4, back: -42, top: 35, signs: [], triangles: { low: 17_000, high: 60_000 }, reach: { ground: 3.6, letters: 1, above: 4.2 },
   },
   // 路邊的牌子、機器與一排燈籠；最前面是南端的那根柱子。
-  riverStreet: { environment: 'city_street', left: -16.7, right: 9.9, back: -98.3, front: 84.3, top: 11.7, signs: [], triangles: { low: 4_000, high: 14_000 }, reach: null },
+  riverStreet: { environment: 'city_street', left: -16.7, right: 9.9, back: -98.3, front: 84.3, top: 11.7, signs: [], triangles: { low: 4_200, high: 14_000 }, reach: null },
 };
 
 interface Corner {

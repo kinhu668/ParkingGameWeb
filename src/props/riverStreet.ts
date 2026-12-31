@@ -88,9 +88,10 @@ function oneWaySign(parts: Parts, faces: SignFace[], x: number, z: number, low: 
 const header = (pen: Pen, w: number, h: number, tall: number): void => {
   fillBox(pen, BLUE, 0, 0, w, h * tall);
   write(pen, 'P', [w * 0.06, h * tall * 0.06, w * 0.34, h * tall * 0.9]);
-  write(pen, '駐車券', [w * 0.4, h * tall * 0.2, w * 0.55, h * tall * 0.6]);
+  write(pen, 'パーキング', [w * 0.4, h * tall * 0.14, w * 0.55, h * tall * 0.34]);
+  write(pen, 'チケット', [w * 0.4, h * tall * 0.52, w * 0.55, h * tall * 0.34]);
 };
-/** 側面：遠遠就看得到的 P 與「駐車券」，底下是使用時間。 */
+/** 側面：遠遠就看得到的 P 與「パーキング・チケット」，底下是使用時間。 */
 const machineSide: SignPainter = (pen, w, h) => {
   fillBox(pen, '#c3c7c5', 0, 0, w, h);
   header(pen, w, h, 0.26);
@@ -216,8 +217,7 @@ export function createRiverStreet(options: BuildingOptions): Group {
   const parts = createParts();
   const [boards, papers]: [SignFace[], SignFace[]] = [[], []];
   const blocks = [
-    hourlySign(parts, boards, -15.3, 26, low),
-    hourlySign(parts, boards, -15.3, -39.6, low),
+    ...[57.4, -13, -73.8].map((z) => hourlySign(parts, boards, -15.3, z, low)),
     ticketMachine(parts, boards, -15.75, 18, low),
     oneWaySign(parts, boards, 8.9, 38, low),
   ];

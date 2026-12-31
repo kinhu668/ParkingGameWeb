@@ -92,25 +92,25 @@ function headingAt(points: readonly Vector3[], index: number): Vector3 {
   return (to ?? new Vector3()).clone().sub(from ?? new Vector3()).normalize();
 }
 
-/** 主幹：腳下微微張開，往河那邊斜，分岔的地方鼓起來、收成一個圓頂（大枝從那裡面長出來）。 */
-function growTrunk(rng: Rng, fork: Vector3): Limb {
+/** 主幹：腳下微微張開，往河那邊斜，在大枝的根部 root 上面收成一個圓頂，包在幾根大枝中間。 */
+function growTrunk(rng: Rng, root: Vector3): Limb {
   const sway = 0.12 * (rng() - 0.5);
-  const heights = [-0.3, 0.1, 0.5, 1.2, 2.2, 3.4, 4.6, fork.y - 0.7, fork.y, fork.y + 0.55, fork.y + 0.85];
-  const radii = [1.25, 1.14, 0.98, 0.87, 0.82, 0.8, 0.81, 0.88, 0.86, 0.6, 0.05];
+  const heights = [-0.3, 0.1, 0.5, 1.2, 2.2, (2.2 + root.y) / 2, root.y, root.y + 0.35, root.y + 0.7, root.y + 1.05, root.y + 1.4];
+  const radii = [1.25, 1.14, 0.98, 0.87, 0.82, 0.8, 0.79, 0.74, 0.62, 0.4, 0.04];
   return {
     order: 0,
     overStreet: false,
     points: heights.map((y) => {
-      const lean = Math.max(0, (y - 0.8) / (fork.y - 0.8)) ** 1.7;
-      return new Vector3(fork.x * lean + sway * Math.sin(y), y, fork.z * lean + sway * Math.cos(y * 1.3));
+      const lean = Math.min(1, Math.max(0, (y - 0.8) / (root.y - 0.8))) ** 1.7;
+      return new Vector3(root.x * lean + sway * Math.sin(y), y, root.z * lean + sway * Math.cos(y * 1.3));
     }),
     radii,
   };
 }
 
-/** 從 start 拱出去的一根大枝：左一彎右一彎，根部粗、枝梢細。 */
+/** 從 start 拱出去的一根大枝：左一彎右一彎，根部粗、枝梢細；垂到水邊的早一點往下彎、收得更細。 */
 function growLimb(rng: Rng, start: Vector3, overStreet: boolean, { turnDeg, reach, apex, end, steep, thick }: LimbPlan): Limb {
-  const [steps, peak] = [6, 0.62];
+  const [steps, peak, taper] = [6, ...(end < 8 ? [0.45, 1.7] as const : [0.62, 0.8] as const)];
   const [turn, swing, side] = [radians(turnDeg), (rng() - 0.5) * 0.7, rng() < 0.5 ? 1 : -1];
   const controls = [start];
   for (let step = 1; step <= steps; step += 1) {
@@ -123,8 +123,8 @@ function growLimb(rng: Rng, start: Vector3, overStreet: boolean, { turnDeg, reac
   const points = bend(controls, 1.4, overStreet);
   const last = points.length - 1;
   // 根部鼓起來、包在母枝裡面，枝梢細。
-  const swell = (index: number): number => (index === 0 ? 0.6 : 1 + 0.25 * Math.exp(-(((index - 1) / 1.2) ** 2)));
-  return { order: 1, overStreet, points, radii: points.map((_, index) => swell(index) * thick * (1 - index / last) ** 0.8 + 0.045) };
+  const swell = (index: number): number => (index === 0 ? 0.85 : 1 + 0.35 * Math.exp(-(((index - 1) / 1.5) ** 2)));
+  return { order: 1, overStreet, points, radii: points.map((_, index) => swell(index) * thick * (1 - index / last) ** taper + 0.045) };
 }
 
 /** 從大枝旁邊分出來、開花的枝：先斜斜往上，枝梢被花壓得往下垂；河那一邊垂得更多。 */
@@ -163,7 +163,7 @@ function bloomAlong(rng: Rng, { order, points, overStreet }: Limb, from: number,
 export function growCherry(seed: number, mirror: 1 | -1): CherryTree {
   const rng = createRng(seed);
   const jitter = (range: number): number => (rng() - 0.5) * 2 * range;
-  const fork = new Vector3(1.3 + jitter(0.5), 6 + jitter(0.9), jitter(0.5));
+  const root = new Vector3(0.7 + jitter(0.3), 4.3 + jitter(0.9), jitter(0.3));
   const limbs: Limb[] = [];
   const branches: Limb[] = [];
   const blooms: Bloom[] = [];
@@ -173,7 +173,7 @@ export function growCherry(seed: number, mirror: 1 | -1): CherryTree {
     const parent = plan.from === undefined ? undefined : limbs[plan.from[0]];
     // 從雙數的點長出來：手機的版本每兩點才放一圈，枝條的根部還是在母枝裡面。
     const node = 2 * Math.round(((plan.from?.[1] ?? 0) * ((parent?.points.length ?? 1) - 1)) / 2);
-    const start = parent?.points[node] ?? fork.clone().add(new Vector3(0, -0.6, 0));
+    const start = parent?.points[node] ?? root;
     const thick = Math.min(plan.thick, 0.85 * (parent?.radii[node] ?? 1)) * (1 + jitter(0.1));
     const overStreet = plan.overStreet ?? parent?.overStreet ?? false;
     const limb = growLimb(rng, start, overStreet, { ...plan, turnDeg, thick, reach: plan.reach * (1 + jitter(0.12)), apex: plan.apex + jitter(1.4), end: plan.end + jitter(1.8) });
@@ -183,10 +183,10 @@ export function growCherry(seed: number, mirror: 1 | -1): CherryTree {
     for (let at = 2 * Math.round(last * 0.15), side = rng() < 0.5 ? 1 : -1; at < last; at += 2, side = -side) {
       const t = at / last;
       const [length, girth] = [lerp(8, 4.2, t) * (0.8 + 0.4 * rng()), Math.min(0.16, 0.6 * (limb.radii[at] ?? 0))];
-      const branch = growBranch(rng, limb.points[at] ?? fork, overStreet, headingAt(limb.points, at), side, length, girth);
+      const branch = growBranch(rng, limb.points[at] ?? root, overStreet, headingAt(limb.points, at), side, length, girth);
       branches.push(branch);
       blooms.push(...bloomAlong(rng, branch, 0.25, 2.5));
     }
   }
-  return { limbs: [growTrunk(rng, fork), ...limbs, ...branches], blooms };
+  return { limbs: [growTrunk(rng, root), ...limbs, ...branches], blooms };
 }
