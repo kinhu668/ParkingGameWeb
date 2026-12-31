@@ -3,7 +3,7 @@
 import { PARKING_RULES, PHYSICS_HZ } from '../core/gameConfig';
 import { forward, headingDelta, right } from '../core/heading';
 import { degToRad, ftToM, mphToMps } from '../core/units';
-import { vehicleCorners, type VehicleState } from '../vehicle/bicycleModel';
+import { vehicleCorners, type VehiclePlacement, type VehicleState } from '../vehicle/bicycleModel';
 
 /** 對外（關卡資料）的車位：英尺與度。 */
 export interface ParkingSpotFt {
@@ -95,7 +95,7 @@ export function parkFacing(
 }
 
 /** 條件 1：車身四個角都在車位內。角轉到車位本地座標（橫向、縱向）後比半寬、半長；邊線算內。 */
-function allCornersInside(vehicle: VehicleState, spot: ParkingSpot): boolean {
+function allCornersInside(vehicle: VehiclePlacement, spot: ParkingSpot): boolean {
   const spotRight = right(spot.headingRad);
   const spotForward = forward(spot.headingRad);
   const maxLateralM = spot.widthM / 2 + LENGTH_EPSILON_M;
@@ -113,7 +113,7 @@ function allCornersInside(vehicle: VehicleState, spot: ParkingSpot): boolean {
  * 條件 2：車頭與合法朝向的夾角在容許值內（含邊界）。
  * 一般車位兩個朝向都合法；路邊平行停車車頭反向時差值是 180°，不會被當成對正。
  */
-function headingAligned(vehicle: VehicleState, spot: ParkingSpot): boolean {
+function headingAligned(vehicle: VehiclePlacement, spot: ParkingSpot): boolean {
   return angleErrorRad(vehicle, spot) <= spot.angleToleranceRad + ANGLE_EPSILON_RAD;
 }
 
@@ -168,7 +168,7 @@ function slowEnough(vehicle: VehicleState): boolean {
 }
 
 /** 車已經擺好了（條件 1、2），只差停住。 */
-export function alignedInSpot(vehicle: VehicleState, spot: ParkingSpot): boolean {
+export function alignedInSpot(vehicle: VehiclePlacement, spot: ParkingSpot): boolean {
   return headingAligned(vehicle, spot) && allCornersInside(vehicle, spot);
 }
 

@@ -21,6 +21,7 @@ import { alignedInSpot, angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session, SessionLayout } from '../level/session';
 import { slopeAccelMps2 } from '../level/terrain';
+import { TOWER_SIGN, towerWord, type TowerWord } from '../level/towerSign';
 import type { Gear } from '../vehicle/gearbox';
 import { createControlsPanel, keyText, keysText, type ControlsAccess } from './controlsPanel';
 import { createUiBuilder } from './dom';
@@ -180,6 +181,11 @@ export function curbHint(session: Session): { readonly turned: boolean } | null 
   };
 }
 
+/** 停車塔的字幕燈現在說什麼：開到塔前面才在畫面上說出它的意思；不顯示是 null。shown：上一幀說的。 */
+export function towerReadout(session: Session, shown: TowerWord | null): TowerWord | null {
+  return session.status === 'driving' ? towerWord(session.vehicle, session.layout.spot, shown) : null;
+}
+
 /**
  * 「車位在後方」的提示要不要顯示：這一局還在進行、掛著前進檔，而且車位在車的後方（core/spotHint.ts）。
  * @param shown 上一幀有沒有在顯示（方位在門檻附近時維持原狀）
@@ -244,6 +250,7 @@ export interface Hud {
  * @param challenges 這一關「N 秒內」的門檻與存檔裡拿過的挑戰（結算的打鉤用）
  * @param audio 音量與靜音的存取（右上角的靜音鈕與暫停面板的音效列共用）
  * @param layout 這一關的配置：exit 關沒有角度那一格，提示與指標說的是「出口」；有坡的關多一格坡度
+ * @param towerSign 這一關有停車塔的字幕燈（SitePlan.towerSign）
  */
 export function createHud(
   root: HTMLElement,
@@ -253,6 +260,7 @@ export function createHud(
   challenges: ChallengeContext,
   audio: AudioAccess,
   layout: SessionLayout,
+  towerSign = false,
 ): Hud {
   const ui = createUiBuilder();
   const { element, translatedElement } = ui;
@@ -312,7 +320,29 @@ export function createHud(
     nosePanel.hidden = true;
   }
 
-  // 開到不能去的地方：說一聲就收掉。與上面兩個同一個位置，這時候先說這個。
+  // 停車塔的字幕燈是日文：左邊是燈上的字，右邊是意思。
+  const towerPanel = towerSign ? element('div', 'hud-panel hud-tip hud-tower', root) : null;
+  const towerLamp = towerPanel === null ? null : element('span', 'hud-tower-word', towerPanel);
+  const towerMeaning = towerPanel === null ? null : element('span', 'hud-tower-meaning', towerPanel);
+  let towerShown: TowerWord | null = null;
+  function renderTower(): void {
+    if (towerPanel !== null && towerLamp !== null && towerMeaning !== null) {
+      towerPanel.hidden = towerShown === null;
+      if (towerShown !== null) {
+        towerPanel.dataset.word = towerShown;
+        towerLamp.textContent = TOWER_SIGN[towerShown].text;
+        towerLamp.style.color = TOWER_SIGN[towerShown].color;
+        towerMeaning.textContent = t(`tower.${towerShown}`);
+      }
+    }
+  }
+  if (towerPanel !== null && towerLamp !== null) {
+    towerPanel.id = 'hud-tower';
+    towerPanel.setAttribute('role', 'status');
+    towerLamp.lang = 'ja';
+  }
+
+  // 開到不能去的地方：說一聲就收掉。與上面三個同一個位置，這時候先說這個。
   const limitPanel = translatedElement('div', 'hud-panel hud-tip', root, 'hud.limit');
   limitPanel.id = 'hud-limit-hint';
   limitPanel.setAttribute('role', 'status');
@@ -467,6 +497,7 @@ export function createHud(
     renderKeys();
     renderAudio();
     settingsPanel.refresh();
+    renderTower();
     if (hitWarningCount > 0) {
       renderHitWarning();
     }
@@ -539,6 +570,11 @@ export function createHud(
         if (hidden !== nosePanel.hidden) {
           nosePanel.hidden = hidden;
         }
+      }
+      const towerNow = towerSign && !limited ? towerReadout(session, towerShown) : null;
+      if (towerNow !== towerShown) {
+        towerShown = towerNow;
+        renderTower();
       }
       const hintNow = spotHintVisible(session, gear, spotHintShown);
       if (hintNow !== spotHintShown) {

@@ -254,6 +254,21 @@ body {
   display: none;
 }
 
+/* 停車塔的字幕燈：左邊照燈的樣子寫日文，右邊是意思。 */
+.hud-tower-word {
+  display: inline-block;
+  margin-right: 12px;
+  padding: 1px 10px;
+  border-radius: 4px;
+  background: #070a08;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+
+.hud-tower-meaning {
+  color: #f2f4f1;
+}
+
 .hud-stat-value[data-gear='reverse'] {
   color: #ffd76a;
 }
