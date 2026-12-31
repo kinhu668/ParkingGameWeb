@@ -4,6 +4,7 @@ import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
 import { ftToM } from '../src/core/units';
+import { LOCK_PLATE } from '../src/effects/lockPlate';
 import { LEVELS } from '../src/level/levelCatalog';
 import type { ParkingSpot } from '../src/level/parkingJudge';
 import { clearFraction, collectCameraBlockers } from '../src/render/cameraBlockers';
@@ -11,7 +12,7 @@ import { createGameCamera } from '../src/render/gameCamera';
 import { createOcclusionFade, pointInBox } from '../src/render/occlusionFade';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
-import { createResultCamera, type ResultShot } from '../src/render/resultCamera';
+import { FIRST_SECONDS, createResultCamera, type ResultShot } from '../src/render/resultCamera';
 import { chaseFarFor } from '../src/render/siteCamera';
 import { carOf } from '../src/vehicle/playerCars';
 import { buildLevelWorld, decksOf } from './levelWorld';
@@ -166,5 +167,43 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       fade.update(eye, { ...level.layout.startState, x: spot.x, z: spot.z, headingRad }, true, 1);
       expect(fade.fadedCount()).toBe(0);
     }
+  });
+});
+
+const FIRST_LOOKS = SITE_LEVELS.flatMap(({ level, plan }) => (plan.parkedLook === undefined ? [] : [{ id: level.id, level, shot: plan.resultShot, look: plan.parkedLook }]));
+
+describe.each(FIRST_LOOKS)('$id：停妥先看鎖板升起來', ({ level, shot, look }) => {
+  const { spot } = level.layout;
+  const world = buildLevelWorld(level, QUALITY_PRESETS.high);
+  const plate = world.getObjectByName(LOCK_PLATE)?.getWorldPosition(new Vector3()) ?? new Vector3(NaN);
+  const eye = new Vector3(...look.eyeFt.map(ftToM));
+
+  test('看完直接切到過關的畫面；重來之後再停，又從頭看一次', () => {
+    const game = gameCamera(16 / 9, spot, shot);
+    const result = createResultCamera(shot, undefined, look);
+    for (let again = 0; again < 2; again += 1) {
+      expect(result.update(game, true, spot, FIRST_SECONDS - 0.1, false).position.distanceTo(eye)).toBeLessThan(1e-9);
+      expect(result.update(game, true, spot, 0.2, false).position.distanceTo(eye)).toBeLessThan(1e-9);
+      const after = result.update(game, true, spot, 0.1, false);
+      expect(after.position.distanceTo(new Vector3(...shot.eyeFt.map(ftToM)))).toBeLessThan(1e-9);
+      expect(result.update(game, false, spot, 0.1, false)).toBe(game);
+    }
+  });
+
+  test.each([['橫式', 16 / 9], ['寬螢幕 21:9', 21 / 9], ['平板橫式 4:3', 4 / 3], ['手機橫式', 844 / 390], ['手機直式', 390 / 844]])('%s：鎖板在畫面裡，沒有被面板蓋住', (_, aspect) => {
+    const camera = createResultCamera(shot, undefined, look).update(gameCamera(aspect, spot, shot), true, spot, 0.1, false);
+    camera.updateMatrixWorld(true);
+    const at = plate.clone().project(camera);
+    expect(at.z).toBeLessThan(1);
+    expect(Math.abs(at.x)).toBeLessThan(0.6);
+    expect(at.x).toBeGreaterThan(aspect > 1 ? -0.3 : -0.6);
+    expect(at.y).toBeGreaterThan(aspect > 1 ? -0.8 : -0.1);
+    expect(at.y).toBeLessThan(0.8);
+  });
+
+  test('鏡頭不在東西裡面，和鎖板之間也沒有東西', () => {
+    const blockers = collectCameraBlockers(world);
+    expect(blockers.some((box) => pointInBox(eye, box, ftToM(1)))).toBe(false);
+    expect(clearFraction({ x: plate.x, y: ftToM(0.3), z: plate.z }, eye, blockers, 0.1)).toBe(1);
   });
 });

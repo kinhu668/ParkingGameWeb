@@ -25,6 +25,8 @@ const MOVE_SECONDS = 1.6;
 const MAX_TURN_RAD = degToRad(135);
 /** 看向車身這個高度（公尺）。 */
 const CAR_CENTER_M = 0.7;
+/** 有「第一眼」的關，停妥後先看它多久（秒），再直接切到過關的畫面。 */
+export const FIRST_SECONDS = 2.6;
 
 export interface ResultCamera {
   /**
@@ -42,8 +44,11 @@ export interface ResultCamera {
   ): PerspectiveCamera;
 }
 
-/** @param terrain 斜坡關：擺位照平地寫，最後才搬到坡面上（遊戲鏡頭給的時候已經在坡面上） */
-export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultCamera {
+/**
+ * @param terrain 斜坡關：擺位照平地寫，最後才搬到坡面上（遊戲鏡頭給的時候已經在坡面上）
+ * @param first 停妥後先看的第一眼（SitePlan.parkedLook）
+ */
+export function createResultCamera(shot: ResultShot, terrain?: Terrain, first?: ResultShot): ResultCamera {
   const camera = new PerspectiveCamera();
   let elapsed = 0;
 
@@ -53,8 +58,9 @@ export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultC
         elapsed = 0;
         return game;
       }
-      const { carX, carY, fovDeg } = game.aspect < 1 ? shot.portrait : shot.landscape;
-      const [x, y, z] = shot.eyeFt;
+      const { eyeFt, landscape, portrait } = first !== undefined && elapsed < FIRST_SECONDS ? first : shot;
+      const { carX, carY, fovDeg } = game.aspect < 1 ? portrait : landscape;
+      const [x, y, z] = eyeFt;
       camera.position.set(ftToM(x), ftToM(y), ftToM(z));
       camera.lookAt(car.x, CAR_CENTER_M, car.z);
       // 先對準車，再把視線轉開：車往右、往上移到要的位置。
@@ -64,17 +70,18 @@ export function createResultCamera(shot: ResultShot, terrain?: Terrain): ResultC
       if (terrain !== undefined) {
         shearCamera(camera, terrain, Math.hypot(car.x - camera.position.x, car.z - camera.position.z));
       }
-      if (elapsed === 0 && (cut || camera.quaternion.angleTo(game.quaternion) > MAX_TURN_RAD)) {
+      if (elapsed === 0 && first === undefined && (cut || camera.quaternion.angleTo(game.quaternion) > MAX_TURN_RAD)) {
         elapsed = MOVE_SECONDS;
       }
       elapsed += dtSeconds;
-      const along = Math.min(elapsed / MOVE_SECONDS, 1);
+      const along = first === undefined ? Math.min(elapsed / MOVE_SECONDS, 1) : 1;
       const eased = along * along * (3 - 2 * along);
       camera.position.lerp(game.position, 1 - eased);
       camera.quaternion.slerp(game.quaternion, 1 - eased);
       camera.fov = game.fov + (fovDeg - game.fov) * eased;
       camera.aspect = game.aspect;
-      camera.near = game.near;
+      // 貼著地拍的時候，畫面下緣的地面就在鏡頭前面一點點。
+      camera.near = Math.min(game.near, ftToM(eyeFt[1]));
       camera.far = game.far;
       camera.updateProjectionMatrix();
       return camera;

@@ -116,7 +116,13 @@ export const NEON_STREET: SitePlan = {
   furniture: [],
   trees: [],
   lamps: [],
-  cars: [],
+  cars: [
+    // 起點後面跟著開過來的，與對向開遠的。
+    { x: 47.6, z: 124, headingDeg: 0, model: 'hatchback', variant: 0.45 },
+    { x: 58.3, z: 118, headingDeg: 180, model: 'boxvan', variant: 0.3 },
+    { x: 36.9, z: 146, headingDeg: 0, model: 'midsize', variant: 0.7 },
+    { x: 69, z: 152, headingDeg: 180, model: 'keiwagon', variant: 0.2 },
+  ],
   hedges: [],
   buildings: [
     { id: 'neonWest', x: WEST_WALL, z: 0, facing: 'east' },
@@ -146,6 +152,12 @@ export const NEON_STREET: SitePlan = {
     landscape: { carX: 0.05, carY: -0.4, fovDeg: 48 },
     portrait: { carX: 0, carY: 0.28, fovDeg: 62 },
   },
+  parkedLook: {
+    // 車頭前面貼著地：看得到車底黃黑的鎖板。
+    eyeFt: [4.5, 0.62, 3.4],
+    landscape: { carX: 0.16, carY: 0.1, fovDeg: 36 },
+    portrait: { carX: 0, carY: 0.16, fovDeg: 62 },
+  },
   openHorizon: 'all',
   hazeScale: 1.6,
   litCars: [
@@ -159,10 +171,15 @@ export const NEON_STREET: SitePlan = {
     { x: 58.3, z: 30, lights: 'driving' },
     { x: 69, z: 4, lights: 'driving' },
     { x: 69, z: 62, lights: 'driving' },
+    { x: 47.6, z: 124, lights: 'driving' },
+    { x: 58.3, z: 118, lights: 'driving' },
+    { x: 36.9, z: 146, lights: 'driving' },
+    { x: 69, z: 152, lights: 'driving' },
   ],
   light: { area: [-54, -130, 104, 110], height: 40, brightness: 1.5, reflectionAt: { x: 36, z: 10 } },
+  tightView: [3, 8, 16, 60],
   firstLook: { eye: [36.9, 9, 96], lookAt: [45, 24, -60], fovDeg: 32 },
-  wheelStops: [0, 1, 2, 3, 4].flatMap((stall) => [-2.05, 2.05].map((side) => ({ x: -16.45, z: (LINES[stall] ?? 0) + 4.1 + side, headingDeg: 270 }))),
+  wheelStops: [0, 1, 2, 3, 4].flatMap((stall) => [-2.05, 2.05].map((side) => ({ x: -16.2, z: (LINES[stall] ?? 0) + 4.1 + side, headingDeg: 270 }))),
   tactile: [
     [21.5, -86.5, 22.5, M0 - DIP_FT],
     [22.5, -86.5, 25.9, -85.5],

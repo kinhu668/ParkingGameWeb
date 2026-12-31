@@ -1,7 +1,7 @@
 // 有基地的關，開場的遠距離跟車（docs/web-golden-plan.md §3）。過關鏡頭在基地資料裡（SitePlan.resultShot）。
 import { MathUtils } from 'three';
 import type { GroundVector } from '../core/heading';
-import { ftToM } from '../core/units';
+import { ftToM, mToFt } from '../core/units';
 import type { LevelDefinition } from '../level/levelSchema';
 import { sitePlanOf } from '../sites';
 import type { ChaseRig } from './gameCamera';
@@ -20,8 +20,25 @@ const ARRIVAL: ChaseRig = {
 /** 日本的關全程放低、放平：升高的話，屋頂後面的富士山、櫻花與樓上的招牌都在畫面外面。 */
 const JAPAN: ChaseRig = { ...ARRIVAL, fovDeg: 50, behindRearM: ftToM(26), heightM: ftToM(13), lookAtHeightM: ftToM(6) };
 
+/** 開進 SitePlan.tightView 裡面時收近、放低一點；fromM 以外開始慢慢換過去。 */
+const TIGHT: ChaseRig = { ...JAPAN, behindRearM: ftToM(15), heightM: ftToM(11) };
+const TIGHT_FROM_M = ftToM(14);
+
 /** 離車位 farM 以外是開場的擺位，nearM 以內完全換成一般的遠距離跟車（停車時要看得到車四周的地面）。起點比 farM 近的關，兩段等比例縮短。 */
 const APPROACH = { farM: ftToM(58), nearM: ftToM(30) };
+
+/** 兩個擺位之間：share 0 是 from，1 是 to。 */
+function between(from: ChaseRig, to: ChaseRig, share: number): ChaseRig {
+  const mix = (key: keyof ChaseRig): number => MathUtils.lerp(from[key], to[key], share);
+  return {
+    fovDeg: mix('fovDeg'),
+    nearM: mix('nearM'),
+    behindRearM: mix('behindRearM'),
+    heightM: mix('heightM'),
+    lookAtHeightM: mix('lookAtHeightM'),
+    tightDistanceM: mix('tightDistanceM'),
+  };
+}
 
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
 export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => ChaseRig) | undefined {
@@ -30,7 +47,15 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => Cha
     return undefined;
   }
   if (site.japan !== undefined) {
-    return () => JAPAN;
+    if (site.tightView === undefined) {
+      return () => JAPAN;
+    }
+    const [x0, z0, x1, z1] = site.tightView;
+    return (car) => {
+      const [x, z] = [mToFt(car.x), mToFt(car.z)];
+      const awayFt = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+      return between(JAPAN, TIGHT, 1 - MathUtils.smoothstep(ftToM(awayFt), 0, TIGHT_FROM_M));
+    };
   }
   const { spot, startState } = level.layout;
   const parking = GAME_CAMERA_CONFIG.chaseFar;
@@ -38,15 +63,6 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => Cha
   const nearM = (farM * APPROACH.nearM) / APPROACH.farM;
   return (car) => {
     const distanceM = Math.hypot(car.x - spot.x, car.z - spot.z);
-    const near = MathUtils.smoothstep(farM - distanceM, 0, farM - nearM);
-    const mix = (key: keyof ChaseRig): number => MathUtils.lerp(ARRIVAL[key], parking[key], near);
-    return {
-      fovDeg: mix('fovDeg'),
-      nearM: mix('nearM'),
-      behindRearM: mix('behindRearM'),
-      heightM: mix('heightM'),
-      lookAtHeightM: mix('lookAtHeightM'),
-      tightDistanceM: mix('tightDistanceM'),
-    };
+    return between(ARRIVAL, parking, MathUtils.smoothstep(farM - distanceM, 0, farM - nearM));
   };
 }

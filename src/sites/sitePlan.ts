@@ -342,6 +342,8 @@ export interface SitePlan {
   readonly shadow: LevelBoundsFt;
   /** 過關鏡頭。 */
   readonly resultShot: ResultShot;
+  /** 停妥的那一刻先看這裡，再切到過關鏡頭：投幣停車場的鎖板正從車底升起來。 */
+  readonly parkedLook?: ResultShot;
   /** 白天只有閃雙黃燈的看得到。 */
   readonly litCars?: readonly LitCar[];
   /** 給了的話，燈光是算出來的；不給就是每一盞路燈地上一圈光。 */
@@ -364,6 +366,8 @@ export interface SitePlan {
   readonly japan?: string;
   /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。fovDeg = 長鏡頭的垂直視角，遠的山、招牌看起來大，看完再拉開。 */
   readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft; readonly fovDeg?: number };
+  /** 遠的跟車鏡頭開進這一塊時收近、放低一點：停車場口旁邊有招牌，離車太遠會先貼到它。 */
+  readonly tightView?: RectFt;
   /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */
   readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
   /** 老街兩邊的側溝：一塊一塊 60 公分的水泥蓋，東西向的一排。 */

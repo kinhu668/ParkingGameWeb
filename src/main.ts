@@ -411,8 +411,8 @@ function runGame(
   let hitWarning: HitWarning | null = null;
   let director = DIRECTOR_START;
   /** 過關後鏡頭移到車的斜前方，結算面板讓到旁邊（有基地資料的關）。 */
-  const resultShot = sitePlanOf(level)?.resultShot;
-  const resultCamera = resultShot === undefined ? undefined : createResultCamera(resultShot, level.layout.terrain);
+  const site = sitePlanOf(level);
+  const resultCamera = site === undefined ? undefined : createResultCamera(site.resultShot, level.layout.terrain, site.parkedLook);
   if (resultCamera !== undefined) {
     hudRoot.dataset.results = 'side';
   }
