@@ -1,4 +1,4 @@
-// 第 1、2 世界的 e2e：每關開一張俯視定格（沒有 console error、畫面不是空白），截圖存 e2e/output/ 供自審；
+// 第 1、2、5 世界的 e2e：每關開一張俯視定格（沒有 console error、畫面不是空白），截圖存 e2e/output/ 供自審；
 // `?cam=…&level=…&t=…` 沿參考路線跑（t = 0 在起點、很大的 t 停在車位裡、同一個網址可重現）；
 // 關卡選擇：第 1 世界每一關一張卡。
 import type { Page } from '@playwright/test';
@@ -32,7 +32,7 @@ async function shot(page: Page, url: string, fileName?: string): Promise<string>
   return png.toString('base64');
 }
 
-for (const id of [...WORLD_1_IDS, ...(LEVEL_ORDER[2] ?? [])]) {
+for (const id of [...WORLD_1_IDS, ...(LEVEL_ORDER[2] ?? []), ...(LEVEL_ORDER[5] ?? [])]) {
   test(`${id}：俯視定格畫得出來，起點與停妥是兩張不同的圖`, async ({ page }) => {
     const atStart = await shot(page, `/?level=${id}&cam=top&t=0`, `levels-${id}-top-start.png`);
     await expect(page.locator('html')).toHaveAttribute('data-level', id);
