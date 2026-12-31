@@ -17,12 +17,14 @@ const OVERHANG_FT = 5;
 
 /**
  * 不能去的地方（花圃與人行道的框、場地的邊界）：四邊往裡退多少、四個角再切掉多少。
- * 剛好整個在畫出來的路緣後面（圓角最大 3 ft），先碰到的是路緣；兩塊相鄰的中間也塞不進一個輪胎。
+ * 剛好整個在畫出來的路緣後面，先碰到的是路緣；兩塊相鄰的中間也塞不進一個輪胎。
  */
 const LIMIT_SETBACK_FT = 0.25;
 const LIMIT_CORNER_FT = 2;
-/** 車道口的那個角，旁邊是往下斜的人行道：後輪轉彎時壓得過去，路緣還矮的地方都放行。沿著街、往裡面各切多少。 */
-const LIMIT_MOUTH_FT = { along: 1.5, deep: 3.9 };
+/** 車道口的那個角，旁邊是往下斜的人行道（6.5 ft 深）：還矮的地方都放行，後輪轉彎時壓得過去。沿著街、往裡面各切多少。 */
+const LIMIT_MOUTH_FT = { along: 2.4, deep: 6.3 };
+/** 立在路緣後面這麼近的（英尺）：輪胎頂到路緣的時候，保險桿也碰到它。 */
+const BESIDE_FT = 3.5;
 
 const pointM = ({ x, z }: PointFt): PointFt => ({ x: ftToM(x), z: ftToM(z) });
 
@@ -32,7 +34,9 @@ export function noGoArea(box: ObbFt, street: StreetPlan | null): Obstacle {
   const [right, ahead] = [half(box.widthFt), half(box.lengthFt)];
   const corner = Math.min(LIMIT_CORNER_FT, 0.9 * right, 0.9 * ahead);
   const mouths = street === null ? [] : street.driveways.flat().map((along) => onStreet(street, along, street.curb));
-  const { along, deep } = LIMIT_MOUTH_FT;
+  const { along } = LIMIT_MOUTH_FT;
+  // 框只有人行道那麼深的時候，裡面的那個角還要留著。
+  const deep = Math.min(LIMIT_MOUTH_FT.deep, 2 * (street?.side === 'south' ? ahead : right) - corner - 0.1);
   // 順時針，從右前角開始。
   const outline = ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).flatMap(([toRight, toAhead]): Outline => {
     const [x, z] = [box.centerXFt + (toRight * box.widthFt) / 2, box.centerZFt - (toAhead * box.lengthFt) / 2];
@@ -98,6 +102,18 @@ function isInside(line: CurbLine, { x, z }: PointFt): boolean {
   return crossings.length % 2 === 1;
 }
 
+/** (x, z) 離這條路緣不到 BESIDE_FT。 */
+function isBeside(line: CurbLine, { x, z }: PointFt): boolean {
+  return line.some((run) =>
+    run.slice(1).some((to, index) => {
+      const from = run[index] ?? to;
+      const [dx, dz] = [to.x - from.x, to.z - from.z];
+      const share = Math.min(1, Math.max(0, ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(x - from.x - dx * share, z - from.z - dz * share) < BESIDE_FT;
+    }),
+  );
+}
+
 /** 基地上 at 這個位置的外形。 */
 const stand = (outlines: readonly Outline[], at: PointFt, headingDeg = 0): Shape[] =>
   outlines.map((outline) => shapeOf(place(scaled(outline, ftToM(1)), { ...pointM(at), headingRad: degToRad(headingDeg) })));
@@ -127,12 +143,14 @@ export function siteObstacles(plan: SitePlan, { minXFt, maxXFt, minZFt, maxZFt }
     shapes.filter(({ x, z, radiusM }) => x + radiusM > from.x && x - radiusM < to.x && z + radiusM > from.z && z - radiusM < to.z);
   const lines = curbLines(plan);
   const groups = lines.map((line) => line.flatMap(curbShapes));
-  const islandAt = ({ x, z }: Shape): number => lines.findIndex((line) => isIsland(line) && isInside(line, { x: mToFt(x), z: mToFt(z) }));
+  const at = ({ x, z }: Shape): PointFt => ({ x: mToFt(x), z: mToFt(z) });
   for (const thing of standing(plan)) {
-    // 立在島上的跟島是同一個東西：輪胎頂到路緣、保險桿也碰到後面的柱子，只算一次。
+    // 立在島上的、緊貼在路緣後面的（咪錶、燈桿、消防栓）跟路緣是同一個東西：輪胎頂到路緣、保險桿也碰到它，只算一次。
+    const beside = lines.findIndex((line) => thing.every((shape) => isBeside(line, at(shape))));
     const own: Shape[] = [];
     for (const shape of thing) {
-      (groups[islandAt(shape)] ?? own).push(shape);
+      const island = lines.findIndex((line) => isIsland(line) && isInside(line, at(shape)));
+      (groups[island] ?? groups[beside] ?? own).push(shape);
     }
     groups.push(own);
   }
