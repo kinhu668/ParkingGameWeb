@@ -31,6 +31,8 @@ float petalCover( vec2 p, float share ) {
 	float wide = length( fwidth( p ) ) / ${glslFloat(CELL_M)};
 	float level = clamp( log2( 2.0 * wide ), 0.0, 2.0 );
 	float size = ${glslFloat(CELL_M)} * exp2( floor( level ) );
+	// 格子揉歪，才不會排成一行一行的點。
+	p += 0.07 * vec2( noise( 7.0 * p ), noise( 7.0 * p.yx + 9.0 ) );
 	float cover = mix( petalLayer( p, share, size ), petalLayer( p, share, 2.0 * size ), ${detail === 'high' ? 'fract( level )' : '0.0'} );
 	return mix( cover, share * ( 0.32 + 0.3 * share ), smoothstep( 2.0, 6.0, wide ) );
 }
