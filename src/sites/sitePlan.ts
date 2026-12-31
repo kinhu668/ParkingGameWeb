@@ -373,6 +373,8 @@ export interface SitePlan {
   readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft; readonly fovDeg?: number };
   /** 遠的跟車鏡頭開進這一塊時收近、放低一點：停車場口旁邊有招牌，離車太遠會先貼到它。 */
   readonly tightView?: RectFt;
+  /** 遠的跟車鏡頭開進這一塊時降到門楣底下：機械停車塔裡面，從門口看得到車。 */
+  readonly lowView?: RectFt;
   /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */
   readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
   /** 老街兩邊的側溝：一塊一塊 60 公分的水泥蓋，東西向的一排。 */

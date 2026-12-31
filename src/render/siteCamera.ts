@@ -21,9 +21,12 @@ const ARRIVAL: ChaseRig = {
 /** 日本的關全程放低、放平（直立的手機除外，見 chaseFarFor）：升高的話，屋頂後面的富士山、櫻花與樓上的招牌都在畫面外面。 */
 const JAPAN: ChaseRig = { ...ARRIVAL, fovDeg: 50, behindRearM: ftToM(26), heightM: ftToM(13), lookAtHeightM: ftToM(6) };
 
-/** 開進 SitePlan.tightView 裡面時收近、放低一點；fromM 以外開始慢慢換過去。 */
+/** 開進 SitePlan.tightView 裡面時收近、放低一點。 */
 const TIGHT: ChaseRig = { ...JAPAN, behindRearM: ftToM(15), heightM: ftToM(11) };
-const TIGHT_FROM_M = ftToM(14);
+/** 開進 SitePlan.lowView（停車塔）裡面時降到門楣底下，從門口看得到裡面的車。 */
+const LOW: ChaseRig = { ...JAPAN, behindRearM: ftToM(20), heightM: ftToM(5.5), lookAtHeightM: ftToM(4) };
+/** 離那一塊這麼遠開始慢慢換過去（公尺）。 */
+const INSIDE_FROM_M = ftToM(14);
 
 /** 離車位 farM 以外是開場的擺位，nearM 以內完全換成一般的遠距離跟車（停車時要看得到車四周的地面）。起點比 farM 近的關，兩段等比例縮短。 */
 const APPROACH = { farM: ftToM(58), nearM: ftToM(30) };
@@ -62,10 +65,11 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector, aspect
   if (site.japan === undefined) {
     return (car) => between(ARRIVAL, parking, arrived(car));
   }
-  const { tightView } = site;
+  const { tightView, lowView } = site;
+  const inside = (car: GroundVector, area: RectFt | undefined): number => (area === undefined ? 0 : 1 - MathUtils.smoothstep(awayM(car, area), 0, INSIDE_FROM_M));
   return (car, aspect) => {
-    // 直立的手機，下面三分之一是方向盤與踏板：靠近車位時一樣要升高，不然車位藏在按鈕後面。
-    const open = aspect < 1 ? between(JAPAN, parking, arrived(car)) : JAPAN;
-    return tightView === undefined ? open : between(open, TIGHT, 1 - MathUtils.smoothstep(awayM(car, tightView), 0, TIGHT_FROM_M));
+    // 直立的手機，下面三分之一是方向盤與踏板：靠近車位時一樣要升高，不然車位藏在按鈕後面。停車塔的門很矮，只能放低。
+    const open = aspect < 1 && lowView === undefined ? between(JAPAN, parking, arrived(car)) : JAPAN;
+    return between(between(open, TIGHT, inside(car, tightView)), LOW, inside(car, lowView));
   };
 }
