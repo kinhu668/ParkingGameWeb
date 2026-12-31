@@ -288,7 +288,7 @@ function home(shop: ShowaShop, { x: [x0, x1], z: [back, front], eave, wall, tone
     // 從停車格看得到的那一家才有外框與欄杆。
     const seen = x0 < 0 && x1 > 0;
     woodWindow(
-      { ...shop, low: true }, front + 0.24,
+      { ...shop, low: true }, front + 0.33,
       { hole, life, leaves: 2, rows: 2, color: 0x4b3a2c, bright: 0.8, ...(seen ? {} : { plain: true }), ...(seen && hole[2] > 9 ? { rail: 1.1 } : {}) },
     );
   }

@@ -48,7 +48,8 @@ export function woodWindow(shop: ShowaShop, z: number, { hole, life, leaves, row
   const [wide, tall] = [x1 - x0, y1 - y0];
   const each = wide / leaves;
   if (!low) {
-    frame(shop, hole, z + 0.09, color, 0.24, 0.5);
+    // 比牆上的洞小一點點：框的側面才不會與洞口的側面疊在同一個平面上閃爍。
+    frame(shop, [x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02], z + 0.09, color, 0.26, 0.5);
   } else {
     if (bare !== true) {
       const out = z + 0.09;
@@ -89,7 +90,7 @@ export function woodWindow(shop: ShowaShop, z: number, { hole, life, leaves, row
         ...spread(a, b, 3).slice(1, -1).map((x) => quad(x - 0.018, x + 0.018, y0, y1, back + 0.02)),
         ...spread(y0 + 0.5, y1, 4).slice(1, -1).map((y) => quad(a, b, y - 0.018, y + 0.018, back + 0.02)),
       ];
-      cells.push(...lines.map((line, index): [Vector3[], number] => [line, index < 3 ? 0x5a3a20 : 0x8a6236]));
+      cells.push(...lines.map((line, index): [Vector3[], number] => [line, index < 4 ? 0x5a3a20 : 0x8a6236]));
     }
     // 障子的木格背著光，只剩暗暗的褐色。
     parts.inside.push(glowTint(polygons(cells.map(([line]) => line), cells.map(([, tone]) => tone)), power));

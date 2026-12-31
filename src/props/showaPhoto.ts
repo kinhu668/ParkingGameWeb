@@ -74,7 +74,7 @@ function display(shop: ShowaShop): void {
   const room = emptyRoom(options, 4071);
   const { solid } = room;
   const [x0, x1, y0] = SHOW;
-  chamber(room, [x0, x1, y0 - 0.1, 7.6], [-2.8, -0.4], 0x6a5138, 0x6d2a2c, 0x4a3a2c);
+  chamber(room, [x0, x1, y0 - 0.1, 7.6], [-2.8, -0.42], 0x6a5138, 0x6d2a2c, 0x4a3a2c);
   // 絨布一折一折垂著；前面三個畫架上的相框。
   const folds = spread(x0, x1, low ? 10 : 30);
   solid.push(polygons(folds.slice(1).map((right, index) => {
@@ -93,7 +93,8 @@ function display(shop: ShowaShop): void {
 /** 往裡退的門口：兩側的牆、磨石子的地、兩扇木框玻璃門，裡面看得到櫃台與幕布。 */
 function porch(shop: ShowaShop): void {
   const { parts, low, options } = shop;
-  const [x0, x1, , top] = PORCH;
+  // 比牆上的洞小一點：同一個平面會閃。
+  const [x0, x1, top] = [PORCH[0] + 0.02, PORCH[1] - 0.02, PORCH[3] - 0.02];
   const deep = -PORCH_DEEP;
   const wallSide = shade(WALL, 0.9);
   parts.stucco.push(polygons([
@@ -152,7 +153,7 @@ function build(shop: ShowaShop): void {
 
   // 墨綠的瓷磚貼到窗台；櫥窗、小窗。
   const tile = (x0: number, x1: number, y1: number): void => {
-    parts.enamel.push(tiled([x0, x1], [0.2, y1], 0.02, low ? 1.2 : 0.49, 0x59615a, () => shade(0x3f5a4e, 0.82 + 0.36 * rng())));
+    parts.enamel.push(tiled([x0, x1], [0.2, y1], 0.04, low ? 1.2 : 0.49, 0x59615a, () => shade(0x3f5a4e, 0.82 + 0.36 * rng())));
   };
   tile(X0 + 0.02, PORCH[0], 2.18);
   tile(PORCH[1], X1 - 0.02, 2.18);

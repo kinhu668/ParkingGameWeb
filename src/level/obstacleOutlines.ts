@@ -213,6 +213,11 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
   },
   // 照相館門口的一級台階。
   showaNorth: { solid: [], low: [block(88.1, -1.36, 4.6, 2.5)] },
+  // 味噌店前排的五個大桶；鐘錶店退進去的門口有一級台階。
+  showaSouth: {
+    solid: [0, 1, 2, 3, 4].map((tub) => post(-69.35 + 2.82 * tub, -1.72 - 0.12 * (tub % 2), 2.48)),
+    low: [block(-41.75, -1, 5.5, 1.8)],
+  },
   // 藥妝店推到人行道上的貨架（停車場入口旁邊的兩台）。
   neonWest: { solid: [block(-35.45, 1.6, 5.3, 2.2)] },
   // 停車場的燈桿、繳費機、兩台販賣機、回收桶、繳費機前面的護欄（兩根）、反光鏡的桿子；四塊升起來的鎖板。

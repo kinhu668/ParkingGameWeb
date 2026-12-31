@@ -29,8 +29,6 @@ import { DINING_SOUTH_LIGHTS, DINING_SOUTH_SOLIDS, createDiningSouth } from './d
 import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
-import {
-    createShowaSouth, } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
@@ -62,6 +60,7 @@ import { NEON_STREETSIDE_LIGHTS, NEON_STREETSIDE_SOLIDS, createNeonStreetside } 
 import { createUmbrellaPeople } from './umbrellaPeople';
 import { createRiverShops } from './riverShops';
 import { createRiverStreet } from './riverStreet';
+import { SHOWA_SOUTH_LIGHTS, SHOWA_SOUTH_SOLIDS, createShowaSouth } from './showaSouth';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
@@ -130,7 +129,7 @@ const BUILDERS = {
   cherryTrees: { create: createCherryTrees, baseFt: 0 },
   riverStreet: { create: createRiverStreet, baseFt: 0 },
   showaNorth: { create: createShowaNorth, baseFt: 0, light: { lights: SHOWA_NORTH_LIGHTS, solids: SHOWA_NORTH_SOLIDS } },
-  showaSouth: { create: createShowaSouth, baseFt: 0 },
+  showaSouth: { create: createShowaSouth, baseFt: 0, light: { lights: SHOWA_SOUTH_LIGHTS, solids: SHOWA_SOUTH_SOLIDS } },
   showaStreetside: { create: createShowaStreetside, baseFt: 0, light: { lights: SHOWA_STREETSIDE_LIGHTS, solids: SHOWA_STREETSIDE_SOLIDS } },
   neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_WEST_LIGHTS, solids: NEON_WEST_SOLIDS } },
   neonEast: { create: createNeonEast, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_EAST_LIGHTS, solids: NEON_EAST_SOLIDS } },

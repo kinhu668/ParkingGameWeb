@@ -148,12 +148,13 @@ export function upright({ low, rng }: ShowaShop, [x0, x1]: Spot, base: number, l
   return planks(faces, color, Math.PI / 2, rng);
 }
 
-/** 灰泥的牆：窗台底下往下流的雨痕；reveal 是洞口往裡多深。 */
+/** 灰泥的牆：窗台底下往下流的雨痕（不流到地面以下）；reveal 是洞口往裡多深。 */
 export function mortar({ parts, options, rng }: ShowaShop, opening: Opening, z: number, color: number, holes: readonly Opening[] = [], reveal = 0.4): void {
   parts.stucco.push(whole(wall(opening, z, color, holes, reveal)));
   for (const [a, b, low] of holes) {
     if (low > opening[2] + 1) {
-      parts.stains.push(streaks(options.detail)((a + b) / 2, b - a, low - 0.1, Math.ceil((b - a) * (options.detail === 'low' ? 0.7 : 1.6)), 2.4, z, Math.floor(rng() * 9000)));
+      const count = Math.ceil((b - a) * (options.detail === 'low' ? 0.7 : 1.6));
+      parts.stains.push(streaks(options.detail)((a + b) / 2, b - a, low - 0.1, count, Math.min(2.4, low - 0.2), z, Math.floor(rng() * 9000)));
     }
   }
 }
@@ -278,7 +279,7 @@ export function signBoard(
 ): void {
   const [level, upright_] = low ? [[], []] : ([['up', 'down'], ['left', 'right']] as const);
   parts.wood.push(
-    timber([x0, x1], [y0, y1], [z - thick, z - 0.03], shade(edge, 0.8), rng, 'left', 'right', 'up', 'down'),
+    timber([x0, x1], [y0, y1], [z - thick, z - (low ? 0.03 : 0.05)], shade(edge, 0.8), rng, 'left', 'right', 'up', 'down'),
     ...[y0, y1 - 0.13].map((y) => timber([x0, x1], [y, y + 0.13], [z - 0.05, z + 0.05], edge, rng, 'front', ...level)),
     ...[x0, x1 - 0.13].map((x) => timber([x, x + 0.13], [y0 + 0.13, y1 - 0.13], [z - 0.05, z + 0.05], edge, rng, 'front', ...upright_)),
   );

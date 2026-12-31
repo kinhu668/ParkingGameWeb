@@ -89,9 +89,11 @@ const bunches = (wide: number, tall: number, stem: number, leaf: number): Crop =
   for (let row = low ? 0 : 1; row >= 0; row -= 1) {
     for (let x = x0 + wide + row * wide * 0.8; x < x1 - wide * 0.6; x += pitch) {
       const [size, lean] = [(low ? 1.7 : 1) * wide, 0.24 * (rng() - 0.5)];
+      // 一把一把前後錯開一點：同一個平面會閃。
+      const off = 0.03 * Math.sin(x * 37);
       items.push(
-        { at: [x, y + tall * 0.72, z - 0.16 - row * 0.4], size: [size * 1.12, tall * 0.5], color: shade(leaf, 0.78 + 0.44 * rng()), lean },
-        { at: [x, y + tall * 0.34, z - 0.12 - row * 0.4], size: [size * 0.78, tall * 0.42], color: shade(stem, 0.9 + 0.14 * rng()), lean },
+        { at: [x, y + tall * 0.72, z - 0.16 - row * 0.4 + off], size: [size * 1.12, tall * 0.5], color: shade(leaf, 0.78 + 0.44 * rng()), lean },
+        { at: [x, y + tall * 0.34, z - 0.12 - row * 0.4 + off], size: [size * 0.78, tall * 0.42], color: shade(stem, 0.9 + 0.14 * rng()), lean },
       );
     }
   }

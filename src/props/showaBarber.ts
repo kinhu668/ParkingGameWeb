@@ -118,7 +118,7 @@ function facade(shop: ShowaShop): void {
   // 一樓：柱腳到窗台的馬賽克瓷磚，奶油色裡夾著薄荷綠的橫線。
   const mosaic = (x0: number, x1: number, y1: number): void => {
     parts.enamel.push(tiled(
-      [x0, x1], [0.22, y1], 0.02, low ? 0.9 : 0.29, 0x8a8c80,
+      [x0, x1], [0.22, y1], 0.04, low ? 0.9 : 0.29, 0x8a8c80,
       (column, row) => shade((low ? row === 1 : row === 5 || (row === 2 && column % 2 === 0)) ? MINT : CREAM, 0.88 + 0.18 * rng()),
     ));
   };
@@ -224,7 +224,7 @@ function slotWall(shop: ShowaShop): void {
       streaks(options.detail)(-9.6, 17, 16.6, low ? 9 : 20, 5, 0, 43), streaks(options.detail)(-3.8, 2.2, 4.4, 5, 1.6, 0, 44),
       streaks(options.detail)(-8.3, 1.6, 3.4, 4, 1.5, 0, 45), damp(options.detail)(-9.4, 18, 0.95, 1.5 + 0.3 * rng(), 11, 0, 46),
     );
-    lattice(west, [-0.9, -0.5, 7.4, 7.9], 0.04, PAINT, 0.1);
+    lattice(west, [-0.9, -0.5, 7.4, 7.9], 0.06, PAINT, 0.1);
   });
 }
 

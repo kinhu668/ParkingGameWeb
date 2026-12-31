@@ -94,7 +94,7 @@ function shopRoom(shop: ShowaShop): void {
   solid.push(
     level(a, b, -3.3, -0.62, 2.26, 0x93aaa4, 8, 3),
     ...[
-      [a, b, -0.72, -0.6], [a, b, -3.5, -3.3], [a, a + 0.14, -3.4, -0.6], [b - 0.14, b, -3.4, -0.6],
+      [a, b, -0.72, -0.6], [a, b, -3.5, -3.3], [a, a + 0.14, -3.3, -0.72], [b - 0.14, b, -3.3, -0.72],
     ].map(([x0 = 0, x1 = 0, z0 = 0, z1 = 0]) => chunk(x0, x1, 0.1, 2.62, z0, z1, 0xc3c8c4)),
   );
   // 水槽朝門口的那一面，從停車格斜斜看得到：白瓷磚、一道藍。
@@ -209,15 +209,16 @@ function upperFloor(shop: ShowaShop): void {
 
 /** 東牆，停車格裡離車門只有幾尺：下見板、琺瑯看板、上半截刷了漆的浪板。本地的 x 從街邊往後。 */
 function slotWall(shop: ShowaShop): void {
-  facing(shop, EAST, X1 - 0.05, 0, (east) => {
+  facing(shop, EAST, X1, 0, (east) => {
     const { parts, faces, low, rng, options } = east;
     const deep = -BACK;
     const line = (u: number): number => wallTop(ROOF, -u);
     const window: Opening = [11.9, 14.6, 7.7, 9.5];
     parts.stone.push(only(block(0, deep, 0, 0.62, -0.3, 0.03, 0x8d897e), 'front', 'up'));
     clapboards(east, [0.45, deep - 0.4, 0.62, 10.5], 0, { color: shade(BOARDS, 0.94) }, [window]);
-    for (const u of [0, deep - 0.42]) {
-      parts.wood.push(timber([u, u + 0.45], [0.62, line(u + 0.2)], [-0.2, 0.05], FRAME, rng, 'front', 'left', 'right'));
+    // 比前後兩面牆的角柱凸出一點點：同一個平面會閃。
+    for (const u of [-0.02, deep - 0.42]) {
+      parts.wood.push(timber([u, u + 0.45], [0.62, line(u + 0.2)], [-0.2, 0.065], FRAME, rng, 'front', 'left', 'right'));
     }
     parts.wood.push(timber([0.45, deep - 0.42], [10.5, 10.75], [0, 0.14], FRAME, rng, 'front', 'left', 'up', 'down'));
     // 上半截：兩層一張一張搭起來的浪板，漆褪了、下緣鏽。
@@ -229,7 +230,7 @@ function slotWall(shop: ShowaShop): void {
     // 高窗：木格子後面透著光的霧玻璃。
     parts.inside.push(frosted(east, window, -0.2, dim(FROST, 0.8 * powerOf(east))));
     parts.glass.push(panel(window[0], window[1], window[2], window[3], -0.16, 0xffffff));
-    frame(east, window, 0.05, FRAME, 0.16, 0.3);
+    frame(east, window, 0.065, FRAME, 0.16, 0.3);
     lattice(east, window, -0.02, FRAME, 0.3);
     // 山牆頂的通風百葉。
     parts.wood.push(...spread(18.9, 20.1, low ? 2 : 5).map((y) => timber([ridge - 0.8, ridge + 0.8], [y, y + 0.12], [0.02, 0.14], FRAME, rng, 'front', 'up', 'down')));
@@ -357,7 +358,7 @@ function build(shop: ShowaShop): void {
   slotWall(shop);
   rearWall(shop);
   tiledRoof(shop, ROOF);
-  parts.stucco.push(gableEnd(ROOF, X0, -1, 0, 0x9a8a72));
+  parts.stucco.push(gableEnd(ROOF, X0 + 0.02, -1, 0, 0x9a8a72));
   rainPipe(shop, [[X0 + 0.45, 18.75, 2.3], [X0 + 0.45, 18.2, 1.7], [X0 + 0.45, 17.3, 0.2], [X0 + 0.45, 10.6, 0.2], [X0 + 0.45, 10.3, 0.7]], 0x77705f);
   eaveGutter(shop, [X0 + 0.1, X1 - 0.1], 8.74, 2.62, 0x6d6a5c);
   antenna(shop, [-9.5, roofAt(ROOF, -9.7), -9.7], 5.4, 20);

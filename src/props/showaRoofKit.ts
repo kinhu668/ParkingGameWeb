@@ -16,7 +16,7 @@ import { pipe } from './tubes';
 // ── 瓦 ───────────────────────────────────────────────────────────────────
 
 /** 一片桟瓦露出來的寬與高（26.5 × 23.5 公分）。 */
-const [TILE, COURSE] = [0.87, 0.77] as const;
+export const [TILE, COURSE] = [0.87, 0.77] as const;
 /** 煙燻過的銀灰色。 */
 const SMOKED = 0x5b6166;
 const LIME = 0xc9c3b2;
@@ -68,6 +68,20 @@ export function createKawara(): MeshStandardMaterial {
   return material;
 }
 
+/** 不是長方形的瓦面（歇山、唐破風）：第一條邊是簷口；座標照簷口的方向與往上的方向量。 */
+export function tileFace(outline: readonly Vector3[], color: number): BufferGeometry {
+  const [from, to, next] = outline as readonly [Vector3, Vector3, Vector3];
+  const along = to.clone().sub(from).normalize();
+  const up = next.clone().sub(to).addScaledVector(along, -next.clone().sub(to).dot(along)).normalize();
+  const face = polygons([outline], color);
+  const uv = face.getAttribute('uv');
+  outline.forEach((point, index) => {
+    const out = point.clone().sub(from);
+    uv.setXY(index, 60 + out.dot(along) / TILE, Math.max(0, out.dot(up) / COURSE));
+  });
+  return face;
+}
+
 /** 一片瓦面：從外面看的左下、右下（簷口）、右上、左上。片數取整，兩端才不會剩半片。 */
 function tileSlope([a, b, c, d]: Slope, color: number): BufferGeometry {
   const [columns, rows] = [Math.max(1, Math.round(a.distanceTo(b) / TILE)), Math.max(1, Math.round(a.distanceTo(d) / COURSE))];
@@ -78,7 +92,7 @@ function tileSlope([a, b, c, d]: Slope, color: number): BufferGeometry {
 }
 
 /** 沒有波浪的瓦（脊瓦、袖瓦、鬼瓦）；給了 from、to 就沿著 x 一片一片畫縫。 */
-function smooth(geometry: BufferGeometry, from = 0, to = 0): BufferGeometry {
+export function smooth(geometry: BufferGeometry, from = 0, to = 0): BufferGeometry {
   const [uv, positions] = [geometry.getAttribute('uv'), geometry.getAttribute('position')];
   const each = (to - from) / Math.max(1, Math.round((to - from) / 0.95));
   for (let index = 0; index < uv.count; index += 1) {
@@ -88,7 +102,7 @@ function smooth(geometry: BufferGeometry, from = 0, to = 0): BufferGeometry {
 }
 
 /** 一整排軒瓦，朝 +Z、從 x = 0 往右：每一片左邊一個圓頭，右邊垂下來一截。 */
-function eaveTiles(length: number, color: number, rng: Rng): BufferGeometry {
+export function eaveTiles(length: number, color: number, rng: Rng): BufferGeometry {
   const columns = Math.round(length / TILE);
   const each = length / columns;
   const faces: Vector3[][] = [];
@@ -103,7 +117,7 @@ function eaveTiles(length: number, color: number, rng: Rng): BufferGeometry {
 }
 
 /** 屋脊：白灰泥、三層熨斗瓦、一排圓的冠瓦；兩端各一塊鬼瓦。 */
-function ridge({ parts, low }: ShowaShop, [x0, x1]: Spot, y: number, z: number, tone: number): void {
+export function ridge({ parts, low }: ShowaShop, [x0, x1]: Spot, y: number, z: number, tone: number): void {
   // low 的兩端有鬼瓦擋著。
   const ends = low ? [] : (['left', 'right'] as const);
   const layer = (half: number, from: number, to: number, color: number): BufferGeometry => smooth(
@@ -213,8 +227,10 @@ export function tiledRoof(shop: ShowaShop, roof: TiledRoof): void {
         const face = [at(x + reach, from, under), at(x + reach, to, under), at(x + reach, to, over), at(x + reach, from, over)];
         return out > 0 ? face : face.reverse();
       };
+      // 只到牆為止：再出去是前後的簷底，疊在同一個平面上會閃爍。
       const inner = x - out * 2.1;
-      const below = [at(inner, from, DEEP), at(inner, to, DEEP), at(x, to, DEEP), at(x, from, DEEP)];
+      const [a, b] = from === front ? [walls[1] - 0.3, middle] : [middle, walls[0] + 0.3];
+      const below = [at(inner, a, DEEP), at(inner, b, DEEP), at(x, b, DEEP), at(x, a, DEEP)];
       parts.wood.push(grain(polygons([band(0.02, 0.72, 0), out > 0 ? below : below.reverse()], [shade(RAFTER, 0.9), shade(RAFTER, 0.7)]), 0, rng));
       if (near.length > 0 && (!low || from === front)) {
         // 封簷板比簷底低，站在簷下看得到它的背面。
@@ -222,6 +238,50 @@ export function tiledRoof(shop: ShowaShop, roof: TiledRoof): void {
       }
       parts.kawara.push(smooth(polygons([band(-0.12, 0.2, out * 0.05)], shade(tone, 0.94))));
     }
+  }
+}
+
+interface TiledPent {
+  /** 靠牆的那一邊、簷口多高，伸出多少。 */
+  readonly high: number;
+  readonly foot: number;
+  readonly out: number;
+  readonly wood: number;
+  readonly tone?: number;
+}
+
+/** 一樓與二樓中間的瓦庇：一面瓦、靠牆的熨斗瓦與白灰泥、軒瓦、簷下的椽子、腕木撐著的出桁、兩端的封簷板。 */
+export function tiledPent({ parts, low, rng }: ShowaShop, [x0, x1]: Spot, { high, foot, out, wood, tone = SMOKED }: TiledPent): void {
+  const pitch = (high - foot) / out;
+  const at = (x: number, z: number, under = 0): Vector3 => new Vector3(x, high - pitch * z - under, z);
+  const deep = 0.26;
+  parts.kawara.push(
+    tileSlope([at(x0, out), at(x1, out), at(x1, 0), at(x0, 0)], tone),
+    smooth(only(block(x0, x1, high - 0.12, high + 0.18, 0, 0.44, shade(tone, 0.95)), 'front', 'up', 'left', 'right'), x0, x1),
+    smooth(only(block(x0, x1, high + 0.18, high + 0.44, 0, 0.15, LIME), 'front', 'up', 'left', 'right')),
+  );
+  parts.wood.push(
+    grain(polygons([[at(x0, 0, deep), at(x1, 0, deep), at(x1, out - 0.1, deep), at(x0, out - 0.1, deep)]], shade(wood, 0.75)), 0, rng),
+    timber([x0, x1], [foot - 0.3, foot - 0.03], [out - 0.18, out - 0.06], wood, rng, 'front', 'down'),
+    timber([x0, x1], [foot - 0.36 + pitch * 0.85, foot - 0.1 + pitch * 0.85], [out - 0.95, out - 0.75], wood, rng, 'front', 'down'),
+    ...spread(x0 + 0.4, x1 - 0.4, Math.max(1, Math.round((x1 - x0) / (low ? 9 : 4.6)))).map((x) => whole(
+      timber([x - 0.12, x + 0.12], [foot - 0.62 + pitch * 0.85, foot - 0.34 + pitch * 0.85], [0, out - 0.6], shade(wood, 0.9), rng, 'front', 'down', 'left', 'right'),
+    )),
+  );
+  // 兩頭的封板比屋脊磚凸出一點點：同一個平面會閃。
+  for (const [x, side] of [[x0 - 0.015, -1], [x1 + 0.015, 1]] as const) {
+    const board = [at(x, out, 0.5), at(x, 0, 0.5), at(x, 0, -0.1), at(x, out, -0.1)];
+    parts.wood.push(grain(polygons([side > 0 ? board : [...board].reverse()], shade(wood, 0.9)), 0, rng));
+  }
+  if (low) {
+    parts.kawara.push(smooth(only(block(x0, x1, foot - 0.12, foot + 0.03, out - 0.02, out + 0.02, shade(tone, 0.86)), 'front'), x0, x1));
+    return;
+  }
+  parts.kawara.push(eaveTiles(x1 - x0, tone, rng).translate(x0, foot, out));
+  for (const x of spread(x0 + 0.3, x1 - 0.3, Math.round((x1 - x0) / 1.49))) {
+    parts.wood.push(grain(
+      only(raked(x, [0, high - deep], [out - 0.2, high - pitch * (out - 0.2) - deep], 0.17, 0.2, shade(wood, 0.8 + 0.35 * rng())), 'left', 'right', 'down', 'front'), 0, rng,
+    ));
   }
 }
 

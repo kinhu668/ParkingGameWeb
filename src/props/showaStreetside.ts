@@ -20,6 +20,8 @@ const ROW: PoleRow = {
 };
 /** 從每一根桿子接到對面（南邊）的牆上：往東幾英尺；避開那一邊的鈴蘭燈。 */
 const ACROSS = [-31, -21, -14.5, 1, 8, 16, 27] as const;
+/** 南邊那一排房子從哪裡到哪裡；錢湯只有一層，接到那裡的線壓低，藏進屋簷底下。 */
+const SOUTH = { from: -194, to: 150, bath: [-95.5, -61.5] } as const;
 /** 接到北邊的屋簷、女兒牆上的哪一點，照桿子的 x 排。 */
 const NEXT_DOOR: Readonly<Record<number, readonly Point[]>> = {
   [-176]: [[-187, 18.9, -8], [-160, 18.4, -8]],
@@ -51,11 +53,16 @@ function services({ detail }: BuildingOptions): { readonly lines: BufferGeometry
       if ((low && order % 2 === 0) || (place.far === true && order % 3 !== 1)) {
         return;
       }
-      const end: Point = [place.x + along + 1.3 * Math.sin(order * 2.7 + place.x), 17 + 0.45 * Math.sin(order * 1.3 + place.x), 10.02];
+      const x = place.x + along + 1.3 * Math.sin(order * 2.7 + place.x);
+      if (x < SOUTH.from || x > SOUTH.to) {
+        return;
+      }
+      const eave = x > SOUTH.bath[0] && x < SOUTH.bath[1];
+      const end: Point = eave ? [x, 13.1, 8.05] : [x, 17 + 0.45 * Math.sin(order * 1.3 + place.x), 10.02];
       run(place, [0.45, 26.4, [1.75, 2.75, 0.75][order % 3] ?? 0], end, false);
       if (!low) {
         run(place, [0.45, order % 2 === 0 ? 22.7 : 20, order % 2 === 0 ? 2.8 : 1.16], [end[0] + 0.5, end[1] - 0.4, end[2]], true);
-        ends.push(...insulator(end, 1));
+        ends.push(...(eave ? [] : insulator(end, 1)));
       }
     });
     for (const [order, end] of (NEXT_DOOR[place.x] ?? []).entries()) {

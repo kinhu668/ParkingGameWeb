@@ -254,7 +254,7 @@ export function suzuranLamps(name: string, flag: Mesh, bulbs: readonly Point[], 
 
 // ── 三角旗 ───────────────────────────────────────────────────────────────
 
-const ROPES = [-96, -46, -20, 12, 38, 64, 100] as const;
+const ROPES = [-105, -46, -20, 12, 38, 64, 100] as const;
 const ROPE = { y: 21, sag: 1.5, along: 5 } as const;
 const COLORS = [0xc23c2a, 0xdcae36, 0x2f7146, 0x2f639f, 0xe0d8c4] as const;
 

@@ -268,9 +268,10 @@ const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, 
 
 /** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、得來速的限高桿、昭和商店街店門口的燈籠比較低。 */
 const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l07: 9, w5_l03: 5.3 };
-/** 掛在車頭上方牆上的儲物櫃：停進去的車頭在它底下。範圍與離地多高。 */
+/** 車頭伸得進去的地方，掛在它上方的東西：車庫牆上的儲物櫃、店門口的暖簾。範圍與離地多高。 */
 const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
   w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
+  w5_l03: { rect: { minX: 12, maxX: 77, minZ: 10.1, maxZ: 12.5 }, low: 4.6 },
 };
 
 /** 日本的關，車開的就是街：街往外繼續，邊界的那一段沒有東西擋著。 */
