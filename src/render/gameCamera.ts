@@ -331,12 +331,15 @@ export function createGameCamera(
   /** 上一次擺位時畫面的長寬比：變了（第一次畫、轉向、改視窗大小）就重新就位，不慢慢滑過去。 */
   let placedAspect = camera.aspect;
 
+  /** 避讓往回退被限速時只走了該走的幾成；視角照同樣的比例慢下來。 */
+  let returnShare = 1;
+
   /** 視角往 targetDeg 靠近；dtSeconds 不給 = 直接到位。 */
   function setFov(targetDeg: number, dtSeconds: number | undefined): void {
     const next =
       dtSeconds === undefined
         ? targetDeg
-        : fovDeg + (targetDeg - fovDeg) * smoothingFactor(dtSeconds, AVOID.timeConstantS);
+        : fovDeg + (targetDeg - fovDeg) * smoothingFactor(dtSeconds, AVOID.timeConstantS) * returnShare;
     fovDeg = Math.abs(next - targetDeg) < FOV_SETTLED_DEG ? targetDeg : next;
     if (camera.fov !== fovDeg) {
       camera.fov = fovDeg;
@@ -357,7 +360,7 @@ export function createGameCamera(
       chaseLookAt.lerp(desiredLookAt, smoothingFactor(dtSeconds, CONFIG.lookAtTimeConstantS));
     }
     // 避讓：chasePosition 被擋住時鏡頭改去 avoidTarget。位移（相對 chasePosition）做平滑：擋塊讓開之後鏡頭慢慢回去，
-    // 擋塊進出視線時也不會瞬間跳一大段。
+    // 擋塊進出視線時也不會瞬間跳一大段；往回退還限速，車子才不會一眨眼從半個畫面縮成一小台。
     const fovTargetDeg = resolveChasePlacement(
       chaseLookAt,
       chasePosition,
@@ -370,7 +373,11 @@ export function createGameCamera(
     if (dtSeconds === undefined) {
       avoidOffset.copy(avoidTarget);
     } else {
-      avoidOffset.lerp(avoidTarget, smoothingFactor(dtSeconds, AVOID.timeConstantS));
+      const share = smoothingFactor(dtSeconds, AVOID.timeConstantS);
+      const stepM = share * avoidOffset.distanceTo(avoidTarget);
+      const returning = avoidTarget.lengthSq() < avoidOffset.lengthSq();
+      returnShare = returning ? Math.min(1, (AVOID.returnMPerS * dtSeconds) / Math.max(stepM, AVOID_SETTLED_M)) : 1;
+      avoidOffset.lerp(avoidTarget, share * returnShare);
       if (avoidTarget.lengthSq() === 0 && avoidOffset.lengthSq() < AVOID_SETTLED_M * AVOID_SETTLED_M) {
         avoidOffset.set(0, 0, 0);
       }

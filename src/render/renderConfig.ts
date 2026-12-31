@@ -291,6 +291,8 @@ export const GAME_CAMERA_CONFIG = {
   avoidance: {
     /** 鏡頭與擋塊之間至少留這麼多（公尺）：比遮擋半透明的 cameraClearanceM 略大，貼著牆時牆不會被淡掉。 */
     clearanceM: ftToM(1.6),
+    /** 擋塊讓開之後，鏡頭一秒最多往回退這麼多公尺。 */
+    returnMPerS: 12,
     /** 佔地面積小於這個的方塊不擋鏡頭（細桿、薄片：招牌柱、窗框、投遞箱），交給遮擋半透明。 */
     minFootprintM2: ftToM(1) * ftToM(10),
     /**
