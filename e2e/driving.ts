@@ -355,6 +355,13 @@ export const W1_L01_BACK_IN: readonly RouteLeg[] = [
   { kind: 'straight', axis: 'x', stopAtFt: -21, reverse: true },
 ];
 
+/** w1_l01 開上人行道：起點就在車道口，倒一點、右打到底往前轉朝東，車頭開上旁邊降下來的人行道。車不能去那裡，會被擋住。 */
+export const W1_L01_ONTO_WALK: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: 68, reverse: true },
+  { kind: 'arc', steer: 'right', untilHeadingDeg: 90 },
+  { kind: 'straight', axis: 'x', stopAtFt: 40 },
+];
+
 /**
  * w1_l03（src/levels/w1_l03.json）：起點車頭朝南停在南排的車位裡 (−18, 21) ft，兩側都有車；目標是北排的空位 (27, −21) ft。
  * 車是 boxersedan（R = 11.83 ft，車身中心在後軸前方 4.19 ft）。整條路都掛 R 檔：直退 11.1 ft，

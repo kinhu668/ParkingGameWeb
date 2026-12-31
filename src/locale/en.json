@@ -35,6 +35,7 @@
   "hud.exitBehind": "▼ Exit is behind you",
   "hud.exitNoseFirst": "Backing out doesn't count: drive back in, then leave nose first",
   "hud.exitPointer": "Exit",
+  "hud.limit": "You can't drive there",
   "camera.chase_near": "Chase Cam (Near)",
   "camera.chase_far": "Chase Cam (Far)",
   "camera.hood": "Hood Cam",

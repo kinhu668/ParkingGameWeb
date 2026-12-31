@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   W1_L01_BACK_IN,
   W1_L01_HEAD_IN,
+  W1_L01_ONTO_WALK,
   W1_L03_BACK_OUT_AND_IN,
   W2_L01_PARALLEL,
   W3_L01_HEAD_IN,
@@ -84,6 +85,12 @@ describe('e2e 的鍵盤路線', () => {
       expect(earned.includes('clean_exit')).toBe(levelId === 'w1_l03');
     });
   }
+
+  it.each(framesSteps)('w1_l01 開上人行道：每幀 %i 步物理都被擋在那裡、零碰撞', (stepsPerFrame) => {
+    const session = drive('w1_l01', W1_L01_ONTO_WALK, stepsPerFrame);
+    expect(session.limitUntil).toBeGreaterThan(0);
+    expect(session.collisions).toBe(0);
+  });
 
   it.each(framesSteps)('w2_l01 坡上路邊停車：每幀 %i 步物理都停妥、零碰撞、輪子打向路緣', (stepsPerFrame) => {
     const session = drive('w2_l01', W2_L01_PARALLEL, stepsPerFrame);

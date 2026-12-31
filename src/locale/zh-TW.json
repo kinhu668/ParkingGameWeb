@@ -35,6 +35,7 @@
   "hud.exitBehind": "▼ 出口在後方",
   "hud.exitNoseFirst": "倒著出去不算：先開回來，車頭朝外再出去",
   "hud.exitPointer": "出口",
+  "hud.limit": "車不能開到那裡",
   "camera.chase_near": "近距離跟車",
   "camera.chase_far": "遠距離跟車",
   "camera.hood": "引擎蓋",

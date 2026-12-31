@@ -1,11 +1,12 @@
 // 碰撞的 e2e：在 w1_l03 用真實鍵盤事件從起始車位直線倒車，去撞走道對面停著的車，確認車被擋住、HUD 碰撞數 +1；
 // 一直頂著不放只算那一次；開走、隔 1 秒再回來撞才再算，超過上限 → 失敗面板；按重來鍵（T）全部歸零。
 // 計入的那一幀畫面中央出現「撞到 +1」（英文 HIT +1），頂著 10 秒不再出現。
-// 三個測試都由測試推進畫面幀（每幀 1/15 秒遊戲時間），機器多慢、多忙都走同一段過程。
+// 開到車不能去的地方（人行道）只是停住：不算碰撞，畫面說一聲。
+// 每個測試都由測試推進畫面幀（每幀 1/15 秒遊戲時間），機器多慢、多忙都走同一段過程。
 // 車的狀態只透過 window.__parkingGame.snapshot() 讀取（唯讀）。
 import type { Page } from '@playwright/test';
 import type { SessionSnapshot } from '../src/level/session';
-import { installSteppedFrames, stepFrame, STEPPED_FRAME_MS } from './driving';
+import { driveRoute, installSteppedFrames, stepFrame, STEPPED_FRAME_MS, W1_L01_ONTO_WALK } from './driving';
 import { expect, OUTPUT_DIR, test } from './fixtures';
 
 // w1_l03（src/levels/w1_l03.json）：起點 (−18, 21) ft、車頭朝南（heading 180）停在南排的車位裡，兩側的車各隔 3 ft。
@@ -22,7 +23,7 @@ const POSITION_TOLERANCE_FT = 0.01;
 async function openFrozen(page: Page, url: string): Promise<void> {
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(url);
-  await expect(page.locator('#hud-collisions')).toHaveText(`0 / ${MAX_COLLISIONS}`);
+  await expect(page.locator('#hud-collisions')).toHaveText(/^0 \/ \d+$/);
   await page.evaluate(() => {
     if (window.__frames !== undefined) {
       window.__frames.frozen = true;
@@ -275,4 +276,26 @@ test('英文是 HIT +1；系統要求減少動態效果時照樣顯示，但不�
   await stepFrame(page, STEPPED_FRAME_MS);
   await page.keyboard.up('KeyW');
   expect((await warningState(page)).hidden).toBe(true);
+});
+
+test('w1_l01：開上人行道，車停住、不算碰撞，畫面說車不能開到那裡；2 秒後收起來', async ({ page }) => {
+  test.slow();
+  await openFrozen(page, '/?level=w1_l01&lang=zh-TW&touch=off&quality=low');
+  const hint = page.locator('#hud-limit-hint');
+  await expect(hint).toBeHidden();
+  const stopped = await driveRoute(
+    page,
+    W1_L01_ONTO_WALK,
+    (target) => stepFrame(target, STEPPED_FRAME_MS),
+    ({ xFt, speedMph }) => xFt > 11 && speedMph === 0,
+  );
+  expect(stopped).toMatchObject({ status: 'driving', collisions: 0 });
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText('車不能開到那裡');
+  expect((await warningState(page)).hidden).toBe(true);
+  await page.screenshot({ path: `${OUTPUT_DIR}/w1-l01-limit-zh.png` });
+  for (let frame = 0; frame < 31; frame += 1) {
+    await stepFrame(page, STEPPED_FRAME_MS);
+  }
+  await expect(hint).toBeHidden();
 });

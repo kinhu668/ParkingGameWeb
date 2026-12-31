@@ -25,6 +25,7 @@ import {
   type Session,
   type SessionLayout,
 } from '../src/level/session';
+import { limitHintVisible } from '../src/ui/hud';
 import { stepVehicle, type DriveInput } from '../src/vehicle/bicycleModel';
 import { IDLE, driveLegs, inputsToStopAtSpotCenter } from './driveHelpers';
 
@@ -447,6 +448,15 @@ describe('開到界線（Obstacle.limit）：車停住，不算碰撞', () => {
     expect(noseFt).toBeLessThan(HALF_CAR_FT + 2 + 4);
     expect(session.collisions).toBe(0);
     expect(session.contactUntil).toEqual([0]);
+  });
+
+  test('被擋下來才說「車不能開到那裡」，倒車離開 2 秒後收掉', () => {
+    const fresh = startSession(layout);
+    expect(limitHintVisible(fresh)).toBe(false);
+    const stopped = repeat(fresh, FULL_THROTTLE, 600);
+    expect(limitHintVisible(stopped)).toBe(true);
+    expect(limitHintVisible(repeat(stopped, FULL_REVERSE, 100))).toBe(true);
+    expect(limitHintVisible(repeat(stopped, FULL_REVERSE, 121))).toBe(false);
   });
 
   test('同一步也碰到真的東西：算碰撞', () => {

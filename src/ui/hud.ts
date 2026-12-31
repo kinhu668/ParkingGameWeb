@@ -157,6 +157,11 @@ export function gradeReadout(session: Session): GradeReadout | null {
   };
 }
 
+/** 車剛開到不能去的地方、被擋下來（Session.limitUntil）：要不要說「車不能開到那裡」。 */
+export function limitHintVisible(session: Session): boolean {
+  return session.status === 'driving' && session.stepCount < session.limitUntil;
+}
+
 /**
  * 坡上路邊停車的提示（停妥時方向盤要按住哪一邊）：車已經擺正在車位裡才顯示，
  * 太早顯示的話，還在倒車入位的人會跟著打錯邊。回傳前輪是不是已經打夠了；不顯示是 null。
@@ -306,6 +311,12 @@ export function createHud(
     nosePanel.setAttribute('role', 'status');
     nosePanel.hidden = true;
   }
+
+  // 開到不能去的地方：說一聲就收掉。與上面兩個同一個位置，這時候先說這個。
+  const limitPanel = translatedElement('div', 'hud-panel hud-tip', root, 'hud.limit');
+  limitPanel.id = 'hud-limit-hint';
+  limitPanel.setAttribute('role', 'status');
+  limitPanel.hidden = true;
 
   // 「車位在後方」：行車資訊下面一行低調的提示。車位在車後方、掛著前進檔（朝前看不到車位）時才顯示；
   // 掛倒檔時倒車輔助層已經在看後面了，不顯示。
@@ -508,9 +519,13 @@ export function createHud(
           gradeValue.dataset.rolls = rolls;
         }
       }
+      const limited = limitHintVisible(session);
+      if (limited === limitPanel.hidden) {
+        limitPanel.hidden = !limited;
+      }
       if (curbPanel !== null) {
         const curb = curbHint(session);
-        const hidden = curb === null;
+        const hidden = curb === null || limited;
         if (hidden !== curbPanel.hidden) {
           curbPanel.hidden = hidden;
         }
@@ -520,7 +535,7 @@ export function createHud(
         }
       }
       if (nosePanel !== null) {
-        const hidden = !session.backedOut || session.status !== 'driving';
+        const hidden = !session.backedOut || session.status !== 'driving' || limited;
         if (hidden !== nosePanel.hidden) {
           nosePanel.hidden = hidden;
         }
