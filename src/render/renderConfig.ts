@@ -372,6 +372,8 @@ export const INTRO_FLIGHT_CONFIG = {
   /** 第一眼的鏡頭底下有比這高的東西就往前挪，最近到這裡為止（再近車位就裝不進畫面）。 */
   openingOverM: ftToM(8),
   openingNearestM: ftToM(16),
+  /** 停車塔裡的車位：從門口看進去，鏡頭要比門楣低。 */
+  openingIndoorsM: ftToM(5),
   /** 路邊的車位：從車道這一側斜斜看向路緣，轉這麼多。 */
   curbsideTurnRad: degToRad(28),
   /** 飛到一段路的中間時的擺位；有 PerLength 的跟著這一段的長度加。 */
@@ -382,8 +384,9 @@ export const INTRO_FLIGHT_CONFIG = {
     above: { backM: ftToM(12), heightM: ftToM(34), heightPerLength: 0.7 },
     maxHeightM: ftToM(75),
   },
-  /** 兩個擺位之間要轉超過這麼多：繞著看的點轉，不走直線。 */
+  /** 兩個擺位之間要轉超過這麼多、直直飛又會離看著的點這麼近：繞著看的點轉，不走直線。 */
   wideTurnRad: degToRad(100),
+  whipM: ftToM(28),
   /** 車頭與要去的方向差這麼多，開始／完全算是背對。 */
   turnedAway: { fromRad: degToRad(95), toRad: degToRad(130) },
   /** 飛行與轉向的平均速度，最短與最長的時間（不含停在車位前面的時間）。 */

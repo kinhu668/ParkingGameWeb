@@ -61,9 +61,13 @@ export function createIntroCamera(
   const route = (routeForLevel(id)?.segments ?? []).flatMap((segment) =>
     segment.kind === 'path' ? segment.points : [],
   );
+  const { firstLook: siteLook, lowView } = sitePlanOf({ id }) ?? {};
   // 不飛的時候只看車位。
-  const firstLook = still ? undefined : sitePlanOf({ id })?.firstLook;
-  const flight = planIntroFlight(layout, [startState, ...route, spot], arrivalRig(), blockers, firstLook);
+  const firstLook = still ? undefined : siteLook;
+  const flight = planIntroFlight(layout, [startState, ...route, spot], arrivalRig(), blockers, {
+    ...(firstLook === undefined ? {} : { firstLook }),
+    ...(lowView === undefined ? {} : { lowView }),
+  });
   const seconds = still ? CONFIG.stillSeconds : flight.seconds;
   const camera = new PerspectiveCamera(CONFIG.fovDeg, arrival.aspect, arrival.near, arrival.far);
   const spotTop = new Vector3(spot.x, groundYM(spot) + CONFIG.pinHeightM, spot.z);
