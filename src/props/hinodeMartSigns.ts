@@ -214,8 +214,8 @@ export const cameras: SignPainter = (pen, w, h) => {
   fillBox(pen, '#ffd400', 0, 0, w, h);
   pill(pen, INK, w * 0.08, h * 0.2, w * 0.24, h * 0.24, h * 0.05);
   shape(pen, INK, [[w * 0.32, h * 0.32], [w * 0.4, h * 0.2], [w * 0.4, h * 0.44]]);
-  write(pen, '作動中', [w * 0.45, h * 0.12, w * 0.5, h * 0.36], { color: '#c8201a' });
-  write(pen, '防犯カメラ', [w * 0.05, h * 0.54, w * 0.9, h * 0.38], { color: INK });
+  write(pen, '防犯', [w * 0.47, h * 0.1, w * 0.46, h * 0.38], { color: INK });
+  write(pen, 'カメラ作動中', [w * 0.05, h * 0.54, w * 0.9, h * 0.38], { color: '#c8201a' });
 };
 export const allDay: SignPainter = (pen, w, h) => {
   fillBox(pen, INDIGO, 0, 0, w, h);

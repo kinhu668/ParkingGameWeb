@@ -25,12 +25,12 @@
     { "type": "lamp_island", "pos": [11, 0, 46.6], "heading": 0, "size": [58, 11.2] },
     { "type": "lamp_island", "pos": [68, 0, 46.6], "heading": 0, "size": [4, 11.2] },
     { "type": "parked_car", "model": "hatchback", "pos": [-17.9, 0, 8.1], "heading": 0 },
-    { "type": "parked_car", "model": "keiwagon", "pos": [-9.7, 0, 7.9], "heading": 0 },
-    { "type": "parked_car", "model": "boxvan", "pos": [6.7, 0, 8.55], "heading": 0 },
+    { "type": "parked_car", "model": "keiwagon", "paint": "#4b5058", "pos": [-9.7, 0, 7.9], "heading": 0 },
+    { "type": "parked_car", "model": "boxvan", "paint": "#e1e5e8", "pos": [6.7, 0, 8.55], "heading": 0 },
     { "type": "parked_car", "model": "jptaxi", "paint": "#10131f", "pos": [26.4, 0, 8.35], "heading": 0 },
     { "type": "parked_car", "model": "keitruck", "pos": [34.6, 0, 6.6], "heading": 0 },
     { "type": "parked_car", "model": "keitruck", "pos": [-43.4, 0, -5.4], "heading": 270 },
-    { "type": "parked_car", "model": "keiwagon", "pos": [-43.6, 0, -15], "heading": 270 },
+    { "type": "parked_car", "model": "keiwagon", "paint": "#c2a09a", "pos": [-43.6, 0, -15], "heading": 270 },
     { "type": "parked_car", "model": "boxtruck", "pos": [62.6, 0, -6], "heading": 0 }
   ]
 }

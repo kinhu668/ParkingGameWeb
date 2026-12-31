@@ -158,7 +158,7 @@ export const timetable: SignPainter = (pen, w, h) => {
     });
   });
   fillBox(pen, '#8d9494', w * 0.21, h * 0.16, Math.max(1, w * 0.008), h * 0.74);
-  write(pen, '時刻は道路の混雑で遅れることがあります', [w * 0.05, h * 0.92, w * 0.9, h * 0.045], { color: '#4a4d50', weight: 500 });
+  write(pen, '道路の混雑により遅れることがあります', [w * 0.05, h * 0.92, w * 0.9, h * 0.045], { color: '#4a4d50', weight: 500 });
   weathered(pen, w, h);
 };
 
