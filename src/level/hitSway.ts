@@ -1,5 +1,5 @@
 // 被撞的車怎麼晃：每台被撞的車一個二維的阻尼彈簧（車身本地的橫向與縱向），純函式。不 import three、不碰 DOM。
-// 只是畫面：碰撞盒、停車判定都不知道這件事。怎麼把它畫到模型上在 effects/swayMeshes.ts。
+// 只是畫面：碰撞、停車判定都不知道這件事。怎麼把它畫到模型上在 effects/swayMeshes.ts。
 import { FIXED_STEP_SECONDS } from '../core/gameConfig';
 import { forward, right, type GroundVector } from '../core/heading';
 import { degToRad, ftToM, mpsToMph } from '../core/units';
@@ -119,7 +119,7 @@ export function pushDirection(striker: Obb, struck: Obb): GroundVector {
 /**
  * 玩家車撞上一台車的那一推。
  * @param before 撞之前那一步的玩家車（`stepSession` 撞到會把車退回這個位置）
- * @param struck 被撞的車的碰撞盒
+ * @param struck 被撞的車的外框
  * @param scale 整體的比例（1 = 一般；減少動態效果時是 reducedMotionScale）
  */
 export function swayKick(

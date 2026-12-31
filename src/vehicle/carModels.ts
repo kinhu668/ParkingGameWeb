@@ -1,4 +1,4 @@
-// 車款表：每一款車的外框尺寸（英尺）。不 import three、不碰 DOM——關卡的碰撞盒與程序化模型都讀這一份，
+// 車款表：每一款車的外框尺寸（英尺）。不 import three、不碰 DOM——關卡的障礙物與程序化模型都讀這一份，
 // 所以「看到的車有多大」與「會撞到的範圍」是同一組數字；撞不撞得到，看的是外框裡面的真實外形（CAR_MODEL_OUTLINES_FT）。
 // 外框 = 整台車最外緣（含車外後視鏡、保險桿、尾翼、輪胎）；模型必須剛好填滿長與寬。
 // 隨機配車的車款（carModelMix）長寬都不超過轎車（15 × 6 ft）：照轎車大小排好的車位與路線，換成哪一款都開得過。
@@ -47,7 +47,7 @@ export interface CarModelDimsFt {
 }
 
 /**
- * 從上面看的真實外形，可以有好幾塊：量模型得來，包得住車身、最多多出 0.05 ft（tests/realHits.test.ts）。
+ * 從上面看的真實外形，可以有好幾塊：照模型量的；每一關與畫面比對過，差不到 0.3 ft（tests/realHits*.test.ts）。
  * 只看離地 4 ft 以下：玩家的車頂比那高一點，但縮在車身裡面，碰不到更高的東西（貨車的後視鏡、車頂的衝浪板）。
  */
 export const CAR_MODEL_OUTLINES_FT: Readonly<Record<CarModelId, readonly Outline[]>> = {

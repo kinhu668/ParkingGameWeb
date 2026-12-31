@@ -1,6 +1,6 @@
 // 餐車：廂型（step van）車身、短車鼻駕駛艙、後雙輪、車頂排煙罩與冷氣、車尾發電機與瓦斯桶，
 // 右側（+X）是打開的出餐面：條紋遮陽棚、出餐窗、出餐檯、撐桿與菜單板。
-// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（10 × 22 英尺）。
+// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設外框（10 × 22 英尺）。
 import { BoxGeometry, type BufferGeometry } from 'three';
 import { tinted } from './lotProps';
 import { assemble, bar, blob, box, cylinder, roller } from './partShapes';

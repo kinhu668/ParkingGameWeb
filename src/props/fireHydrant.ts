@@ -1,7 +1,7 @@
 // 路緣邊的消防栓：美式乾管型。薄的方形水泥墊、帶螺栓的圓形底法蘭、往法蘭略為變粗的短栓身、
 // 左右（±X）兩個小的水帶接頭、正面（−Z）一個大的消防車接頭（都有蓋子與蓋頂的方頭）、
 // 栓身與頂蓋之間的一圈箍、圓頂的頂蓋與頂端的五角操作螺帽。安全黃的栓身、白色的頂蓋與接頭蓋。
-// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（1.4 × 1.4 ft）。
+// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設外框（1.4 × 1.4 ft）。
 import { CylinderGeometry, SphereGeometry, type BufferGeometry } from 'three';
 import { tinted } from './lotProps';
 import { assemble, box, cylinder, roller } from './partShapes';

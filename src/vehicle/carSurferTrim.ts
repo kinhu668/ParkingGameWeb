@@ -28,7 +28,7 @@ const DIMS = carModelDimsM('surfer');
 const FRONT_Z = -DIMS.lengthM / 2;
 /** 後保險桿的後緣。 */
 const REAR_BUMPER_Z = 2.042;
-/** 兩塊車牌：前面鎖在保險桿上（字剛好在碰撞盒的車頭），後面在尾門的木紋板中間。 */
+/** 兩塊車牌：前面鎖在保險桿上（字剛好在外框的車頭），後面在尾門的木紋板中間。 */
 export const PLATES = { front: { yM: 0.555, zM: FRONT_Z + 0.001 }, rear: { yM: 0.735, zM: TAIL_Z + 0.016 } };
 
 /** 立在 z 平面上的一圈：中心 (x, y)、半徑、往外（車頭是 −Z）多少。 */

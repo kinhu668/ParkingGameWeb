@@ -1,6 +1,6 @@
 // 巨型鳳梨吉祥物立牌：路邊的玻璃纖維吉祥物。配重底板、短桿、卵形的鳳梨身體（交錯排列的菱形凸粒）、
 // 一圈往上往外張開的葉子、正面（−Z）的墨鏡與笑臉、兩隻短手（右手舉高揮手，戴白手套）。
-// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（4 × 4 ft）。
+// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設外框（4 × 4 ft）。
 import { BoxGeometry, ConeGeometry, SphereGeometry, type BufferGeometry } from 'three';
 import { tinted } from './lotProps';
 import { assemble, bar, blob, box, cylinder } from './partShapes';

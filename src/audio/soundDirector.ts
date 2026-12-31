@@ -73,7 +73,7 @@ export interface DirectorFrame {
   /** 這一局還在進行（還沒停妥、還沒失敗）。 */
   readonly running: boolean;
   readonly gear: Gear;
-  /** 車尾到正後方最近的碰撞盒的距離（ft；level/rearSensor.ts），沒有東西是 Infinity。只在 R 檔用到。 */
+  /** 車尾到正後方最近的東西的距離（ft；level/rearSensor.ts），沒有東西是 Infinity。只在 R 檔用到。 */
   readonly rearDistanceFt: number;
   /** 這一幀計入的碰撞（level/hitEvents.ts）。 */
   readonly hits: readonly CountedHit[];

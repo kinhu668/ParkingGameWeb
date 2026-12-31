@@ -1,5 +1,5 @@
 // 並排停車的包裹貨車（step van）：高高的貨廂、短斜鼻、大擋風玻璃、滑門、捲門、後踏板。
-// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設碰撞盒（7 × 20 英尺）。
+// 本地 X = 橫向、−Z = 前方；外框的底面（X × Z）要剛好等於 obstacleTypes.ts 的預設外框（7 × 20 英尺）。
 import { BoxGeometry, type BufferGeometry } from 'three';
 import { tinted } from './lotProps';
 import { assemble, box, roller } from './partShapes';

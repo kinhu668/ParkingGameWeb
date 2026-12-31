@@ -1,7 +1,6 @@
 // 4-3 海灘的地形：沙多高、哪裡被踩得多、沙面的格子切在哪裡。沙、海、山壁與站在沙上的東西都問這裡，接縫才對得起來。
-// 座標是關卡的英尺（x 往東、z 往南），高度從柏油算起。
+// 座標是關卡的英尺（x 往東、z 往南），高度從柏油算起。基地資料也讀這裡，所以不 import three。
 import type { VehicleDetail } from '../render/quality';
-import { lerp } from './partShapes';
 
 /** 遊戲畫的木棧道：西端、東端、南緣。 */
 export const BOARDWALK = { west: -126, east: 118, south: 31.6 } as const;
@@ -16,6 +15,7 @@ export const SEA_LEVEL = 0.14;
 /** 從這裡開始由海（sea.ts）畫：濕沙、水膜與浪。 */
 export const WASH_FROM_Z = SHORE_Z - 26;
 
+const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 /** 從 from 到 to 平順地由 0 變 1；from 可以比 to 大。 */
 export function ramp(from: number, to: number, value: number): number {

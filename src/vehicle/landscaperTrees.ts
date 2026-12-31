@@ -83,7 +83,7 @@ function createCrown({ x, z, topYM, crownM, radiusM, leafM, leaves }: Sapling, r
     const normal = new Vector3().fromBufferAttribute(normals, index).lerp(outward, 0.5).normalize();
     normals.setXYZ(index, normal.x, normal.y, normal.z);
   }
-  // 最高的葉尖剛好在 topYM：車高與碰撞盒是同一個數字。
+  // 最高的葉尖剛好在 topYM：車高與外框是同一個數字。
   crown.computeBoundingBox();
   const lift = topYM - (crown.boundingBox?.max.y ?? topYM);
   return { leaves: crown.translate(0, lift, 0), twigs: twigs.map((twig) => twig.setY(twig.y + lift)) };

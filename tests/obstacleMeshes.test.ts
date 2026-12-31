@@ -1,4 +1,4 @@
-// 障礙物模型：每個碰撞盒都有一個模型，模型外框的底面就是碰撞盒（看到的就是會撞到的）；
+// 障礙物模型：每個障礙物都有一個模型，模型外框的底面就是障礙物的外框（框裡面撞得到哪裡，realHits*.test.ts 比對）；
 // 停放車輛交給 createParkedCars；每一種都不是單色方塊。
 import { Box3, Group, InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -74,7 +74,7 @@ describe('各種障礙物的模型', () => {
   });
 
   test.each(MODEL_TYPES)(
-    '%s：模型本身的外框與預設碰撞盒相差不到 0.25 ft（縮放前就對得上）',
+    '%s：模型本身的外框與預設外框相差不到 0.25 ft（縮放前就對得上）',
     (type) => {
       const size = OBSTACLE_DEFAULT_SIZE_FT[type];
       const geometry = createObstacleGeometry(type);

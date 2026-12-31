@@ -1,7 +1,7 @@
 // 停放車輛用的車款幾何：每一款車給出「靜態車身（依材質分區）＋一顆輪子＋車牌上的字」，
 // 由 props/parkedCars.ts 整批實例化。玩家車（carMesh.ts）不走這裡。
 // 建模約定與玩家車相同：車頭朝本地 −Z、右側 +X、輪胎著地點 y = 0、原點在車身中心的地面投影。
-// 外框（含後視鏡、保險桿、尾翼、輪胎）剛好是 carModels.ts 的長寬高——關卡的碰撞盒就是那組數字。
+// 外框（含後視鏡、保險桿、尾翼、輪胎）剛好是 carModels.ts 的長寬高——關卡裡停著的車佔多大，也是那組數字。
 import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';

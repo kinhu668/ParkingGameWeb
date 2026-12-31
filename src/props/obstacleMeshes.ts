@@ -215,7 +215,7 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 只有碰撞盒的類型：安全島是基地的一部分（siteGround.ts），牆、柱子、棧板在建築的模型裡（siteBuildings.ts）。 */
+/** 這裡不畫的類型：安全島是基地的一部分（siteGround.ts），牆、柱子、棧板在建築的模型裡（siteBuildings.ts）。 */
 type CollisionOnlyType = 'lamp_island' | 'garage_column' | 'pallet' | 'wall';
 const COLLISION_ONLY: ReadonlySet<ObstacleType> = new Set<CollisionOnlyType>(['lamp_island', 'garage_column', 'pallet', 'wall']);
 
@@ -283,7 +283,7 @@ export const OBSTACLE_SURFACES: Readonly<Record<ModelObstacleType, SurfaceId>> =
   railing: 'galvanized',
 };
 
-/** 障礙物在世界座標的矩陣：模型的外框（本地 X、Z）縮放成碰撞盒的寬與長，立在地面上。 */
+/** 障礙物在世界座標的矩陣：模型的外框（本地 X、Z）縮放成關卡給的寬與長，立在地面上。 */
 function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry): Matrix4 {
   geometry.computeBoundingBox();
   const size = new Vector3();
@@ -295,7 +295,7 @@ function obstacleMatrix(obstacle: ObbFt, geometry: BufferGeometry): Matrix4 {
     new Vector3(0, 1, 0),
     headingToRotationY(degToRad(obstacle.headingDeg)),
   );
-  // 先把模型外框的中心移到原點，再縮放、旋轉、擺到碰撞盒的中心。
+  // 先把模型外框的中心移到原點，再縮放、旋轉、擺到外框的中心。
   return new Matrix4()
     .compose(new Vector3(ftToM(obstacle.centerXFt), 0, ftToM(obstacle.centerZFt)), rotation, scale)
     .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));

@@ -1,5 +1,5 @@
 // 衝浪客老休旅車的車身：1980 年前後的全尺寸四輪傳動旅行車。鈑金又平又直、角落磨圓，玻璃一扇一扇嵌在鈑金裡，
-// 車頂是曬到粉化的白漆，車側與尾門貼木紋板。車體只佔碰撞盒的前面 16 ft，後面是伸出去的長板（carSurferBoards.ts）。
+// 車頂是曬到粉化的白漆，車側與尾門貼木紋板。車體只佔外框的前面 16 ft，後面是伸出去的長板（carSurferBoards.ts）。
 import { BufferAttribute, Color, Vector3, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
@@ -15,7 +15,7 @@ export type Piece = readonly [CarModelPart, BufferGeometry];
 
 const DIMS = carModelDimsM('surfer');
 export const WHEEL = { radiusM: 0.37, widthM: 0.245, rimRadiusM: 0.205 };
-/** 車頭鈑金與尾門的 z：前保險桿補滿到碰撞盒的車頭，後保險桿在尾門後面 10 cm。 */
+/** 車頭鈑金與尾門的 z：前保險桿補滿到外框的車頭，後保險桿在尾門後面 10 cm。 */
 export const NOSE_Z = -DIMS.lengthM / 2 + 0.135;
 export const TAIL_Z = 1.935;
 /** 門檻下緣、窗台、雨溝、車頂的高度。 */

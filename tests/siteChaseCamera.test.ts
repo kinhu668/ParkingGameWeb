@@ -1,5 +1,5 @@
 // 跟車鏡頭不會被基地的建築擋住：店面、雨棚、籬笆擋在中間時不會變半透明，鏡頭要自己讓開（建築登記的擋塊）。
-// 屋頂、樓上與柱子擋到車就看穿或淡掉（occlusionFade.test.ts），不算。
+// 屋頂、樓上與柱子擋到車就看穿或淡掉（occlusionFade.test.ts），不算；車轉 6° 就又看得到的那種一閃而過也不算。
 // 每一關開得到的地方每 4 ft 一點、每點八個方向，兩種跟車鏡頭直接就位，看車身中心與四角；再照官方路線開一趟，
 // 窄的東西（掛牌、燈桿）會從 4 ft 的格子中間溜過去。不開 WebGL。
 import { Box3, BufferGeometry, InstancedMesh, Mesh, Vector3, type PerspectiveCamera } from 'three';
