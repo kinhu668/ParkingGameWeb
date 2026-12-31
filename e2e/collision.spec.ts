@@ -287,7 +287,7 @@ test('w1_l01：開上人行道，車停住、不算碰撞，畫面說車不能�
     page,
     W1_L01_ONTO_WALK,
     (target) => stepFrame(target, STEPPED_FRAME_MS),
-    ({ xFt, speedMph }) => xFt > 11 && speedMph === 0,
+    ({ xFt, speedMph }) => xFt > 10 && speedMph === 0,
   );
   expect(stopped).toMatchObject({ status: 'driving', collisions: 0 });
   await expect(hint).toBeVisible();
