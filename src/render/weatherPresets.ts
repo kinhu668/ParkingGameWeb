@@ -579,6 +579,7 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
  * - w5_l01（便利商店，清晨）：128° = 東南，照亮店面與後面的富士山。
  * - w5_l02（櫻花河岸，近中午）：172° = 正南，從背後照過來，花是亮的，樹影落在路上。
  * - w5_l03（昭和商店街，傍晚）：272° = 正西，太陽就在街的盡頭。
+ * - w5_l06（機械停車塔，早上）：163° = 南南東，順著小巷照進來，照亮塔的正面。
  */
 export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w1_l01: 235,
@@ -600,6 +601,7 @@ export const LEVEL_SUN_AZIMUTH_DEG: Readonly<Record<string, number>> = {
   w5_l01: 128,
   w5_l02: 172,
   w5_l03: 272,
+  w5_l06: 163,
 };
 
 /** 這一關、這種天氣的太陽方位（度）：關卡有覆寫就用覆寫的，否則是天氣預設的。 */

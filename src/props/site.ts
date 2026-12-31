@@ -85,9 +85,13 @@ export interface RaisedRect {
 }
 
 /** 這裡是鋪面，與路緣一樣高；不是的話就是花圃，覆土隆起來再高一點。 */
-function isPaved({ walks, cornerFills, street }: SitePlan, x: number, z: number): boolean {
+function isPaved({ beds, walks, cornerFills, street }: SitePlan, x: number, z: number): boolean {
   if (street === null) {
-    return true;
+    // 沒有街的關，只有分隔島上的花圃（都是正的長方形）不是鋪面。
+    return !beds.some((bed) => {
+      const [xs, zs] = [bed.map((point) => point.x), bed.map((point) => point.z)];
+      return x >= Math.min(...xs) && x <= Math.max(...xs) && z >= Math.min(...zs) && z <= Math.max(...zs);
+    });
   }
   // 離街邊的路緣多遠：在街邊人行道裡的也是鋪面。
   const back = street.curb - (street.side === 'south' ? z : -x);

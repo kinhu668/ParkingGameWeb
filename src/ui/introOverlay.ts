@@ -28,6 +28,12 @@ const SIGNS: Readonly<Record<string, readonly (readonly [text: string, meaning: 
     ['空', 'sign.free'],
     ['満', 'sign.full'],
   ],
+  w5_l05: [
+    ['バック駐車', 'sign.backIn'],
+    ['この先 歩行者専用', 'sign.pedestrians'],
+  ],
+  w5_l06: [['一方通行', 'sign.oneWay']],
+  w5_l07: [['小型車', 'sign.smallCars']],
 };
 
 export interface IntroOverlay {

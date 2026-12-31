@@ -42,7 +42,7 @@ const COLOR = {
   white: '#f3f3ee', blue: '#4a78d8', yellow: '#e8bc3c', wall: '#a59b8c', car: '#9aa0a8', scenery: '#83878d', obstacle: '#f0a23c', water: '#6fb1d8', sand: '#e6d6ae', earth: '#93806a',
   deck: '#a3a099', upperDeck: '#bcb9b1', ramp: '#8f8b83', column: '#4c4842', sky: '#cfe1ee',
 };
-const OBSTACLE_COLOR = { parked_car: COLOR.car, wall: 'rgba(120, 104, 84, 0.45)', garage_column: COLOR.column };
+const OBSTACLE_COLOR = { parked_car: COLOR.car, wall: 'rgba(120, 104, 84, 0.45)', garage_column: COLOR.column, snow_bank: '#eaf2f7' };
 const CURB_COLOR = { plain: '#b9b3a6', red: COLOR.red, white: '#ffffff', green: '#1f9a4c', blue: '#2456c4' };
 const POST_COLOR = { stop: COLOR.red, access: '#2456c4', vanAccess: '#2456c4' };
 /** 街上的設備：細長的畫一點，其他的照模型的佔地畫框；大件的寫名字。 */
@@ -347,7 +347,8 @@ function draw(level, plan) {
   // 夠寬的圖標題與數字同一行（名字太長的分兩行）、圖例一行；窄的一行一行往下排。
   const small = width >= 150 ? Math.min(3.4, width / 88) : 2.4;
   const wide = width >= 150 && title.length <= 11;
-  const notes = [...(wide ? [] : wrap(facts.split('・'), (width - 8) / small)), ...(width >= 150 ? [LEGEND.join('　')] : wrap(LEGEND, (width - 8) / small))];
+  const legend = level.obstaclesFt.some(({ type }) => type === 'snow_bank') ? [...LEGEND, '雪白 = 雪堤（擋得住車，不算碰撞）'] : LEGEND;
+  const notes = [...(wide ? [] : wrap(facts.split('・'), (width - 8) / small)), ...(width >= 150 ? [legend.join('　')] : wrap(legend, (width - 8) / small))];
   const headerFt = wide ? 20 : 14 + notes.length * small * 1.5;
   const height = (slope?.bottom ?? maxZFt) - minZFt + headerFt;
   const barX = minXFt + 6;

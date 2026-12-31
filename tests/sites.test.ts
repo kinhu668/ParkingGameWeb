@@ -266,8 +266,8 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
-/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、得來速的限高桿、昭和商店街店門口的燈籠比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l07: 9, w5_l03: 5.3, w5_l04: 11 };
+/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、得來速的限高桿、昭和商店街店門口的燈籠、旅館的門廊、停車塔的門比較低。 */
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l07: 9, w5_l03: 5.3, w5_l04: 11, w5_l05: 9.8, w5_l06: 6 };
 /** 車頭伸得進去的地方，掛在它上方的東西：車庫牆上的儲物櫃、店門口的暖簾。範圍與離地多高。 */
 const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
   w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
@@ -280,10 +280,13 @@ const STREET_ENDS: Readonly<Record<string, readonly LineFt[]>> = {
   w5_l02: [[-13.9, -92, 7.4, -92], [-13.9, 96, 7.4, 96]],
   w5_l03: [[-74, -10.2, -74, 10.2], [96, -10.2, 96, 10.2]],
   w5_l04: [[30, -78, 75.9, -78], [30, 100, 75.9, 100]],
+  w5_l05: [[-13.6, 111.55, -2.8, 111.55]],
+  w5_l06: [[26.6, -72.18, 44.7, -72.18], [26.6, 111.55, 44.7, 111.55]],
+  w5_l07: [[-33.63, 91.86, 33.63, 91.86], ...[-33.63, 33.63].flatMap((x): LineFt[] => [[x, 62.34, x, 91.86], [x, -85.3, x, -60.7]])],
 };
 
 test('有基地資料的關：五個世界的每一關', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06', 'w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w5_l01', 'w5_l02', 'w5_l03', 'w5_l04']);
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06', 'w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w5_l01', 'w5_l02', 'w5_l03', 'w5_l04', 'w5_l05', 'w5_l06', 'w5_l07']);
   // 街道本身就是能開的地方：街廓只有這種關有；日本的街，人行道與路緣一塊一塊給。
   for (const { id, level, plan } of SITE_LEVELS) {
     expect(plan.blocks.length > 0, id).toBe(plan.street === null && plan.japan === undefined && level.environment !== 'parking_garage');
@@ -314,7 +317,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const floorFt = (x: number, z: number): number => (split === undefined ? 0 : mToFt(split.ground.heightAt(ftToM(x), ftToM(z))));
   /** 不會動的碰撞盒：花圃與人行道，牆與柱子，建築一起畫的一棧板一棧板的貨。 */
   const boxesOf = (types: readonly ObstacleType[]) => level.obstaclesFt.filter(({ type }) => types.includes(type)).map(solidBox);
-  const WALLS = boxesOf(['wall', 'garage_column', 'pallet']);
+  const WALLS = boxesOf(['wall', 'garage_column', 'pallet', 'snow_bank']);
   const ISLANDS = [...boxesOf(['lamp_island']), ...WALLS];
   /** 這一點離「撞得到的東西」還有多遠：正的 = 在車開得到的地方，負的 = 在碰撞盒裡或邊界外多深。 */
   const freeFt = (x: number, z: number): number =>
@@ -338,8 +341,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const wings = plan.walks.flatMap(({ rect: [x0, z0, x1, z1], heights }): LineFt[] =>
     heights === undefined ? [] : [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]],
   );
-  /** 車輪擋的上面：輪胎頂到它就停住。 */
-  const onWheelStop = (x: number, z: number): boolean => (plan.wheelStops ?? []).some((stop) => Math.hypot(stop.x - x, stop.z - z) < 1.1);
+  /** 只擋輪胎的東西上面：車輪擋、停車塔鐵板的擋邊、門廊的台階。 */
+  const lowShapes = siteObstacles(plan, boundsFt).flatMap(({ shapes = [] }) => shapes.filter(({ low }) => low === true));
+  const onLowThing = (x: number, z: number): boolean => lowShapes.some(({ points }) => distanceToShape({ x: ftToM(x), z: ftToM(z) }, points) < ftToM(0.1));
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
 
@@ -360,7 +364,9 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     };
     const props = QUALITY_PRESETS.high.props;
     const plates = [...platesOf(createObstacleMeshes(level, 'low')), ...platesOf(createSiteProps(createSiteLayout(plan, props), props, false))];
-    expect(plates.length).toBeGreaterThan(0);
+    // 停車塔那一關路上沒有別的車。
+    const others = plan.cars.length + level.obstaclesFt.filter(({ type }) => type === 'parked_car').length;
+    expect(plates.length > 0).toBe(others > 0);
     expect(new Set(plates).size).toBe(plates.length);
   });
 
@@ -492,7 +498,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
         return [corner.x, corner.z, next.x, next.z];
       });
     });
-    const solid = level.obstaclesFt.filter(({ type }) => type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column' && type !== 'pallet');
+    const solid = level.obstaclesFt.filter(({ type }) => !['lamp_island', 'wall', 'garage_column', 'pallet', 'snow_bank'].includes(type));
     const edges = [...CURBS.flatMap(({ points }) => segmentsOf(traceCurb(points))), ...streetEdges(plan), ...wings, ...(STREET_ENDS[level.id] ?? [])];
     const covered = (x: number, z: number): boolean =>
       edges.some((line) => distanceTo(line, x, z) < 1.35 && !inOpening(x, z)) ||
@@ -632,7 +638,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     test('車開得到的地方只有貼地的東西', () => {
       const lowest = { x: 0, y: 0, z: 0, name: '' };
       for (const { name, x, y, z } of verticesOf(ground)) {
-        if (y > 0.05 && openFt(x, z) >= 1.3 && !onWheelStop(x, z)) {
+        if (y > 0.05 && openFt(x, z) >= 1.3 && !onLowThing(x, z)) {
           // 路緣的正面有一點斜度；圓角凸出去的不到 1.3 ft。
           expect.fail(`${name} (${x}, ${y}, ${z})`);
         }
@@ -909,7 +915,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
 
   test('車與車不重疊，輪子也不在花圃上', () => {
     const { parkedCars } = createSiteLayout(plan, { ...QUALITY_PRESETS.ultra.props, parkedCars: plan.cars.length });
-    const cars = [...parkedCars.map(boxOf), ...level.obstaclesFt.filter(({ type }) => !['lamp_island', 'wall', 'garage_column'].includes(type)).map(obbFromFt)];
+    const cars = [...parkedCars.map(boxOf), ...level.obstaclesFt.filter(({ type }) => !['lamp_island', 'snow_bank', 'wall', 'garage_column'].includes(type)).map(obbFromFt)];
     const walls = level.obstaclesFt.filter(({ type }) => type === 'wall' || type === 'garage_column').map(obbFromFt);
     cars.forEach((car, index) => {
       // 院子裡的佈景車停在圍籬後面：那裡整塊都是撞得到的牆。

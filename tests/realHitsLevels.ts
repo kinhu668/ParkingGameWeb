@@ -1,5 +1,5 @@
 // 「看得到的就是撞得到的」：一關畫出來的東西與會擋車的東西，高、低兩種畫質都對一遍。
-// 一關要開好幾萬個位置，全部的關分成幾組、一組一個測試檔（realHits1–9.test.ts），同時跑才快。
+// 一關要開好幾萬個位置，全部的關分成幾組、一組一個測試檔（realHits1–10.test.ts），同時跑才快。
 import { describe, expect, test } from 'vitest';
 import { mToFt } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
@@ -18,6 +18,7 @@ export const GROUPS: readonly (readonly string[])[] = [
   ['w3_l06', 'w4_l01', 'w4_l07'],
   ['w4_l02', 'w4_l03', 'w4_l06'],
   ['w5_l01', 'w5_l02', 'w5_l03', 'w5_l04'],
+  ['w5_l05', 'w5_l06', 'w5_l07'],
 ];
 
 /** 差這麼多（英尺，大約 9 公分）以內算對得上：門把、鉚釘、葉片的尖端不一根一根量。 */

@@ -137,12 +137,13 @@ function standing(plan: SitePlan): Shape[][] {
   ];
 }
 
-/** 車輪擋：輪胎頂到就停住，不算碰撞。 */
-function wheelStopObstacles({ wheelStops = [] }: SitePlan): Obstacle[] {
-  return wheelStops.map((stop) => {
-    const shapes = stand([WHEEL_STOP_OUTLINE_FT], stop, stop.headingDeg).map((shape): Shape => ({ ...shape, low: true }));
-    return { ...obstacleOf(shapes), limit: true, soft: 'wheelStop' };
-  });
+/** 車輪擋與停車塔鐵板的擋邊：輪胎頂到就停住，不算碰撞。 */
+function stopObstacles({ wheelStops = [], buildings }: SitePlan): Obstacle[] {
+  const stops = [
+    ...wheelStops.map((stop) => stand([WHEEL_STOP_OUTLINE_FT], stop, stop.headingDeg)),
+    ...buildings.flatMap((building) => (BUILDING_OUTLINES_FT[building.id]?.stops ?? []).map((outline) => stand([outline], building, turnDegOf(building)))),
+  ];
+  return stops.map((shapes) => ({ ...obstacleOf(shapes.map((shape): Shape => ({ ...shape, low: true }))), limit: true, soft: 'wheelStop' }));
 }
 
 export function siteObstacles(plan: SitePlan, { minXFt, maxXFt, minZFt, maxZFt }: BoundsFt): Obstacle[] {
@@ -162,5 +163,5 @@ export function siteObstacles(plan: SitePlan, { minXFt, maxXFt, minZFt, maxZFt }
     }
     groups.push(own);
   }
-  return [...groups.map(reachable).filter(({ length }) => length > 0).map(obstacleOf), ...wheelStopObstacles(plan)];
+  return [...groups.map(reachable).filter(({ length }) => length > 0).map(obstacleOf), ...stopObstacles(plan)];
 }

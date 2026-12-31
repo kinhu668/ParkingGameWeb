@@ -1,5 +1,5 @@
 // 第 5 世界（日本，docs/web-japan-plan.md）：關卡表、官方路線（零碰撞、把數 = max_moves、N 秒內），
-// 以及要倒車的三關「一把停不進去」的掃描（附拿掉擋路東西的對照組）。
+// 以及要倒車的四關「一把停不進去」的掃描（附拿掉擋路東西的對照組）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { degToRad } from '../src/core/units';
@@ -17,12 +17,15 @@ interface RawLevel {
   readonly obstacles: readonly { readonly type: string; readonly model?: string; readonly pos: readonly number[] }[];
 }
 
-/** id、環境、天氣、停法、車頭朝裡開進去的方向、max_moves、目標時間、時間上限。 */
+/** id、環境、天氣、停法、車頭朝裡開進去的方向、max_moves、目標時間、時間上限、官方路線用幾把。 */
 const PLAN = [
-  ['w5_l01', 'open_lot', 'clear', 'bay', 0, 1, 42, 120],
-  ['w5_l02', 'city_street', 'clear', 'parallel', undefined, 3, 46, 130],
-  ['w5_l03', 'city_street', 'dusk', 'bay', 0, 2, 50, 150],
-  ['w5_l04', 'city_street', 'rain_night', 'bay', 270, 2, 55, 160],
+  ['w5_l01', 'open_lot', 'clear', 'bay', 0, 1, 42, 120, 1],
+  ['w5_l02', 'city_street', 'clear', 'parallel', undefined, 3, 46, 130, 3],
+  ['w5_l03', 'city_street', 'dusk', 'bay', 0, 2, 50, 150, 2],
+  ['w5_l04', 'city_street', 'rain_night', 'bay', 270, 2, 55, 160, 2],
+  ['w5_l05', 'city_street', 'snow_night', 'bay', 180, 4, 55, 160, 2],
+  ['w5_l06', 'city_street', 'clear', 'bay', 270, 3, 40, 130, 1],
+  ['w5_l07', 'open_lot', 'night', 'bay', 240, 3, 45, 140, 2],
 ] as const;
 
 const WORLD_5 = worldLevels(5);
@@ -50,12 +53,15 @@ describe('第 5 世界的關卡表', () => {
   });
 });
 
-/** 街的走向、中線、半寬（英尺），與街上有幾台車（連玩家的）。5-2 是往北的單行道：右邊的路緣當作中線。 */
+/** 街的走向、中線、半寬（英尺），與街上有幾台車（連玩家的）。5-2、5-5、5-6、5-7 是往北的單行道：右邊的邊當作中線。 */
 const STREETS: Readonly<Record<string, readonly [along: 'x' | 'z', center: number, half: number, cars: number]>> = {
   w5_l01: ['x', 65.32, 13, 1],
   w5_l02: ['z', 7.4, 22, 8],
   w5_l03: ['x', 0, 9.85, 3],
   w5_l04: ['z', 52.95, 22.95, 10],
+  w5_l05: ['z', -2.79, 12, 1],
+  w5_l06: ['z', 44.69, 18, 1],
+  w5_l07: ['z', 7.38, 8, 1],
 };
 
 test.each(CASES)('%s：街上的每一台車都靠左，停在路邊的也一樣', (id, { startFt, obstaclesFt }) => {
@@ -82,11 +88,12 @@ describe.each(CASES)('%s 的官方路線', (id, level) => {
   };
   const session = drive(1);
 
-  test('過關、0 碰撞、3 星；把數就是 max_moves，三項挑戰都拿得到', () => {
+  test('過關、0 碰撞、3 星；把數不超過 max_moves，三項挑戰都拿得到', () => {
     expect(session.status).toBe('parked');
     expect(session.collisions).toBe(0);
     expect(session.result?.stars).toBe(3);
-    expect(session.moves).toBe(level.maxMoves);
+    expect(session.moves).toBe(PLAN.find(([each]) => each === id)?.[8]);
+    expect(session.moves).toBeLessThanOrEqual(level.maxMoves ?? 0);
     expect(stepsToSeconds(session.result?.timeSteps ?? Infinity)).toBeLessThanOrEqual(challengeTimeS(id));
     expect(sessionChallenges(session, challengeTimeS(id))).toEqual(expect.arrayContaining(['time', 'no_collisions', 'few_moves']));
   });
@@ -103,9 +110,11 @@ describe('一把停不進去：只往一個方向開（直線、或直走再轉�
     { id: 'w5_l02', what: '車格就在正前方', change: { start: { pos: [-9.84, 0, 60], heading: 0 } }, keep: ({ type }) => type !== 'parked_car' },
     { id: 'w5_l03', what: '車已經背對著車位', change: { start: { pos: [0, 0, 2], heading: 180 } }, keep: () => true },
     { id: 'w5_l04', what: '車已經在場內背對著車格', change: { start: { pos: [6, 0, 1.7], heading: 90 } }, keep: () => true },
+    { id: 'w5_l07', what: '兩排的跑車都開走了，車頭對著車格', change: { start: { pos: [5.98, 0, -13], heading: 240 } }, keep: ({ type }) => type !== 'parked_car' },
   ];
 
-  test.each(CASES.filter(([id]) => id !== 'w5_l01'))('%s：沒有任何一把能零碰撞過關', (_id, level) => {
+  // 5-1 本來就是一把；5-5 過橋以後直接開進車格、5-6 直直開進塔裡，也都是一把。
+  test.each(CASES.filter(([id]) => !['w5_l01', 'w5_l05', 'w5_l06'].includes(id)))('%s：沒有任何一把能零碰撞過關', (_id, level) => {
     expect(cleanSweeps(level)).toEqual([]);
   });
 

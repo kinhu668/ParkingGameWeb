@@ -46,6 +46,11 @@ import { SHUTTLE_BUS_LIGHTS, SHUTTLE_BUS_SOLIDS, createShuttleBus } from './shut
 import { createStorefrontRow } from './storefront';
 import type { BuildingBlock, BuildingOptions } from './storefrontKit';
 import { createHinodeMart } from './hinodeMart';
+import {
+  ONSEN_BRIDGE_LIGHTS, ONSEN_INN_LIGHTS, ONSEN_INN_SOLIDS, ONSEN_SHOPS_LIGHTS, ONSEN_SHOPS_SOLIDS, ONSEN_STREETSIDE_LIGHTS, REST_LOT_LIGHTS, REST_STOP_LIGHTS, REST_STOP_SOLIDS,
+  createOnsenBridge, createOnsenEast, createOnsenHills, createOnsenInn, createOnsenShops, createOnsenStreetside, createParkingTower, createRestLot, createRestRamps,
+  createRestSkyline, createRestStop, createTowerEast, createTowerSkyline, createTowerStreetside, createTowerWest,
+} from './japanDrafts';
 import { createFujiView } from './fujiView';
 import { createTeaFields } from './teaFields';
 import { createCherryTrees } from './cherryTrees';
@@ -137,6 +142,21 @@ const BUILDERS = {
   coinLot: { create: createCoinLot, baseFt: 0, light: { lights: COIN_LOT_LIGHTS, solids: COIN_LOT_SOLIDS } },
   neonStreetside: { create: createNeonStreetside, baseFt: 0, light: { lights: NEON_STREETSIDE_LIGHTS, solids: NEON_STREETSIDE_SOLIDS } },
   umbrellaPeople: { create: createUmbrellaPeople, baseFt: CURB_HEIGHT_FT },
+  onsenShops: { create: createOnsenShops, baseFt: 0, light: { lights: ONSEN_SHOPS_LIGHTS, solids: ONSEN_SHOPS_SOLIDS } },
+  onsenInn: { create: createOnsenInn, baseFt: 0, light: { lights: ONSEN_INN_LIGHTS, solids: ONSEN_INN_SOLIDS } },
+  onsenBridge: { create: createOnsenBridge, baseFt: 0, light: { lights: ONSEN_BRIDGE_LIGHTS, solids: [] } },
+  onsenStreetside: { create: createOnsenStreetside, baseFt: 0, light: { lights: ONSEN_STREETSIDE_LIGHTS, solids: [] } },
+  onsenEast: { create: createOnsenEast, baseFt: 0 },
+  onsenHills: { create: createOnsenHills, baseFt: 0 },
+  parkingTower: { create: createParkingTower, baseFt: 0 },
+  towerWest: { create: createTowerWest, baseFt: 0 },
+  towerEast: { create: createTowerEast, baseFt: 0 },
+  towerStreetside: { create: createTowerStreetside, baseFt: 0 },
+  towerSkyline: { create: createTowerSkyline, baseFt: 0 },
+  restStop: { create: createRestStop, baseFt: 0, light: { lights: REST_STOP_LIGHTS, solids: REST_STOP_SOLIDS } },
+  restLot: { create: createRestLot, baseFt: 0, light: { lights: REST_LOT_LIGHTS, solids: [] } },
+  restRamps: { create: createRestRamps, baseFt: 0 },
+  restSkyline: { create: createRestSkyline, baseFt: 0 },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;

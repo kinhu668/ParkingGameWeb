@@ -14,6 +14,7 @@ import {
 } from '../src/level/collision';
 import { LEVELS } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
+import { BUILDING_OUTLINES_FT } from '../src/level/obstacleOutlines';
 import { rulesFromLevel } from '../src/level/scoring';
 import { sitePlanOf } from '../src/sites';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
@@ -41,11 +42,12 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
   const obstacles = level.layout.obstacles ?? [];
   const wallCount = level.boundsFt === undefined ? 0 : 4;
 
-  test('會擋車的東西依序是 JSON 的障礙物、四面邊界、基地的路緣與街上的東西、車輪擋；規則由秒換成步', () => {
+  test('會擋車的東西依序是 JSON 的障礙物、四面邊界、基地的路緣與街上的東西、車輪擋與鐵板的擋邊；規則由秒換成步', () => {
     const rest = obstacles.slice(level.obstaclesFt.length);
     const plan = sitePlanOf(level);
     // 邊界與車輪擋只是停住，不算碰撞；沒有基地資料的關，邊界就是牆。
-    const firstStop = rest.length - (plan?.wheelStops?.length ?? 0);
+    const stops = (plan?.wheelStops?.length ?? 0) + (plan?.buildings ?? []).reduce((sum, { id }) => sum + (BUILDING_OUTLINES_FT[id]?.stops?.length ?? 0), 0);
+    const firstStop = rest.length - stops;
     expect(rest.map(({ limit }) => limit === true)).toEqual(rest.map((_, index) => plan !== undefined && (index < wallCount || index >= firstStop)));
     level.obstaclesFt.forEach(({ type, centerXFt, centerZFt, widthFt, lengthFt }, index) => {
       const obstacle = obstacles[index];

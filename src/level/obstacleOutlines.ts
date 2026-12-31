@@ -116,6 +116,8 @@ interface BuildingOutlines {
   readonly solid: readonly Outline[];
   /** 建築自己鋪的路緣與輪擋：只有輪胎碰得到。 */
   readonly low?: readonly Outline[];
+  /** 停車塔鐵板兩側的擋邊：跟車輪擋一樣，輪胎頂到就停住，不算碰撞。 */
+  readonly stops?: readonly Outline[];
 }
 
 /** 5-1 灌木裡的七面旗子站在哪裡：從對面看過來，要讓開空的那一格、店門與玻璃上的商品牌。 */
@@ -234,5 +236,20 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
       block(28.7, -31.5, 0.25, 85), block(28.7, 72, 0.25, 72), block(77.2, 17, 0.25, 182),
       ...[-40, 5, 80].map((z) => post(27.6, z, 0.65)), ...[-40, 20, 80].map((z) => post(78.3, z, 0.65)),
     ],
+  },
+  // 旅館門廊的四根柱子與底下的石階；外牆寫在關卡裡。
+  onsenInn: {
+    solid: [-7.71, 7.71].flatMap((x) => [block(x, 0.38, 0.85, 0.75), block(x, 5.74, 0.85, 0.85)]),
+    low: [block(0.0, 3.12, 17.72, 6.23)],
+  },
+  // 小神社：石欄杆、鳥居的兩根柱子、門口中間擋車的石柱，與高一階的地。
+  towerWest: {
+    solid: [block(-88.58, -0.62, 9.51, 0.59), block(-69.23, -0.62, 9.51, 0.59), post(-83.04, -2.46, 0.85), post(-74.77, -2.46, 0.85), post(-78.9, -1.148, 0.7874)],
+    low: [block(-78.9, -14.76, 29.53, 29.53)],
+  },
+  // 門旁邊的操作盤、空地角上的紅綠燈柱子；鐵板兩側的擋邊。
+  parkingTower: {
+    solid: [block(6.97, 13.44, 2.46, 1.15), post(-11.98, 25.66, 0.98)],
+    stops: [-3.5, 3.5].map((x) => block(x, -0.49, 0.31, 16.08)),
   },
 };

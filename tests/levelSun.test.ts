@@ -70,6 +70,7 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     ['w4_l07', '速食店朝停車場的那一面', { x: 0, z: 1 }, 0.85],
     ['w5_l01', '便利商店的正面與後面的富士山', { x: 0, z: 1 }, 0.6],
     ['w5_l02', '櫻花朝起點的那一面', { x: 0, z: 1 }, 0.95],
+    ['w5_l06', '停車塔朝街的那一面', { x: 1, z: 0 }, 0.25],
   ] as const)('%s：%s，照得到太陽', (id, _what, facing, least) => {
     const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG[id] ?? NaN));
     expect(toSun.x * facing.x + toSun.z * facing.z).toBeGreaterThan(least);

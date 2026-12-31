@@ -1,0 +1,29 @@
+{
+  "id": "w5_l06",
+  "name_key": "level.w5_l06.name",
+  "world": 5,
+  "environment": "city_street",
+  "weather": "clear",
+  "vehicle": "hothatch",
+  "paint": "white",
+  "max_moves": 3,
+  "time_limit": 130,
+  "target_time": 40,
+  "max_collisions": 4,
+  "parking": "bay",
+  "head_in_heading": 270,
+  "bounds": { "min": [-19.685, -72.178], "max": [45.997, 111.549] },
+  "start": { "pos": [35.663, 0, 78.74], "heading": 0 },
+  "target": { "pos": [0, 0, 0], "heading": 270, "size": [7.087, 17.552] },
+  "obstacles": [
+    { "type": "wall", "pos": [3.478, 0, 38.632], "heading": 0, "size": [46.325, 51.017] },
+    { "type": "wall", "pos": [3.478, 0, 102.608], "heading": 0, "size": [46.325, 17.881] },
+    { "type": "wall", "pos": [3.478, 0, -42.651], "heading": 0, "size": [46.325, 59.055] },
+    { "type": "wall", "pos": [12.369, 0, 7.521], "heading": 0, "size": [0.984, 6.512] },
+    { "type": "wall", "pos": [12.369, 0, -7.521], "heading": 0, "size": [0.984, 6.512] },
+    { "type": "wall", "pos": [-0.066, 0, 10.392], "heading": 0, "size": [23.885, 0.771] },
+    { "type": "wall", "pos": [-0.066, 0, -10.392], "heading": 0, "size": [23.885, 0.771] },
+    { "type": "wall", "pos": [-11.975, 0, 0], "heading": 0, "size": [2.297, 20.013] },
+    { "type": "wall", "pos": [45.341, 0, 19.685], "heading": 0, "size": [1.312, 183.727] }
+  ]
+}

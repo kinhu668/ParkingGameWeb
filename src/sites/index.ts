@@ -19,13 +19,16 @@ import { MAIN_STREET } from './mainStreet';
 import { MARKET } from './market';
 import { NEON_STREET } from './neonStreet';
 import { NURSERY } from './nursery';
+import { ONSEN_STREET } from './onsenStreet';
 import { PLAZA } from './plaza';
 import { PUBLIC_GARAGE } from './publicGarage';
 import { RAIN_HILL } from './rainHill';
+import { REST_AREA } from './restArea';
 import { RIVERSIDE } from './riverside';
 import { ROOFTOP } from './rooftop';
 import { SHOWA_STREET } from './showaStreet';
 import type { SitePlan } from './sitePlan';
+import { TOWER_ALLEY } from './towerAlley';
 
 const SITES: Readonly<Record<string, SitePlan>> = {
   w1_l01: MARKET,
@@ -54,6 +57,9 @@ const SITES: Readonly<Record<string, SitePlan>> = {
   w5_l02: RIVERSIDE,
   w5_l03: SHOWA_STREET,
   w5_l04: NEON_STREET,
+  w5_l05: ONSEN_STREET,
+  w5_l06: TOWER_ALLEY,
+  w5_l07: REST_AREA,
 };
 
 /** 這一關的基地；沒有就是 undefined。 */

@@ -74,7 +74,7 @@ describe('關卡 JSON 的停放車輛', () => {
     const all = withCars.flatMap((level) =>
       level.obstaclesFt.flatMap((obstacle) => (obstacle.model === undefined ? [] : [obstacle.model])),
     );
-    expect(CAR_MODEL_IDS.filter((model) => !all.includes(model) && !model.startsWith('show_'))).toEqual(['sedan']);
+    expect(CAR_MODEL_IDS.filter((model) => !all.includes(model))).toEqual(['sedan']);
     const firstTwo = new Set(
       withCars.map((level) =>
         level.obstaclesFt

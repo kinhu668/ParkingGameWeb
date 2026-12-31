@@ -36,10 +36,15 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const { spot } = level.layout;
   const shot = plan.resultShot;
 
-  test.each([['橫的', 16 / 9], ['直立的手機', 390 / 844]] as const)('遠距離跟車，%s畫面：起點是低的擺位，往車位開時慢慢升高；日本只有直立的手機才升高', (_name, aspect) => {
+  test.each([['橫的', 16 / 9], ['直立的手機', 390 / 844]] as const)('遠距離跟車，%s畫面：起點是低的擺位，往車位開時慢慢升高；日本只有直立的手機才升高，停車塔裡再放低', (_name, aspect) => {
     const rigAt = chaseFarFor(level);
     const { startState } = level.layout;
     expect(rigAt?.(startState, aspect).heightM).toBeCloseTo(ftToM(plan.japan === undefined ? 14.5 : 13), 6);
+    if (plan.lowView !== undefined) {
+      // 停車塔裡降到門楣底下。
+      expect(rigAt?.(spot, aspect).heightM).toBeCloseTo(ftToM(5.5), 6);
+      return;
+    }
     if (plan.japan !== undefined && aspect > 1) {
       expect(rigAt?.(spot, aspect)).toEqual(rigAt?.(startState, aspect));
       return;

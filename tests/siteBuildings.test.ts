@@ -58,7 +58,15 @@ interface Rules {
   readonly front?: number;
 }
 
-const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
+/** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
+const DRAFTS = [
+  'onsenShops', 'onsenInn', 'onsenBridge', 'onsenStreetside', 'onsenEast', 'onsenHills',
+  'parkingTower', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline',
+  'restStop', 'restLot', 'restRamps', 'restSkyline',
+] as const satisfies readonly SiteBuildingId[];
+type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
+
+const RULES: Readonly<Record<Finished, Rules>> = {
   marketRow: {
     environment: 'open_lot',
     left: -103.5,
@@ -669,7 +677,7 @@ function cornersOf(building: Group): Corner[] {
   });
 }
 
-const FINISHED = Object.keys(RULES) as readonly SiteBuildingId[];
+const FINISHED = Object.keys(RULES) as readonly Finished[];
 const CASES = FINISHED.flatMap((id) => (['low', 'high'] as const).map((detail) => ({ id, detail })));
 
 describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
@@ -740,7 +748,7 @@ describe.each(CASES)('$id，細節 $detail', ({ id, detail }) => {
 
 /** 坡上的房子一棟一棟自己站平：照那一關真的坡度再做一次（上面是平地）。錯層的車庫自己就有高低。 */
 const ON_HILLS = SITE_LEVELS.flatMap(({ level: { layout: { terrain } }, plan }) =>
-  terrain === undefined || terrain.split !== undefined ? [] : plan.buildings.flatMap((site) => (['low', 'high'] as const).map((detail) => ({ id: site.id, detail, site, terrain }))),
+  terrain === undefined || terrain.split !== undefined ? [] : plan.buildings.flatMap((site) => (['low', 'high'] as const).map((detail) => ({ id: site.id as Finished, detail, site, terrain }))),
 );
 
 test.each(ON_HILLS)('$id，細節 $detail：照那一關的坡度做，左右、繪製數與三角形數一樣在範圍裡', ({ id, detail, site, terrain }) => {

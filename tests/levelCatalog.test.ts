@@ -38,7 +38,7 @@ const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   3: ['w3_l01', 'w3_l04', 'w3_l03', 'w3_l06'],
   // 窄位脫困。
   4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07'],
-  5: ['w5_l01', 'w5_l02', 'w5_l03', 'w5_l04'],
+  5: ['w5_l01', 'w5_l02', 'w5_l03', 'w5_l04', 'w5_l05', 'w5_l06', 'w5_l07'],
 };
 const ALL_IDS = Object.values(WORLD_IDS).flat();
 
@@ -265,13 +265,14 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
     expect(PROTOTYPE_LEVEL.vehicle).toBe('sedan');
   });
 
-  test('六台都出場至少 3 關，每台至少有兩種漆色；小小的輕敞篷只在日本', () => {
-    for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan' && car !== 'keiroadster')) {
+  test('六台都出場至少 3 關，每台至少有兩種漆色；小小的輕敞篷與轉子跑車只在日本', () => {
+    for (const id of PLAYER_CAR_IDS.filter((car) => !['sedan', 'keiroadster', 'rotary'].includes(car))) {
       const own = levels.filter((level) => level.vehicle === id);
       expect(own.length, id).toBeGreaterThanOrEqual(3);
       expect(new Set(own.map((level) => level.paint)).size, id).toBeGreaterThanOrEqual(2);
     }
     expect(levels.filter((level) => level.vehicle === 'keiroadster').map((level) => level.id)).toEqual(['w5_l02']);
+    expect(levels.filter((level) => level.vehicle === 'rotary').map((level) => level.id)).toEqual(['w5_l07']);
   });
 
   test('兩台敞篷只在不下雨的關卡；1-1 是黑白的 liftback', () => {
@@ -574,7 +575,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
   test('六種環境都用到；天氣除了雷雨（只能用 `?weather=storm` 看）都用到', () => {
     expect(new Set(LEVELS.map((level) => level.environment)).size).toBe(6);
     const used = new Set(LEVELS.map((level) => level.weather));
-    expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm', 'snow_night']);
+    expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm']);
   });
 
   test('路邊平行停車都在第 2 世界與日本', () => {
@@ -651,6 +652,9 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w5_l02', null],
     ['w5_l03', 0],
     ['w5_l04', 270],
+    ['w5_l05', 180],
+    ['w5_l06', 270],
+    ['w5_l07', 240],
   ];
 
   test('表涵蓋目錄裡每一個停進去的關；開出去的關沒有車位可停：沒有停車種類，也沒有車頭入庫的方向', () => {

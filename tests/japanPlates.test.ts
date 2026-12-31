@@ -41,8 +41,8 @@ describe('日本的車牌', () => {
 
   test('地名是編的，每個日本的場地一個', () => {
     const regions = SITE_LEVELS.flatMap(({ plan }) => plan.japan ?? []);
-    expect(regions).toHaveLength(4);
-    expect(new Set(regions).size).toBe(4);
+    expect(regions).toHaveLength(7);
+    expect(new Set(regions).size).toBe(7);
     for (const region of regions) {
       expect(REAL_REGIONS).not.toContain(region);
     }
