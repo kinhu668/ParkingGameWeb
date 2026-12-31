@@ -38,6 +38,7 @@ const PLANNED_KEYS = [
   'result.collisions',
   'result.angle',
   'result.next',
+  'result.nextHint',
   'result.retry',
   'result.levelSelect',
   'pause.title',

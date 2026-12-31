@@ -225,6 +225,11 @@ describe('navigationSearch：換關／回關卡選擇的查詢字串', () => {
     expect(parseWorldParam(navigationSearch('?level=w4_l02&world=4', undefined, 'en'))).toBe(4);
   });
 
+  test('進別的世界的關（過關接到下一個世界）：網址原本有 world 就跟著改，沒有就不加', () => {
+    expect(navigationSearch('?level=w4_l07&world=4&lang=en', 'w5_l01', 'en', 5)).toBe('?level=w5_l01&world=5&lang=en');
+    expect(navigationSearch('?level=w4_l07&lang=en', 'w5_l01', 'en', 5)).toBe('?level=w5_l01&lang=en');
+  });
+
   test('進關：加上 level，放在最前面；quality、lang、view 原樣保留', () => {
     expect(navigationSearch('?quality=low&lang=zh-TW&view=top', 'w1_l01', 'zh-TW')).toBe(
       '?level=w1_l01&quality=low&lang=zh-TW&view=top',

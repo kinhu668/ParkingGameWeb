@@ -492,6 +492,10 @@ body {
   font-size: 15px;
 }
 
+.hud-status-hint + .hud-status-hint {
+  margin-top: 2px;
+}
+
 /* 挑戰打鉤：星星下面一排，放不下就換行。display 會蓋掉 hidden 的預設樣式，所以明確寫隱藏規則。 */
 .result-challenges {
   display: flex;

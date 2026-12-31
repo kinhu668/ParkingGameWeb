@@ -150,20 +150,26 @@ export function parseShowAngles(urlSearch: string): ShowAngles {
  * 換關／回關卡選擇要去的查詢字串：`level` 換成目的地，其餘參數（`quality`、`view`、`unlock`、`world`…）原樣保留。
  * 網址原本有 `lang` 就改成現在的語言：玩家在這一頁按過語言按鈕的話，不會被舊的參數蓋回去
  * （原本沒有 `lang` 就不加，由存檔或瀏覽器語言決定）。
+ * 同樣地，網址原本有 `world` 就改成要進的那一關的世界：過關接到下一個世界之後，回關卡選擇才會開在那個世界。
  * @param urlSearch 目前的 `window.location.search`
  * @param levelId 要進的關卡；undefined = 回關卡選擇（拿掉 `level`）
  * @param locale 目前的語言
+ * @param world 要進的關卡在哪個世界；undefined = 回關卡選擇，`world` 不動
  * @returns 含開頭 `?` 的查詢字串；沒有任何參數時是空字串
  */
 export function navigationSearch(
   urlSearch: string,
   levelId: string | undefined,
   locale: Locale,
+  world?: number,
 ): string {
   const params = new URLSearchParams(urlSearch);
   params.delete(LEVEL_PARAM);
   if (params.has(LANG_PARAM)) {
     params.set(LANG_PARAM, locale);
+  }
+  if (world !== undefined && params.has(WORLD_PARAM)) {
+    params.set(WORLD_PARAM, String(world));
   }
   const next = new URLSearchParams();
   // 關卡放最前面，網址一眼看得出在哪一關。

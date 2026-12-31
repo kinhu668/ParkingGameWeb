@@ -1,7 +1,8 @@
 // 進度：解鎖規則（關卡與世界）與「過關後怎麼更新存檔」。純函式，不 import three、不碰 DOM。
 // 「已解鎖」不另外存，一律由各關星數推導（計畫 7.1）。
 import { levelRecord, type SaveData, type SavedStars } from '../core/save';
-import { levelById, worldLevels } from './levelCatalog';
+import { WORLDS, levelById, nextLevelId, worldLevels } from './levelCatalog';
+import { PROTOTYPE_WORLD } from './levelSchema';
 
 /** 解鎖下一關需要的星數：前一關過關（至少 1 星）就行。 */
 export const STARS_TO_UNLOCK_NEXT = 1;
@@ -93,6 +94,29 @@ export function isUnlocked(levelId: string, save: SaveData, unlockAll = false): 
       save,
     )
   );
+}
+
+/**
+ * 過關後的「下一關」：同一個世界的下一關；這個世界玩完了，就是後面的世界裡第一個開著的關；
+ * 後面沒有了，回頭找第一個還沒過的關，全部都過了就從第 1 關再來。原型關與不認得的 id 沒有下一關。
+ * @param save 已經記進這一次成績的存檔：剛拿到的星可能正好打開下一個世界
+ */
+export function nextOpenLevelId(
+  levelId: string,
+  save: SaveData,
+  unlockAll = false,
+): string | undefined {
+  const world = levelById(levelId)?.world;
+  const sibling = nextLevelId(levelId);
+  if (sibling !== undefined || world === undefined || world === PROTOTYPE_WORLD) {
+    return sibling;
+  }
+  const open = WORLDS.flatMap(worldLevels).filter(({ id }) => isUnlocked(id, save, unlockAll));
+  const next =
+    open.find((level) => level.world > world) ??
+    open.find(({ id }) => bestStars(save, id) === 0) ??
+    open[0];
+  return next?.id;
 }
 
 /** 這一關存檔裡曾經拿過的挑戰 id；沒過關是空的。 */

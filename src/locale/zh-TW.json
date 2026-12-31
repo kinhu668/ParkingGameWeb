@@ -61,6 +61,7 @@
   "result.moves": "{moves} 把／目標 {target} 把",
   "result.movesOne": "{moves} 把／目標 {target} 把",
   "result.next": "下一關",
+  "result.nextHint": "按 Enter 進下一關",
   "result.retry": "重來",
   "result.levelSelect": "關卡選擇",
   "result.challenges": "挑戰",

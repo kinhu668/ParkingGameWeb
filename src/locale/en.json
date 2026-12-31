@@ -61,6 +61,7 @@
   "result.moves": "{moves} moves / target {target}",
   "result.movesOne": "{moves} move / target {target}",
   "result.next": "Next level",
+  "result.nextHint": "Press Enter for the next level",
   "result.retry": "Retry",
   "result.levelSelect": "Level select",
   "result.challenges": "Challenges",

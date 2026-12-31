@@ -5,9 +5,12 @@ import { challengesForLayout, sessionChallenges, type ChallengeId } from '../lev
 import { angleErrorRad } from '../level/parkingJudge';
 import { UNLIMITED_RULES, stepsToSeconds, type FailReason } from '../level/scoring';
 import type { Session } from '../level/session';
-import { fillTemplate } from './controlsPanel';
+import { fillTemplate, keysText } from './controlsPanel';
 import type { UiBuilder } from './dom';
 import { formatAngleDeg, formatCollisions, formatStars, formatTime } from './format';
+
+/** 進下一關的鍵：主鍵盤與數字鍵盤的 Enter。 */
+const NEXT_LEVEL_CODES: readonly string[] = ['Enter', 'NumpadEnter'];
 
 /** 失敗原因 → 說明的翻譯鍵；少列一個原因會編譯失敗。 */
 const FAIL_REASON_LABELS: Readonly<Record<FailReason, TranslationKey>> = {
@@ -119,7 +122,7 @@ export interface LevelActions {
   readonly restart: () => void;
   /** 回關卡選擇。 */
   readonly levelSelect: () => void;
-  /** 進下一關；這一關沒有下一關（最後一關、原型關）就是 undefined，不顯示按鈕。 */
+  /** 直接進下一關（這個世界玩完了就接到下一個世界）；原型關沒有下一關，是 undefined，不顯示按鈕。 */
   readonly nextLevel: (() => void) | undefined;
 }
 
@@ -132,13 +135,13 @@ export interface ResultsPanel {
  * 在 root 裡建立結算面板（一開始隱藏），並訂閱語言切換。
  * `#hud-status[data-status]` 是 parked 或 failed；成功時 `#result-stars[data-stars]` 是星數，
  * `#result-challenges` 裡每一項 `[data-challenge]` 的 `data-state` 是 earned、best 或 none。
- * @param restartKeys 目前綁在「重來」上的鍵（提示文字用）
+ * @param restartCodes 目前綁在「重來」上的鍵
  */
 export function createResultsPanel(
   ui: UiBuilder,
   root: HTMLElement,
   actions: LevelActions,
-  restartKeys: () => string,
+  restartCodes: () => readonly string[],
 ): ResultsPanel {
   const overlay = ui.element('div', 'hud-status', root);
   overlay.id = 'hud-status';
@@ -182,11 +185,29 @@ export function createResultsPanel(
       : ui.button('result-next', 'panel-button panel-button-primary', buttons, 'result.next', nextLevel);
   ui.button('result-retry', 'panel-button', buttons, 'result.retry', actions.restart);
   ui.button('result-select', 'panel-button', buttons, 'result.levelSelect', actions.levelSelect);
+  const nextHint =
+    nextButton === undefined
+      ? undefined
+      : ui.translatedElement('div', 'hud-status-hint', panel, 'result.nextHint');
   ui.translatedElement('div', 'hud-status-hint', panel, 'status.restartHint', (text) =>
-    fillTemplate(text, { key: restartKeys() }),
+    fillTemplate(text, { key: keysText(restartCodes()) }),
   );
 
   let shown: ResultReadout | null = null;
+
+  // 過關後按 Enter 就進下一關，不必拿滑鼠。用 Tab 走到某顆按鈕上時，Enter 是那顆按鈕的；
+  // 玩家把 Enter 綁給「重來」時照他的意思。帶修飾鍵的是瀏覽器快捷鍵，按住不放的也不算。
+  window.addEventListener('keydown', (event) => {
+    if (
+      shown?.outcome === 'parked' &&
+      NEXT_LEVEL_CODES.includes(event.code) &&
+      !restartCodes().includes(event.code) &&
+      !(event.target instanceof HTMLButtonElement) &&
+      !(event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+    ) {
+      nextLevel?.();
+    }
+  });
 
   /**
    * 一項挑戰：勾選框（樣式看 data-state）＋ 名稱。
@@ -254,8 +275,9 @@ export function createResultsPanel(
       movesLine.dataset.moves = String(moves.count);
       movesLine.dataset.target = String(moves.target);
     }
-    if (nextButton !== undefined) {
+    if (nextButton !== undefined && nextHint !== undefined) {
       nextButton.hidden = shown.outcome !== 'parked';
+      nextHint.hidden = nextButton.hidden || restartCodes().includes('Enter');
     }
   }
 

@@ -69,12 +69,11 @@ import {
   LEVEL_IDS,
   entryWorld,
   levelById,
-  nextLevelId,
   resolveLevelRequest,
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
-import { bestChallenges, recordResult } from './level/progress';
+import { bestChallenges, nextOpenLevelId, recordResult } from './level/progress';
 import { bakedSurfaces } from './materials/surfaceLibrary';
 import { PROTOTYPE_LEVEL } from './level/prototypeLayout';
 import { rearClearanceFt } from './level/rearSensor';
@@ -194,7 +193,8 @@ function browserSessionStorage(): Storage | undefined {
  * @param levelId 要進的關卡；undefined = 回關卡選擇
  */
 function navigateTo(levelId: string | undefined): void {
-  const search = navigationSearch(window.location.search, levelId, getLocale());
+  const world = levelId === undefined ? undefined : levelById(levelId)?.world;
+  const search = navigationSearch(window.location.search, levelId, getLocale(), world);
   window.location.assign(`${window.location.pathname}${search}`);
 }
 
@@ -251,7 +251,6 @@ function runGame(
   // 面板上的按鈕：重來留在這一頁（下一幀處理，與按重來鍵同一條路），其餘換網址。
   let restartRequested = false;
   let paused = false;
-  const nextId = nextLevelId(level.id);
   // 按鍵綁定的存取：HUD（操作說明、按鍵設定面板）與螢幕操作層（鍵帽）用同一份。
   // 不論在哪裡改的鍵，套用後三個地方一起重畫。
   const controlsAccess: ControlsAccess = {
@@ -294,10 +293,12 @@ function runGame(
         navigateTo(undefined);
       },
       nextLevel:
-        nextId === undefined
+        level.world === PROTOTYPE_WORLD
           ? undefined
           : () => {
-              navigateTo(nextId);
+              // 按的時候才算：這一局的星數已經寫進存檔，可能正好打開下一個世界。
+              const unlockAll = parseUnlockAllParam(window.location.search);
+              navigateTo(nextOpenLevelId(level.id, loadSave(storage), unlockAll));
             },
     },
     () => {

@@ -1,7 +1,7 @@
 // 進度：解鎖規則（由星數推導）、`?unlock=all`、過關後星數取大／時間取小／挑戰取聯集。
 import { describe, expect, test } from 'vitest';
 import { EMPTY_SAVE, LEVELS_REVISION, SAVE_STORAGE_KEY, loadSave, parseSave, type SaveData } from '../src/core/save';
-import { worldLevels } from '../src/level/levelCatalog';
+import { WORLDS, worldLevels } from '../src/level/levelCatalog';
 import {
   STARS_TO_UNLOCK_NEXT,
   bestChallenges,
@@ -9,6 +9,7 @@ import {
   isUnlocked,
   isUnlockedIn,
   isWorldUnlocked,
+  nextOpenLevelId,
   recordResult,
   starsToUnlockWorld,
   worldStars,
@@ -78,6 +79,52 @@ describe('isUnlocked：目錄裡的關卡', () => {
 
   test('原型關（不在關卡選擇裡）不受進度影響', () => {
     expect(isUnlocked('prototype', EMPTY_SAVE)).toBe(true);
+  });
+});
+
+describe('nextOpenLevelId：過關後「下一關」去哪裡', () => {
+  const ids = (world: number): readonly string[] => worldLevels(world).map((level) => level.id);
+  const lastOf = (world: number): string => ids(world).at(-1) ?? '';
+
+  /** 這幾關各拿 stars 顆星的存檔。 */
+  function passed(levelIds: readonly string[], stars: 1 | 3): SaveData {
+    return saveWith(Object.fromEntries(levelIds.map((id) => [id, { stars, bestTimeS: 30, challenges: [] }])));
+  }
+
+  test('同一個世界裡就是下一關，不看存檔（過了這一關它就開了）', () => {
+    for (const world of WORLDS) {
+      for (const [index, id] of ids(world).slice(0, -1).entries()) {
+        expect(nextOpenLevelId(id, EMPTY_SAVE), id).toBe(ids(world)[index + 1]);
+      }
+    }
+  });
+
+  test('一個世界的最後一關：接到下一個世界的第 1 關', () => {
+    const save = passed(WORLDS.flatMap(ids), 3);
+    for (const world of WORLDS.slice(0, -1)) {
+      expect(nextOpenLevelId(lastOf(world), save), `第 ${world} 世界`).toBe(ids(world + 1)[0]);
+    }
+  });
+
+  test('下一個世界還鎖著：跳到後面第一個開著的世界', () => {
+    // 第 1 世界六關各 1 星：第 2 世界（7 顆）還鎖著，第 4 世界（6 顆）開了。
+    expect(nextOpenLevelId(lastOf(1), passed(ids(1), 1))).toBe(ids(4)[0]);
+    // 剛拿到的星正好打開第 2 世界。
+    expect(nextOpenLevelId(lastOf(1), passed(ids(1), 3))).toBe(ids(2)[0]);
+    // ?unlock=all：每個世界都開著。
+    expect(nextOpenLevelId(lastOf(1), EMPTY_SAVE, true)).toBe(ids(2)[0]);
+  });
+
+  test('最後一個世界也玩完了：回頭找第一個還沒過的關；全部都過了就從第 1 關再來', () => {
+    const last = lastOf(5);
+    expect(nextOpenLevelId(last, passed(ids(5), 1))).toBe(ids(1)[0]);
+    expect(nextOpenLevelId(last, passed([...ids(1).slice(0, 2), ...ids(5)], 1))).toBe(ids(1)[2]);
+    expect(nextOpenLevelId(last, passed(WORLDS.flatMap(ids), 1))).toBe(ids(1)[0]);
+  });
+
+  test('原型關與不認得的 id 沒有下一關', () => {
+    expect(nextOpenLevelId('prototype', EMPTY_SAVE, true)).toBeUndefined();
+    expect(nextOpenLevelId('w9_l99', EMPTY_SAVE, true)).toBeUndefined();
   });
 });
 

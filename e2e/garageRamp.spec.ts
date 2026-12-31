@@ -5,7 +5,7 @@ import { expect, OUTPUT_DIR, test } from './fixtures';
 
 const DRIVE_VIEWPORT = { width: 480, height: 270 };
 
-test('w3_l06：借坡道調頭停妥，零碰撞', async ({ page }) => {
+test('w3_l06：借坡道調頭停妥，零碰撞；它是第 3 世界的最後一關，「下一關」直接接到下一個開著的世界', async ({ page }) => {
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -34,5 +34,9 @@ test('w3_l06：借坡道調頭停妥，零碰撞', async ({ page }) => {
   expect(climbed).toBe(true);
   expect(parked).toMatchObject({ status: 'parked', collisions: 0 });
   await expect(grade).toHaveText('0%');
+
+  // 只有這一關的星：第 4 世界（6 顆）還鎖著，接到一開始就開著的第 5 世界，不必回關卡選擇再點。
+  await page.locator('#result-next').click();
+  await expect(page.locator('html')).toHaveAttribute('data-level', 'w5_l01');
   expect(errors).toEqual([]);
 });

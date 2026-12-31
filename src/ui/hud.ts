@@ -409,7 +409,7 @@ export function createHud(
 
   // 結算面板（停妥或失敗才顯示）、暫停面板、按鍵設定面板（開著時蓋住暫停面板）。
   let paused = false;
-  const results = createResultsPanel(ui, root, actions, () => keysText(controls.current().restart));
+  const results = createResultsPanel(ui, root, actions, () => controls.current().restart);
   const pausePanel = createPausePanel(
     ui,
     root,

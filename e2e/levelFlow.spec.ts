@@ -209,7 +209,7 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   expect((await nextSnapshot(page)).status).toBe('ready');
 });
 
-test('結算的「重來」留在頁內、「下一關」換網址並保留參數；成績只會變好', async ({ page }) => {
+test('結算的「重來」留在頁內；按 Enter 直接進下一關並保留參數；成績只會變好', async ({ page }) => {
   test.slow();
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(`/?level=${FIRST_LEVEL_ID}&lang=zh-TW&view=top&quality=low`);
@@ -249,8 +249,9 @@ test('結算的「重來」留在頁內、「下一關」換網址並保留參�
     challenges: [...new Set([...firstChallenges, ...secondChallenges])],
   });
 
-  // 下一關：換網址，quality、lang、view 保留。
-  await page.locator('#result-next').click();
+  // 下一關：不用滑鼠，按 Enter 就去（按鈕在 garageRamp.spec.ts 點）。換網址，quality、lang、view 保留。
+  await expect(status.locator('.hud-status-hint')).toHaveText(['按 Enter 進下一關', '按 Backspace / T 重來']);
+  await page.keyboard.press('Enter');
   await expect(page.locator('html')).not.toHaveAttribute('data-level', FIRST_LEVEL_ID);
   await expect(page.locator('html')).toHaveAttribute('data-level', /^w1_l\d{2}$/);
   const params = new URL(page.url()).searchParams;
