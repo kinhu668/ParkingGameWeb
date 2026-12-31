@@ -1908,6 +1908,22 @@ body {
   bottom: calc(var(--touch-clear-bottom, 80px) + 48px);
 }
 
+/* 停車塔的字幕燈：往前開的時候車尾在下面，不能擋，改到上面車位方向指標的位置（這時候不用再指方向）。倒車時上面是倒車輔助的小畫面，留在下面。 */
+#hud[data-touch='on']:has(#hud-gear[data-gear='forward']) .hud-tower {
+  top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + 76px);
+  bottom: auto;
+}
+
+#hud[data-touch='on']:has(#hud-gear[data-gear='forward']) .hud-tower:not([hidden]) ~ .hud-target-pointer {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  #hud[data-touch='on']:has(#hud-gear[data-gear='forward']) .hud-tower {
+    top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + 114px);
+  }
+}
+
 #hud[data-touch='on'] .hud-camera {
   bottom: var(--touch-clear-bottom, 80px);
 }
