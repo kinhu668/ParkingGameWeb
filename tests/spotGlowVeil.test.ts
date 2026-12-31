@@ -71,7 +71,7 @@ describe('光幕很淡：不是實心的東西', () => {
 
   test('幾何：四個邊各一片、從光牆的頂端到 veil.heightM、沒有頂蓋；每個頂點的不透明度照高度', () => {
     const { spot } = PROTOTYPE_LAYOUT;
-    const geometry = createVeilGeometry(spot);
+    const geometry = createVeilGeometry(spot, CONFIG.heightM);
     const position = geometry.getAttribute('position');
     const alpha = geometry.getAttribute('alpha');
     const along = geometry.getAttribute('along');

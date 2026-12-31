@@ -13,6 +13,7 @@ import {
   createGlowGeometry,
   createSpotGlow,
   glowGreenMix,
+  glowHeightM,
   glowParkedFade,
   glowPulse,
   glowWallAlpha,
@@ -26,7 +27,7 @@ import {
   SPOT_GLOW_CONFIG as CONFIG,
   SPOT_MARKING_CONFIG,
 } from '../src/render/renderConfig';
-import { PLAYER_CARS } from '../src/vehicle/playerCars';
+import { carOf, PLAYER_CARS } from '../src/vehicle/playerCars';
 
 const FRAME_SECONDS = 1 / 60;
 const EPSILON_M = 1e-5;
@@ -174,7 +175,7 @@ describe('位置與形狀：貼著車位輪廓、從地面升起的矮牆', () =
   });
 
   test('很小的車位：光暈不會縮過中心', () => {
-    const geometry = createGlowGeometry({ widthM: 0.6, lengthM: 4 });
+    const geometry = createGlowGeometry({ widthM: 0.6, lengthM: 4 }, CONFIG.heightM);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox;
     expect(box?.max.x).toBeCloseTo(0.3, 6);
@@ -183,19 +184,27 @@ describe('位置與形狀：貼著車位輪廓、從地面升起的矮牆', () =
 });
 
 describe('不擋鏡頭：鏡頭不可能在標記裡面', () => {
-  test('光牆頂端比每一台車、每一個鏡頭模式的鏡頭都低（引擎蓋鏡頭連近平面都碰不到）', () => {
+  test.each(Object.values(PLAYER_CARS))('$id：光牆頂端比每一個鏡頭模式的鏡頭都低（引擎蓋鏡頭連近平面都碰不到）', (car) => {
     const cameraHeights = [
       GAME_CAMERA_CONFIG.chaseNear.heightM,
       GAME_CAMERA_CONFIG.chaseFar.heightM,
-      ...Object.values(PLAYER_CARS).flatMap((car) => [car.hoodEyeM[1] - GAME_CAMERA_CONFIG.hood.nearM, car.eyeM[1]]),
+      car.hoodEyeM[1] - GAME_CAMERA_CONFIG.hood.nearM,
+      car.eyeM[1],
       GAME_CAMERA_CONFIG.top.heightM,
     ];
-    expect(CONFIG.heightM).toBeLessThan(Math.min(...cameraHeights));
+    const top = glowHeightM(car.hoodEyeM);
+    expect(top).toBeLessThan(Math.min(...cameraHeights));
+    // 只有引擎蓋鏡頭特別低的輕型小敞篷車，光牆才比別的車矮。
+    if (car.id === 'keiroadster') {
+      expect(top).toBeGreaterThan(CONFIG.heightM * 0.75);
+    } else {
+      expect(top).toBeCloseTo(CONFIG.heightM, 9);
+    }
   });
 
   test('每一關、每個鏡頭模式的起點：鏡頭都在標記的包圍盒之外', () => {
     for (const level of [PROTOTYPE_LEVEL, ...LEVELS]) {
-      const glow = createSpotGlow(level.layout.spot);
+      const glow = createSpotGlow(level.layout.spot, true, 1, glowHeightM(carOf(level.layout.startState).hoodEyeM));
       glow.root.updateMatrixWorld(true);
       const box = new Box3().setFromObject(glow.root);
       for (const view of GAME_CAMERA_VIEWS) {

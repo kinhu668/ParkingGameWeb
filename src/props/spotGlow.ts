@@ -22,7 +22,7 @@ import type { ParkingSpot } from '../level/parkingJudge';
 import { glslFloat, replaceOnce } from '../materials/shaderPatch';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
-import { SPOT_GLOW_CONFIG as CONFIG } from '../render/renderConfig';
+import { GAME_CAMERA_CONFIG, SPOT_GLOW_CONFIG as CONFIG } from '../render/renderConfig';
 
 /** 車位的大小與位置；標記只需要這些。 */
 export type GlowSpot = Pick<ParkingSpot, 'x' | 'z' | 'widthM' | 'lengthM' | 'headingRad'>;
@@ -58,11 +58,11 @@ export function glowParkedFade(parkedSeconds: number): number {
 /**
  * 標記的幾何（車位本地座標：原點在車位中心的地面，+X 是車位右側，−Z 是車位前方）。
  * 一個網格、兩種面：
- * - 光牆：車位輪廓的四個邊各一片直立的面，從地面到 heightM，分成幾層，每層的不透明度照 glowWallAlpha。
+ * - 光牆：車位輪廓的四個邊各一片直立的面，從地面到 topM，分成幾層，每層的不透明度照 glowWallAlpha。
  * - 地面光暈：輪廓內側一圈貼地的帶子，外緣（輪廓上）最濃，往車位中心淡到 0。俯視鏡頭看不到直立的牆，靠它。
  * 頂點顏色是白色 + 不透明度（RGBA）；顏色由材質決定，所以變綠只要改材質。
  */
-export function createGlowGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>): BufferGeometry {
+export function createGlowGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>, topM: number): BufferGeometry {
   const halfW = spot.widthM / 2;
   const halfL = spot.lengthM / 2;
   // 輪廓的四個角，繞一圈。
@@ -106,8 +106,8 @@ export function createGlowGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>
     for (let layer = 0; layer < layers; layer += 1) {
       const t0 = layer / layers;
       const t1 = (layer + 1) / layers;
-      const y0 = CONFIG.liftM + t0 * (CONFIG.heightM - CONFIG.liftM);
-      const y1 = CONFIG.liftM + t1 * (CONFIG.heightM - CONFIG.liftM);
+      const y0 = CONFIG.liftM + t0 * (topM - CONFIG.liftM);
+      const y1 = CONFIG.liftM + t1 * (topM - CONFIG.liftM);
       const alpha0 = glowWallAlpha(t0);
       const alpha1 = glowWallAlpha(t1);
       pushQuad(
@@ -172,10 +172,10 @@ export function glowVeilEdgeFade(along: number): number {
 }
 
 /**
- * 光幕的幾何（車位本地座標）：車位輪廓的四個邊各一片直立的面，從光牆的頂端到 veil.heightM，
+ * 光幕的幾何（車位本地座標）：車位輪廓的四個邊各一片直立的面，從光牆的頂端 topM 到 veil.heightM，
  * 分成幾層，每層的不透明度照 glowVeilAlpha（存在 alpha 屬性裡）。沒有頂蓋。
  */
-export function createVeilGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>): BufferGeometry {
+export function createVeilGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>, topM: number): BufferGeometry {
   const halfW = spot.widthM / 2;
   const halfL = spot.lengthM / 2;
   const corners: readonly (readonly [number, number])[] = [
@@ -204,8 +204,8 @@ export function createVeilGeometry(spot: Pick<ParkingSpot, 'widthM' | 'lengthM'>
     for (let layer = 0; layer < layers; layer += 1) {
       const t0 = layer / layers;
       const t1 = (layer + 1) / layers;
-      const y0 = CONFIG.heightM + t0 * (CONFIG.veil.heightM - CONFIG.heightM);
-      const y1 = CONFIG.heightM + t1 * (CONFIG.veil.heightM - CONFIG.heightM);
+      const y0 = topM + t0 * (CONFIG.veil.heightM - topM);
+      const y1 = topM + t1 * (CONFIG.veil.heightM - topM);
       const alpha0 = glowVeilAlpha(t0);
       const alpha1 = glowVeilAlpha(t1);
       // 每個頂點：(x, y, z, 高度不透明度, 沿邊 0–1)
@@ -349,12 +349,18 @@ export interface SpotGlow {
 /** 排在一般半透明的東西（標線、輪胎痕）之後畫，才不會被貼地的東西蓋過。 */
 const GLOW_RENDER_ORDER = 2;
 
+/** 開這台車的時候，光牆的頂端離地多高：比引擎蓋鏡頭的近平面還低。 */
+export function glowHeightM(hoodEyeM: readonly [number, number, number]): number {
+  return Math.min(CONFIG.heightM, hoodEyeM[1] - GAME_CAMERA_CONFIG.hood.nearM - CONFIG.belowHoodM);
+}
+
 /**
  * 建立目標車位的發光標記：不論車位朝哪個方向、多長多寬（側向停車的車位也一樣），都貼著它的輪廓。
  * @param animate 要不要脈動；`?fx=off` 傳 false：照樣顯示，亮度固定
  * @param strength 整體的濃淡（1 = 一般）
+ * @param topM 光牆的頂端離地多高（見 glowHeightM）
  */
-export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): SpotGlow {
+export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1, topM = CONFIG.heightM): SpotGlow {
   const idleColor = new Color(CONFIG.color);
   const parkedColor = new Color(CONFIG.parkedColor);
   // 不吃場景的燈、不吃霧：白天、夜晚、雨天、遠近都是同一個亮度；顏色不超過 1，不靠光暈。
@@ -370,7 +376,7 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = replaceOnce(shader.vertexShader, '#include <project_vertex>', `#include <project_vertex>${pullDepth('mvPosition')}`);
   };
-  const mesh = new Mesh(createGlowGeometry(spot), material);
+  const mesh = new Mesh(createGlowGeometry(spot, topM), material);
   mesh.name = 'spotGlowMesh';
   mesh.renderOrder = GLOW_RENDER_ORDER;
 
@@ -402,7 +408,7 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
     side: DoubleSide,
     fog: false,
   });
-  const veil = new Mesh(createVeilGeometry(spot), veilMaterial);
+  const veil = new Mesh(createVeilGeometry(spot, topM), veilMaterial);
   veil.name = 'spotGlowVeil';
   veil.renderOrder = GLOW_RENDER_ORDER;
   veil.position.copy(root.position);
@@ -469,7 +475,7 @@ export function createSpotGlow(spot: GlowSpot, animate = true, strength = 1): Sp
       widthFt: mToFt(spot.widthM),
       lengthFt: mToFt(spot.lengthM),
       headingDeg: radToDeg(spot.headingRad),
-      heightFt: mToFt(CONFIG.heightM),
+      heightFt: mToFt(topM),
       pulse: pulse(),
       green: green(),
       opacity: fade(),

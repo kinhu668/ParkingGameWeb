@@ -223,11 +223,11 @@ export function flowerRail({ parts, options, low }: Shop, [left, right]: Span, y
   }
 }
 
-/** 陽台底下照著店招的小燈：黑色的圓筒斜斜朝牆，y 是陽台的底。 */
+/** 陽台底下照著店招的小燈：鎖在天花板上的底座，黑色的圓筒斜斜朝牆，y 是陽台的底。 */
 export function spot({ parts, low }: Shop, x: number, y: number, z: number): void {
   const sides = low ? 5 : 9;
   const aim = (piece: BufferGeometry): BufferGeometry => piece.rotateX(0.75).translate(x, y - 0.1, z);
-  parts.trim.push(aim(tube(0.13, 0.18, 0.5, 0, -0.5, 0, BLACK, sides)));
+  parts.trim.push(slab(x - 0.17, x + 0.17, y - 0.09, y, z - 0.17, z + 0.17, BLACK), aim(tube(0.13, 0.18, 0.5, 0, -0.5, 0, BLACK, sides)));
   parts.inside.push(aim(bulb(0.15, 0, -0.48, 0, sides, true)));
 }
 

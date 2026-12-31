@@ -70,7 +70,7 @@ import { createRiver } from '../props/river';
 import { createSea } from '../props/sea';
 import { blocksOf, createWallLampCones, siteLightInput, standingObjects } from '../props/siteLamps';
 import { createHillVista, hillEnds } from '../props/hillVista';
-import { createSpotGlow, type SpotGlowSnapshot } from '../props/spotGlow';
+import { createSpotGlow, glowHeightM, type SpotGlowSnapshot } from '../props/spotGlow';
 import { createSpotArrow, createSpotMarkings } from '../props/spotMarkings';
 import { sitePlanOf } from '../sites';
 import type { PointFt, SitePlan } from '../sites/sitePlan';
@@ -817,7 +817,7 @@ export function createGameScene(
 
   // 目標車位的發光標記：每一關都有。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
-  const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
+  const glow = createSpotGlow(spot, ambientFx, preset.spotGlow, glowHeightM(carOf(start).hoodEyeM));
   const raiseLockPlate = createLockPlate(onGround);
   const exitSign = targetDeck.getObjectByName('exit-sign');
   targetDeck.add(glow.root, glow.veil);
