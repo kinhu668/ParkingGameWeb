@@ -143,7 +143,7 @@ const terraceWall: SignPainter = (pen, w, h) => {
     fillBox(pen, 'rgba(0,0,0,.35)', 0, y * h, w, 1);
   }
   fillBox(pen, '#1a7a3a', w * 0.27, h * 0.14, w * 0.46, h * 0.42);
-  write(pen, '屋上 ビヤガーデン', [w * 0.29, h * 0.17, w * 0.42, h * 0.36], { color: '#fff2a8' });
+  write(pen, '忘年会 受付中', [w * 0.29, h * 0.17, w * 0.42, h * 0.36], { color: '#fff2a8' });
 };
 /** 更遠、更暗的：左右兩邊的、街尾的都用這兩張。 */
 export const DISTANT = [
@@ -228,7 +228,7 @@ const fujiScreen: SignPainter = (pen, w, h) => {
 const ticker: SignPainter = (pen, w, h) => {
   fillBox(pen, '#0b0906', 0, 0, w, h);
   write(pen, '23:47', [w * 0.02, h * 0.1, w * 0.15, h * 0.82], { color: '#ff9a1e' });
-  write(pen, '雨 18℃', [w * 0.2, h * 0.1, w * 0.2, h * 0.82], { color: '#6ad4ff' });
+  write(pen, '雨 12℃', [w * 0.2, h * 0.1, w * 0.2, h * 0.82], { color: '#6ad4ff' });
   write(pen, '次の信号で左へ', [w * 0.45, h * 0.08, w * 0.52, h * 0.86], { color: '#ffb42e' });
   // 一顆一顆的燈。
   for (let x = 0; x < w; x += 4) {
@@ -238,8 +238,8 @@ const ticker: SignPainter = (pen, w, h) => {
     fillBox(pen, 'rgba(11,9,6,.42)', 0, y, w, 1);
   }
 };
-/** 左邊的小螢幕：夏の新曲。 */
-const summerSong: SignPainter = (pen, w, h) => {
+/** 左邊的小螢幕：秋の新曲。 */
+const newSong: SignPainter = (pen, w, h) => {
   const sea = pen.createLinearGradient(0, 0, 0, h);
   for (const [stop, color] of [[0, '#18b0e8'], [0.55, '#8ae6f0'], [0.56, '#1478c8'], [1, '#0a3a8a']] as const) {
     sea.addColorStop(stop, color);
@@ -252,8 +252,8 @@ const summerSong: SignPainter = (pen, w, h) => {
     pen.arc(x * w, y * h, r * h, 0, Math.PI * 2);
     pen.fill();
   }
-  spread(pen, '夏の新曲', [w * 0.08, h * 0.08, w * 0.84, h * 0.4], { color: '#ff3a7a', outline: '#ffffff', outlineWidth: 0.16 });
-  write(pen, '7月7日 発売', [w * 0.2, h * 0.66, w * 0.6, h * 0.22], { color: '#ffffff' });
+  spread(pen, '秋の新曲', [w * 0.08, h * 0.08, w * 0.84, h * 0.4], { color: '#ff3a7a', outline: '#ffffff', outlineWidth: 0.16 });
+  write(pen, '11月11日 発売', [w * 0.2, h * 0.66, w * 0.6, h * 0.22], { color: '#ffffff' });
 };
 /** 右邊的大看板：放射狀的橘黃、紅字。 */
 const bigSale: SignPainter = (pen, w, h) => {
@@ -270,7 +270,7 @@ const bigSale: SignPainter = (pen, w, h) => {
   spread(pen, '大売り出し', [w * 0.05, h * 0.2, w * 0.9, h * 0.46], { color: '#d8160e', outline: '#fff8e0', outlineWidth: 0.16 });
   fillBox(pen, '#d8160e', 0, h * 0.78, w, h * 0.22);
   write(pen, '全品 半額　七日まで', [w * 0.12, h * 0.8, w * 0.76, h * 0.17], { color: '#fff27a' });
-  write(pen, '夏の', [w * 0.05, h * 0.04, w * 0.18, h * 0.16], { color: '#a01008' });
+  write(pen, '秋の', [w * 0.05, h * 0.04, w * 0.18, h * 0.16], { color: '#a01008' });
   washed(pen, w, h, 7);
 };
 
@@ -336,7 +336,7 @@ export function towers(build: Build): void {
   const rim = [[25.9, 46.1], [76.1, 46.1], [76.1, 81.1], [25.9, 81.1]] as const;
   neonTube(build, rim.map(([x, y]) => [x, y, TOWER_FRONT + 2.8] as const), 'violet', 0.24, true);
   // 左右兩塊看板。
-  board(build, [-5, 17.4, 46.4, 62.4], TOWER_FRONT, summerSong, { glow: 1, px: 12, deep: 2, always: true });
+  board(build, [-5, 17.4, 46.4, 62.4], TOWER_FRONT, newSong, { glow: 1, px: 12, deep: 2, always: true });
   board(build, [83.8, 122.8, 51.6, 76.4], TOWER_FRONT, bigSale, { glow: 1.15, px: 12, deep: 1.8 });
   placed(build, 180, [0, 0, TOWER_FRONT], (side) => {
     spotlights(side, [84.6, 122], 76.7, 1.6, low ? 4 : 7);

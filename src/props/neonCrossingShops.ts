@@ -389,7 +389,7 @@ export function shops(build: Build): void {
     const near = x > NEAR_X0 - 30 && x < NEAR_X1 + 30;
     // 鐵柱站在水泥墩上；店與店之間的牆從柱子往裡面去。
     parts.trim.push(
-      only(block(x - 1.2, x + 1.2, 0, 3.2, FRONT - 1.4, FRONT + 1.2, 0x8a8a84), 'front', 'left', 'right', 'up'),
+      only(block(x - 1.25, x + 1.25, 0, 3.2, FRONT - 1.4, FRONT + 1.2, 0x8a8a84), 'front', 'left', 'right', 'up'),
       only(block(x - 0.75, x + 0.75, 3.2, 15.5, FRONT - 1, FRONT + 0.8, 0x59696a), 'front', 'left', 'right'),
       only(block(x - 1.2, x + 1.2, 3.2, 15.5, FRONT - 1.4, FRONT - 0.2, 0x4a4844), 'front'),
       ...(near && !low ? [only(block(x - 1.9, x + 1.9, 13.9, 14.6, FRONT - 0.6, FRONT + 1.2, 0x59696a), 'front', 'left', 'right', 'down')] : []),

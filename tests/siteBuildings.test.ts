@@ -263,7 +263,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
     environment: 'city_street', left: -19.5, right: 21.2, back: -27.1, top: 18, bottom: -0.65,
     signs: [], triangles: { low: 7000, high: 26_000 }, reach: null, front: 32.1,
   },
-  umbrellaPeople: { environment: 'city_street', left: 18.9, right: 87.9, back: -64.3, top: 7.1, signs: [], triangles: { low: 6000, high: 24_000 }, reach: null, front: 60.1 },
+  umbrellaPeople: { environment: 'city_street', left: 17.5, right: 87.9, back: -64.3, top: 7.1, signs: [], triangles: { low: 8500, high: 32_000 }, reach: null, front: 60.1 },
   neonStreetside: { environment: 'city_street', left: 23.6, right: 82.2, back: -74.1, top: 27.7, signs: [], triangles: { low: 4000, high: 14_000 }, reach: null, front: 200.1 },
   nightNorth: {
     environment: 'city_street',

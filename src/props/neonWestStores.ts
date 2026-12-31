@@ -14,13 +14,13 @@ import { panel, wall } from './storefrontKit';
 const drugName: SignPainter = (pen, w, h) => {
   fillBox(pen, '#0f8a44', 0, 0, w, h);
   fillBox(pen, '#ffe22e', 0, h * 0.8, w, h * 0.2);
-  // 白圓裡的一個十字。
+  // 白圓裡的一個綠十字。
   pen.fillStyle = '#ffffff';
   pen.beginPath();
   pen.arc(h * 0.52, h * 0.4, h * 0.32, 0, Math.PI * 2);
   pen.fill();
-  fillBox(pen, '#d8281a', h * 0.45, h * 0.18, h * 0.14, h * 0.44);
-  fillBox(pen, '#d8281a', h * 0.3, h * 0.33, h * 0.44, h * 0.14);
+  fillBox(pen, '#0f8a44', h * 0.45, h * 0.18, h * 0.14, h * 0.44);
+  fillBox(pen, '#0f8a44', h * 0.3, h * 0.33, h * 0.44, h * 0.14);
   spread(pen, '薬', [w * 0.16, h * 0.03, w * 0.22, h * 0.74], { color: '#ffffff', outline: '#ffffff', outlineWidth: 0.03 });
   spread(pen, 'くすり', [w * 0.39, h * 0.05, w * 0.56, h * 0.7], { color: '#ffffff', outline: '#ffffff', outlineWidth: 0.03 });
   write(pen, '化粧品・日用品・お菓子・お酒　朝7時から深夜1時まで', [w * 0.03, h * 0.82, w * 0.94, h * 0.16], { color: '#0c5a2c' });
@@ -111,7 +111,7 @@ const applianceName: SignPainter = (pen, w, h) => {
   fillBox(pen, '#ffffff', 0, h * 0.78, w, h * 0.22);
   spread(pen, '家電', [w * 0.03, h * 0.05, w * 0.3, h * 0.68], { color: '#ffffff' });
   spread(pen, '安い！早い！', [w * 0.36, h * 0.08, w * 0.6, h * 0.62], { color: '#ffe22e', outline: '#7a0c0a' });
-  write(pen, 'テレビ　冷蔵庫　洗濯機　エアコン　修理もどうぞ', [w * 0.04, h * 0.8, w * 0.92, h * 0.18], { color: '#a8140f' });
+  write(pen, 'テレビ　冷蔵庫　洗濯機　エアコン　修理承ります', [w * 0.04, h * 0.8, w * 0.92, h * 0.18], { color: '#a8140f' });
   tubes(pen, w, h);
 };
 /** 展示的電視：每一台一個畫面，風景、球場、彩色條。 */

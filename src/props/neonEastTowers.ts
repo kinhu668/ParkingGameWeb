@@ -186,7 +186,7 @@ const onsen: SignPainter = (pen, w, h) => {
     pen.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
   }
   spread(pen, '温泉', [w * 0.05, h * 0.07, w * 0.44, h * 0.44], { color: '#ffffff', font: 'mincho', outline: '#123a5a', outlineWidth: 0.1 });
-  write(pen, '日帰りバス', [w * 0.55, h * 0.1, w * 0.4, h * 0.2], { color: '#ffffff', font: 'mincho', outline: '#123a5a', outlineWidth: 0.1 });
+  write(pen, '直行バス', [w * 0.55, h * 0.1, w * 0.4, h * 0.2], { color: '#ffffff', font: 'mincho', outline: '#123a5a', outlineWidth: 0.1 });
   write(pen, '一泊二食 9,800円', [w * 0.42, h * 0.82, w * 0.55, h * 0.15], { color: '#c02a1a' });
   washed(pen, w, h, 4);
 };
@@ -206,7 +206,7 @@ const neonTokyo: SignPainter = (pen, w, h) => {
     spread(pen, word, [w * 0.07, h * y, w * 0.86, h * 0.36], { color, outline: halo, outlineWidth: 0.09 });
   }
   pen.restore();
-  write(pen, '夜もきれいです', [w * 0.12, h * 0.85, w * 0.76, h * 0.1], { color: '#ffd86a' });
+  write(pen, '眠らない街', [w * 0.12, h * 0.85, w * 0.76, h * 0.1], { color: '#ffd86a' });
 };
 /** 卡拉OK的店徽：一輪滿月。 */
 const moonDisc: SignPainter = (pen, w, h) => {

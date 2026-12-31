@@ -88,15 +88,15 @@ interface Lamp {
 /** 起點旁邊的那一支（z = 80）要暗一點：目標車位得比起點亮。 */
 const LAMPS: readonly Lamp[] = [
   { x: 27.6, z: -40, facing: 90, strength: 4.6 }, { x: 27.6, z: 5, facing: 90, strength: 4.4 },
-  { x: 27.6, z: 80, facing: 90, strength: 3 }, { x: 27.6, z: 140, facing: 90, strength: 0 },
+  { x: 27.6, z: 80, facing: 90, strength: 3 },
   { x: 78.3, z: -40, facing: 270, strength: 4.6 }, { x: 78.3, z: 20, facing: 270, strength: 4.6 },
-  { x: 78.3, z: 80, facing: 270, strength: 3.8 }, { x: 78.3, z: 140, facing: 270, strength: 0 },
+  { x: 78.3, z: 80, facing: 270, strength: 3.8 },
 ];
 /** 燈頭的中間離桿子多遠、多高：馬路那一頭與人行道那一頭。 */
 const [ROAD_HEAD, WALK_HEAD] = [{ out: 6.7, y: 26.9 }, { out: -2.7, y: 22.6 }] as const;
 
 export const NEON_STREETSIDE_SOLIDS: readonly BuildingBlock[] = [];
-export const NEON_STREETSIDE_LIGHTS: readonly LightPanel[] = LAMPS.filter(({ z }) => z < FAR_Z).flatMap(({ x, z, facing, strength }): LightPanel[] => {
+export const NEON_STREETSIDE_LIGHTS: readonly LightPanel[] = LAMPS.flatMap(({ x, z, facing, strength }): LightPanel[] => {
   const road = facing === 90 ? 1 : -1;
   return [
     { at: [x + road * ROAD_HEAD.out, ROAD_HEAD.y - 0.4, z], facing: 'down', size: [2.4, 0.8], color: 0xffeed4, strength },
@@ -136,25 +136,21 @@ function lampHead({ parts, options, low }: Build, y: number, z: number, half: nu
   parts.inside.push(glowing(lens, options.lampsLit ? [5.4, 5, 4.2] : [0.62, 0.62, 0.58]));
 }
 
-/** 一支路燈：馬路在 +Z。near 的才有底座的細節、防貼紙的粗面、旗子與路名牌。 */
-function streetLamp(build: Build, near: boolean): void {
+/** 一支路燈，掛著商店街的旗子與路名牌：馬路在 +Z。 */
+function streetLamp(build: Build): void {
   const { parts, faces, low } = build;
-  const plain = low || !near;
-  const [sides, steps, ground] = [plain ? 6 : 10, plain ? 1 : 5, CURB_HEIGHT_FT];
-  const pole = plain
+  const [sides, steps, ground] = [low ? 6 : 10, low ? 1 : 5, CURB_HEIGHT_FT];
+  const pole = low
     ? turned([[0.32, 0], [0.3, 3], [0.16, 25.4], [0.001, 25.5]], 0, ground, 0, DARK, sides)
     : turned([[0.42, 0.1], [0.32, 0.13], [0.32, 3], [0.26, 3.2], [0.16, 25.4], [0.001, 25.6]], 0, ground, 0, DARK, sides);
   parts.trim.push(pole);
-  const reach = (points: readonly Point[], from: number, to: number): BufferGeometry => tapered(bent(points, 2.4, steps), from, to, DARK, plain ? 4 : 6, 'open');
+  const reach = (points: readonly Point[], from: number, to: number): BufferGeometry => tapered(bent(points, 2.4, steps), from, to, DARK, low ? 4 : 6, 'open');
   parts.trim.push(
     reach([[0, 24, 0.05], [0, 27.05, 0.7], [0, 27.05, ROAD_HEAD.out - 1.1]], 0.13, 0.085),
     reach([[0, 20.6, -0.05], [0, 22.75, -0.3], [0, 22.75, WALK_HEAD.out + 0.9]], 0.1, 0.07),
   );
   lampHead(build, ROAD_HEAD.y, ROAD_HEAD.out, 1.32);
   lampHead(build, WALK_HEAD.y, WALK_HEAD.out, 1.1);
-  if (!near) {
-    return;
-  }
 
   // 旗子掛在朝馬路的那一邊，與街道垂直：開過來的兩個方向都讀得到。
   const [low0, high0, wide] = [12.6, 17.2, 1.7];
@@ -225,9 +221,7 @@ export function createNeonStreetside(options: BuildingOptions): Group {
     });
   });
   for (const { x, z, facing } of LAMPS) {
-    placed(build, facing, [x, 0, z], (lamp) => {
-      streetLamp(lamp, z < FAR_Z);
-    });
+    placed(build, facing, [x, 0, z], streetLamp);
   }
   // 只放在對面：停車場這一側的車會開到護欄旁邊，箱子會擋住鏡頭。
   for (const z of [-28, 56]) {

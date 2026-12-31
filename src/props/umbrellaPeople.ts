@@ -1,4 +1,4 @@
-// 5-4 夜街人行道上撐傘的人：等著過馬路的、站著聊天的、看手機的，八個。都站著不動，車開不到。
+// 5-4 夜街人行道上撐傘的人：等著過馬路的、站著聊天的、看手機的，十一個。都站著不動，車開不到。
 // 原點是關卡的原點，y = 0 是人行道的頂面。單位是英尺。
 import { BufferAttribute, BufferGeometry, MathUtils, Mesh, type Group } from 'three';
 import { createBuild, placed } from './neonKit';
@@ -26,6 +26,25 @@ const PEOPLE: readonly Person[] = [
     top: { cut: 'trench', color: 0xb99c74, hem: 1.62, loose: 0.1, flare: 0.1, under: 0x3a3d45 },
     legs: { color: 0x1d1c20, bare: true }, shoes: { color: 0x17151a },
     umbrella: 'clear', holds: 1, tilt: [-0.1, -0.22], other: 'pocket', bag: 'shoulder', bagColor: 0x6b3a28,
+  },
+  // 停車場門口北邊：等人的上班族，旁邊兩個人看著對方說話。
+  {
+    at: [18.9, -4.5], facing: 118, tall: 5.6, woman: false, skin: FAIR, hair: BLACK_HAIR, cut: 'short', sway: -0.09, nod: 0.36, look: 0.1,
+    top: { cut: 'suit', color: 0x3c3f47, hem: 2.62, loose: 0.18, flare: 0, under: 0xd2d6dc, tie: 0x2c4a6a },
+    legs: { color: 0x33363d, bare: false }, shoes: { color: 0x15120f },
+    umbrella: 0x1c2a4c, holds: 1, tilt: [-0.08, -0.17], other: 'phone', bag: 'shoulder', bagColor: 0x2a2320,
+  },
+  {
+    at: [25.6, -13.6], facing: 196, tall: 5.25, woman: true, skin: FAIR, hair: BROWN_HAIR, cut: 'long', sway: 0.09, nod: 0, look: -0.14,
+    top: { cut: 'coat', color: 0xd9cfbd, hem: 2, loose: 0.4, flare: 0.06, under: 0x6a4a52 }, skirt: { hem: 0.9, color: 0x5a3a3c, pleats: true },
+    legs: { color: 0x1f1c20, bare: true }, shoes: { color: 0x2a1a18 },
+    umbrella: 0xa83440, holds: -1, tilt: [0.1, -0.2], other: 'talk', bag: 'shoulder', bagColor: 0x4a2e22,
+  },
+  {
+    at: [24.6, -10], facing: 14, tall: 5.75, woman: false, skin: TAN, hair: BLACK_HAIR, cut: 'short', sway: -0.1, nod: 0.1, look: 0.12,
+    top: { cut: 'parka', color: 0x3f4a3a, hem: 2.4, loose: 0.7, flare: 0.02, under: 0xb8b2a4 },
+    legs: { color: 0x2a3040, bare: false }, shoes: { color: 0x3a3a3c, sole: 0xc8c6c0 },
+    umbrella: 'clear', holds: 1, tilt: [-0.1, -0.2], other: 'pocket',
   },
   // 停車場南邊聊天的兩個人。
   {

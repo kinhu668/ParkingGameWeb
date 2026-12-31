@@ -118,13 +118,13 @@ function boards(build: Build): void {
   const fence = 14.65;
   placed(build, 90, [fence + 0.12, 0, 0], (side) => {
     hung(side, [-10.6, -7.6, 1.5, 3.2], 0, notice(['← 入口', '#ffd21a', '#17171a'], ['コインパーキング', '24時間営業'], '#17171a', '#ffd21a'));
-    hung(side, [0.6, 3.2, 1.6, 3.1], 0, notice(['貸会議室', '#1f3a8a', '#ffffff'], ['1時間から', '当ビル 6階'], '#eef0ea', '#1f3a8a'));
+    hung(side, [0.6, 3.2, 1.6, 3.1], 0, notice(['貸会議室', '#1f3a8a', '#ffffff'], ['1時間から', '隣のビル 6階'], '#eef0ea', '#1f3a8a'));
     hung(side, [13, 15.4, 1.55, 3.15], 0, notice(['月極駐車場', '#1f7a4a', '#ffffff'], ['空きあり'], '#f2f3ec', '#1f7a4a'));
   });
   placed(build, 270, [fence - 0.15, 0, 0], (side) => {
     hung(side, [10.6, 12.6, 1.5, 3.2], 0, notice(['徐行', '#d81f1a', '#ffffff'], ['歩行者に', 'ご注意'], '#f4f2ea', '#17171a'));
     hung(side, [2, 4.8, 1.55, 3.1], 0, notice(['アイドリングストップ', '#1f7a4a', '#ffffff'], ['エンジンを', '切りましょう'], '#eef3ea', '#1f7a4a'));
-    hung(side, [-21.4, -18.8, 1.6, 3.1], 0, notice(['時計・鍵', '#7a1f24', '#fff1d8'], ['修理いたします', '一階奥'], '#f4ecd8', '#5a1a1e'));
+    hung(side, [-21.4, -18.8, 1.6, 3.1], 0, notice(['時計・鍵', '#7a1f24', '#fff1d8'], ['修理いたします', '隣のビル 1階'], '#f4ecd8', '#5a1a1e'));
   });
   // 後面的網子上：使用方法。下緣高過矮牆，底下兩根角鐵。
   placed(build, 90, [-18.98, 0, 0], (side) => {
@@ -144,7 +144,7 @@ function boards(build: Build): void {
 // ── 鎖板 ─────────────────────────────────────────────────────────────────
 
 /** 鉸鏈在 x 的哪裡；掀的那一片往東多長、半寬。 */
-export const FLAP = { hinge: -8.9, y: 0.012, long: 1.95, half: 1.2 } as const;
+export const FLAP = { hinge: -11.5, y: 0.012, long: 1.95, half: 1.2 } as const;
 
 /** 一塊 [x0, x1] × [−half, half] 的黃黑斜紋，躺在 y = 0 朝上。先轉 45 度切成一條一條，再轉回來。 */
 function stripes([x0, x1]: readonly [number, number], half: number, pitch: number): BufferGeometry {

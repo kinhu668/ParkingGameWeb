@@ -225,7 +225,7 @@ function southSide(build: Build): void {
     lives: ['.. ..', 'B. ..', '.. SS', 'CC ..', '.. ..', 'O. ..', '.. B.', '.. ..'],
   });
   floodLight(build, FLOODS.drugstore);
-  // 鐵梯從二樓的平台開始，最下面一段是平常收起來的直梯。
+  // 鐵梯從二樓的平台開始。
   const floors = low ? STAIR.floors.slice(0, 5) : STAIR.floors;
   fireStair(build, [21.6, 34.6], 4.6, floors, 0x7d8c88);
   parts.metal.push(only(block(21.6, 24.6, 14.42, 14.6, 0, 4.6, 0x6f7d7a), 'up', 'down', 'front', 'left', 'right'));

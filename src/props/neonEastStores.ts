@@ -6,7 +6,7 @@ import { GROCERY, face, item, plain, stocked, turned } from './interiorKit';
 import { fillBox, write, type SignPainter } from './japanSigns';
 import { MASSES } from './neonEastTowers';
 import { placed, type Build } from './neonKit';
-import { PRICES, backs, board, card, counter, crowd, gondola, pile, plate, priceCard, shopRoom, standSign, wagon } from './neonShop';
+import { PRICES, backs, board, card, counter, crowd, gondola, pile, priceCard, shopRoom, standSign, wagon } from './neonShop';
 import { ledLine, spread, tubes, wallSign } from './neonSigns';
 import { block, only } from './partShapes';
 import { panel, wall } from './storefrontKit';
@@ -18,7 +18,7 @@ const fashionName: SignPainter = (pen, w, h) => {
   fillBox(pen, '#e8327e', 0, h * 0.86, w, h * 0.14);
   spread(pen, 'ファッション', [w * 0.03, h * 0.07, w * 0.62, h * 0.74], { color: '#e8327e', outline: '#e8327e', outlineWidth: 0.03 });
   write(pen, '1F 婦人　2F 紳士　3F 靴・かばん', [w * 0.68, h * 0.16, w * 0.29, h * 0.28], { color: '#2a2428' });
-  write(pen, '夏物 最大半額', [w * 0.69, h * 0.48, w * 0.27, h * 0.32], { color: '#e8327e' });
+  write(pen, '秋物 最大半額', [w * 0.69, h * 0.48, w * 0.27, h * 0.32], { color: '#e8327e' });
   tubes(pen, w, h);
 };
 const [KNITS, SHIRTS] = [
@@ -101,7 +101,7 @@ const salePoster: SignPainter = (pen, w, h) => {
   fillBox(pen, '#e01a2c', 0, 0, w, h);
   spread(pen, 'SALE', [w * 0.06, h * 0.08, w * 0.88, h * 0.34], { color: '#ffffff' });
   spread(pen, '半額', [w * 0.06, h * 0.44, w * 0.88, h * 0.34], { color: '#ffe64a' });
-  write(pen, '夏物総ざらえ', [w * 0.08, h * 0.82, w * 0.84, h * 0.13], { color: '#ffffff' });
+  write(pen, '秋物総ざらえ', [w * 0.08, h * 0.82, w * 0.84, h * 0.13], { color: '#ffffff' });
 };
 
 export function fashionStore(build: Build): void {
@@ -260,7 +260,11 @@ const drugName: SignPainter = (pen, w, h) => {
   write(pen, '薬・化粧品・飲料・日用品・ベビー用品', [w * 0.05, h * 0.82, w * 0.9, h * 0.16], { color: '#0c6a30' });
   tubes(pen, w, h);
 };
-const drugFlags = slogans(['ポイント5倍', '目薬', 'マスク', '特売日', 'お米', '日焼け止め'], [['#ffe22e', '#d8180f'], ['#ffffff', '#17a04c'], ['#e0201a', '#ffffff']]);
+const stationery: SignPainter = (pen, w, h) => {
+  fillBox(pen, '#ffffff', 0, 0, w, h);
+  write(pen, '文具', [w * 0.1, h * 0.12, w * 0.8, h * 0.76], { color: '#1c4a9a', vertical: true });
+};
+const drugFlags = slogans(['ポイント5倍', '目薬', 'マスク', '特売日', 'お米', 'のど飴'], [['#ffe22e', '#d8180f'], ['#ffffff', '#17a04c'], ['#e0201a', '#ffffff']]);
 const [WATER, BOXES, SPRAY] = [pile('bottle', 3, 8, 441), pile('carton', 5, 4, 443), pile('bottle', 4, 10, 449)];
 
 export function drugStore(build: Build): void {
@@ -344,6 +348,6 @@ export function bookStore(build: Build): void {
       parts.matte.push(only(block(x0 - 0.1, x1 + 0.1, 0, 5.6, -0.4, 0.37, 0x5a4634), 'front', 'left', 'right', 'up'));
     }
     wallSign(side, [4.4, wide - 0.6, 9.8, 13.8], [0, 1], bookName, { glow: 1.5, px: 18, lamps: 3 });
-    card(side, [2.8, 5, 0.06], [2.4, 6.4], plate('文具', '#ffffff', '#1c4a9a'), { glow: 1, px: 16 });
+    card(side, [2.8, 5, 0.06], [2.4, 6.4], stationery, { glow: 1, px: 16 });
   });
 }

@@ -460,14 +460,34 @@ export function fireStair({ parts, low }: Build, [x0, x1]: readonly [number, num
       rail([x0 + landing, y + lift, out], [x1 - landing, middle + lift, out], 0.11);
       rail([x1 - landing, middle + lift, out], [x1, middle + lift, out], 0.11);
       rail([x0, next + lift, out], [x0 + landing, next + lift, out], 0.11);
+      rail([x1 - 0.06, middle + lift, 0.05], [x1 - 0.06, middle + lift, out], 0.11);
+      rail([x0 + 0.06, next + lift, 0.05], [x0 + 0.06, next + lift, out], 0.11);
     }
     for (const [x, base] of low ? [] : ([[x1 - landing, middle], [x1 - 0.06, middle], [x0 + landing, next], [x0 + 0.06, next]] as const)) {
       rail([x, base, out], [x, base + 3.4, out], 0.11);
     }
   });
-  const [bottom, top] = [floors[0] ?? 0, (floors[floors.length - 1] ?? 0) + 3.4];
-  for (const x of [x0 + 0.06, x1 - 0.06]) {
-    parts.trim.push(only(block(x - 0.14, x + 0.14, bottom, top, out - 0.28, out, color), 'front', 'left', 'right'));
+  // 外側的兩支柱子從各自最下面的平台開始，平台底下用斜撐撐回牆上。
+  const [bottom, second, top] = [floors[0] ?? 0, floors[1] ?? 0, (floors[floors.length - 1] ?? 0) + 3.4];
+  const half = (bottom + second) / 2;
+  for (const [x, from] of [[x0 + 0.06, bottom], [x1 - 0.06, half]] as const) {
+    parts.trim.push(only(block(x - 0.14, x + 0.14, from - 0.18, top, out - 0.28, out, color), 'front', 'left', 'right', 'down'));
+  }
+  for (const [x, y] of [[x0 + 0.2, bottom], [x0 + landing - 0.2, bottom], [x1 - landing + 0.2, half], [x1 - 0.2, half]] as const) {
+    rail([x, y - 3.2, 0.05], [x, y - 0.2, out - 0.3], 0.18);
+  }
+  // 最下面的平台：欄杆，外側掛著平常收起來的直梯。
+  for (const lift of low ? [3.4] : [1.8, 3.4]) {
+    rail([x0, bottom + lift, out], [x0 + landing, bottom + lift, out], 0.11);
+    rail([x0 + 0.06, bottom + lift, 0.05], [x0 + 0.06, bottom + lift, out], 0.11);
+  }
+  rail([x0 + landing, bottom, out], [x0 + landing, bottom + 3.4, out], 0.11);
+  const [left, right, hung] = [x0 + 0.9, x0 + 2.1, out + 0.14];
+  for (const x of [left, right]) {
+    rail([x, bottom - 1.4, hung], [x, bottom + 5.2, hung], 0.1);
+  }
+  for (let y = bottom - 1; !low && y < bottom + 5; y += 1) {
+    rail([left, y, hung], [right, y, hung], 0.07);
   }
 }
 
