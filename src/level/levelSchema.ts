@@ -902,7 +902,8 @@ function joinWalls(obstacles: readonly Obstacle[], levelObstacles: readonly Leve
 function obstaclesOf(obstaclesFt: readonly LevelObstacleFt[], boundsFt: LevelBoundsFt | undefined, site: SitePlan | undefined): Obstacle[] {
   const solid = (obstacle: LevelObstacleFt): Obstacle => {
     const box = obbFromFt(obstacle);
-    return { ...box, shapes: outlinesOf(obstacle).map((outline) => shapeOf(place(scaled(outline, ftToM(1)), box))) };
+    const thing = { ...box, shapes: outlinesOf(obstacle).map((outline) => shapeOf(place(scaled(outline, ftToM(1)), box))) };
+    return obstacle.type === 'snow_bank' ? { ...thing, limit: true, soft: 'snow' } : thing;
   };
   const limit = (box: ObbFt): Obstacle => noGoArea(box, site?.street ?? null);
   const own = joinWalls(obstaclesFt.map((obstacle) => (obstacle.type === 'lamp_island' ? limit(obstacle) : solid(obstacle))), obstaclesFt);

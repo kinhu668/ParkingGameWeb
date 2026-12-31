@@ -52,7 +52,7 @@ import {
   type LightbarSnapshot,
 } from './level/alarm';
 import { challengeTimeS, sessionChallenges } from './level/challenges';
-import { countedHits, wheelStopBumpMps, type CountedHit } from './level/hitEvents';
+import { countedHits, softBump, type CountedHit, type SoftBump } from './level/hitEvents';
 import { hitWarningLook, stepHitWarning, type HitWarning } from './level/hitWarning';
 import {
   NO_SWAYS,
@@ -529,15 +529,15 @@ function runGame(
     const driveInput = driveInputForGear(pedals, gear);
     /** 這一幀計入的碰撞（警報與悶響用）。 */
     const hits: CountedHit[] = [];
-    /** 這一幀車輪頂到車輪擋的車速。 */
-    let bumpMps = 0;
+    /** 這一幀頂到車輪擋或雪堤的那一下。 */
+    let bump: SoftBump | null = null;
     /** 這一幀被撞到的車各自挨的那一推（撞到牆、錐這些不會晃的就沒有）。 */
     let kicks: SwayKick[] | undefined;
     for (let step = 0; step < loop.steps; step += 1) {
       previousVehicle = session.vehicle;
       const before = session;
       session = stepSession(session, driveInput);
-      bumpMps = Math.max(bumpMps, wheelStopBumpMps(before, session));
+      bump = softBump(before, session) ?? bump;
       for (const hit of countedHits(before, session)) {
         hits.push(hit);
         const struck = level.obstaclesFt[hit.index];
@@ -579,7 +579,7 @@ function runGame(
           ? rearClearanceFt(session.vehicle, layout.obstacles ?? [])
           : Number.POSITIVE_INFINITY,
       hits,
-      bumpMps,
+      bump,
       alarms,
       lightningStrikes: gameScene.lightningStrikes(),
     });

@@ -30,6 +30,18 @@ export const VOICE_SETTINGS = {
     /** 車輪頂到車輪擋是同一種聲音，只有撞到東西的幾成：再快也比最輕的碰撞小聲。 */
     wheelStopShare: 0.3,
   },
+  /**
+   * 車身頂進雪堤：一段悶悶的雜訊慢慢收掉（雪被擠緊），沒有「喀」的起點，加一個很低的「咚」。
+   * 音量跟碰撞一樣依車速，但本來就比碰撞小聲。
+   */
+  snowThud: {
+    attackS: 0.02,
+    durationS: 0.32,
+    noiseLowpassHz: 620,
+    noiseGain: 0.75,
+    subHz: [62, 38],
+    subGain: 0.35,
+  },
   /** 車輛警報（喇叭型）：兩個方波過低通，跟著燈號一響一停。 */
   horn: { tonesHz: [420, 525], lowpassHz: 1800, gain: 0.14 },
   /** 車輛警報（警報器型）：鋸齒波一直快速上掃。 */
@@ -155,6 +167,29 @@ export function playThud(
 
   slidingSine(context, out, thud.subHz, thud.subGain, now, thud.durationS);
   slidingSine(context, out, thud.knockHz, thud.knockGain, now, thud.knockDurationS);
+}
+
+/** 車身頂進雪堤的悶聲。gain 依車速（soundDirector 算）。 */
+export function playSnowThud(context: BaseAudioContext, output: AudioNode, noise: AudioBuffer, gain: number): void {
+  const { attackS, durationS, noiseLowpassHz, noiseGain, subHz, subGain } = VOICE_SETTINGS.snowThud;
+  const now = context.currentTime;
+  const burst = context.createBufferSource();
+  burst.buffer = noise;
+  // 比雜訊緩衝長，接著從頭播。
+  burst.loop = true;
+  const lowpass = context.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = noiseLowpassHz;
+  const envelope = context.createGain();
+  envelope.gain.setValueAtTime(SILENT, now);
+  envelope.gain.exponentialRampToValueAtTime(gain * noiseGain, now + attackS);
+  envelope.gain.exponentialRampToValueAtTime(SILENT, now + durationS);
+  burst.connect(lowpass);
+  lowpass.connect(envelope);
+  envelope.connect(output);
+  burst.start(now);
+  burst.stop(now + durationS);
+  slidingSine(context, output, subHz, gain * subGain, now, durationS);
 }
 
 /** 嗶聲的音色：基音加一個弱的二倍頻，接到 output；回傳兩個還沒啟動的振盪器。 */

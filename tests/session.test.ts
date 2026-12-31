@@ -465,7 +465,7 @@ describe('開到界線（Obstacle.limit）：車停住，不算碰撞', () => {
   });
 
   test('頂到車輪擋：一樣停住、不算碰撞，但是看得到，不說「車不能開到那裡」', () => {
-    const obstacles = (layout.obstacles ?? []).map((obstacle) => ({ ...obstacle, wheelStop: true as const }));
+    const obstacles = (layout.obstacles ?? []).map((obstacle) => ({ ...obstacle, soft: 'wheelStop' as const }));
     const stopped = repeat(startSession({ ...layout, obstacles }), FULL_THROTTLE, 600);
     expect(stopped.vehicle.z).toBe(repeat(startSession(layout), FULL_THROTTLE, 600).vehicle.z);
     expect(stopped.vehicle.speedMps).toBe(0);

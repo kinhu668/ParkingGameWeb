@@ -215,9 +215,9 @@ function railingParts(): BufferGeometry[] {
   return parts;
 }
 
-/** 這裡不畫的類型：安全島是基地的一部分（siteGround.ts），牆、柱子、棧板在建築的模型裡（siteBuildings.ts）。 */
-type CollisionOnlyType = 'lamp_island' | 'garage_column' | 'pallet' | 'wall';
-const COLLISION_ONLY: ReadonlySet<ObstacleType> = new Set<CollisionOnlyType>(['lamp_island', 'garage_column', 'pallet', 'wall']);
+/** 這裡不畫的類型：安全島是基地的一部分（siteGround.ts），牆、柱子、棧板、雪堤在建築的模型裡（siteBuildings.ts）。 */
+type CollisionOnlyType = 'lamp_island' | 'garage_column' | 'pallet' | 'snow_bank' | 'wall';
+const COLLISION_ONLY: ReadonlySet<ObstacleType> = new Set<CollisionOnlyType>(['lamp_island', 'garage_column', 'pallet', 'snow_bank', 'wall']);
 
 /** 這裡畫得出來的類型。 */
 export const DRAWN_OBSTACLE_TYPES = OBSTACLE_TYPES.filter(

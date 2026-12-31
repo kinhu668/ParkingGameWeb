@@ -4,6 +4,7 @@ import {
   VOICE_SETTINGS,
   createNoiseBuffer,
   playBeep,
+  playSnowThud,
   playThud,
   startBeepTone,
   startHorn,
@@ -322,6 +323,32 @@ describe('救護車警笛', () => {
     context.currentTime = 15;
     voice.stop(0.06);
     expect([carrier?.stops, lfo?.stops]).toEqual([[15.06], [15.06]]);
+  });
+});
+
+describe('車身頂進雪堤', () => {
+  test('一段過低通的雜訊慢慢收掉，加一個很低的「咚」；沒有中頻的「喀」，整體比碰撞小聲', () => {
+    const { context, bus } = stage();
+    const noise = noiseOf(context);
+    playSnowThud(asContext(context), asNode(bus), noise as unknown as AudioBuffer, 0.6);
+    const now = context.currentTime;
+    const { snowThud, thud } = VOICE_SETTINGS;
+    const [burst] = context.of('bufferSource');
+    expect(burst?.buffer).toBe(noise);
+    expect([burst?.starts, burst?.stops]).toEqual([[now], [now + snowThud.durationS]]);
+    expect(context.of('filter').map(({ type, frequency }) => [type, frequency.value])).toEqual([['lowpass', snowThud.noiseLowpassHz]]);
+    const envelope = context.of('gain').find((node) => context.of('filter')[0]?.outputs.includes(node));
+    expect(envelope?.gain.events).toEqual([
+      ['setValueAtTime', 0.001, now],
+      ['exponentialRampToValueAtTime', 0.6 * snowThud.noiseGain, now + snowThud.attackS],
+      ['exponentialRampToValueAtTime', 0.001, now + snowThud.durationS],
+    ]);
+    const [sub] = context.of('oscillator');
+    expect(context.of('oscillator')).toHaveLength(1);
+    expect(sub?.stops).toEqual([now + snowThud.durationS]);
+    expect([burst, sub].every((source) => source !== undefined && reaches(source, bus))).toBe(true);
+    expect(snowThud.noiseLowpassHz).toBeLessThan(thud.noiseLowpassHz);
+    expect(snowThud.noiseGain).toBeLessThan(thud.noiseGain);
   });
 });
 

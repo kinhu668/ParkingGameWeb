@@ -49,8 +49,8 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
     expect(rest.map(({ limit }) => limit === true)).toEqual(rest.map((_, index) => plan !== undefined && (index < wallCount || index >= firstStop)));
     level.obstaclesFt.forEach(({ type, centerXFt, centerZFt, widthFt, lengthFt }, index) => {
       const obstacle = obstacles[index];
-      // 花圃的框只是車不能去的地方；牆連在一起的併成一個；其他的，外框與 JSON 寫的一樣。
-      expect(obstacle?.limit === true, `第 ${index} 個`).toBe(type === 'lamp_island');
+      // 花圃的框只是車不能去的地方，雪堤頂到也不算碰撞；牆連在一起的併成一個；其他的，外框與 JSON 寫的一樣。
+      expect(obstacle?.limit === true, `第 ${index} 個`).toBe(type === 'lamp_island' || type === 'snow_bank');
       if (type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column') {
         expect(mToFt(obstacle?.x ?? NaN)).toBeCloseTo(centerXFt, 9);
         expect(mToFt(obstacle?.z ?? NaN)).toBeCloseTo(centerZFt, 9);

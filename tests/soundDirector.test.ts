@@ -35,7 +35,7 @@ const QUIET: DirectorFrame = {
   gear: 'forward',
   rearDistanceFt: Number.POSITIVE_INFINITY,
   hits: [],
-  bumpMps: 0,
+  bump: null,
   alarms: NO_ALARMS,
   lightningStrikes: 0,
 };
@@ -106,11 +106,17 @@ describe('悶響', () => {
   });
 
   test('車輪頂到車輪擋也有一聲，再快也比最輕的碰撞小聲；同時撞到東西就只響撞的那一聲', () => {
-    const bump = directSound(DIRECTOR_START, { ...QUIET, bumpMps: mphToMps(20) }).commands;
+    const bump = directSound(DIRECTOR_START, { ...QUIET, bump: { on: 'wheelStop', speedMps: mphToMps(20) } }).commands;
     expect(bump).toEqual([{ type: 'thud', gain: expect.any(Number) as number }]);
     expect(bump[0]?.type === 'thud' && bump[0].gain < thudGain(0)).toBe(true);
-    const both = { ...QUIET, bumpMps: mphToMps(3), hits: [{ index: 6, impactSpeedMps: mphToMps(1) }] };
+    const both = { ...QUIET, bump: { on: 'wheelStop', speedMps: mphToMps(3) }, hits: [{ index: 6, impactSpeedMps: mphToMps(1) }] } as const;
     expect(directSound(DIRECTOR_START, both).commands).toEqual([{ type: 'thud', gain: thudGain(mphToMps(1)) }]);
+  });
+
+  test('車身頂進雪堤是另一種悶聲，車速越快越大聲', () => {
+    const into = (mph: number) => directSound(DIRECTOR_START, { ...QUIET, bump: { on: 'snow', speedMps: mphToMps(mph) } }).commands;
+    expect(into(3)).toEqual([{ type: 'snowThud', gain: thudGain(mphToMps(3)) }]);
+    expect(into(5)).toEqual([{ type: 'snowThud', gain: thudGain(mphToMps(5)) }]);
   });
 
   test('沒有碰撞就沒有任何指令', () => {

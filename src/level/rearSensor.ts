@@ -47,7 +47,7 @@ function travelBack(part: Outline, thing: Outline): number {
   return nearest;
 }
 
-/** 車尾往正後方到最近的東西的淨距離（ft）；正後方沒有東西是 Infinity，已經貼著是 0。界線（limit）不是東西，不叫。 */
+/** 車尾往正後方到最近的東西的淨距離（ft）；正後方沒有東西是 Infinity，已經貼著是 0。界線與車輪擋不叫，雪堤要叫。 */
 export function rearClearanceFt(vehicle: VehiclePlacement, obstacles: readonly Obstacle[]): number {
   const { bodyM, tiresM, bodyWidthM, bodyRadiusM: reachM } = carOf(vehicle);
   const halfBandM = bodyWidthM / 2 + ftToM(REAR_SENSOR_SIDE_MARGIN_FT);
@@ -59,7 +59,7 @@ export function rearClearanceFt(vehicle: VehiclePlacement, obstacles: readonly O
   ];
   let nearestM = Infinity;
   for (const obstacle of obstacles) {
-    if (obstacle.limit === true) {
+    if (obstacle.limit === true && obstacle.soft !== 'snow') {
       continue;
     }
     for (const { points, x, z, radiusM, low } of shapesOf(obstacle)) {

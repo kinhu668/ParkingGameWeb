@@ -3,7 +3,7 @@
 import { ALARM_RULES } from '../core/gameConfig';
 import { mpsToMph } from '../core/units';
 import { alarmPulseOn, type AlarmKind, type AlarmState } from '../level/alarm';
-import type { CountedHit } from '../level/hitEvents';
+import type { CountedHit, SoftBump } from '../level/hitEvents';
 import type { Gear } from '../vehicle/gearbox';
 import { VOICE_SETTINGS } from './voices';
 
@@ -16,6 +16,8 @@ export type AlarmVariant =
 /** 給音效引擎的指令。index 是障礙物在關卡裡的索引。 */
 export type SoundCommand =
   | { readonly type: 'thud'; readonly gain: number }
+  /** 車身頂進雪堤的悶聲。 */
+  | { readonly type: 'snowThud'; readonly gain: number }
   /** 倒車雷達的一聲嗶，長 durationS 秒。 */
   | { readonly type: 'beep'; readonly durationS: number }
   /** 倒車雷達的長音（快碰到了）開始或停掉。 */
@@ -77,8 +79,8 @@ export interface DirectorFrame {
   readonly rearDistanceFt: number;
   /** 這一幀計入的碰撞（level/hitEvents.ts）。 */
   readonly hits: readonly CountedHit[];
-  /** 這一幀車輪頂到車輪擋的車速（level/hitEvents.ts 的 wheelStopBumpMps）；沒有是 0。 */
-  readonly bumpMps: number;
+  /** 這一幀頂到車輪擋或雪堤的那一下（level/hitEvents.ts）；沒有是 null。 */
+  readonly bump: SoftBump | null;
   /** 這一幀之後的警報狀態。 */
   readonly alarms: AlarmState;
   /** 場景到這一幀為止打過幾道閃電（與畫面上的閃光同一份時間表；沒有閃電的天氣是 0）。 */
@@ -170,8 +172,9 @@ export function directSound(
   if (frame.hits.length > 0) {
     const fastestMps = Math.max(...frame.hits.map((hit) => hit.impactSpeedMps));
     commands.push({ type: 'thud', gain: thudGain(fastestMps) });
-  } else if (frame.bumpMps > 0) {
-    commands.push({ type: 'thud', gain: VOICE_SETTINGS.thud.wheelStopShare * thudGain(frame.bumpMps) });
+  } else if (frame.bump !== null) {
+    const gain = thudGain(frame.bump.speedMps);
+    commands.push(frame.bump.on === 'snow' ? { type: 'snowThud', gain } : { type: 'thud', gain: VOICE_SETTINGS.thud.wheelStopShare * gain });
   }
 
   const active = frame.running ? frame.alarms.active : [];

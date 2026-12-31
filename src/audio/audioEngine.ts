@@ -9,6 +9,7 @@ import type { SoundCommand } from './soundDirector';
 import {
   createNoiseBuffer,
   playBeep,
+  playSnowThud,
   playThud,
   startBeepTone,
   startHorn,
@@ -333,6 +334,10 @@ export function createAudioEngine(
         break;
       case 'thud':
         playThud(context, sfx, noise, command.gain);
+        thuds += 1;
+        break;
+      case 'snowThud':
+        playSnowThud(context, sfx, noise, command.gain);
         thuds += 1;
         break;
       case 'beep':

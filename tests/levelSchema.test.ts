@@ -517,7 +517,7 @@ describe('parseLevel：錯誤訊息指出檔名與欄位', () => {
 });
 
 describe('障礙物類型表', () => {
-  test('就是這 20 種', () => {
+  test('就是這 19 種', () => {
     expect(OBSTACLE_TYPES).toEqual([
       'parked_car',
       'cone',
@@ -536,14 +536,15 @@ describe('障礙物類型表', () => {
       'umbrella_table',
       'railing',
       'garage_column',
+      'snow_bank',
       'wall',
     ]);
   });
 
-  test('除了 wall 都有預設外框，寬與長都大於 0', () => {
+  test('除了 wall 與 snow_bank 都有預設外框，寬與長都大於 0', () => {
     for (const type of OBSTACLE_TYPES) {
       const size = defaultObstacleSizeFt(type);
-      if (type === 'wall') {
+      if (type === 'wall' || type === 'snow_bank') {
         expect(size).toBeNull();
       } else {
         expect(size?.widthFt, type).toBeGreaterThan(0);

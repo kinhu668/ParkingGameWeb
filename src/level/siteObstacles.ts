@@ -141,7 +141,7 @@ function standing(plan: SitePlan): Shape[][] {
 function wheelStopObstacles({ wheelStops = [] }: SitePlan): Obstacle[] {
   return wheelStops.map((stop) => {
     const shapes = stand([WHEEL_STOP_OUTLINE_FT], stop, stop.headingDeg).map((shape): Shape => ({ ...shape, low: true }));
-    return { ...obstacleOf(shapes), limit: true, wheelStop: true };
+    return { ...obstacleOf(shapes), limit: true, soft: 'wheelStop' };
   });
 }
 

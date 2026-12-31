@@ -11,7 +11,7 @@ export interface ObstacleSizeFt {
 
 /**
  * 每種類型的預設外框；關卡可以用 `size` 覆蓋。
- * null = 沒有預設值，關卡必須自己給 `size`（牆的長短每一面都不同）。
+ * null = 沒有預設值，關卡必須自己給 `size`（牆與雪堤的長短每一面都不同）。
  */
 export const OBSTACLE_DEFAULT_SIZE_FT = {
   parked_car: { widthFt: 6, lengthFt: 15 },
@@ -43,6 +43,8 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   railing: { widthFt: 8, lengthFt: 0.5 },
   /** 停車樓的柱子：只有碰撞盒，畫面是建築的一部分（siteBuildings.ts）。 */
   garage_column: { widthFt: 2, lengthFt: 2 },
+  /** 剷到路邊的雪堤：車身頂到只是停住，不算碰撞。畫面是街景的一部分（siteBuildings.ts）。 */
+  snow_bank: null,
   wall: null,
 } as const satisfies Readonly<Record<string, ObstacleSizeFt | null>>;
 
@@ -56,7 +58,7 @@ export function isObstacleType(value: string): value is ObstacleType {
   return (OBSTACLE_TYPES as readonly string[]).includes(value);
 }
 
-/** 這個類型的預設外框；沒有預設值（wall）回傳 null。 */
+/** 這個類型的預設外框；沒有預設值（wall、snow_bank）回傳 null。 */
 export function defaultObstacleSizeFt(type: ObstacleType): ObstacleSizeFt | null {
   return OBSTACLE_DEFAULT_SIZE_FT[type];
 }
