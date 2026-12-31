@@ -225,6 +225,9 @@ export class Skin {
         }
         const area = (b.u - a.u) * (c.v - a.v) - (c.u - a.u) * (b.v - a.v);
         const shareB = ((u - a.u) * (c.v - a.v) - (c.u - a.u) * (v - a.v)) / area;
+        if (shareB <= best) {
+          continue;
+        }
         const shareC = ((b.u - a.u) * (v - a.v) - (u - a.u) * (b.v - a.v)) / area;
         const least = Math.min(shareB, shareC, 1 - shareB - shareC);
         if (least > best) {
@@ -254,18 +257,21 @@ export class Skin {
     const shareOf = ({ u, v }: Corner): number => ((u - from[0]) * alongU + (v - from[1]) * alongV) / (alongU ** 2 + alongV ** 2);
     const found: Footprint[] = [];
     for (const [, sheet] of this.layers) {
-      const asides = sheet.map(asideOf);
-      asides.forEach((asideA, index) => {
-        const next = index % 3 === 2 ? index - 2 : index + 1;
-        const [a, b, asideB = 0] = [sheet[index], sheet[next], asides[next]];
-        if (a !== undefined && b !== undefined && asideA * asideB < 0) {
-          const t = asideA / (asideA - asideB);
-          const share = shareOf(a) * (1 - t) + shareOf(b) * t;
-          if (share > 1e-4 && share < 1 - 1e-4) {
-            found.push({ point: [from[0] + alongU * share, from[1] + alongV * share], at: a.at.clone().lerp(b.at, t) });
-          }
+      for (let index = 0; index < sheet.length; index += 1) {
+        const [a, b] = [sheet[index], sheet[index % 3 === 2 ? index - 2 : index + 1]];
+        if (a === undefined || b === undefined) {
+          break;
         }
-      });
+        const [asideA, asideB] = [asideOf(a), asideOf(b)];
+        if (asideA * asideB >= 0) {
+          continue;
+        }
+        const t = asideA / (asideA - asideB);
+        const share = shareOf(a) * (1 - t) + shareOf(b) * t;
+        if (share > 1e-4 && share < 1 - 1e-4) {
+          found.push({ point: [from[0] + alongU * share, from[1] + alongV * share], at: a.at.clone().lerp(b.at, t) });
+        }
+      }
     }
     return found;
   }
