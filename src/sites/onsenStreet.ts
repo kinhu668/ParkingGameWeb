@@ -59,7 +59,7 @@ export const ONSEN_STREET: SitePlan = {
   },
   openHorizon: 'all',
   hazeScale: 1.6,
-  light: { area: [-26, -52, 75, 112], height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
+  light: { area: [-46, -72, 92, 127], height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
   river: { x0: 0, x1: ONSEN_BANK, dropFt: 7 },
   steam: [
     // 溫泉水流進河裡；足湯的池子。
