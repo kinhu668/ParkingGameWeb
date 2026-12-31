@@ -1,5 +1,5 @@
 // 基地上的擺設：鄰居停車場與街上的車、樹、燈桿。位置來自基地資料（src/sites/），依畫質取前幾個；
-// 路緣、鋪面、標線在 siteGround.ts。輸出是世界座標，公尺；規則：車開得到的地方，看起來是實體的東西只能來自關卡 JSON。
+// 路緣、鋪面、標線在 siteGround.ts。輸出是世界座標，公尺；規則：車開得到的地方，看得到的東西都要撞得到（tests/realHits.ts）。
 import type { Group } from 'three';
 import { degToRad, ftToM } from '../core/units';
 import type { ShaftSetup } from '../render/lightShaft';

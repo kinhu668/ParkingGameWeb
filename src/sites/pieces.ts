@@ -1,8 +1,9 @@
 // 各基地共用的小塊：車格線、無障礙通道的斜線、車道開口旁的花圃轉角、街上的車、一排排停著的鄰車。單位與方向同 sitePlan.ts。
 import { mToFt } from '../core/units';
 import { CURB_FLUSH_FT, type CurbPoint } from './curbPath';
+import { onStreet } from './curbRuns';
 import { carModelDimsM, type CarModelId } from '../vehicle/carModels';
-import { DIP_RUN_FT, sectionOf, type LineFt, type PointFt, type RectFt, type SiteCar, type SitePlan, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
+import { DIP_RUN_FT, sectionOf, type LineFt, type RectFt, type SiteCar, type SitePlan, type StreetPlan, type StreetSection, type StripePlan } from './sitePlan';
 
 const LINE_WIDTH_FT = 0.33;
 
@@ -40,10 +41,6 @@ export function hatching([x0, z0, x1, z1]: RectFt, color: StripePlan['color']): 
 
 /** 無障礙通道：藍斜線，再加靠走道那一邊的框。 */
 export const accessAisle = (rect: RectFt, laneEdge: LineFt): StripePlan[] => [stripe(laneEdge, 'blue'), ...hatching(rect, 'blue')];
-
-/** 沿街的座標（沿著街、離原點多遠）換成世界座標：街在南邊的樣子整組轉到街在的那一邊。 */
-const onStreet = ({ side }: StreetPlan, along: number, out: number): PointFt =>
-  side === 'south' ? { x: along, z: out } : { x: -out, z: along };
 
 /** 花圃在車道開口旁邊的轉角：跟著人行道斜到平。side：花圃在開口的哪一側（沿街的座標大的那一側 = 1）；照花圃逆時針的走法排。 */
 export function throatCorner(street: StreetPlan, edge: number, side: 1 | -1): CurbPoint[] {

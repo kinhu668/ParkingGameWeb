@@ -41,7 +41,7 @@ export function buildLevelWorld(level: LevelDefinition, quality: QualitySettings
     world.add(props);
     world.add(...createSite(site, quality.props.meshDetail, props, [...layout.trees, ...layout.lamps], false, undefined, level.layout.terrain));
   }
-  world.add(createObstacleMeshes(level, quality.props.meshDetail));
+  world.add(createObstacleMeshes(level, quality.props.meshDetail, decksOf(level)));
   world.updateMatrixWorld(true);
   return world;
 }

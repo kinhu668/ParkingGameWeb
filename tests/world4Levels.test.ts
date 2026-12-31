@@ -227,7 +227,8 @@ describe('一把出不去：只往一個方向開（直線、或直走再轉一�
     {
       id: 'w4_l07',
       what: '店這一側的路緣退到迴轉得過來',
-      change: () => ({ target: { pos: [-18, 0, 40], heading: 180, size: [24, 20] } }),
+      // 路緣畫在這一關的基地裡：換一個沒有基地的名字，就沒有路緣。
+      change: () => ({ id: 'no_curbs', target: { pos: [-18, 0, 40], heading: 180, size: [24, 20] } }),
       keep: ({ type, model }) => type !== 'lamp_island' && model !== 'minivan',
     },
   ];

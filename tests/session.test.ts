@@ -407,8 +407,6 @@ describe('碰撞：退回上一步並反彈', () => {
     // 拿掉時間與碰撞上限，讓車一直開下去。
     const layout: SessionLayout = { ...level.layout, rules: UNLIMITED_RULES };
     const obstacles = layout.obstacles ?? [];
-    // 6 塊花圃與人行道 + 兩排車位的 13 台停放車 + 四面邊界。
-    expect(obstacles).toHaveLength(23);
     expect(vehicleHits(layout.startState, obstacles)).toEqual([]);
 
     const rng = createRng(20261111);
@@ -431,6 +429,30 @@ describe('碰撞：退回上一步並反彈', () => {
     expect(session.collisions).toBeGreaterThan(5);
     expect(session.contactUntil.filter((until) => until > 0).length).toBeGreaterThan(1);
     expect(session.status).toBe('driving');
+  });
+});
+
+describe('開到界線（Obstacle.limit）：車停住，不算碰撞', () => {
+  /** 界線的近緣在車頭前面 2 ft：輪胎到那裡才停。 */
+  const layout: SessionLayout = { spot: PROTOTYPE_LAYOUT.spot, startState: PROTOTYPE_LAYOUT.startState, obstacles: [{ ...wallFt(0, -(HALF_CAR_FT + 2) - 1, 20, 2), limit: true }] };
+
+  test('油門踩到底：停在界線前面，車頭可以伸過去；不計次、不反彈、不扣星', () => {
+    let session = startSession(layout);
+    for (let step = 0; step < 600; step += 1) {
+      session = stepSession(session, FULL_THROTTLE);
+      expect(session.vehicle.speedMps).toBeGreaterThanOrEqual(0);
+    }
+    const noseFt = -mToFt(session.vehicle.z - layout.startState.z) + HALF_CAR_FT;
+    expect(noseFt).toBeGreaterThan(HALF_CAR_FT + 2);
+    expect(noseFt).toBeLessThan(HALF_CAR_FT + 2 + 4);
+    expect(session.collisions).toBe(0);
+    expect(session.contactUntil).toEqual([0]);
+  });
+
+  test('同一步也碰到真的東西：算碰撞', () => {
+    const wall = wallFt(0, -(HALF_CAR_FT + 1) - 1, 20, 2);
+    const session = repeat(startSession({ ...layout, obstacles: [...(layout.obstacles ?? []), wall] }), FULL_THROTTLE, 300);
+    expect(session.collisions).toBe(1);
   });
 });
 

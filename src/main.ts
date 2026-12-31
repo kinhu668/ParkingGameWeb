@@ -398,7 +398,7 @@ function runGame(
   /** 已經寫進存檔的那一次成績；同一次停妥只寫一次，重來後再過關會是新的成績。 */
   let savedResult: SessionResult | null = null;
 
-  /** 每個障礙物被撞到的反應（與 `level.obstaclesFt` 同索引；邊界牆不在裡面）。 */
+  /** 每個障礙物被撞到的反應（與 `level.obstaclesFt` 同索引；基地的路緣、牌子不在裡面）。 */
   const reactions = alarmKinds(level.obstaclesFt);
   const fxOff = parseFxOffParam(window.location.search);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

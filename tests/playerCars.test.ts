@@ -67,7 +67,6 @@ describe('尺寸表', () => {
     expect(car.rimRadiusM).toBeLessThan(car.tireRadiusM);
     // 碰撞外形比含後視鏡的車寬窄。
     expect(car.bodyWidthM).toBeLessThan(car.widthM);
-    expect(car.cornerRadiusM).toBeLessThan(car.bodyWidthM / 2);
     // 駕駛坐在左邊、車頂底下；引擎蓋鏡頭在中線上、眼睛前方、車頭之內。
     const [eyeRight, eyeUp, eyeAhead] = car.eyeM;
     const [hoodRight, hoodUp, hoodAhead] = car.hoodEyeM;
@@ -149,7 +148,7 @@ describe.each(PLAYER_CAR_IDS)('%s 開起來', (id) => {
 
   test('倒車感應器從這台車的車尾量起；輪胎痕從後輪底下畫', () => {
     const rearFt = mToFt(car.lengthM) / 2;
-    expect(rearClearanceFt(stateOf(car), [wall(0, rearFt + 5 + 1, 40, 2)])).toBeCloseTo(5, 9);
+    expect(rearClearanceFt(stateOf(car), [wall(0, rearFt + 5 + 1, 40, 2)])).toBeCloseTo(5, 1);
     const { left, right: rightWheel } = rearWheelContacts(stateOf(car));
     expect(rightWheel.x - left.x).toBeCloseTo(car.trackM, 9);
     expect(left.z).toBeCloseTo(car.rearAxleM, 9);

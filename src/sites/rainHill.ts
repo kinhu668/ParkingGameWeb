@@ -54,7 +54,7 @@ export const RAIN_HILL: SitePlan = {
   monument: null,
   bollards: [],
   furniture: [
-    // 撕裂的那一頭在上坡；碰撞盒是關卡裡同一個位置的 barrier。
+    // 撕裂的那一頭在上坡。
     { kind: 'fallenBranch', x: -48, z: 11.4, headingDeg: 352 },
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
     ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 270, drops }) as const),

@@ -1,16 +1,15 @@
 // 倒車雷達量的距離：正後方的牆、斜放的車、旁邊與前面的東西不算、與碰撞判定是同一把尺。
 import { describe, expect, test } from 'vitest';
-import { forward, right } from '../src/core/heading';
+import { forward } from '../src/core/heading';
 import { createRng } from '../src/core/rng';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
-import { boundsWallsFt, obbCorners, obbFromFt, vehicleHits, type Obb } from '../src/level/collision';
+import { boundsWallsFt, obbCorners, obbFromFt, obstacleOf, shapeOf, vehicleHits, type Obb, type Obstacle } from '../src/level/collision';
 import { REAR_SENSOR_SIDE_MARGIN_FT, rearClearanceFt } from '../src/level/rearSensor';
 import type { VehicleState } from '../src/vehicle/bicycleModel';
 
-/** 車身 6 × 15 ft。 */
-const HALF_WIDTH_FT = 3;
+/** 轎車的車身：不含後視鏡寬 5.54 ft，長 15 ft，四個角是圓的。 */
+const HALF_WIDTH_FT = 2.77;
 const HALF_LENGTH_FT = 7.5;
-const HALF_BAND_FT = HALF_WIDTH_FT + REAR_SENSOR_SIDE_MARGIN_FT;
 
 function box(xFt: number, zFt: number, widthFt: number, lengthFt: number, headingDeg = 0): Obb {
   return obbFromFt({ centerXFt: xFt, centerZFt: zFt, widthFt, lengthFt, headingDeg });
@@ -31,36 +30,17 @@ function backedUp(vehicle: VehicleState, distanceFt: number): VehicleState {
   };
 }
 
-/**
- * 另一種算法當對照：沿碰撞盒的四條邊密密地取點，留下落在帶子裡的，取最靠近車尾的那一點。
- * 整塊都在車尾那條線之前就不算。
- */
-function sampledClearanceFt(vehicle: VehicleState, obstacle: Obb): number {
-  const ahead = forward(vehicle.headingRad);
-  const across = right(vehicle.headingRad);
-  const rearX = vehicle.x - ahead.x * ftToM(HALF_LENGTH_FT);
-  const rearZ = vehicle.z - ahead.z * ftToM(HALF_LENGTH_FT);
-  const corners = obbCorners(obstacle);
-  let minW = Number.POSITIVE_INFINITY;
-  let maxW = Number.NEGATIVE_INFINITY;
-  const samples = 4000;
-  corners.forEach((from, index) => {
-    const to = corners[(index + 1) % corners.length] ?? from;
-    for (let step = 0; step <= samples; step += 1) {
-      const x = from.x + ((to.x - from.x) * step) / samples;
-      const z = from.z + ((to.z - from.z) * step) / samples;
-      const u = (x - rearX) * across.x + (z - rearZ) * across.z;
-      const w = -((x - rearX) * ahead.x + (z - rearZ) * ahead.z);
-      if (Math.abs(u) <= ftToM(HALF_BAND_FT)) {
-        minW = Math.min(minW, w);
-        maxW = Math.max(maxW, w);
-      }
+/** 真的往後退，每 0.05 ft 看一次，退多遠會撞到；60 ft 以內都沒有是 Infinity。 */
+function backingFt(vehicle: VehicleState, obstacle: Obstacle): number {
+  for (let distanceFt = 0; distanceFt < 60; distanceFt += 0.05) {
+    if (vehicleHits(backedUp(vehicle, distanceFt), [obstacle]).length > 0) {
+      return distanceFt;
     }
-  });
-  return maxW > 0 ? mToFt(Math.max(minW, 0)) : Number.POSITIVE_INFINITY;
+  }
+  return Number.POSITIVE_INFINITY;
 }
 
-describe('rearClearanceFt：車尾到正後方最近的碰撞盒', () => {
+describe('rearClearanceFt：車尾到正後方最近的東西', () => {
   test('正後方一面牆：距離是車尾到牆面的淨空', () => {
     // 車尾在 z = 7.5；牆 1 ft 厚、中心在 z = 13，近的那一面在 z = 12.5。
     expect(rearClearanceFt(vehicleAt(0, 0), [box(0, 13, 40, 1)])).toBeCloseTo(5, 9);
@@ -88,9 +68,10 @@ describe('rearClearanceFt：車尾到正後方最近的碰撞盒', () => {
   });
 
   test('差一點點就擦到車尾角的東西算在後面（帶子比車身每邊寬一點）', () => {
-    // 柱子的內緣離車身側面 0.1 ft：在帶子裡。
+    // 柱子的內緣離車身側面 0.1 ft：在帶子裡。車尾的角是圓的，所以比正後方的 3 ft 再遠一點。
     const post = box(HALF_WIDTH_FT + 0.1 + 0.5, 11, 1, 1);
-    expect(rearClearanceFt(vehicleAt(0, 0), [post])).toBeCloseTo(3, 9);
+    expect(rearClearanceFt(vehicleAt(0, 0), [post])).toBeGreaterThan(3);
+    expect(rearClearanceFt(vehicleAt(0, 0), [post])).toBeLessThan(3.5);
     // 內緣離車身側面超過那個餘裕：不算。
     const clear = box(HALF_WIDTH_FT + REAR_SENSOR_SIDE_MARGIN_FT + 0.01 + 0.5, 11, 1, 1);
     expect(rearClearanceFt(vehicleAt(0, 0), [clear])).toBe(Number.POSITIVE_INFINITY);
@@ -109,47 +90,51 @@ describe('rearClearanceFt：車尾到正後方最近的碰撞盒', () => {
     const parked = box(1, 20, 6, 15, 30);
     const nearestCornerW = Math.min(
       ...obbCorners(parked)
-        .filter((corner) => Math.abs(mToFt(corner.x)) <= HALF_BAND_FT)
+        .filter((corner) => Math.abs(mToFt(corner.x)) <= HALF_WIDTH_FT)
         .map((corner) => mToFt(corner.z) - HALF_LENGTH_FT),
     );
     expect(rearClearanceFt(vehicle, [parked])).toBeCloseTo(nearestCornerW, 9);
-    expect(rearClearanceFt(vehicle, [parked])).toBeCloseTo(sampledClearanceFt(vehicle, parked), 2);
   });
 
-  test('斜的長牆橫過車尾後方：最近的點在帶子的邊上（牆的角都在帶子外面）', () => {
-    const vehicle = vehicleAt(0, 0);
+  test('斜的長牆橫過車尾後方：先碰到的是車尾的一個角', () => {
     const wall = box(0, 16, 60, 1, 20);
-    const clearance = rearClearanceFt(vehicle, [wall]);
-    expect(clearance).toBeCloseTo(sampledClearanceFt(vehicle, wall), 2);
-    // 牆面的中心線過 (0, 16)、往一邊斜 20°：帶子邊上比正後方近。
+    const clearance = rearClearanceFt(vehicleAt(0, 0), [wall]);
+    // 牆面的中心線過 (0, 16)、往一邊斜 20°：車尾的角比正後方近。
     expect(clearance).toBeLessThan(16 - HALF_LENGTH_FT - 0.5);
-    expect(clearance).toBeGreaterThan(5);
+    // 帶子比車身每邊寬一點，斜的東西會早 0.1 ft 左右。
+    expect(backingFt(vehicleAt(0, 0), wall) - clearance).toBeGreaterThanOrEqual(0);
+    expect(backingFt(vehicleAt(0, 0), wall) - clearance).toBeLessThan(0.15);
   });
 
-  test('車朝任何方向、碰撞盒怎麼擺，都與逐點取樣的對照算法一致', () => {
+  test('車朝任何方向、東西怎麼擺：雷達說的距離以內退不到東西；雷達說沒有，就一路退都碰不到', () => {
     const random = createRng(0xb15);
+    let behind = 0;
     for (let round = 0; round < 300; round += 1) {
       const vehicle = vehicleAt(random() * 40 - 20, random() * 40 - 20, random() * 360);
-      const obstacle = box(
-        random() * 80 - 40,
-        random() * 80 - 40,
-        1 + random() * 12,
-        1 + random() * 20,
-        random() * 360,
-      );
+      const obstacle = box(random() * 80 - 40, random() * 80 - 40, 1 + random() * 12, 1 + random() * 20, random() * 360);
       // 與車身重疊的擺法在遊戲裡不會出現（撞到就被退回上一步）。
       if (vehicleHits(vehicle, [obstacle]).length > 0) {
         continue;
       }
-      const expected = sampledClearanceFt(vehicle, obstacle);
-      const actual = rearClearanceFt(vehicle, [obstacle]);
-      if (expected === Number.POSITIVE_INFINITY) {
-        // 取樣可能漏掉只擦過帶子邊緣一點點的角；那種情況量到的距離一定很接近帶子邊上的值，這裡只要求不是負的。
-        expect(actual).toBeGreaterThanOrEqual(0);
-      } else {
-        expect(actual).toBeCloseTo(expected, 1);
-      }
+      const clearance = rearClearanceFt(vehicle, [obstacle]);
+      expect(clearance).toBeGreaterThanOrEqual(0);
+      // 0.05 ft 是退的一步；擦著車側的東西，兩把尺也差不到這麼多。
+      expect(backingFt(vehicle, obstacle)).toBeGreaterThanOrEqual(clearance - 0.05);
+      behind += clearance === Number.POSITIVE_INFINITY ? 0 : 1;
     }
+    expect(behind).toBeGreaterThan(15);
+  });
+
+  test('路緣量到後輪：保險桿懸得過去，所以比量到車尾遠', () => {
+    const curb: Obstacle = { ...obstacleOf([shapeOf([{ x: ftToM(-10), z: ftToM(12) }, { x: ftToM(10), z: ftToM(12) }])]), low: true };
+    const clearance = rearClearanceFt(vehicleAt(0, 0), [curb]);
+    expect(clearance).toBeGreaterThan(12 - HALF_LENGTH_FT + 1);
+    expect(vehicleHits(vehicleAt(0, clearance - 0.01), [curb])).toEqual([]);
+    expect(vehicleHits(vehicleAt(0, clearance + 0.01), [curb])).toEqual([0]);
+  });
+
+  test('車不能去的地方的界線不是東西，雷達不叫', () => {
+    expect(rearClearanceFt(vehicleAt(0, 0), [{ ...box(0, 13, 40, 1), limit: true }])).toBe(Number.POSITIVE_INFINITY);
   });
 
   test('與碰撞判定同一把尺：退到差一點點不會撞，再多退一點就撞到', () => {

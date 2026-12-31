@@ -1,5 +1,6 @@
 // 基地平面圖的資料格式（docs/web-rollout-plan.md §5.2）：一關一個檔，同一套程式（props/site*.ts）照著蓋。
-// 單位是英尺，北是 −Z。會擋車的東西只在關卡 JSON；這裡的路緣要畫在它的邊上（tests/sites.test.ts 比對）。
+// 單位是英尺，北是 −Z。畫出來的路緣、牌子與街口的車也會擋車（level/siteObstacles.ts）；
+// 關卡 JSON 的花圃框只是車不能去的地方，路緣要畫在它的邊上（tests/sites.test.ts 比對）。
 import type { LevelBoundsFt } from '../level/levelSchema';
 import type { CurbPaint } from '../props/curbs';
 import type { CurbPoint } from './curbPath';

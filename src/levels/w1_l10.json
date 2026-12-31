@@ -28,6 +28,8 @@
     { "type": "garage_column", "pos": [-20, 0, -16.5], "heading": 0 },
     { "type": "garage_column", "pos": [-49, 0, -16.5], "heading": 0 },
     { "type": "garage_column", "pos": [-60.17, 0, -16.5], "heading": 0 },
+    { "type": "garage_column", "pos": [-49, 0, -32], "heading": 0 },
+    { "type": "garage_column", "pos": [-60.17, 0, -32], "heading": 0 },
     { "type": "parked_car", "model": "minivan", "pos": [52.7, 0, -17], "heading": 270 },
     { "type": "parked_car", "model": "crossover", "pos": [98, 0, -17], "heading": 270 },
     { "type": "parked_car", "model": "midsize", "pos": [121, 0, -5.3], "heading": 270 },

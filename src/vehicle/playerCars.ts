@@ -1,7 +1,9 @@
 // 玩家開的車：每台的尺寸、輪軸、漆色與貼在車上的鏡頭位置（docs/web-jdm-cars-plan.md §2）。
 // 關卡 JSON 的 vehicle 填這裡的 id。對外一律英尺；不 import three。
 // 車的狀態（bicycleModel.ts 的 VehicleState）帶著這裡的一筆：物理、碰撞、停車判定、鏡頭、車燈都用 carOf 讀。
+import { mirrored, rect, scaled, type Outline } from '../core/outline';
 import { ftToM } from '../core/units';
+import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
 /** 規格 §4 的房車（原型關與測試用），以及照 JDM 跑車做的六台。 */
@@ -35,11 +37,10 @@ interface PlayerCarFt {
   readonly tireWidthFt: number;
   readonly rimRadiusFt: number;
   /**
-   * 碰撞外形是量模型得來的圓角矩形：車身（不含後視鏡）最寬處進位到 0.01，長就是 lengthFt，
-   * 四個角的半徑取還包得住車身的最大值再捨一點。後視鏡離地 2.5 ft 以上，不算碰撞面。
+   * 車身從上面看的外形（右半邊）：量模型得來，包得住車身，最多多出 0.1 ft（tests/playerHitbox.test.ts）。
+   * 不含自己的後視鏡：它擦到東西不算碰撞。
    */
-  readonly bodyWidthFt: number;
-  readonly cornerRadiusFt: number;
+  readonly bodyFt: Outline;
   /** 駕駛的眼睛。 */
   readonly eyeFt: Offset;
   /** 引擎蓋鏡頭；3.45 ft 以下近平面會切到目標車位的光牆。 */
@@ -65,8 +66,13 @@ export interface PlayerCar {
   readonly tireRadiusM: number;
   readonly tireWidthM: number;
   readonly rimRadiusM: number;
+  /** 車身最寬的地方（不含後視鏡）。 */
   readonly bodyWidthM: number;
-  readonly cornerRadiusM: number;
+  /** 從上面看：車身的外形，與四個輪胎碰得到路緣的那一塊（左前、右前、左後、右後）。 */
+  readonly bodyM: Outline;
+  readonly tiresM: readonly Outline[];
+  /** 車身與輪胎整個在這個半徑的圓裡（圓心是車身中心）。 */
+  readonly bodyRadiusM: number;
   readonly eyeM: Offset;
   readonly hoodEyeM: Offset;
   readonly lampOffsetM: number;
@@ -86,8 +92,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 1.1,
     tireWidthFt: 0.75,
     rimRadiusFt: 0.72,
-    bodyWidthFt: 5.53,
-    cornerRadiusFt: 0.6,
+    bodyFt: [[0, 7.5], [2.25, 7.48], [2.49, 7.38], [2.65, 7.16], [2.76, 3.03], [2.77, -2.4], [2.65, -7.19], [2.46, -7.44], [2.19, -7.5]],
     eyeFt: [-1.3, 3.8, -0.8],
     hoodEyeFt: [0, 3.55, 4.2],
     lampOffsetFt: 2,
@@ -104,8 +109,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 0.95,
     tireWidthFt: 0.61,
     rimRadiusFt: 0.62,
-    bodyWidthFt: 5.37,
-    cornerRadiusFt: 1,
+    bodyFt: [
+      [0, 6.9], [1.96, 6.85], [2.23, 6.7], [2.37, 6.49], [2.65, 4.97], [2.7, -4.48], [2.58, -6.19], [2.43, -6.56], [2.18, -6.79], [1.59, -6.89],
+    ],
     eyeFt: [-1.1, 3.65, -0.75],
     hoodEyeFt: [0, 3.5, 3.6],
     lampOffsetFt: 1.66,
@@ -122,8 +128,10 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 1.04,
     tireWidthFt: 0.7,
     rimRadiusFt: 0.77,
-    bodyWidthFt: 5.75,
-    cornerRadiusFt: 1.45,
+    bodyFt: [
+      [0.54, 6.79], [1.56, 6.47], [1.99, 6.22], [2.39, 5.92], [2.83, 5.16], [2.89, -4.61], [2.74, -6], [2.37, -6.38], [1.46, -6.67],
+      [0.54, -6.79],
+    ],
     eyeFt: [-1.15, 3.45, -1.6],
     hoodEyeFt: [0, 3.5, 2.6],
     lampOffsetFt: 1.75,
@@ -140,8 +148,10 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 1.07,
     tireWidthFt: 0.8,
     rimRadiusFt: 0.79,
-    bodyWidthFt: 5.86,
-    cornerRadiusFt: 1.3,
+    bodyFt: [
+      [0, 7.5], [1, 7.43], [2.04, 7.05], [2.4, 6.76], [2.84, 6.12], [2.9, 5.06], [2.94, -4.51], [2.81, -6.57], [2.56, -7.14], [2.31, -7.26],
+      [1.45, -7.41], [0.39, -7.5],
+    ],
     eyeFt: [-1.2, 3.65, -0.6],
     hoodEyeFt: [0, 3.5, 3.6],
     lampOffsetFt: 2.1,
@@ -158,8 +168,10 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 0.98,
     tireWidthFt: 0.64,
     rimRadiusFt: 0.67,
-    bodyWidthFt: 5.57,
-    cornerRadiusFt: 1.3,
+    bodyFt: [
+      [0.89, 6.85], [1.62, 6.67], [2.13, 6.39], [2.43, 6.14], [2.64, 5.8], [2.77, 4.68], [2.78, -5.37], [2.58, -6.31], [2.3, -6.55],
+      [1.02, -6.82], [0, -6.87],
+    ],
     eyeFt: [-1.15, 3.65, -0.8],
     hoodEyeFt: [0, 3.5, 3.9],
     lampOffsetFt: 2,
@@ -176,8 +188,9 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 1.04,
     tireWidthFt: 0.74,
     rimRadiusFt: 0.75,
-    bodyWidthFt: 5.81,
-    cornerRadiusFt: 1.2,
+    bodyFt: [
+      [0.67, 7.12], [1.7, 6.98], [2.43, 6.64], [2.66, 6.41], [2.88, 5.35], [2.91, -4.98], [2.79, -6.43], [2.63, -6.72], [2, -7.06], [0, -7.14],
+    ],
     eyeFt: [-1.15, 3.75, -0.5],
     hoodEyeFt: [0, 3.6, 3.9],
     lampOffsetFt: 1.7,
@@ -194,8 +207,7 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     tireRadiusFt: 1.04,
     tireWidthFt: 0.74,
     rimRadiusFt: 0.75,
-    bodyWidthFt: 5.71,
-    cornerRadiusFt: 1.1,
+    bodyFt: [[0.55, 7.24], [1.88, 6.95], [2.29, 6.67], [2.82, 5.02], [2.86, -4.77], [2.64, -6.57], [2.47, -6.91], [2.14, -7.15], [0, -7.24]],
     eyeFt: [-1.2, 3.75, -0.65],
     hoodEyeFt: [0, 3.65, 3.8],
     lampOffsetFt: 1.8,
@@ -206,6 +218,14 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
 
 function offsetM([right, up, ahead]: Offset): Offset {
   return [ftToM(right), ftToM(up), ftToM(ahead)];
+}
+
+/** 輪胎碰得到路緣的那一塊（英尺）：胎面寬，前後到輪胎在路緣高度的那一圈。照車身的方向，打了方向盤也不轉。 */
+function tiresOf({ trackFt, tireWidthFt, tireRadiusFt, frontAxleFt, wheelbaseFt }: PlayerCarFt): Outline[] {
+  const reach = Math.sqrt(tireRadiusFt ** 2 - (tireRadiusFt - CURB_HEIGHT_FT) ** 2);
+  return [frontAxleFt, frontAxleFt - wheelbaseFt].flatMap((axle) =>
+    [-trackFt / 2, trackFt / 2].map((middle) => rect(middle - tireWidthFt / 2, axle - reach, middle + tireWidthFt / 2, axle + reach)),
+  );
 }
 
 function toSi(id: PlayerCarId, car: PlayerCarFt): PlayerCar {
@@ -221,8 +241,10 @@ function toSi(id: PlayerCarId, car: PlayerCarFt): PlayerCar {
     tireRadiusM: ftToM(car.tireRadiusFt),
     tireWidthM: ftToM(car.tireWidthFt),
     rimRadiusM: ftToM(car.rimRadiusFt),
-    bodyWidthM: ftToM(car.bodyWidthFt),
-    cornerRadiusM: ftToM(car.cornerRadiusFt),
+    bodyWidthM: ftToM(2 * Math.max(...car.bodyFt.map(([right]) => right))),
+    bodyM: scaled(mirrored(car.bodyFt), ftToM(1)),
+    bodyRadiusM: ftToM(Math.max(...car.bodyFt.map(([right, ahead]) => Math.hypot(right, ahead)))),
+    tiresM: tiresOf(car).map((tire) => scaled(tire, ftToM(1))),
     eyeM: offsetM(car.eyeFt),
     hoodEyeM: offsetM(car.hoodEyeFt),
     lampOffsetM: ftToM(car.lampOffsetFt),

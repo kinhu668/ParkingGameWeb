@@ -1,106 +1,100 @@
-// 轎車的碰撞外形是量模型得來的：這裡重量一次，鎖住尺寸表裡的那幾個數（docs/web-c21-plan.md §2）。
+// 玩家車的碰撞外形是量模型得來的：這裡重量一次，外形要包住車身（不含後視鏡），又不能比看得到的大。
 import { Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
+import type { Outline } from '../src/core/outline';
 import { mToFt } from '../src/core/units';
+import { CURB_HEIGHT_FT } from '../src/sites/curbPath';
 import { createCarMesh } from '../src/vehicle/carMesh';
-import { PLAYER_CARS } from '../src/vehicle/playerCars';
-import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 
-const HITBOX_FT = {
-  widthFt: mToFt(PLAYER_CARS.sedan.bodyWidthM),
-  lengthFt: mToFt(PLAYER_CARS.sedan.lengthM),
-  cornerRadiusFt: mToFt(PLAYER_CARS.sedan.cornerRadiusM),
-};
-
-interface FootprintPoint {
-  /** 橫向、縱向離車中心（ft，絕對值）與離地高度（ft）。 */
-  readonly acrossFt: number;
-  readonly alongFt: number;
-  readonly heightFt: number;
-  readonly rear: boolean;
+interface Vertex {
+  readonly right: number;
+  readonly ahead: number;
+  readonly up: number;
   readonly mirror: boolean;
 }
 
-/** 轎車模型每一個頂點（車在原點、車頭朝 −Z），標出是不是後視鏡的。 */
-function footprint(detail: 'low' | 'high'): FootprintPoint[] {
-  const car = createCarMesh('sedan', detail);
-  car.root.updateMatrixWorld(true);
-  const points: FootprintPoint[] = [];
-  const vertex = new Vector3();
+/** 模型每一個頂點（英尺；車在原點、車頭朝 −Z），標出是不是後視鏡的。 */
+function verticesOf(root: Object3D): Vertex[] {
+  root.updateMatrixWorld(true);
+  const vertices: Vertex[] = [];
+  const at = new Vector3();
   const walk = (object: Object3D, inMirror: boolean): void => {
     const mirror = inMirror || object.name === 'doorMirror';
     if (object instanceof Mesh) {
       const position = object.geometry.getAttribute('position');
       for (let index = 0; index < position.count; index += 1) {
-        vertex.fromBufferAttribute(position, index).applyMatrix4(object.matrixWorld);
-        points.push({
-          acrossFt: mToFt(Math.abs(vertex.x)),
-          alongFt: mToFt(Math.abs(vertex.z)),
-          heightFt: mToFt(vertex.y),
-          rear: vertex.z > 0,
-          mirror,
-        });
+        at.fromBufferAttribute(position, index).applyMatrix4(object.matrixWorld);
+        vertices.push({ right: mToFt(at.x), ahead: -mToFt(at.z), up: mToFt(at.y), mirror });
       }
     }
     object.children.forEach((child) => walk(child, mirror));
   };
-  walk(car.root, false);
-  return points;
+  walk(root, false);
+  return vertices;
 }
 
-/** 點在不在「半寬 halfWidthFt、半長 halfLengthFt、圓角 radiusFt」的圓角矩形裡。 */
-function insideRounded(point: FootprintPoint, halfWidthFt: number, halfLengthFt: number, radiusFt: number): boolean {
-  const tolerance = 1e-6;
-  const across = point.acrossFt - (halfWidthFt - radiusFt);
-  const along = point.alongFt - (halfLengthFt - radiusFt);
-  if (across <= 0 || along <= 0) {
-    return point.acrossFt <= halfWidthFt + tolerance && point.alongFt <= halfLengthFt + tolerance;
+/** 從中心往每個方向（每 5°）最遠到哪裡：兩個凸的外形，每個方向都一樣遠就是同一個。 */
+function reaches(points: Iterable<readonly [right: number, ahead: number]>): number[] {
+  const directions = Array.from({ length: 72 }, (_, step) => (step * Math.PI) / 36).map((angle) => [Math.sin(angle), Math.cos(angle)] as const);
+  const far = directions.map(() => -Infinity);
+  for (const [right, ahead] of points) {
+    directions.forEach(([x, z], index) => {
+      far[index] = Math.max(far[index] ?? 0, right * x + ahead * z);
+    });
   }
-  return Math.hypot(across, along) <= radiusFt + tolerance;
+  return far;
 }
 
-describe.each(['high', 'low'] as const)('玩家車的碰撞外形對上轎車模型（%s）', (detail) => {
-  const points = footprint(detail);
-  const body = points.filter((point) => !point.mirror);
-  const mirrors = points.filter((point) => point.mirror);
-  const halfWidthFt = HITBOX_FT.widthFt / 2;
-  const halfLengthFt = HITBOX_FT.lengthFt / 2;
+const outlineFt = (outline: Outline): (readonly [number, number])[] => outline.map(([right, ahead]) => [mToFt(right), mToFt(ahead)] as const);
 
-  test('模型含後視鏡是 6 × 15 ft（舊的碰撞盒）；車身本身寬 5.524 ft、長 15 ft', () => {
-    expect(2 * Math.max(...points.map((point) => point.acrossFt))).toBeCloseTo(VEHICLE_CONFIG_US.widthFt, 6);
-    expect(2 * Math.max(...points.map((point) => point.alongFt))).toBeCloseTo(VEHICLE_CONFIG_US.lengthFt, 6);
-    expect(2 * Math.max(...body.map((point) => point.acrossFt))).toBeCloseTo(5.524, 3);
-    expect(2 * Math.max(...body.map((point) => point.alongFt))).toBeCloseTo(15, 6);
+const CASES = PLAYER_CAR_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => [id, detail] as const));
+
+describe.each(CASES)('%s（%s）', (id, detail) => {
+  const car = PLAYER_CARS[id];
+  const vertices = verticesOf(createCarMesh(id, detail, { paint: car.paints[0], lampsOn: id === 'liftback' }).root);
+
+  test('碰撞外形包住車身（差不到 0.02 ft），每個方向最多多出 0.11 ft', () => {
+    const body = reaches(vertices.filter(({ mirror }) => !mirror).map(({ right, ahead }) => [right, ahead] as const));
+    const outline = reaches(outlineFt(car.bodyM));
+    outline.forEach((far, index) => {
+      expect(far - (body[index] ?? 0)).toBeGreaterThan(-0.02);
+      expect(far - (body[index] ?? 0)).toBeLessThan(0.11);
+    });
   });
 
-  test('碰撞外形的寬與長：車身的寬進位到 0.01 ft，長度不變', () => {
-    const bodyWidthFt = 2 * Math.max(...body.map((point) => point.acrossFt));
-    expect(HITBOX_FT.widthFt).toBeGreaterThanOrEqual(bodyWidthFt);
-    expect(HITBOX_FT.widthFt - bodyWidthFt).toBeLessThan(0.01);
-    expect(HITBOX_FT.lengthFt).toBeCloseTo(VEHICLE_CONFIG_US.lengthFt, 9);
+  test('碰撞外形是凸的，從上面看順時針', () => {
+    const { bodyM } = car;
+    bodyM.forEach(([right, ahead], index) => {
+      const [nextRight, nextAhead] = bodyM[(index + 1) % bodyM.length] ?? [0, 0];
+      const [afterRight, afterAhead] = bodyM[(index + 2) % bodyM.length] ?? [0, 0];
+      expect((nextRight - right) * (afterAhead - nextAhead) - (nextAhead - ahead) * (afterRight - nextRight)).toBeLessThan(1e-9);
+    });
   });
 
-  test('車身的每一個頂點都在圓角矩形裡（看起來碰到的一定算）', () => {
-    const outside = body.filter(
-      (point) => !insideRounded(point, halfWidthFt, halfLengthFt, HITBOX_FT.cornerRadiusFt),
-    );
-    expect(outside).toEqual([]);
+  test('輪胎：左右包住模型貼著地的那一塊，前後到輪胎在路緣高度的那一圈', () => {
+    const contact = vertices.filter(({ up }) => up < 0.02);
+    const radiusFt = mToFt(car.tireRadiusM);
+    const reachFt = Math.sqrt(radiusFt ** 2 - (radiusFt - CURB_HEIGHT_FT) ** 2);
+    expect(car.tiresM).toHaveLength(4);
+    for (const tire of car.tiresM) {
+      const corners = outlineFt(tire);
+      const [left, right] = [Math.min(...corners.map(([u]) => u)), Math.max(...corners.map(([u]) => u))];
+      const [rear, front] = [Math.min(...corners.map(([, w]) => w)), Math.max(...corners.map(([, w]) => w))];
+      const axle = (rear + front) / 2;
+      expect(front - rear).toBeCloseTo(2 * reachFt, 9);
+      const own = contact.filter((vertex) => vertex.right * left > 0 && Math.abs(vertex.ahead - axle) < 1);
+      // 胎肩是圓的：貼地的那一塊每邊窄一點，不會更寬。
+      for (const narrower of [Math.min(...own.map((vertex) => vertex.right)) - left, right - Math.max(...own.map((vertex) => vertex.right))]) {
+        expect(narrower).toBeGreaterThan(-0.01);
+        expect(narrower).toBeLessThan(0.12);
+      }
+    }
   });
 
-  test('圓角已經貼著車身：半徑再大 0.05 ft 車尾的角就露出去了（車頭的角還可以到 0.70）', () => {
-    const wider = HITBOX_FT.cornerRadiusFt + 0.05;
-    const outside = body.filter((point) => !insideRounded(point, halfWidthFt, halfLengthFt, wider));
-    expect(outside.length).toBeGreaterThan(0);
-    expect(outside.every((point) => point.rear)).toBe(true);
-    const front = body.filter((point) => !point.rear);
-    expect(front.every((point) => insideRounded(point, halfWidthFt, halfLengthFt, 0.7))).toBe(true);
-    expect(front.every((point) => insideRounded(point, halfWidthFt, halfLengthFt, 0.75))).toBe(false);
-  });
-
-  test('後視鏡不算碰撞面：各突出車身 0.238 ft、離地 2.7 ft 以上（比路緣、輪擋、三角錐都高）', () => {
-    expect(mirrors.length).toBeGreaterThan(0);
-    const reachFt = Math.max(...mirrors.map((point) => point.acrossFt));
-    expect(reachFt - Math.max(...body.map((point) => point.acrossFt))).toBeCloseTo(0.238, 3);
-    expect(Math.min(...mirrors.map((point) => point.heightFt))).toBeGreaterThan(2.7);
+  test('後視鏡不算碰撞面：都突出在車身外面，離地 2.5 ft 以上（比路緣、輪擋、三角錐的座都高）', () => {
+    const mirrors = vertices.filter(({ mirror }) => mirror);
+    expect(Math.max(...mirrors.map(({ right }) => right))).toBeGreaterThan(mToFt(car.bodyWidthM) / 2);
+    expect(Math.min(...mirrors.map(({ up }) => up))).toBeGreaterThan(2.5);
   });
 });

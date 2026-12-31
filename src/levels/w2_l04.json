@@ -22,7 +22,6 @@
     { "type": "parked_car", "model": "midsize", "pos": [-101, 0, -5.5], "heading": 270 },
     { "type": "parked_car", "model": "midsize", "pos": [82, 0, 5.2], "heading": 90 },
     { "type": "parked_car", "model": "crossover", "pos": [86, 0, -5.3], "heading": 270 },
-    { "type": "barrier", "pos": [-48, 0, 11.4], "heading": 352, "size": [15, 5] },
     { "type": "cone", "pos": [-61, 0, 9], "heading": 0 },
     { "type": "cone", "pos": [-57.5, 0, 5.6], "heading": 0 },
     { "type": "cone", "pos": [-37, 0, 5.6], "heading": 0 },

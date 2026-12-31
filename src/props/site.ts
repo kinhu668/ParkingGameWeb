@@ -13,9 +13,9 @@ import { lowerBoxes } from './occluders';
 import { createSiteBuilding } from './siteBuildings';
 import { createSiteGround, MULCH_TOP_FT, type WetPaving } from './siteGround';
 import { createSitePlanting } from './sitePlanting';
-import { blockCurb } from './siteBlocks';
 import { createSiteSigns } from './siteSigns';
 import { createStreetFurniture, type FurnitureKind } from './streetFurniture';
+import { blockCurb } from '../sites/curbRuns';
 import { walkHeight } from '../sites/walkRamps';
 
 /** 趴在柏油上的：跟著路面，不站在人行道上，斜坡上也跟著斜。 */

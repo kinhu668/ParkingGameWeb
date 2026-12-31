@@ -3,7 +3,10 @@
 // 座標約定（規格第 6 節）：pos 是 [x, y, z]（英尺），heading 0 朝 −Z、從上方看順時針為正（度）。
 import { PARKING_RULES, SLOPE_RULES } from '../core/gameConfig';
 import { forward, type GroundVector } from '../core/heading';
+import { scaled } from '../core/outline';
 import { degToRad, ftToM, mToFt } from '../core/units';
+import { sitePlanOf } from '../sites';
+import type { SitePlan } from '../sites/sitePlan';
 import type { VehicleState } from '../vehicle/bicycleModel';
 import {
   CAR_MODEL_DIMS_FT,
@@ -12,7 +15,8 @@ import {
   type CarModelId,
 } from '../vehicle/carModels';
 import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCarId } from '../vehicle/playerCars';
-import { boundsWallsFt, obbCorners, obbFromFt, obbsOverlap, vehicleObb, type Obb, type ObbFt } from './collision';
+import { boundsWallsFt, boxShapes, obbCorners, obbFromFt, obbsOverlap, obstacleOf, place, shapeOf, shapesOf, vehicleObb, type Obb, type ObbFt, type Obstacle } from './collision';
+import { outlinesOf } from './obstacleOutlines';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
   defaultObstacleSizeFt,
@@ -22,6 +26,7 @@ import {
 import { parkingSpotFromFt, type ParkingSpotFt } from './parkingJudge';
 import { rulesFromLevel, type SessionRules } from './scoring';
 import type { SessionGoal, SessionLayout } from './session';
+import { siteObstacles } from './siteObstacles';
 import { rampSlope, slopedPlane, splitLevel, type Ramp, type SplitLevel, type Terrain } from './terrain';
 
 /** `environment` 可用的值：做好擺設的場景環境。 */
@@ -213,7 +218,7 @@ export interface LevelDefinition {
   readonly startStallFt?: LevelStallFt;
   /**
    * 判定、物理與算圖用的配置（公尺、弧度）。車一開始靜止、方向盤回正；
-   * obstacles 是障礙物加四面邊界的碰撞盒，rules 是換成步數的時間與碰撞上限。
+   * obstacles 是所有會擋車的東西（obstaclesOf），rules 是換成步數的時間與碰撞上限。
    */
   readonly layout: SessionLayout;
 }
@@ -858,11 +863,67 @@ function readObstacles(
   });
 }
 
-/**
- * 英尺／度的關卡資料 → 一局的配置（公尺、弧度）。
- * 會撞到的矩形 = 關卡的障礙物（依 JSON 的順序）＋ bounds 的四面邊界（西、東、北、南）。
- */
+/** 基地上不能去的地方（花圃與人行道的框、場地的邊界）從畫出來的路緣往外退多少：先碰到的是路緣，圓角也不會被方方的框擋住。 */
+const LIMIT_SETBACK_FT = 1.4;
+
+/** 兩塊牆離不到這麼遠就算連在一起。 */
+const WALL_JOINT_M = ftToM(0.1);
+
+/** 建築的牆與柱子，JSON 裡一塊一塊寫；連在一起的是同一個東西，從這一塊擦到那一塊不會多計一次。 */
+const BUILDING_TYPES: readonly ObstacleType[] = ['wall', 'garage_column'];
+
+/** 連在一起的牆併成一個障礙物，放在它們的第一塊那裡；其他幾塊留著空位，索引才對得上 JSON。 */
+function joinWalls(obstacles: readonly Obstacle[], levelObstacles: readonly LevelObstacleFt[]): Obstacle[] {
+  const joined = [...obstacles];
+  const isWall = (index: number): boolean => BUILDING_TYPES.includes(levelObstacles[index]?.type ?? 'cone');
+  const taken = new Set<number>();
+  obstacles.forEach((first, start) => {
+    if (!isWall(start) || taken.has(start)) {
+      return;
+    }
+    const group = [first];
+    taken.add(start);
+    // group 邊走邊長：新加進來的那一塊，也要找它自己連著誰。
+    for (const wall of group) {
+      const reach = { ...wall, halfWidthM: wall.halfWidthM + WALL_JOINT_M, halfLengthM: wall.halfLengthM + WALL_JOINT_M };
+      obstacles.forEach((other, index) => {
+        if (isWall(index) && !taken.has(index) && obbsOverlap(reach, other)) {
+          taken.add(index);
+          group.push(other);
+          joined[index] = { ...other, shapes: [] };
+        }
+      });
+    }
+    if (group.length > 1) {
+      joined[start] = obstacleOf(group.flatMap(shapesOf));
+    }
+  });
+  return joined;
+}
+
+/** 會擋車的東西，依序：關卡的障礙物（JSON 的順序）、bounds 的四面邊界（西、東、北、南）、基地的路緣與街上的東西。 */
+function obstaclesOf(obstaclesFt: readonly LevelObstacleFt[], boundsFt: LevelBoundsFt | undefined, site: SitePlan | undefined): Obstacle[] {
+  const solid = (obstacle: LevelObstacleFt): Obstacle => {
+    const box = obbFromFt(obstacle);
+    return { ...box, shapes: outlinesOf(obstacle).map((outline) => shapeOf(place(scaled(outline, ftToM(1)), box))) };
+  };
+  const limit = (box: ObbFt): Obstacle => {
+    const half = (sizeFt: number): number => ftToM(Math.max(sizeFt / 2 - LIMIT_SETBACK_FT, 0.05));
+    const inner = { ...obbFromFt(box), halfWidthM: half(box.widthFt), halfLengthM: half(box.lengthFt) };
+    return { ...inner, shapes: boxShapes(inner), limit: true };
+  };
+  const own = joinWalls(obstaclesFt.map((obstacle) => (obstacle.type === 'lamp_island' ? limit(obstacle) : solid(obstacle))), obstaclesFt);
+  if (boundsFt === undefined) {
+    return own;
+  }
+  const walls = boundsWallsFt(boundsFt);
+  // 沒有基地資料的原型關沒有畫出來的路緣：邊界就是牆。
+  return site === undefined ? [...own, ...walls.map(obbFromFt)] : [...own, ...walls.map(limit), ...siteObstacles(site, boundsFt)];
+}
+
+/** 英尺／度的關卡資料 → 一局的配置（公尺、弧度）。 */
 function layoutOf(
+  levelId: string,
   startState: VehicleState,
   spotFt: ParkingSpotFt,
   obstaclesFt: readonly LevelObstacleFt[],
@@ -874,12 +935,11 @@ function layoutOf(
   terrain: Terrain | undefined,
   curbSteer: 1 | -1 | undefined,
 ): SessionLayout {
-  const wallsFt = boundsFt === undefined ? [] : boundsWallsFt(boundsFt);
   return {
     ...(goal === DEFAULT_LEVEL_GOAL ? {} : { goal }),
     spot: parkingSpotFromFt(spotFt),
     startState,
-    obstacles: [...obstaclesFt, ...wallsFt].map(obbFromFt),
+    obstacles: obstaclesOf(obstaclesFt, boundsFt, sitePlanOf({ id: levelId })),
     rules,
     ...(startStallFt === undefined ? {} : { startStall: obbFromFt(startStallFt) }),
     ...(maxMoves === undefined ? {} : { maxMoves }),
@@ -1054,6 +1114,7 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
     markingsFt: markings === undefined ? [] : readMarkings(markings.value, markings.at),
     ...(startStallFt === undefined ? {} : { startStallFt }),
     layout: layoutOf(
+      levelId,
       startState,
       spotFt,
       obstaclesFt,

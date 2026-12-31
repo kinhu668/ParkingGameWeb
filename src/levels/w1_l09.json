@@ -17,7 +17,6 @@
     { "type": "lamp_island", "pos": [0, 0, -25], "heading": 0, "size": [226, 12] },
     { "type": "lamp_island", "pos": [-89.5, 0, 33.5], "heading": 0, "size": [47, 29] },
     { "type": "lamp_island", "pos": [35.5, 0, 33.5], "heading": 0, "size": [155, 29] },
-    { "type": "barrier", "pos": [-60, 0, 30.4], "heading": 0, "size": [9, 0.8] },
     { "type": "parked_car", "model": "crossover", "pos": [-47.3, 0, 38.3], "heading": 0 },
     { "type": "lamp_island", "pos": [-54, 0, 30], "heading": 0, "size": [3, 6] },
     { "type": "parked_car", "model": "midsize", "pos": [-98, 0, 5.5], "heading": 90 },

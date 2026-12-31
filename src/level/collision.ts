@@ -1,7 +1,8 @@
-// 2D 碰撞：有方向的矩形（OBB）與分離軸測試。不 import three、不碰 DOM。
+// 2D 碰撞：從上面看的真實外形（凸多邊形）與分離軸測試，真的碰到才算。不 import three、不碰 DOM。
 // 內部一律公尺、弧度；heading 約定與 core/heading.ts 相同（0 朝 −Z、從上方看順時針為正）。
-// 碰撞的資料來源只有關卡 JSON 的 `obstacles` 與 `bounds`；場景裡的擺設不在這裡。
+// 會撞到的東西來自關卡 JSON（levelSchema.ts、obstacleOutlines.ts）與基地資料（siteObstacles.ts）。
 import { forward, right, type GroundVector } from '../core/heading';
+import type { Outline } from '../core/outline';
 import { degToRad, ftToM } from '../core/units';
 import type { VehiclePlacement } from '../vehicle/bicycleModel';
 import { carOf } from '../vehicle/playerCars';
@@ -16,6 +17,24 @@ export interface Obb {
   /** 縱向（沿 heading）的半長（m）。 */
   readonly halfLengthM: number;
   readonly headingRad: number;
+}
+
+/** 一塊外形（世界座標，公尺）：凸多邊形，頂點從上面看順時針；兩個點是一條線。外接圓用來粗篩。 */
+export interface Shape {
+  readonly points: readonly GroundVector[];
+  readonly x: number;
+  readonly z: number;
+  readonly radiusM: number;
+}
+
+/** 會擋車的東西：外框，與從上面看的真實外形。 */
+export interface Obstacle extends Obb {
+  /** 真實外形的每一塊；不填 = 外框就是外形。 */
+  readonly shapes?: readonly Shape[];
+  /** 矮的東西（路緣）：保險桿從上面過得去，只有輪胎碰到才算。 */
+  readonly low?: true;
+  /** 看不見的界線：輪胎到這裡車就停住，不算碰撞。 */
+  readonly limit?: true;
 }
 
 /** 對外（關卡資料）的矩形：英尺與度。 */
@@ -60,10 +79,7 @@ export function obbFromFt(box: ObbFt): Obb {
   };
 }
 
-/**
- * 玩家車碰撞外形的外框（車身的寬與長，角還沒修圓）。
- * 比 vehicleCorners() 的外框窄：那個含後視鏡，停車判定用它。
- */
+/** 玩家車身的外框（不含後視鏡）。比 vehicleCorners() 的外框窄：那個含後視鏡，停車判定用它。 */
 export function vehicleObb(vehicle: VehiclePlacement): Obb {
   const { bodyWidthM, lengthM } = carOf(vehicle);
   return {
@@ -153,72 +169,100 @@ export function boundsWallsFt(bounds: BoundsFt): readonly ObbFt[] {
   ];
 }
 
-/** 點到矩形的距離（m）；點在矩形裡面是 0。 */
-function pointToObbM(point: GroundVector, box: Obb): number {
-  const across = right(box.headingRad);
-  const along = forward(box.headingRad);
-  const dx = point.x - box.x;
-  const dz = point.z - box.z;
-  const lateralM = Math.abs(dx * across.x + dz * across.z) - box.halfWidthM;
-  const longitudinalM = Math.abs(dx * along.x + dz * along.z) - box.halfLengthM;
-  return Math.hypot(Math.max(lateralM, 0), Math.max(longitudinalM, 0));
+/** 自己的座標（[往右, 往前]，公尺）→ 世界座標。 */
+export function place(outline: Outline, at: Pick<Obb, 'x' | 'z' | 'headingRad'>): readonly GroundVector[] {
+  const across = right(at.headingRad);
+  const along = forward(at.headingRad);
+  return outline.map(([u, w]) => ({ x: at.x + across.x * u + along.x * w, z: at.z + across.z * u + along.z * w }));
 }
 
-/**
- * 兩個矩形之間的距離（m）；重疊是 0。
- * 兩個不重疊的凸多邊形，最近的那一對點一定有一個是頂點，所以量八個角到對方的距離取最小。
- */
-export function obbDistanceM(a: Obb, b: Obb): number {
-  if (obbsOverlap(a, b)) {
-    return 0;
+export function shapeOf(points: readonly GroundVector[]): Shape {
+  const middle = (values: readonly number[]): number => (Math.min(...values) + Math.max(...values)) / 2;
+  const x = middle(points.map((point) => point.x));
+  const z = middle(points.map((point) => point.z));
+  return { points, x, z, radiusM: Math.max(...points.map((point) => Math.hypot(point.x - x, point.z - z))) };
+}
+
+/** 幾塊外形合成一個障礙物；外框是包住它們的正矩形。 */
+export function obstacleOf(shapes: readonly Shape[]): Obstacle {
+  const points = shapes.flatMap((shape) => shape.points);
+  const span = (values: readonly number[]): readonly [number, number] => [Math.min(...values), Math.max(...values)];
+  const [west, east] = span(points.map(({ x }) => x));
+  const [north, south] = span(points.map(({ z }) => z));
+  return { x: (west + east) / 2, z: (north + south) / 2, halfWidthM: (east - west) / 2, halfLengthM: (south - north) / 2, headingRad: 0, shapes };
+}
+
+export function shapesOf(obstacle: Obstacle): readonly Shape[] {
+  return obstacle.shapes ?? boxShapes(obstacle);
+}
+
+/** 外框就是外形。 */
+export const boxShapes = (box: Obb): readonly Shape[] => [shapeOf(obbCorners(box))];
+
+/** a 有沒有一條邊，b 整個在它外面、離它至少 marginM；剛好碰到（距離 0）也是在外面。 */
+function separates(a: readonly GroundVector[], b: readonly GroundVector[], marginM: number): boolean {
+  return a.some((from, index) => {
+    const to = a[(index + 1) % a.length] ?? from;
+    // 頂點順時針：外面在行進方向的左手邊。
+    const outX = to.z - from.z;
+    const outZ = from.x - to.x;
+    const reach = (marginM - OVERLAP_EPSILON_M) * Math.hypot(outX, outZ);
+    return b.every((point) => (point.x - from.x) * outX + (point.z - from.z) * outZ >= reach);
+  });
+}
+
+/** 車的碰撞外形，擺到車現在的位置。 */
+interface PlacedCar {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusM: number;
+  readonly body: readonly (readonly GroundVector[])[];
+  readonly tires: readonly (readonly GroundVector[])[];
+}
+
+function placed(vehicle: VehiclePlacement): PlacedCar {
+  const { bodyM, tiresM, bodyRadiusM } = carOf(vehicle);
+  const at = (part: Outline): readonly GroundVector[] => place(part, vehicle);
+  return { x: vehicle.x, z: vehicle.z, radiusM: bodyRadiusM, body: [at(bodyM)], tires: tiresM.map(at) };
+}
+
+/** 粗篩：以 (x, z) 為中心的外接圓，離車的外接圓是否不到 marginM。 */
+function isNear(car: PlacedCar, { x, z }: GroundVector, radiusM: number, marginM: number): boolean {
+  const [dx, dz, reachM] = [x - car.x, z - car.z, car.radiusM + radiusM + marginM];
+  return dx * dx + dz * dz <= reachM * reachM;
+}
+
+function within(car: PlacedCar, obstacle: Obstacle, marginM: number): boolean {
+  if (!isNear(car, obstacle, obbRadius(obstacle), marginM)) {
+    return false;
   }
-  return Math.min(
-    ...obbCorners(a).map((corner) => pointToObbM(corner, b)),
-    ...obbCorners(b).map((corner) => pointToObbM(corner, a)),
+  const parts = obstacle.low === true || obstacle.limit === true ? car.tires : car.body;
+  return shapesOf(obstacle).some(
+    (shape) =>
+      isNear(car, shape, shape.radiusM, marginM) &&
+      parts.some((part) => !separates(part, shape.points, marginM) && !separates(shape.points, part, marginM)),
   );
 }
 
 /**
- * 玩家車的碰撞外形（圓角矩形）離 obstacle 是否不到 marginM；marginM = 0 就是「有沒有重疊」。
- * 圓角矩形 = 往內縮了圓角半徑的矩形（core）再往外長一個圓角半徑，所以看 core 到 obstacle 的距離。剛好等於不算。
+ * 車離 obstacle 是否不到 marginM；marginM = 0 就是「有沒有碰到」，剛好相切不算。
+ * 看的是邊到對方的距離，所以 marginM > 0 時，尖角對尖角會多算一點。
  */
-export function vehicleWithin(vehicle: VehiclePlacement, obstacle: Obb, marginM: number): boolean {
-  const { bodyWidthM, lengthM, cornerRadiusM } = carOf(vehicle);
-  // 粗篩：外接圓之間的空隙已經超過 marginM 就不用算了。
-  const reachM = Math.hypot(bodyWidthM / 2, lengthM / 2) + obbRadius(obstacle) + marginM;
-  const dx = obstacle.x - vehicle.x;
-  const dz = obstacle.z - vehicle.z;
-  if (dx * dx + dz * dz > reachM * reachM) {
-    return false;
-  }
-  const core: Obb = {
-    x: vehicle.x,
-    z: vehicle.z,
-    halfWidthM: bodyWidthM / 2 - cornerRadiusM,
-    halfLengthM: lengthM / 2 - cornerRadiusM,
-    headingRad: vehicle.headingRad,
-  };
-  return obbDistanceM(core, obstacle) < cornerRadiusM + marginM - OVERLAP_EPSILON_M;
-}
+export const vehicleWithin = (vehicle: VehiclePlacement, obstacle: Obstacle, marginM: number): boolean =>
+  within(placed(vehicle), obstacle, marginM);
 
 /** 沒有撞到任何東西時共用的空結果，免得每一步都配置新陣列。 */
 const NO_HITS: readonly number[] = [];
 
-/**
- * 車身（圓角矩形）與哪些障礙物重疊：回傳它們在 obstacles 裡的索引（由小到大）。沒有重疊回傳空陣列。
- */
-export function vehicleHits(vehicle: VehiclePlacement, obstacles: readonly Obb[]): readonly number[] {
+/** 車碰到哪些東西：它們在 obstacles 裡的索引（由小到大）。都沒碰到回傳空陣列。 */
+export function vehicleHits(vehicle: VehiclePlacement, obstacles: readonly Obstacle[]): readonly number[] {
+  const car = placed(vehicle);
   let hits: number[] | undefined;
   obstacles.forEach((obstacle, index) => {
-    if (vehicleWithin(vehicle, obstacle, 0)) {
+    if (within(car, obstacle, 0)) {
       hits ??= [];
       hits.push(index);
     }
   });
   return hits ?? NO_HITS;
-}
-
-/** 車身撞到的第一個障礙物的索引；沒有回傳 −1。 */
-export function firstHit(vehicle: VehiclePlacement, obstacles: readonly Obb[]): number {
-  return vehicleHits(vehicle, obstacles)[0] ?? -1;
 }

@@ -166,7 +166,9 @@ export const DRIVE_THRU: SitePlan = {
     { x: -60, z: -38, headingDeg: 180 },
   ],
   cars: [
-    ...parkedRow(98.6, 180, 32.5, 9, 'c-c', 5),
+    // 西邊的這一台伸進開得到的地方：畫質多低都要畫出來。
+    ...parkedRow(98.6, 180, 32.5, 9, 'c', 5).map((car) => ({ ...car, always: true as const })),
+    ...parkedRow(98.6, 180, 50.5, 9, 'c', 7),
     // 停車場的走道東邊：一台要出去，一台還在找位子。
     { x: 37.1, z: 72.5, headingDeg: 270, model: 'crossover', variant: 0.62, always: true },
     { x: 37.1, z: 82.5, headingDeg: 90, model: 'midsize', variant: 0.4, always: true },

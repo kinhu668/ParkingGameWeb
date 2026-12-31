@@ -1,11 +1,12 @@
-// 倒車雷達量的距離：車尾往正後方直直退，退多遠會碰到東西。純函式，不 import three、不碰 DOM。
-// 看的是 collision.ts 的同一批碰撞盒（`layout.obstacles`：關卡的障礙物加四面邊界牆），所以「雷達說還有多遠」
-// 與「再退多遠會被記一次碰撞」是同一把尺。只看正後方，不知道方向盤打了多少。
+// 倒車雷達量的距離：車直直往後退，退多遠會碰到東西。純函式，不 import three、不碰 DOM。
+// 看的是 collision.ts 的同一批外形（`layout.obstacles`），所以「雷達說還有多遠」與「再退多遠會被記一次碰撞」
+// 是同一把尺：路緣量到輪胎，其餘量到車身。只看正後方，不知道方向盤打了多少。
 import { forward, right } from '../core/heading';
+import { scaled, type Outline } from '../core/outline';
 import { ftToM, mToFt } from '../core/units';
 import type { VehiclePlacement } from '../vehicle/bicycleModel';
 import { carOf } from '../vehicle/playerCars';
-import { obbCorners, obbRadius, type Obb } from './collision';
+import { shapesOf, type Obstacle } from './collision';
 
 /**
  * 掃的那一條帶子比車身每邊多寬這麼多（ft）：車尾的角差一點點就擦到的東西也算在後面。
@@ -13,54 +14,51 @@ import { obbCorners, obbRadius, type Obb } from './collision';
  */
 export const REAR_SENSOR_SIDE_MARGIN_FT = 0.25;
 
-/**
- * 車尾保險桿往正後方到最近的碰撞盒的淨距離（ft）；正後方沒有東西是 Infinity，已經貼著是 0。
- * 做法：把每個碰撞盒換到「車尾中點為原點、u 向右、w 向後」的座標，切出落在帶子（|u| ≤ 半寬）裡的那一塊，
- * 取它最小的 w。整塊都在車尾那條線之前（w ≤ 0：車頭前面的東西）不算。
- */
-export function rearClearanceFt(vehicle: VehiclePlacement, obstacles: readonly Obb[]): number {
-  const { lengthM, widthM } = carOf(vehicle);
-  const halfBandM = widthM / 2 + ftToM(REAR_SENSOR_SIDE_MARGIN_FT);
-  const ahead = forward(vehicle.headingRad);
-  const across = right(vehicle.headingRad);
-  const rearX = vehicle.x - (ahead.x * lengthM) / 2;
-  const rearZ = vehicle.z - (ahead.z * lengthM) / 2;
-  let nearestM = Number.POSITIVE_INFINITY;
+/** 外形在橫向的 u 這條線上，從最前面到最後面（往前為正）；不在它的寬度裡是 undefined。 */
+function spanAt(outline: Outline, u: number): { readonly front: number; readonly rear: number } | undefined {
+  const cuts = outline.flatMap(([fromU, from], index) => {
+    const [toU, to] = outline[(index + 1) % outline.length] ?? [fromU, from];
+    if ((fromU - u) * (toU - u) > 0) {
+      return [];
+    }
+    return fromU === toU ? [from, to] : [from + ((to - from) * (u - fromU)) / (toU - fromU)];
+  });
+  return cuts.length === 0 ? undefined : { front: Math.max(...cuts), rear: Math.min(...cuts) };
+}
+
+/** part（車的一部分）直直往後退多遠會碰到 thing；碰不到、或 thing 整個在它前面是 Infinity，已經貼著是 0。 */
+function travelBack(part: Outline, thing: Outline): number {
+  // 兩邊都是凸的，距離沿 u 是一段一段的直線：最近的地方一定在某一邊的頂點上。
+  const gaps = [...part, ...thing].flatMap(([u]) => {
+    const [own, other] = [spanAt(part, u), spanAt(thing, u)];
+    return own === undefined || other === undefined || other.rear >= own.rear ? [] : [Math.max(own.rear - other.front, 0)];
+  });
+  return Math.min(Infinity, ...gaps);
+}
+
+/** 車尾往正後方到最近的東西的淨距離（ft）；正後方沒有東西是 Infinity，已經貼著是 0。界線（limit）不是東西，不叫。 */
+export function rearClearanceFt(vehicle: VehiclePlacement, obstacles: readonly Obstacle[]): number {
+  const { bodyM, tiresM, bodyWidthM } = carOf(vehicle);
+  const halfBandM = bodyWidthM / 2 + ftToM(REAR_SENSOR_SIDE_MARGIN_FT);
+  const body = [scaled(bodyM, (2 * halfBandM) / bodyWidthM, 1)];
+  const [ahead, across] = [forward(vehicle.headingRad), right(vehicle.headingRad)];
+  const toCar = (x: number, z: number): Outline[number] => [
+    (x - vehicle.x) * across.x + (z - vehicle.z) * across.z,
+    (x - vehicle.x) * ahead.x + (z - vehicle.z) * ahead.z,
+  ];
+  let nearestM = Infinity;
   for (const obstacle of obstacles) {
-    // 粗篩（每幀都跑，絕大多數的盒子在這裡就跳過）：整個外接圓都在帶子外面，或都在車尾那條線之前。
-    const radiusM = obbRadius(obstacle);
-    const centerU = (obstacle.x - rearX) * across.x + (obstacle.z - rearZ) * across.z;
-    const centerW = -((obstacle.x - rearX) * ahead.x + (obstacle.z - rearZ) * ahead.z);
-    if (Math.abs(centerU) - radiusM > halfBandM || centerW + radiusM <= 0) {
+    if (obstacle.limit === true) {
       continue;
     }
-    let minW = Number.POSITIVE_INFINITY;
-    let maxW = Number.NEGATIVE_INFINITY;
-    const corners = obbCorners(obstacle);
-    let previous = corners[3];
-    let previousU = (previous.x - rearX) * across.x + (previous.z - rearZ) * across.z;
-    let previousW = -((previous.x - rearX) * ahead.x + (previous.z - rearZ) * ahead.z);
-    for (const corner of corners) {
-      const u = (corner.x - rearX) * across.x + (corner.z - rearZ) * across.z;
-      const w = -((corner.x - rearX) * ahead.x + (corner.z - rearZ) * ahead.z);
-      if (Math.abs(u) <= halfBandM) {
-        minW = Math.min(minW, w);
-        maxW = Math.max(maxW, w);
+    const parts = obstacle.low === true ? tiresM : body;
+    for (const { points, x, z, radiusM } of shapesOf(obstacle)) {
+      const [u, along] = toCar(x, z);
+      // 粗篩（每幀都跑，絕大多數在這裡就跳過）：整個在帶子外面，或在車身中心前面。
+      if (Math.abs(u) - radiusM <= halfBandM && along - radiusM < 0) {
+        const thing = points.map((point) => toCar(point.x, point.z));
+        nearestM = Math.min(nearestM, ...parts.map((part) => travelBack(part, thing)));
       }
-      // 這條邊穿過帶子的左緣或右緣：交點也是切出來那一塊的頂點。
-      for (const edgeU of [-halfBandM, halfBandM]) {
-        if ((previousU - edgeU) * (u - edgeU) < 0) {
-          const crossW = previousW + ((edgeU - previousU) / (u - previousU)) * (w - previousW);
-          minW = Math.min(minW, crossW);
-          maxW = Math.max(maxW, crossW);
-        }
-      }
-      previous = corner;
-      previousU = u;
-      previousW = w;
-    }
-    if (maxW > 0) {
-      nearestM = Math.min(nearestM, Math.max(minW, 0));
     }
   }
   return mToFt(nearestM);

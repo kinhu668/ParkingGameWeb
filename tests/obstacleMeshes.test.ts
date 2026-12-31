@@ -16,7 +16,6 @@ import {
   type ModelObstacleType,
 } from '../src/props/obstacleMeshes';
 import { SHOWCASE_IDS, createShowcaseObject } from '../src/render/showcase';
-import { sitePlanOf } from '../src/sites';
 import { CAR_MODEL_DIMS_FT } from '../src/vehicle/carModels';
 
 function requireLevel(id: string): LevelDefinition {
@@ -132,12 +131,9 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))('%s 的障礙�
 
   test('每個障礙物都有模型，一個不多、一個不少', () => {
     const seen = modelIndices(group);
-    // 花圃、人行道、牆、柱子、棧板，與擺成街上設備的障礙物是基地的一部分（sites.test.ts）。
+    // 花圃、人行道、牆、柱子、棧板是基地的一部分（sites.test.ts）。
     const drawn: readonly ObstacleType[] = DRAWN_OBSTACLE_TYPES;
-    const furniture = sitePlanOf(level)?.furniture ?? [];
-    const modelled = level.obstaclesFt.flatMap(({ type, centerXFt, centerZFt }, index) =>
-      drawn.includes(type) && !furniture.some(({ x, z }) => x === centerXFt && z === centerZFt) ? [index] : [],
-    );
+    const modelled = level.obstaclesFt.flatMap(({ type }, index) => (drawn.includes(type) ? [index] : []));
     expect(seen.sort((a, b) => a - b)).toEqual(modelled);
   });
 

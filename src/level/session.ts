@@ -10,7 +10,7 @@ import {
 import { forward } from '../core/heading';
 import { degToRad, ftToM, mToFt, mphToMps, mpsToMph, radToDeg } from '../core/units';
 import { stepVehicle, type DriveInput, type VehicleState } from '../vehicle/bicycleModel';
-import { obbsOverlap, vehicleHits, vehicleObb, vehicleWithin, type Obb } from './collision';
+import { obbsOverlap, vehicleHits, vehicleObb, vehicleWithin, type Obb, type Obstacle } from './collision';
 import {
   angleErrorRad,
   backedOut,
@@ -41,10 +41,10 @@ export interface SessionLayout {
   readonly spot: ParkingSpot;
   readonly startState: VehicleState;
   /**
-   * 會撞到的矩形：關卡的障礙物與四面邊界。不填 = 沒有東西可撞。
-   * 起點不能與任何一個重疊（由關卡測試保證）；之後每一步都維持「車不與它們重疊」。
+   * 會擋車的東西：關卡的障礙物、四面邊界、基地的路緣與街上的東西。不填 = 沒有東西可撞。
+   * 起點不能碰到任何一個（由關卡測試保證）；之後每一步都維持「車沒有碰到它們」。
    */
-  readonly obstacles?: readonly Obb[];
+  readonly obstacles?: readonly Obstacle[];
   /** 時間上限、2 星門檻、碰撞上限。不填 = 不限時、不限碰撞次數。 */
   readonly rules?: SessionRules;
   /** 起點停在車位裡的關卡：那一格車位的矩形（「安全出車」看車身離開它之前有沒有碰撞）。 */
@@ -100,6 +100,8 @@ export interface Session {
    * COLLISION_RULES.contactClearFt），期限就一直往後延。沒撞過是 0。
    */
   readonly contactUntil: readonly number[];
+  /** 車開到界線（Obstacle.limit）被擋下來：stepCount 到這個值之前，畫面說「車不能開到那裡」。 */
+  readonly limitUntil: number;
   /**
    * 車身還壓在起始車位上（「安全出車」還沒結束）。車身完全離開那一格之後變成 false，不會再變回來；
    * 起點不在車位裡的關卡一直是 false。
@@ -125,13 +127,16 @@ export const CONTACT_CLEAR_STEPS = Math.round(COLLISION_RULES.contactClearSecond
 /** 離物件不到這個距離（公尺）就還算貼著。 */
 const CONTACT_CLEAR_M = ftToM(COLLISION_RULES.contactClearFt);
 
+/** 被界線擋下來之後，「車不能開到那裡」留多久。 */
+const LIMIT_HINT_STEPS = Math.round(COLLISION_RULES.limitHintSeconds * PHYSICS_HZ);
+
 /** 反彈車速（絕對值）的上限。 */
 const MAX_BOUNCE_SPEED_MPS = mphToMps(COLLISION_RULES.maxBounceSpeedMph);
 
 /** 反方向累計開了這麼遠（公尺）才算新的一把。 */
 const MOVE_MIN_TRAVEL_M = ftToM(MOVE_RULES.minTravelFt);
 
-const NO_OBSTACLES: readonly Obb[] = [];
+const NO_OBSTACLES: readonly Obstacle[] = [];
 
 /** 這一步有沒有駕駛輸入（油門、倒車、方向盤、剎車任一個）。計時從第一次有輸入的那一步開始。 */
 export function hasDriveInput(input: DriveInput): boolean {
@@ -151,6 +156,7 @@ export function startSession(layout: SessionLayout): Session {
     elapsedSteps: 0,
     collisions: 0,
     contactUntil: (layout.obstacles ?? NO_OBSTACLES).map(() => 0),
+    limitUntil: 0,
     inStartStall: layout.startStall !== undefined,
     exitCollisions: 0,
     moves: 0,
@@ -177,6 +183,11 @@ function bounceBack(previous: VehicleState, moved: VehicleState): VehicleState {
     speedMps: Math.min(Math.max(bounceMps, -MAX_BOUNCE_SPEED_MPS), MAX_BOUNCE_SPEED_MPS),
     steerRad: moved.steerRad,
   };
+}
+
+/** 開到界線的車：停在上一步的位置，不反彈、不算碰撞。 */
+function stopAt(previous: VehicleState, moved: VehicleState): VehicleState {
+  return { ...previous, speedMps: 0, steerRad: moved.steerRad };
 }
 
 /**
@@ -245,8 +256,11 @@ export function stepSession(session: Session, input: DriveInput): Session {
     slopeAccel,
   );
   const obstacles = layout.obstacles ?? NO_OBSTACLES;
-  const hits = vehicleHits(moved, obstacles);
-  const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : moved;
+  const touched = vehicleHits(moved, obstacles);
+  const hits = touched.filter((index) => obstacles[index]?.limit !== true);
+  const limited = hits.length === 0 && touched.length > 0;
+  const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : limited ? stopAt(session.vehicle, moved) : moved;
+  const limitUntil = limited ? stepCount + LIMIT_HINT_STEPS : session.limitUntil;
   // 同時壓到的每個物件各計各的；還在同一次接觸裡的（一直頂著、彈開又碰回去）不重複計。
   const counted = hits.filter((index) => stepCount >= (session.contactUntil[index] ?? 0));
   const collisions = session.collisions + counted.length;
@@ -292,6 +306,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       elapsedSteps,
       collisions,
       contactUntil,
+      limitUntil,
       inStartStall,
       exitCollisions,
       ...moveCount,
@@ -321,6 +336,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
       elapsedSteps,
       collisions,
       contactUntil,
+      limitUntil,
       inStartStall,
       exitCollisions,
       ...moveCount,
@@ -349,6 +365,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
     elapsedSteps,
     collisions,
     contactUntil,
+    limitUntil,
     inStartStall,
     exitCollisions,
     ...moveCount,

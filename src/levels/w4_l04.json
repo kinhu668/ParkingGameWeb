@@ -20,7 +20,7 @@
     { "type": "lamp_island", "pos": [-5, 0, 32], "heading": 0, "size": [10, 156] },
     { "type": "lamp_island", "pos": [47, 0, 57.1], "heading": 0, "size": [10, 105.8] },
     { "type": "lamp_island", "pos": [46.1, 0, -20.9], "heading": 0, "size": [11.8, 50.2] },
-    { "type": "wall", "pos": [20.1, 0, -45], "heading": 0, "size": [40.2, 1] },
+    { "type": "wall", "pos": [20.1, 0, -44.95], "heading": 0, "size": [40.2, 0.3] },
     { "type": "lamp_island", "pos": [33.1, 0, -10.5], "heading": 0, "size": [14.2, 9] },
     { "type": "bollard", "pos": [24.8, 0, -4.6], "heading": 0 },
     { "type": "bollard", "pos": [32.4, 0, -4.6], "heading": 0 },

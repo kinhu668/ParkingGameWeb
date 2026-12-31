@@ -6,7 +6,7 @@ import type { ObstacleType } from './obstacleTypes';
 /** 被撞到的反應：car = 閃燈加喇叭；ambulance = 燈條改快閃並短鳴警笛。 */
 export type AlarmKind = 'car' | 'ambulance';
 
-/** 會有反應的類型。不在表裡的（餐車、牆、柱、錐、推車…）與邊界牆只有悶響。 */
+/** 會有反應的類型。不在表裡的（餐車、牆、柱、錐、推車…）與基地的路緣、牌子只有悶響。 */
 export const ALARM_KINDS: Readonly<Partial<Record<ObstacleType, AlarmKind>>> = {
   parked_car: 'car',
   delivery_van: 'car',
@@ -64,7 +64,7 @@ const DURATION_S: Readonly<Record<AlarmKind, number>> = {
 /**
  * 走一幀。先讓響著的警報過 dtS 秒（到時的拿掉），再處理這一幀計入的碰撞：
  * 沒在響的開始響；已經在響的只把剩餘時間重設（相位不變）。暫停時 dtS = 0，什麼都不動。
- * @param hits 這一幀計入碰撞的障礙物索引（level/hitEvents.ts）；邊界牆的索引超出 kinds，會被略過
+ * @param hits 這一幀計入碰撞的障礙物索引（level/hitEvents.ts）；基地的路緣、牌子索引超出 kinds，會被略過
  * @param kinds 每個障礙物的反應（alarmKinds）
  */
 export function stepAlarms(

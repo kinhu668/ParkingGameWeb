@@ -361,7 +361,7 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
 
   /**
    * 油門踩到底、不打方向盤，第一次碰撞之前車走了多遠（ft），以及撞到的是什麼
-   * （障礙物的類型；場地邊緣是 'bounds'；8 秒內什麼都沒撞到是 'nothing'）。
+   * （障礙物的類型；基地的路緣是 'curb'、路緣後面的東西是 'site'；8 秒內什麼都沒撞到是 'nothing'）。
    */
   function firstBump(level: LevelDefinition): { freeFt: number; what: string } {
     const start = level.layout.startState;
@@ -372,7 +372,7 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     const index = session.contactUntil.findIndex((until) => until > 0);
     return {
       freeFt: mToFt(Math.hypot(session.vehicle.x - start.x, session.vehicle.z - start.z)),
-      what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? 'bounds'),
+      what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? (level.layout.obstacles?.[index]?.low === true ? 'curb' : 'site')),
     };
   }
 
@@ -395,25 +395,25 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
 
   // 玩家回報（2026-11-18）：有一關的交通錐貼在車頭前 3 ft，開場鏡頭被車頭擋住看不到，一踩油門就白撞一次。
   test.each(cases)(
-    '%s：沒有貼著車頭擺的障礙物：直直往前，先碰到的不是自己那一格底的路緣（場地邊緣），就是 10 ft 以外的東西',
+    '%s：沒有貼著車頭擺的障礙物：直直往前，先碰到的不是自己那一格底的路緣，就是 10 ft 以外的東西',
     (_id, level) => {
       const { freeFt, what } = firstBump(level);
       expect(what).not.toBe('nothing');
-      if (what !== 'bounds') {
+      if (what !== 'curb') {
         expect(freeFt).toBeGreaterThan(10);
       }
     },
   );
 
-  test('w1_l03：車頭對著場地邊緣，往前不到 2 ft 就是自己那一格底的路緣（不是另外擺的障礙物）', () => {
+  test('w1_l03：往前不到 4 ft，前輪就頂到自己那一格底的路緣（不是另外擺的障礙物）；車頭懸在路緣上面', () => {
     const level = mustFind('w1_l03');
     const { freeFt, what } = firstBump(level);
-    expect(what).toBe('bounds');
+    expect(what).toBe('curb');
     const noseFt = level.startFt.zFt + mToFt(PLAYER_CARS[level.vehicle].lengthM) / 2;
     const roomFt = (level.boundsFt?.maxZFt ?? Infinity) - noseFt;
     expect(roomFt).toBeLessThan(2);
-    expect(freeFt).toBeGreaterThan(roomFt - 0.2);
-    expect(freeFt).toBeLessThanOrEqual(roomFt);
+    expect(freeFt).toBeGreaterThan(roomFt);
+    expect(freeFt).toBeLessThan(4);
   });
 });
 
@@ -525,8 +525,11 @@ describe('w1_l10（週五晚上）', () => {
 
   test('車位夾在兩根柱子中間，柱子之間 9 ft 多一點；柱子都不在車格裡', () => {
     const columns = level.obstaclesFt.filter(({ type }) => type === 'garage_column');
-    const beside = columns.map(({ centerXFt, widthFt }) => Math.abs(centerXFt - target.x) - widthFt / 2).sort((a, b) => a - b);
-    expect((beside[0] ?? 0) + (beside[1] ?? 0)).toBeCloseTo(9.17, 2);
+    // 車尾那一排，與車頭那一排。
+    for (const row of [-16.5, -32]) {
+      const beside = columns.filter(({ centerZFt }) => centerZFt === row).map(({ centerXFt, widthFt }) => Math.abs(centerXFt - target.x) - widthFt / 2).sort((a, b) => a - b);
+      expect((beside[0] ?? 0) + (beside[1] ?? 0)).toBeCloseTo(9.17, 2);
+    }
     for (const stall of [...level.stallsFt, { ...level.spotFt, headingDeg: 0 }]) {
       expect(columns.some((column) => obbsOverlap(obbFromFt(column), obbFromFt(stall))), `(${stall.centerXFt}, ${stall.centerZFt})`).toBe(false);
     }
@@ -542,7 +545,7 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     ['w1_l04', 'warehouse_club', 'wet', false, ['parked_car', 'lamp_island', 'shopping_cart', 'cart_corral', 'railing']],
     ['w1_l05', 'post_office', 'clear', false, ['parked_car', 'delivery_van', 'lamp_island']],
     ['w1_l08', 'narrow_alley', 'rain_night', false, ['parked_car', 'wall', 'dumpster', 'trash_bin', 'delivery_van']],
-    ['w1_l09', 'city_street', 'night', false, ['parked_car', 'barrier', 'lamp_island']],
+    ['w1_l09', 'city_street', 'night', false, ['parked_car', 'lamp_island']],
     ['w1_l10', 'open_lot', 'night', false, ['parked_car', 'garage_column', 'wall', 'lamp_island']],
   ];
 

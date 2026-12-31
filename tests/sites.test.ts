@@ -322,8 +322,6 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   /** 車道的開口（停車場大樓的入口）：與路面齊平，車開得過去。 */
   const openings = plan.ramps.filter(({ parallel }) => parallel === true);
   const inOpening = (x: number, z: number): boolean => openings.some((ramp) => Math.abs(x - ramp.x) <= ramp.half && (ramp.up === 'south' ? z >= ramp.z : z <= ramp.z));
-  /** 擺成街上設備的障礙物（「客滿」的牌子、斷掉的樹枝）：設備要待在自己的碰撞盒裡。 */
-  const dressed = level.obstaclesFt.filter(({ centerXFt, centerZFt }) => plan.furniture.some(({ x, z }) => x === centerXFt && z === centerZFt)).map(solidBox);
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
 
@@ -621,19 +619,18 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
         }
       }
       expect(lowest.y, `${lowest.name} (${lowest.x}, ${lowest.z})`).toBeGreaterThanOrEqual(-0.06);
-      // 建築、標示：夠高的（雨棚、樓上）碰不到車。
+      // 建築、標示：夠高的（雨棚、樓上）碰不到車。4 ft 以下的，realHits 用真的車開過去比。
       const headroomFt = HEADROOM_FT[level.id] ?? 14;
       const overHood = OVER_HOOD[level.id];
-      const space = new Box3(new Vector3(LOT.minX, 0.1, LOT.minZ), new Vector3(LOT.maxX, headroomFt + mToFt(split?.riseM ?? 0), LOT.maxZ));
+      const space = new Box3(new Vector3(LOT.minX, 4, LOT.minZ), new Vector3(LOT.maxX, headroomFt + mToFt(split?.riseM ?? 0), LOT.maxZ));
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
-        // 長的邊中間多容許 0.1 ft：貼在坡道上的輪跡，跨過折點的那一段會離地一點。
-        for (const [points, slack] of [[verticesOf(root), 0], [edgePointsOf(root, space), 0.1]] as const) {
+        for (const points of [verticesOf(root), edgePointsOf(root, space)]) {
           for (const { name, x, y: height, z } of points) {
             const y = height - floorFt(x, z);
-            // 牆上的壁燈：玩家的車最高 4.6 ft，6 ft 以上可以凸出來不到 1 ft。車頭的一角伸得過交通錐，底下可以有 1 吋厚的鋼板。
-            if (y > 0.05 + slack && y < headroomFt - slack && openFt(x, z) > (y > 6 ? 1 : 0.05) + slack && !(y < 0.1 && fenced(x, z)) && !dressed.some(({ depth }) => depth(x, z) > -0.3) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
+            // 牆上的管線與壁燈凸出來不到 1 ft：車頂比車身窄，碰不到。
+            if (y > 4 && y < headroomFt - 0.1 && openFt(x, z) > 1 && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
               expect.fail(`${name} (${x}, ${height}, ${z})`);
             }
           }

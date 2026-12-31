@@ -1,5 +1,5 @@
 // 一關的基地：路緣是一整條掃出來的（curbs.ts），人行道、溝緣、花圃、坡道、標線都跟著路緣的線走。位置全部來自
-// 基地資料（src/sites/）；會擋車的只有關卡 JSON，路緣畫在它的邊上（tests/sites.test.ts 比對）。單位是英尺，北是 −Z。
+// 基地資料（src/sites/），輪胎撞得到的路緣也是同一條線（level/siteObstacles.ts）。單位是英尺，北是 −Z。
 import { Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector2, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { degToRad, ftToM, mToFt } from '../core/units';

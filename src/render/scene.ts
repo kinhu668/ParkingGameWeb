@@ -766,7 +766,7 @@ export function createGameScene(
     registerFlareLamps(siteProps, lamps);
   }
 
-  // 關卡的障礙物：這些才有碰撞。模型的佔地就是碰撞盒。
+  // 關卡的障礙物：模型的佔地就是關卡寫的外框。
   // 警報燈與救護車的燈條疊在這些模型上（純視覺）；一開始是相位 0（定格截圖每次都一樣）。
   const obstacles =
     level === undefined ? undefined : createObstacleMeshes(level, quality.props.meshDetail, terrain);

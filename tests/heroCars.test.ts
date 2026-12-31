@@ -1,9 +1,8 @@
-// 玩家的跑車（src/vehicle/hero/）：外框照車款表、車身裝得進碰撞外形、幾何乾淨、面數在預算內。不開 WebGL。
+// 玩家的跑車（src/vehicle/hero/）：外框照車款表、幾何乾淨、面數在預算內。不開 WebGL。碰撞外形在 playerHitbox.test.ts。
 import { Box3, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
-import { ftToM } from '../src/core/units';
 import { createCarMesh } from '../src/vehicle/carMesh';
-import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCar } from '../src/vehicle/playerCars';
+import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 
 const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
 const DETAILS = ['high', 'low'] as const;
@@ -46,21 +45,6 @@ function piecesOf(root: Object3D): Piece[] {
   };
   walk(root, false);
   return pieces;
-}
-
-/** 一個網格每個頂點在車身座標的位置。 */
-function verticesOf({ mesh }: Piece): Vector3[] {
-  const position = (mesh.geometry as BufferGeometry).getAttribute('position');
-  return Array.from({ length: position.count }, (_, i) =>
-    new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld),
-  );
-}
-
-/** 超出圓角矩形（碰撞外形，或同一個長寬、別的圓角半徑）多少公尺；負的是在裡面。 */
-function outsideM({ x, z }: Vector3, car: PlayerCar, radius = car.cornerRadiusM): number {
-  const across = Math.abs(x) - (car.bodyWidthM / 2 - radius);
-  const along = Math.abs(z) - (car.lengthM / 2 - radius);
-  return Math.min(Math.max(across, along), 0) + Math.hypot(Math.max(across, 0), Math.max(along, 0)) - radius;
 }
 
 /** 三角形的正面和頂點的法線相反（從外面看是破洞）的面積，平方公尺。 */
@@ -109,22 +93,6 @@ describe.each(CASES)('玩家的跑車 %s（%s，開大燈：%s）', (id, detail,
     ] as const) {
       expect(Math.abs(value - wanted)).toBeLessThan(0.001);
     }
-  });
-
-  test('後視鏡以外都在碰撞外形裡；碰撞外形沒有比車身寬超過 1 cm，圓角再大 0.2 ft 就包不住車角', () => {
-    let worst = -Infinity;
-    let rounder = -Infinity;
-    let widest = 0;
-    for (const piece of pieces.filter(({ mirror }) => !mirror)) {
-      for (const at of verticesOf(piece)) {
-        worst = Math.max(worst, outsideM(at, car));
-        rounder = Math.max(rounder, outsideM(at, car, car.cornerRadiusM + ftToM(0.2)));
-        widest = Math.max(widest, Math.abs(at.x));
-      }
-    }
-    expect(worst).toBeLessThan(1e-4);
-    expect(rounder).toBeGreaterThan(1e-4);
-    expect(car.bodyWidthM - 2 * widest).toBeLessThan(0.01);
   });
 
   test('位置是有限的數字、法線是單位長、索引在範圍內，三角形的正面朝著法線', () => {

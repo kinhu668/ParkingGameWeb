@@ -44,6 +44,8 @@ export const COLLISION_RULES = {
   restitution: 0.3,
   /** 反彈車速（絕對值）的上限。 */
   maxBounceSpeedMph: 3,
+  /** 開到界線被擋下來（不算碰撞）之後，「車不能開到那裡」在畫面上留多久。 */
+  limitHintSeconds: 2,
 } as const;
 
 /** 斜坡（docs/web-c3-plan.md）。 */

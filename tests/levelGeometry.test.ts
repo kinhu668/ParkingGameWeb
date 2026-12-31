@@ -5,7 +5,9 @@ import { mToFt } from '../src/core/units';
 import {
   BOUNDS_WALL_THICKNESS_FT,
   obbCorners,
+  obbFromFt,
   obbsOverlap,
+  shapesOf,
   vehicleHits,
   vehicleObb,
   type Obb,
@@ -13,6 +15,7 @@ import {
 import { LEVELS } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import { rulesFromLevel } from '../src/level/scoring';
+import { sitePlanOf } from '../src/sites';
 import { VEHICLE_CONFIG_US } from '../src/vehicle/vehicleConfig';
 
 /** 車位至少要比車身大這麼多，否則停不進去；小車位只有 16 ft 長。 */
@@ -38,13 +41,20 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
   const obstacles = level.layout.obstacles ?? [];
   const wallCount = level.boundsFt === undefined ? 0 : 4;
 
-  test('碰撞盒 = 障礙物（依 JSON 順序）＋ 四面邊界；規則由秒換成步', () => {
-    expect(obstacles).toHaveLength(level.obstaclesFt.length + wallCount);
-    level.obstaclesFt.forEach((obstacle, index) => {
-      expect(mToFt(obstacles[index]?.x ?? NaN)).toBeCloseTo(obstacle.centerXFt, 9);
-      expect(mToFt(obstacles[index]?.z ?? NaN)).toBeCloseTo(obstacle.centerZFt, 9);
-      expect(mToFt(obstacles[index]?.halfWidthM ?? NaN)).toBeCloseTo(obstacle.widthFt / 2, 9);
-      expect(mToFt(obstacles[index]?.halfLengthM ?? NaN)).toBeCloseTo(obstacle.lengthFt / 2, 9);
+  test('會擋車的東西依序是 JSON 的障礙物、四面邊界、基地的路緣與街上的東西；規則由秒換成步', () => {
+    const rest = obstacles.slice(level.obstaclesFt.length);
+    // 沒有基地資料的關，邊界就是牆。
+    expect(rest.map(({ limit }) => limit === true)).toEqual(rest.map((_, index) => index < wallCount && sitePlanOf(level) !== undefined));
+    level.obstaclesFt.forEach(({ type, centerXFt, centerZFt, widthFt, lengthFt }, index) => {
+      const obstacle = obstacles[index];
+      // 花圃的框只是車不能去的地方；牆連在一起的併成一個；其他的，外框與 JSON 寫的一樣。
+      expect(obstacle?.limit === true, `第 ${index} 個`).toBe(type === 'lamp_island');
+      if (type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column') {
+        expect(mToFt(obstacle?.x ?? NaN)).toBeCloseTo(centerXFt, 9);
+        expect(mToFt(obstacle?.z ?? NaN)).toBeCloseTo(centerZFt, 9);
+        expect(mToFt(obstacle?.halfWidthM ?? NaN)).toBeCloseTo(widthFt / 2, 9);
+        expect(mToFt(obstacle?.halfLengthM ?? NaN)).toBeCloseTo(lengthFt / 2, 9);
+      }
     });
     expect(level.layout.rules).toEqual(
       rulesFromLevel(level.timeLimitS, level.targetTimeS, level.maxCollisions),
@@ -68,10 +78,21 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
     }
   });
 
-  test('目標車位不與任何障礙物或邊界重疊，四角都在 bounds 內', () => {
+  test('頭尾碰在一起的路緣算同一條：沿著它擦過去只計一次', () => {
+    const curbs = obstacles.filter(({ low }) => low === true).map((curb) => shapesOf(curb).flatMap(({ points }) => points));
+    curbs.forEach((curb, index) => {
+      for (const other of curbs.slice(index + 1)) {
+        expect(curb.filter((a) => other.some((b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.01))).toEqual([]);
+      }
+    });
+  });
+
+  test('車停在車位正中央碰不到任何東西，四角都在 bounds 內', () => {
     const spot = spotObb(level);
-    obstacles.forEach((obstacle, index) => {
-      expect(obbsOverlap(spot, obstacle), `碰撞盒 ${index}`).toBe(false);
+    expect(vehicleHits({ ...level.layout.startState, x: spot.x, z: spot.z, headingRad: spot.headingRad }, obstacles)).toEqual([]);
+    // 別的車、牆與柱子不能佔到車位的框裡。
+    level.obstaclesFt.forEach((obstacle, index) => {
+      expect(obbsOverlap(spot, obbFromFt(obstacle)), `碰撞盒 ${index}`).toBe(false);
     });
     const { boundsFt } = level;
     if (boundsFt !== undefined) {

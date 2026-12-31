@@ -6,7 +6,7 @@ import { CONTACT_CLEAR_STEPS, type Session } from './session';
 export interface CountedHit {
   /**
    * 撞到的東西在 `layout.obstacles` 裡的索引：小於關卡的 `obstaclesFt.length` 是關卡的障礙物
-   * （JSON 的障礙物加 `rows` 展開的停放車），其餘是四面邊界牆。
+   * （JSON 的障礙物加 `rows` 展開的停放車），其餘是基地的路緣與街上的東西。
    */
   readonly index: number;
   /** 撞上去那一刻的車速（m/s，絕對值）：撞之前那一步的車速。 */

@@ -1,6 +1,6 @@
 // 這一步計入的碰撞（警報與音效用）：索引、撞擊車速；同一次接觸裡再撞沒有事件；一步撞兩個出兩筆。
 import { describe, expect, test } from 'vitest';
-import { mphToMps } from '../src/core/units';
+import { mphToMps, mToFt } from '../src/core/units';
 import { obbFromFt, type Obb } from '../src/level/collision';
 import { countedHits, type CountedHit } from '../src/level/hitEvents';
 import { levelById } from '../src/level/levelCatalog';
@@ -148,16 +148,18 @@ describe('countedHits：這一步計入的碰撞', () => {
     expect(countedHits(fresh, fresh)).toEqual([]);
   });
 
-  test('真實關卡：索引小於 obstaclesFt.length 的是關卡障礙物，其餘四個是邊界牆', () => {
+  test('真實關卡：索引小於 obstaclesFt.length 的是關卡障礙物，其餘是邊界與基地的東西', () => {
     const level = levelById('w1_l09');
     if (level === undefined) {
       throw new Error('找不到 w1_l09');
     }
-    const total = level.layout.obstacles?.length ?? 0;
-    expect(total).toBe(level.obstaclesFt.length + 4);
-    // 起點正前方是停車場入口的「客滿」牌子：直直往前開，第一筆事件就是它。
+    // 起點正前方是停車場入口的「客滿」牌子（基地的東西）：直直往前開，第一筆事件就是它。
     const { events } = drive(startSession(level.layout), FULL_THROTTLE, 600);
-    expect(level.obstaclesFt[events[0]?.index ?? -1]?.type).toBe('barrier');
+    const index = events[0]?.index ?? -1;
+    expect(index).toBeGreaterThanOrEqual(level.obstaclesFt.length + 4);
+    const sign = level.layout.obstacles?.[index];
+    expect(mToFt(sign?.x ?? NaN)).toBeCloseTo(-60, 0);
+    expect(mToFt(sign?.z ?? NaN)).toBeCloseTo(30.4, 0);
   });
 
   test('真實關卡（w1_l01）：油門踩到底頂著場邊的路緣 10 秒以上，只計 1 次', () => {

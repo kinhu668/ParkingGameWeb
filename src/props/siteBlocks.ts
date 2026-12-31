@@ -1,9 +1,10 @@
 // 街道本身就能開的關：街廓的路緣、溝緣與人行道，跟著同一條路線走（街角的圓弧、外推的路口、斜著收進來的車格）；
 // 坡道與車道開口那裡，路緣和鋪面一起降到路面。人行道上的花圃與樹穴也在這裡。單位是英尺。
 import { Vector2, type BufferGeometry } from 'three';
-import { CURB_BACK_FT, type BlockPlan, type CurbRun, type SitePlan } from '../sites/sitePlan';
+import { CURB_BACK_FT, type BlockPlan, type SitePlan } from '../sites/sitePlan';
 import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile, type ProfilePoint } from './curbs';
-import { CURB_FLUSH_FT, CURB_HEIGHT_FT, drapeCurb, traceCurb, type CurbPoint, type CurbSample } from '../sites/curbPath';
+import { CURB_FLUSH_FT, CURB_HEIGHT_FT, traceCurb, type CurbPoint, type CurbSample } from '../sites/curbPath';
+import { blockCurb } from '../sites/curbRuns';
 import { CONCRETE, paveOutline } from './paving';
 import { STREET_GUTTER, type GroundParts } from './siteStreet';
 import { rampCuts, walkHeight } from '../sites/walkRamps';
@@ -20,12 +21,6 @@ export const treePits = ({ trees }: SitePlan): CurbPoint[][] =>
   trees
     .filter(({ pit }) => pit === true)
     .map(({ x, z }) => ([[-2, -2], [-2, 2], [2, 2], [2, -2]] as const).map(([dx, dz]) => ({ x: x + dx, z: z + dz, radius: 0 })));
-
-/** 街廓的一段路緣，高度跟著坡道。 */
-export function blockCurb({ ramps }: SitePlan, { points }: CurbRun, jointFt?: number): CurbSample[] {
-  const { breaksX, breaksZ } = rampCuts(ramps);
-  return drapeCurb(traceCurb(points, jointFt === undefined ? {} : { jointFt }), (x, z) => walkHeight(ramps, x, z), breaksX, breaksZ);
-}
 
 /** 降到跟路面齊平的地方（坡道底、車道開口）不漆：漆的與沒漆的各切成一段一段。 */
 function splitPaint(samples: readonly CurbSample[]): { readonly painted: CurbSample[][]; readonly bare: CurbSample[][] } {

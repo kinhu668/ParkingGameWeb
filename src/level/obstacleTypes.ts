@@ -1,7 +1,7 @@
-// 關卡障礙物的類型表：每種類型的預設碰撞盒（英尺）。不 import three、不碰 DOM。
-// 碰撞盒一律是 2D 矩形：寬 = 垂直於 heading 的橫向、長 = 沿 heading 的縱向；圓形物件用正方形近似。
+// 關卡障礙物的類型表：每種類型的預設外框（英尺）。不 import three、不碰 DOM。
+// 外框是 2D 矩形：寬 = 垂直於 heading 的橫向、長 = 沿 heading 的縱向。撞不撞得到看框裡面的真實外形（obstacleOutlines.ts）。
 
-/** 碰撞盒的大小（英尺）。 */
+/** 外框的大小（英尺）。 */
 export interface ObstacleSizeFt {
   /** 橫向（垂直於 heading）的寬度。 */
   readonly widthFt: number;
@@ -10,7 +10,7 @@ export interface ObstacleSizeFt {
 }
 
 /**
- * 每種類型的預設碰撞盒；關卡可以用 `size` 覆蓋。
+ * 每種類型的預設外框；關卡可以用 `size` 覆蓋。
  * null = 沒有預設值，關卡必須自己給 `size`（牆的長短每一面都不同）。
  */
 export const OBSTACLE_DEFAULT_SIZE_FT = {
@@ -24,13 +24,13 @@ export const OBSTACLE_DEFAULT_SIZE_FT = {
   pallet: { widthFt: 3.4, lengthFt: 4 },
   bollard: { widthFt: 0.8, lengthFt: 0.8 },
   barrier: { widthFt: 6, lengthFt: 1.5 },
-  /** 花圃、人行道這些路緣圍起來的地方：只有碰撞盒，畫面是基地的一部分（siteGround.ts），所以只能用在有基地資料的關。 */
+  /** 花圃、人行道這些路緣圍起來的地方：車不能去，開到這裡只是停住；撞得到的是基地畫的路緣（siteObstacles.ts），所以只能用在有基地資料的關。 */
   lamp_island: { widthFt: 8, lengthFt: 17 },
   /** 餐車：車身 7.5 ft 寬靠左（−X），右側 2.5 ft 是撐開的遮陽棚與出餐檯；長度含車頭。 */
   food_truck: { widthFt: 10, lengthFt: 22 },
   /** 郵務／快遞的廂型貨車。 */
   delivery_van: { widthFt: 7, lengthFt: 20 },
-  /** 停著的廂型救護車（車頂有燈條）：碰撞盒與廂型貨車相同。 */
+  /** 停著的廂型救護車（車頂有燈條）：外框與廂型貨車相同。 */
   ambulance: { widthFt: 7, lengthFt: 20 },
   /** 巨型鳳梨吉祥物立牌（含底座）。 */
   pineapple_standee: { widthFt: 4, lengthFt: 4 },
@@ -56,7 +56,7 @@ export function isObstacleType(value: string): value is ObstacleType {
   return (OBSTACLE_TYPES as readonly string[]).includes(value);
 }
 
-/** 這個類型的預設碰撞盒；沒有預設值（wall）回傳 null。 */
+/** 這個類型的預設外框；沒有預設值（wall）回傳 null。 */
 export function defaultObstacleSizeFt(type: ObstacleType): ObstacleSizeFt | null {
   return OBSTACLE_DEFAULT_SIZE_FT[type];
 }

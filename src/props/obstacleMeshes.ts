@@ -1,7 +1,7 @@
 // 關卡的障礙物（會撞到的東西）的模型：盒、圓柱、細桿的組合，全部程序化。
-// 每一種一個 InstancedMesh（一個 draw call）；模型在本地座標的外框會被縮放成剛好等於碰撞盒的底面，
-// 所以看到的佔地就是會撞到的範圍。停放車輛交給 createParkedCars（與背景車同一套車款與車牌）。
-// 碰撞只看 level/collision.ts，不看這裡。
+// 每一種一個 InstancedMesh（一個 draw call）；模型在本地座標的外框會被縮放成剛好等於關卡寫的外框。
+// 停放車輛交給 createParkedCars（與背景車同一套車款與車牌）。
+// 碰撞看的是框裡面的真實外形（level/obstacleOutlines.ts，量這裡的模型得來），不看這裡。
 import {
   Color,
   Group,
@@ -427,16 +427,11 @@ export function createObstacleMeshes(
   };
   const site = sitePlanOf(source);
   const corral = site?.monument?.rows[0]?.style === 'otterby' ? CORRAL_SIGNS.otterby : CORRAL_SIGNS.club;
-  // 基地的設備就擺在障礙物的位置上（擋路的樹枝、「客滿」的牌子）：畫的是那一件，這裡不畫。
-  const dressed = (x: number, z: number): boolean => site?.furniture.some((item) => item.x === x && item.z === z) ?? false;
   const indicesByType = new Map<ObstacleType, number[]>();
-  source.obstaclesFt.forEach((obstacle, index) => {
-    if (dressed(obstacle.centerXFt, obstacle.centerZFt)) {
-      return;
-    }
-    const list = indicesByType.get(obstacle.type) ?? [];
+  source.obstaclesFt.forEach(({ type }, index) => {
+    const list = indicesByType.get(type) ?? [];
     list.push(index);
-    indicesByType.set(obstacle.type, list);
+    indicesByType.set(type, list);
   });
   const obstacleAt = (index: number): ObstacleSource['obstaclesFt'][number] => {
     const obstacle = source.obstaclesFt[index];
