@@ -324,7 +324,7 @@ export function storeys(build: Build, { x0, x1, skin, color, from, storey, windo
       const [left, right, low0] = hole;
       windowBand(build, hole, y, cells, frame, seed + index * 31 + bay * 5);
       // 窗台的鋁板：凸出一點，底下是雨水流過的痕跡。
-      parts.trim.push(only(block(left - 0.1, right + 0.1, low0 - 0.12, low0, -revealOf(low), 0.14, shade(frame, 1.15)), 'front', ...(low ? [] : (['up', 'down'] as const))));
+      parts.trim.push(only(block(left - 0.1, right + 0.1, low0 - 0.12, low0 + 0.015, -revealOf(low), 0.14, shade(frame, 1.15)), 'front', ...(low ? [] : (['up', 'down'] as const))));
       if (!low && y < 62) {
         parts.stains.push(stain((left + right) / 2, right - left, low0 - 0.12, Math.round((right - left) / 2.6), 2.4, 0, seed + index * 11 + bay));
       }

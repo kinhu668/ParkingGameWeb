@@ -62,7 +62,7 @@ function lotLamp({ parts, faces, options, low }: Build): void {
   parts.stone.push(tube(0.36, 0.42, 0.34, x, 0, z, 0x9b968b, sides), disc(0.36, x, 0.34, z, 0x9b968b, sides));
   // 燈臂與燈：略往上翹。
   const lean = (geometry: BufferGeometry): BufferGeometry => geometry.rotateZ(0.07).translate(x, y, z);
-  parts.metal.push(lean(only(block(0, 1.3, -0.09, 0.09, -0.09, 0.09, GALVANISED), 'front', 'back', 'up', 'down')));
+  parts.metal.push(lean(only(block(0, 1.3, -0.08, 0.08, -0.09, 0.09, GALVANISED), 'front', 'back', 'up', 'down')));
   parts.trim.push(lean(only(block(0.9, 4.1, -0.04, 0.16, -0.42, 0.42, IRON), ...AROUND)));
   for (let fin = 1.2; !low && fin < 3.9; fin += 0.3) {
     parts.trim.push(lean(only(block(fin, fin + 0.05, 0.16, 0.26, -0.36, 0.36, IRON), 'left', 'right', 'up', 'front', 'back')));

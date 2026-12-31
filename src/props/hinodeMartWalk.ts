@@ -157,7 +157,7 @@ function coffeeStand(parts: Parts, faces: SignFace[]): void {
     // 板子先直著做，繞著下緣往裡靠，再轉到前面或後面。
     const stand = <T extends ReturnType<typeof block>>(piece: T): T => move(piece.rotateX(-lean).translate(0, 0, foot).rotateY(side));
     parts.trim.push(
-      stand(block(-half, half, 0.24, long, -0.06, 0, 0x3a2a20)),
+      stand(block(0.02 - half, half - 0.02, 0.24, long, -0.06, 0, 0x3a2a20)),
       ...[-half, half - 0.09].map((left) => stand(block(left, left + 0.09, 0, long, -0.07, 0.035, 0x5b4332))),
     );
     faces.push({ size: [1.64, 2.6], shape: stand(flat([1.64, 2.6], [0, 1.68, 0.03])), paint: coffeeBoard, px: 72 });

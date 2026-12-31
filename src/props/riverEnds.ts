@@ -32,7 +32,7 @@ function roadMirror(high: boolean): Parts {
     tube(0.13, 0.13, 9.6, 0, 0, 0, orange, high ? 8 : 4),
     cylinder(1.28, 1.28, 0.22, 0, 0, 0, orange, sides).rotateX(Math.PI / 2).translate(0, 8.2, 0.3),
   );
-  parts.enamel.push(cylinder(1.12, 1.12, 0.1, 0, 0, 0, 0x9fb0bb, sides).rotateX(Math.PI / 2).translate(0, 8.2, 0.42));
+  parts.enamel.push(cylinder(1.12, 1.12, 0.1, 0, 0, 0, 0x9fb0bb, sides).rotateX(Math.PI / 2).translate(0, 8.2, 0.46));
   return parts;
 }
 
@@ -47,7 +47,7 @@ export function crossing(parts: Parts, side: 1 | -1, detail: VehicleDetail, rng:
   const ramp = [new Vector3(-13.9, 0.02, low), new Vector3(7.4, 0.02, low), new Vector3(7.4, y, top), new Vector3(-13.9, y, top)];
   parts.gravel.push(polygons([ramp], 0x55524e, new Vector3(0, -50, low)));
   const posts = high ? 6 : 2;
-  for (const z of [z0 + 0.4, z1 - 0.4]) {
+  for (const z of [z0 + 0.42, z1 - 0.42]) {
     parts.stone.push(only(block(RIVER.near - 1, RIVER.far + 1, y - 0.1, y + 2.3, z - 0.4, z + 0.4, 0xbfb9ab), 'up', 'left', 'right', 'front', 'back'));
     parts.trim.push(only(block(RIVER.near - 1, RIVER.far + 1, y + 3.1, y + 3.35, z - 0.13, z + 0.13, RAIL_GREEN), 'up', 'front', 'back'));
     for (let post = 0; post <= posts; post += 1) {

@@ -150,7 +150,7 @@ function pylon({ trim, stone }: Parts, faces: SignFace[], low: boolean): Buildin
   }
   const boxes = ([[21.3, 29.9, pylonLogo], [17.6, 20.8, pylonParking]] as const).map(([y0, y1, paint]): BuildingBlock => {
     const [half, side] = [thick / 2, wide / 2];
-    trim.push(only(block(x - half, x + half, y0, y1, z - side, z + side, 0xc3c2b8), 'front', 'back', 'up', 'down'));
+    trim.push(only(block(x - half, x + half, y0 + 0.01, y1 - 0.01, z - side + 0.01, z + side - 0.01, 0xc3c2b8), 'front', 'back', 'up', 'down'));
     // 兩面各一圈鋁框，中間是壓克力的牌面。
     for (const face of [-1, 1]) {
       const [a, b] = face < 0 ? [x - half - 0.06, x - half + 0.02] : [x + half - 0.02, x + half + 0.06];

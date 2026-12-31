@@ -295,7 +295,7 @@ function chair(shop: Shop, x: number, z: number, facingDeg: number, seat: number
     parts.matte.push(slab(-0.68, 0.68, 1.4, 1.5, -0.62, 0.66, seat), only(block(-0.64, 0.64, 2.15, 2.75, -0.8, -0.72, seat), 'front', 'back', 'left', 'right', 'up'));
     // low 只畫從南邊的馬路看得到的兩面。
     const seen = facingDeg < 180 ? (['left', 'up'] as const) : (['right', 'down'] as const);
-    for (const side of [-0.6, 0.6]) {
+    for (const side of [-0.58, 0.58]) {
       const legs = [bar([side, 0, 0.62], [side, 1.4, 0.55], 0.08, iron), bar([side, 0, -0.72], [side, 2.7, -0.72], 0.08, iron)];
       parts.trim.push(...legs.map((leg) => only(leg, ...(low ? seen : (['left', 'right', 'up', 'down'] as const)))));
     }

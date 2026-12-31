@@ -369,8 +369,9 @@ function cables({ parts, options }: Build): void {
 }
 
 export function lotWalls(build: Build): void {
-  placed(build, 270, [MASSES.ramen.x0, 0, 0], northSide);
-  placed(build, 90, [MASSES.drugstore.x1, 0, 0], southSide);
+  // 比樓頂女兒牆的側面凸出一點點：最上面一尺多疊在一起，同一個平面會閃。
+  placed(build, 270, [MASSES.ramen.x0 - 0.03, 0, 0], northSide);
+  placed(build, 90, [MASSES.drugstore.x1 + 0.03, 0, 0], southSide);
   placed(build, 180, [0, 0, REAR], backRow);
   cables(build);
 }

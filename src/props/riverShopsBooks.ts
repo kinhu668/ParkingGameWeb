@@ -56,7 +56,7 @@ function cart(shop: Shop, [left, right]: Span, seed: number): void {
     parts.matte.push(
       crate(left, right, y - 0.22, y, back, front, shade(WOOD, 1.25)),
       crate(left, right, y, y + 0.3, front - 0.06, front, shade(WOOD, 1.35)),
-      crate(left, left + 0.08, y, y + 0.42, back, front, shade(WOOD, 1.15)), crate(right - 0.08, right, y, y + 0.42, back, front, shade(WOOD, 1.15)),
+      crate(left, left + 0.08, y, y + 0.42, back, front - 0.06, shade(WOOD, 1.15)), crate(right - 0.08, right, y, y + 0.42, back, front - 0.06, shade(WOOD, 1.15)),
     );
     bookBox(shop, [left + 0.12, right - 0.12], y, front - 0.1, rng);
   }

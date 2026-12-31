@@ -96,7 +96,7 @@ export function counter(room: Room): void {
   solid.push(
     item(left, right, 0, top - 0.12, back, front, WHITE),
     item(left - 0.08, right, top - 0.12, top, back, front + 0.12, 0x6a5f52),
-    item(left, right, 0, 0.3, back, front + 0.02, DARK),
+    item(left - 0.02, right, 0, 0.3, back, front + 0.02, DARK),
   );
   const panels = evenly(left + 0.1, right - 0.1, 3.4);
   panels.slice(1).forEach((x1, index) => {

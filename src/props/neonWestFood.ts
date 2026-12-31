@@ -61,7 +61,8 @@ const pubLantern = lanternPaint('居酒屋', '#d8301c', '#1a0c08');
 function stairSlot(build: Build, [x0, x1]: readonly [number, number], height: number): void {
   const steps = build.low ? 5 : 11;
   const [depth, rise] = [11, 7.6];
-  shopRoom(build, { x0, x1, back: -depth, ceiling: height, colors: [0x6a645a, 0xc8bda2, 0xd8d2c2], light: [1.05, 0.86, 0.6], lamps: [2, 1, 1.6], lamp: [3, 2.5, 1.7] }, [
+  // 比牆上的洞大一點，藏在洞的側面後面：同一個平面會閃。
+  shopRoom(build, { x0: x0 - 0.02, x1: x1 + 0.02, back: -depth, ceiling: height + 0.02, colors: [0x6a645a, 0xc8bda2, 0xd8d2c2], light: [1.05, 0.86, 0.6], lamps: [2, 1, 1.6], lamp: [3, 2.5, 1.7] }, [
     ...Array.from({ length: steps }, (_, step) => {
       const [y, z] = [(rise * (step + 1)) / steps, -1 - ((depth - 1) * step) / steps];
       return item(x0, x1, y - rise / steps, y, z - (depth - 1) / steps, z, step % 2 === 0 ? 0x8d877a : 0x837d70);
