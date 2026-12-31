@@ -55,16 +55,6 @@ export const createHinodeRoadside = draft('hinodeRoadside', [], [
   pole(84, 49, 0.7, 23),
   [83.4, 83.6, 16, 23.6, 51.75, 64.25, 0x1f4f9c],
 ]);
-export const createTeaFields = draft('teaFields', [], (
-  [
-    [-300, -76, -120, 36], [-70, -54, -40, 36], [76, 300, -110, 36], [-300, -20, 92, 190], [-8, 300, 92, 190], [-44, 60, -120, -56],
-  ] as const
-).flatMap(([x0, x1, z0, z1]) => each(every(z0 + 3, 5.9, Math.floor((z1 - z0) / 5.9)), (z) => [x0, x1, 0.3, 2.9, z - 2.1, z + 2.1, 0x4d6b2f])));
-export const createFujiView = draft('fujiView', [], [
-  [-700, 730, 0, 60, -1290, -1210, 0x8fa0b4],
-  [-330, 360, 60, 140, -1290, -1210, 0x9fb0c4],
-  [-110, 140, 140, 240, -1290, -1210, 0xf2f4f8],
-]);
 
 // ── 5-2（店：正面朝東，自己的 x 往北） ──
 export const createRiverShops = draft('riverShops', each([[-104, 30, 24], [-73.5, 26, 27], [-47, 32, 22], [-14.5, 28, 30], [14, 30, 25], [44.5, 34, 29], [79, 28, 23]] as const, ([x, width, height], index) => [x, x + width, 0, height, -40, 0, [0xa4553f, 0xd9ceb8, 0x9d978a][index % 3]]));

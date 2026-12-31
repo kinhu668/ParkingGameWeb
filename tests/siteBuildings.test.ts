@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeRoadside', 'teaFields', 'fujiView',
+  'hinodeRoadside',
   'riverShops', 'riverBanks', 'cherryTrees', 'riverStreet',
   'showaNorth', 'showaSouth', 'showaStreetside',
   'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
@@ -521,6 +521,10 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 14_000, high: 55_000 },
     reach: { ground: 6.6, letters: 1.7, above: 2.9 },
   },
+  // 茶園與農家，四面都接到遠景的平原。
+  teaFields: { environment: 'open_lot', left: -405, right: 415, back: -355, front: 445, top: 52, signs: [], triangles: { low: 16_000, high: 70_000 }, reach: null },
+  // 富士山與一整圈的遠景：店的屋頂後面是山頂。
+  fujiView: { environment: 'open_lot', left: -1285, right: 1295, back: -1245, front: 1335, top: 253, bottom: -7.5, signs: [], triangles: { low: 6_000, high: 26_000 }, reach: null },
 };
 
 interface Corner {
