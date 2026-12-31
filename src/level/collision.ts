@@ -25,15 +25,15 @@ export interface Shape {
   readonly x: number;
   readonly z: number;
   readonly radiusM: number;
+  /** 矮的（路緣）：保險桿從上面過得去，只有輪胎碰到才算。 */
+  readonly low?: true;
 }
 
 /** 會擋車的東西：外框，與從上面看的真實外形。 */
 export interface Obstacle extends Obb {
   /** 真實外形的每一塊；不填 = 外框就是外形。 */
   readonly shapes?: readonly Shape[];
-  /** 矮的東西（路緣）：保險桿從上面過得去，只有輪胎碰到才算。 */
-  readonly low?: true;
-  /** 看不見的界線：輪胎到這裡車就停住，不算碰撞。 */
+  /** 看不見的界線：車到這裡就停住，不算碰撞。 */
   readonly limit?: true;
 }
 
@@ -63,7 +63,7 @@ export interface BoundsFt {
 const OVERLAP_EPSILON_M = 1e-9;
 
 /**
- * 邊界碰撞盒的厚度（英尺），往可行駛範圍外面長。
+ * 邊界的厚度（英尺），往可行駛範圍外面長。
  * 只要比一步的最大位移（最高速約 0.44 ft）大就穿不過去；取寬一點，四個角也互相蓋住。
  */
 export const BOUNDS_WALL_THICKNESS_FT = 4;
@@ -144,7 +144,7 @@ export function obbsOverlap(a: Obb, b: Obb): boolean {
 }
 
 /**
- * 可行駛範圍 → 四面邊界碰撞盒（西、東、北、南），貼在範圍外側。
+ * 可行駛範圍 → 四面邊界（西、東、北、南），貼在範圍外側。
  * 每一面都往兩端多伸一個厚度，四個角落不留縫。
  */
 export function boundsWallsFt(bounds: BoundsFt): readonly ObbFt[] {
@@ -193,11 +193,8 @@ export function obstacleOf(shapes: readonly Shape[]): Obstacle {
 }
 
 export function shapesOf(obstacle: Obstacle): readonly Shape[] {
-  return obstacle.shapes ?? boxShapes(obstacle);
+  return obstacle.shapes ?? [shapeOf(obbCorners(obstacle))];
 }
-
-/** 外框就是外形。 */
-export const boxShapes = (box: Obb): readonly Shape[] => [shapeOf(obbCorners(box))];
 
 /** a 有沒有一條邊，b 整個在它外面、離它至少 marginM；剛好碰到（距離 0）也是在外面。 */
 function separates(a: readonly GroundVector[], b: readonly GroundVector[], marginM: number): boolean {
@@ -236,11 +233,12 @@ function within(car: PlacedCar, obstacle: Obstacle, marginM: number): boolean {
   if (!isNear(car, obstacle, obbRadius(obstacle), marginM)) {
     return false;
   }
-  const parts = obstacle.low === true || obstacle.limit === true ? car.tires : car.body;
   return shapesOf(obstacle).some(
     (shape) =>
       isNear(car, shape, shape.radiusM, marginM) &&
-      parts.some((part) => !separates(part, shape.points, marginM) && !separates(shape.points, part, marginM)),
+      (shape.low === true ? car.tires : car.body).some(
+        (part) => !separates(part, shape.points, marginM) && !separates(shape.points, part, marginM),
+      ),
   );
 }
 

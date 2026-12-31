@@ -53,7 +53,7 @@ export function mismatches(level: LevelDefinition): string[] {
     for (const { quality, seen } of looks) {
       const gap = gapAt(touching, obstacle, seen, 1.5, type === 'pallet');
       if (gap > TOLERANCE_FT) {
-        report(`${quality}：算碰撞，那裡卻沒有東西：第 ${index} 個 ${type ?? (obstacle.low === true ? '路緣' : '基地的東西')}`, gap, mToFt(touching.x), mToFt(touching.z));
+        report(`${quality}：算碰撞，那裡卻沒有東西：第 ${index} 個 ${type ?? '基地的東西'}`, gap, mToFt(touching.x), mToFt(touching.z));
       }
     }
   });

@@ -21,9 +21,9 @@ const MARGIN_FT = 6;
 
 /**
  * 離那裡的地面多高：車身一定碰得到的、保險桿下緣碰不碰得到要看車的（人行道上的矮邊、別台車的下巴）、輪胎碰得到的；
- * 葉子另外放一層。
+ * 葉子另外放一層；最後是輪子底下不該有的：人行道、花圃的地面。
  */
-const BANDS_FT = { body: [0.75, 4], skirt: [0.5, 0.75], low: [0.12, 0.5], leaves: [0.5, 4] } as const;
+const BANDS_FT = { body: [0.75, 4], skirt: [0.5, 0.75], low: [0.12, 0.5], leaves: [0.5, 4], raised: [0.4, 1] } as const;
 type Layer = keyof typeof BANDS_FT;
 
 /** 車開得過去的：葉子、草、花。 */
@@ -74,7 +74,7 @@ export function seenIn(level: LevelDefinition, quality: QualitySettings): Seen {
   const columns = Math.ceil((boundsFt.maxXFt + MARGIN_FT - x0) / CELL_FT);
   const rows = Math.ceil((boundsFt.maxZFt + MARGIN_FT - z0) / CELL_FT);
   const cells = (): Uint16Array => new Uint16Array(columns * rows);
-  const layers: Readonly<Record<Layer, Uint16Array>> = { body: cells(), skirt: cells(), low: cells(), leaves: cells() };
+  const layers: Readonly<Record<Layer, Uint16Array>> = { body: cells(), skirt: cells(), low: cells(), leaves: cells(), raised: cells() };
   const world = buildLevelWorld(level, quality);
   const plan = sitePlanOf(level);
   if (plan !== undefined) {
@@ -151,7 +151,7 @@ export function seenIn(level: LevelDefinition, quality: QualitySettings): Seen {
           const [at, along] = [mToFt(x), mToFt(z)];
           return [at, mToFt(y) - floorFt(at + (middleX - at) * 0.01, along + (middleZ - along) * 0.01), along];
         });
-        const wanted: readonly Layer[] = soft ? ['leaves'] : isSteep(triangle) ? ['body', 'skirt', 'low'] : ['body', 'skirt'];
+        const wanted: readonly Layer[] = soft ? ['leaves'] : isSteep(triangle) ? ['body', 'skirt', 'low'] : ['body', 'skirt', 'raised'];
         for (const layer of wanted) {
           const [from, to] = BANDS_FT[layer];
           const cut = clip(clip(triangle, from, true), to, false);
@@ -162,19 +162,19 @@ export function seenIn(level: LevelDefinition, quality: QualitySettings): Seen {
       }
     }
   }
-  const cellAt = (layer: Layer, x: number, z: number): number => {
-    const [column, row] = [Math.floor((x - x0) / CELL_FT), Math.floor((z - z0) / CELL_FT)];
-    return column < 0 || row < 0 || column >= columns || row >= rows ? 0 : (layers[layer][row * columns + column] ?? 0);
-  };
+  const cellOf = (x: number, z: number): readonly [column: number, row: number] => [Math.floor((x - x0) / CELL_FT), Math.floor((z - z0) / CELL_FT)];
+  const cellAt = (layer: Layer, column: number, row: number): number =>
+    column < 0 || row < 0 || column >= columns || row >= rows ? 0 : (layers[layer][row * columns + column] ?? 0);
   return {
-    at: (layer, x, z) => names[cellAt(layer, x, z)] ?? '',
+    at: (layer, x, z) => names[cellAt(layer, ...cellOf(x, z))] ?? '',
     distance(wanted, x, z, rangeFt) {
+      const [column, row] = cellOf(x, z);
       const steps = Math.ceil(rangeFt / CELL_FT);
       let nearest = Infinity;
       for (let right = -steps; right <= steps; right += 1) {
         for (let down = -steps; down <= steps; down += 1) {
           const away = Math.hypot(right, down) * CELL_FT;
-          if (away <= rangeFt && away < nearest && wanted.some((layer) => cellAt(layer, x + right * CELL_FT, z + down * CELL_FT) !== 0)) {
+          if (away <= rangeFt && away < nearest && wanted.some((layer) => cellAt(layer, column + right, row + down) !== 0)) {
             nearest = away;
           }
         }
@@ -274,38 +274,45 @@ const OWN_CURBS = new Set(['sitePavement', 'sitePaintedCurbs', 'siteFittings', '
 
 /**
  * 剛碰到的那一刻，車碰到障礙物的地方離最近一個看得到的東西多遠（英尺）；rangeFt 以內都沒有就是 Infinity。
+ * 一起碰到好幾塊（路緣與島上的柱子），每一塊都要看得到：回傳差最多的那一塊。
  * onSlats：墊在矮棧板上的貨，露出來的棧板邊也算看得到。
  */
 export function gapAt(pose: VehicleState, obstacle: Obstacle, seen: Seen, rangeFt: number, onSlats = false): number {
-  const layers: readonly Layer[] = obstacle.low === true ? ['low'] : ['body', 'skirt', 'leaves', ...(onSlats ? (['low'] as const) : [])];
   const { bodyM, tiresM, bodyRadiusM } = carOf(pose);
   const touching = ftToM(0.1);
-  const near = shapesOf(obstacle).filter(({ x, z, radiusM }) => Math.hypot(pose.x - x, pose.z - z) < radiusM + bodyRadiusM + touching);
-  let gap = Infinity;
-  for (const outline of obstacle.low === true ? tiresM : [bodyM]) {
-    const part = place(outline, pose);
-    const edge = edgePointsM(part);
-    for (const { points, x, z, radiusM } of near) {
-      // 沿著車的邊每 0.1 ft 一點，加上障礙物自己的角：貼在一起的那些點。
-      const along = edge.filter((point) => Math.hypot(point.x - x, point.z - z) < radiusM + touching && distanceToShape(point, points) < touching);
-      for (const point of [...along, ...points.filter((corner) => distanceToShape(corner, part) < touching)]) {
-        gap = Math.min(gap, seen.distance(layers, mToFt(point.x), mToFt(point.z), Math.min(gap, rangeFt)));
-      }
+  const [body, tires] = [[bodyM], tiresM].map((outlines) =>
+    outlines.map((outline) => {
+      const part = place(outline, pose);
+      return { part, edge: edgePointsM(part) };
+    }),
+  );
+  const gaps = shapesOf(obstacle).flatMap(({ points, x, z, radiusM, low }) => {
+    if (Math.hypot(pose.x - x, pose.z - z) >= radiusM + bodyRadiusM + touching) {
+      return [];
     }
-  }
-  return gap;
+    const layers: readonly Layer[] = low === true ? ['low'] : ['body', 'skirt', 'leaves', ...(onSlats ? (['low'] as const) : [])];
+    // 沿著車的邊每 0.1 ft 一點，加上障礙物自己的角：貼在一起的那些點。
+    const contacts = ((low === true ? tires : body) ?? []).flatMap(({ part, edge }) => [
+      ...edge.filter((point) => Math.hypot(point.x - x, point.z - z) < radiusM + touching && distanceToShape(point, points) < touching),
+      ...points.filter((corner) => distanceToShape(corner, part) < touching),
+    ]);
+    const nearest = (gap: number, { x: atX, z: atZ }: GroundVector): number => Math.min(gap, seen.distance(layers, mToFt(atX), mToFt(atZ), Math.min(gap, rangeFt)));
+    return contacts.length === 0 ? [] : [contacts.reduce(nearest, Infinity)];
+  });
+  return gaps.length === 0 ? Infinity : Math.max(...gaps);
 }
 
 export interface Overlap extends GroundVector {
   readonly name: string;
 }
 
-/** 車身與輪胎（往內縮 insetFt）的邊上壓到的、看得到的東西：第一個的網格名字與位置（英尺）；沒有就是 undefined。 */
+/** 車身與輪胎（往內縮 insetFt）的邊上壓到的、看得到的東西，或輪子正中間底下的人行道：第一個的網格名字與位置（英尺）；沒有就是 undefined。 */
 export function overlapIn(level: LevelDefinition, seen: Seen, insetFt: number): (pose: VehicleState) => Overlap | undefined {
   const { bodyM, tiresM } = carOf(level.layout.startState);
   const probes = [
     ...edgePointsM(asGround(shrunk(bodyM, insetFt))).map((at) => ({ at, layer: 'body' as const })),
     ...tiresM.flatMap((tire) => edgePointsM(asGround(shrunk(tire, insetFt)))).map((at) => ({ at, layer: 'low' as const })),
+    ...tiresM.flatMap((tire) => asGround(shrunk(tire, Infinity)).slice(0, 1)).map((at) => ({ at, layer: 'raised' as const })),
   ];
   return (pose) => {
     const [sin, cos] = [Math.sin(pose.headingRad), Math.cos(pose.headingRad)];
@@ -313,8 +320,8 @@ export function overlapIn(level: LevelDefinition, seen: Seen, insetFt: number): 
       // at.x 往右、at.z 往前。
       const [x, z] = [mToFt(pose.x + at.x * cos + at.z * sin), mToFt(pose.z + at.x * sin - at.z * cos)];
       const name = seen.at(layer, x, z);
-      if (name !== '' && !OWN_CURBS.has(name)) {
-        return { name: layer === 'low' ? `${name}（輪胎）` : name, x, z };
+      if (name !== '' && (layer === 'raised' || !OWN_CURBS.has(name))) {
+        return { name: { body: name, low: `${name}（輪胎）`, raised: `${name}（輪子開上去了）` }[layer], x, z };
       }
     }
     return undefined;

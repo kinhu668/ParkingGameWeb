@@ -1,11 +1,13 @@
 // 倒車雷達量的距離：正後方的牆、斜放的車、旁邊與前面的東西不算、與碰撞判定是同一把尺。
 import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
+import { scaled } from '../src/core/outline';
 import { createRng } from '../src/core/rng';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { boundsWallsFt, obbCorners, obbFromFt, obstacleOf, shapeOf, vehicleHits, type Obb, type Obstacle } from '../src/level/collision';
 import { REAR_SENSOR_SIDE_MARGIN_FT, rearClearanceFt } from '../src/level/rearSensor';
 import type { VehicleState } from '../src/vehicle/bicycleModel';
+import { PLAYER_CARS } from '../src/vehicle/playerCars';
 
 /** 轎車的車身：不含後視鏡寬 5.54 ft，長 15 ft，四個角是圓的。 */
 const HALF_WIDTH_FT = 2.77;
@@ -106,27 +108,35 @@ describe('rearClearanceFt：車尾到正後方最近的東西', () => {
     expect(backingFt(vehicleAt(0, 0), wall) - clearance).toBeLessThan(0.15);
   });
 
-  test('車朝任何方向、東西怎麼擺：雷達說的距離以內退不到東西；雷達說沒有，就一路退都碰不到', () => {
+  test('車朝任何方向、東西怎麼擺：雷達說多遠，每邊寬 3 吋的車真的往後退就是多遠碰到；說沒有就一路都碰不到', () => {
+    const { sedan } = PLAYER_CARS;
+    const car = { ...sedan, bodyM: scaled(sedan.bodyM, 1 + (2 * ftToM(REAR_SENSOR_SIDE_MARGIN_FT)) / sedan.bodyWidthM, 1), bodyRadiusM: sedan.bodyRadiusM + 1 };
     const random = createRng(0xb15);
     let behind = 0;
-    for (let round = 0; round < 300; round += 1) {
+    for (let round = 0; round < 600; round += 1) {
       const vehicle = vehicleAt(random() * 40 - 20, random() * 40 - 20, random() * 360);
       const obstacle = box(random() * 80 - 40, random() * 80 - 40, 1 + random() * 12, 1 + random() * 20, random() * 360);
       // 與車身重疊的擺法在遊戲裡不會出現（撞到就被退回上一步）。
-      if (vehicleHits(vehicle, [obstacle]).length > 0) {
+      if (vehicleHits({ ...vehicle, car }, [obstacle]).length > 0) {
         continue;
       }
       const clearance = rearClearanceFt(vehicle, [obstacle]);
-      expect(clearance).toBeGreaterThanOrEqual(0);
-      // 0.05 ft 是退的一步；擦著車側的東西，兩把尺也差不到這麼多。
-      expect(backingFt(vehicle, obstacle)).toBeGreaterThanOrEqual(clearance - 0.05);
-      behind += clearance === Number.POSITIVE_INFINITY ? 0 : 1;
+      const backing = backingFt({ ...vehicle, car }, obstacle);
+      if (backing === Number.POSITIVE_INFINITY) {
+        // 只退 60 ft。
+        expect(clearance).toBeGreaterThan(59.9);
+        continue;
+      }
+      // 0.05 ft 是退的一步。
+      expect(clearance).toBeGreaterThan(backing - 0.051);
+      expect(clearance).toBeLessThan(backing + 0.001);
+      behind += 1;
     }
-    expect(behind).toBeGreaterThan(15);
+    expect(behind).toBeGreaterThan(40);
   });
 
   test('路緣量到後輪：保險桿懸得過去，所以比量到車尾遠', () => {
-    const curb: Obstacle = { ...obstacleOf([shapeOf([{ x: ftToM(-10), z: ftToM(12) }, { x: ftToM(10), z: ftToM(12) }])]), low: true };
+    const curb: Obstacle = obstacleOf([{ ...shapeOf([{ x: ftToM(-10), z: ftToM(12) }, { x: ftToM(10), z: ftToM(12) }]), low: true }]);
     const clearance = rearClearanceFt(vehicleAt(0, 0), [curb]);
     expect(clearance).toBeGreaterThan(12 - HALF_LENGTH_FT + 1);
     expect(vehicleHits(vehicleAt(0, clearance - 0.01), [curb])).toEqual([]);

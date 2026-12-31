@@ -24,7 +24,7 @@ export function reachOf(level: LevelDefinition, closed: (x: number, z: number) =
   const radiusFt = halfWidthFt - Math.SQRT1_2 / 2;
   const outlines = [
     ...level.obstaclesFt.map((obstacle) => obbCorners(obbFromFt(obstacle))),
-    ...(level.layout.obstacles ?? []).slice(level.obstaclesFt.length).flatMap((obstacle) => (obstacle.low === true || obstacle.limit === true ? [] : shapesOf(obstacle).map(({ points }) => points))),
+    ...(level.layout.obstacles ?? []).slice(level.obstaclesFt.length).flatMap(shapesOf).flatMap(({ points, low }) => (low === true ? [] : [points])),
   ];
   const free = (x: number, z: number): boolean =>
     Math.min(x - minXFt, maxXFt - x, z - minZFt, maxZFt - z) >= radiusFt &&

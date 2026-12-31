@@ -130,7 +130,7 @@ describe('parseLevel：合法關卡', () => {
     });
   });
 
-  test('障礙物：heading 不填 = 0，size 不填 = 該類型的預設碰撞盒；停放車輛的碰撞盒是它那款車的外框', () => {
+  test('障礙物：heading 不填 = 0，size 不填 = 該類型的預設外框；停放車輛的碰撞盒是它那款車的外框', () => {
     const { obstaclesFt } = parseLevel(sample(), SOURCE);
     const model = obstaclesFt[0]?.model ?? 'sedan';
     expect(CAR_MODEL_IDS).toContain(obstaclesFt[0]?.model);
@@ -149,7 +149,7 @@ describe('parseLevel：合法關卡', () => {
     ]);
   });
 
-  test('障礙物的 size 可以覆蓋預設碰撞盒', () => {
+  test('障礙物的 size 可以覆蓋預設外框', () => {
     const level = parseLevel(
       sampleWith({ obstacles: [{ type: 'dumpster', pos: [0, 0, 20], size: [6.5, 17] }] }),
       SOURCE,
@@ -188,7 +188,7 @@ describe('parseLevel：合法關卡', () => {
   test('停放車輛不能自己給 size：看到的車多大，碰撞盒就多大', () => {
     expect(
       errorOf(sampleWith({ obstacles: [{ type: 'parked_car', pos: [0, 0, 20], size: [6.5, 17] }] })),
-    ).toBe(`${SOURCE}: obstacles[0].size 不能用在 parked_car：碰撞盒就是車款的外框`);
+    ).toBe(`${SOURCE}: obstacles[0].size 不能用在 parked_car：大小就是車款的外框`);
   });
 
   test('weather 不填 = clear', () => {
@@ -540,7 +540,7 @@ describe('障礙物類型表', () => {
     ]);
   });
 
-  test('除了 wall 都有預設碰撞盒，寬與長都大於 0', () => {
+  test('除了 wall 都有預設外框，寬與長都大於 0', () => {
     for (const type of OBSTACLE_TYPES) {
       const size = defaultObstacleSizeFt(type);
       if (type === 'wall') {

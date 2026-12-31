@@ -290,14 +290,15 @@ describe('真實外形：看得到的地方才撞得到', () => {
   });
 });
 
-describe('路緣與界線：只看輪胎', () => {
+describe('路緣（矮的外形）：只看輪胎', () => {
   const { tiresM } = PLAYER_CARS.sedan;
   const tireFt = tiresM.flatMap((tire) => tire.map(([right, ahead]) => [mToFt(right), mToFt(ahead)] as const));
   const sideFt = Math.max(...tireFt.map(([right]) => right));
   const frontFt = Math.max(...tireFt.map(([, ahead]) => ahead));
+  const low = (piece: Shape): Shape => ({ ...piece, low: true });
   /** 一條線當路緣：車的右邊、x = xFt。 */
-  const sideCurb = (xFt: number): Obstacle => ({ ...obstacleOf([shape([[xFt, 30], [xFt, -30]])]), low: true });
-  const frontCurb = (aheadFt: number): Obstacle => ({ ...obstacleOf([shape([[-30, aheadFt], [30, aheadFt]])]), low: true });
+  const sideCurb = (xFt: number): Obstacle => obstacleOf([low(shape([[xFt, 30], [xFt, -30]]))]);
+  const frontCurb = (aheadFt: number): Obstacle => obstacleOf([low(shape([[-30, aheadFt], [30, aheadFt]]))]);
 
   test('車身伸過路緣不算，輪胎壓到線才算', () => {
     expect(sideFt).toBeLessThan(2.77);
@@ -310,20 +311,24 @@ describe('路緣與界線：只看輪胎', () => {
   });
 
   test('線在兩個前輪中間、還沒碰到任何一個輪子：不算', () => {
-    const nose = { ...obstacleOf([shape([[-1.2, 5], [1.2, 5]])]), low: true } as const;
+    const nose = obstacleOf([low(shape([[-1.2, 5], [1.2, 5]]))]);
     expect(vehicleHits(vehicleAt(0, 0), [nose])).toEqual([]);
     expect(vehicleHits(vehicleAt(1.5, 0), [nose])).toEqual([0]);
   });
 
   test('立在路緣後面的東西看車身：車頭懸過去就碰得到', () => {
-    const post = obstacleOf([shape([[-0.1, 7.2], [0.1, 7.2], [0.1, 7], [-0.1, 7]])]);
-    expect(vehicleHits(vehicleAt(0, 0), [post])).toEqual([0]);
-    expect(vehicleHits(vehicleAt(0, 0), [{ ...post, low: true }])).toEqual([]);
+    const post = shape([[-0.1, 7.2], [0.1, 7.2], [0.1, 7], [-0.1, 7]]);
+    expect(vehicleHits(vehicleAt(0, 0), [obstacleOf([post])])).toEqual([0]);
+    expect(vehicleHits(vehicleAt(0, 0), [obstacleOf([low(post)])])).toEqual([]);
   });
 
-  test('界線也只看輪胎', () => {
-    const limit: Obstacle = { ...box(0, -(frontFt + 1.01), 40, 2), limit: true };
-    expect(vehicleHits(vehicleAt(0, 0), [limit])).toEqual([]);
-    expect(vehicleHits(vehicleAt(0, -0.02), [limit])).toEqual([0]);
+  test('一座島：路緣看輪胎、島上的柱子看車身，兩個一起碰到也是同一個東西', () => {
+    const post = shape([[-0.1, 7.2], [0.1, 7.2], [0.1, 7], [-0.1, 7]]);
+    const curb = low(shape([[-30, frontFt + 0.5], [30, frontFt + 0.5]]));
+    const island = obstacleOf([curb, post]);
+    expect(vehicleHits(vehicleAt(0, 0.6), [island])).toEqual([]);
+    // 車頭先到柱子；再往前 0.6 ft，輪胎也壓到路緣。
+    expect(vehicleHits(vehicleAt(0, 0), [island])).toEqual([0]);
+    expect(vehicleHits(vehicleAt(0, -0.6), [island])).toEqual([0]);
   });
 });

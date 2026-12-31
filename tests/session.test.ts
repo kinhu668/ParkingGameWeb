@@ -5,7 +5,7 @@ import { COLLISION_RULES, FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, headingDelta, right } from '../src/core/heading';
 import { createRng } from '../src/core/rng';
 import { degToRad, ftToM, mToFt, mphToMps, mpsToMph } from '../src/core/units';
-import { obbFromFt, vehicleHits, type Obb } from '../src/level/collision';
+import { obbCorners, obbFromFt, obstacleOf, shapeOf, vehicleHits, type Obb } from '../src/level/collision';
 import { levelById } from '../src/level/levelCatalog';
 import {
   REQUIRED_HOLD_STEPS,
@@ -439,7 +439,8 @@ describe('碰撞：退回上一步並反彈', () => {
 
 describe('開到界線（Obstacle.limit）：車停住，不算碰撞', () => {
   /** 界線的近緣在車頭前面 2 ft：輪胎到那裡才停。 */
-  const layout: SessionLayout = { spot: PROTOTYPE_LAYOUT.spot, startState: PROTOTYPE_LAYOUT.startState, obstacles: [{ ...wallFt(0, -(HALF_CAR_FT + 2) - 1, 20, 2), limit: true }] };
+  const edge = shapeOf(obbCorners(wallFt(0, -(HALF_CAR_FT + 2) - 1, 20, 2)));
+  const layout: SessionLayout = { spot: PROTOTYPE_LAYOUT.spot, startState: PROTOTYPE_LAYOUT.startState, obstacles: [{ ...obstacleOf([{ ...edge, low: true }]), limit: true }] };
 
   test('油門踩到底：停在界線前面，車頭可以伸過去；不計次、不反彈、不扣星', () => {
     let session = startSession(layout);

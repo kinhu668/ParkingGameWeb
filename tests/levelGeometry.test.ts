@@ -79,7 +79,7 @@ describe.each(CASES)('%s 的幾何', (_id, level) => {
   });
 
   test('頭尾碰在一起的路緣算同一條：沿著它擦過去只計一次', () => {
-    const curbs = obstacles.filter(({ low }) => low === true).map((curb) => shapesOf(curb).flatMap(({ points }) => points));
+    const curbs = obstacles.filter(({ limit }) => limit !== true).map((obstacle) => shapesOf(obstacle).flatMap(({ points, low }) => (low === true ? points : [])));
     curbs.forEach((curb, index) => {
       for (const other of curbs.slice(index + 1)) {
         expect(curb.filter((a) => other.some((b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.01))).toEqual([]);

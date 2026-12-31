@@ -15,7 +15,7 @@ import {
   type CarModelId,
 } from '../vehicle/carModels';
 import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCarId } from '../vehicle/playerCars';
-import { boundsWallsFt, boxShapes, obbCorners, obbFromFt, obbsOverlap, obstacleOf, place, shapeOf, shapesOf, vehicleObb, type Obb, type ObbFt, type Obstacle } from './collision';
+import { boundsWallsFt, obbCorners, obbFromFt, obbsOverlap, obstacleOf, place, shapeOf, shapesOf, vehicleObb, type Obb, type ObbFt, type Obstacle } from './collision';
 import { outlinesOf } from './obstacleOutlines';
 import {
   OBSTACLE_DEFAULT_SIZE_FT,
@@ -26,7 +26,7 @@ import {
 import { parkingSpotFromFt, type ParkingSpotFt } from './parkingJudge';
 import { rulesFromLevel, type SessionRules } from './scoring';
 import type { SessionGoal, SessionLayout } from './session';
-import { siteObstacles } from './siteObstacles';
+import { noGoArea, siteObstacles } from './siteObstacles';
 import { rampSlope, slopedPlane, splitLevel, type Ramp, type SplitLevel, type Terrain } from './terrain';
 
 /** `environment` 可用的值：做好擺設的場景環境。 */
@@ -142,7 +142,7 @@ export interface LevelBoundsFt {
   readonly maxZFt: number;
 }
 
-/** 一個障礙物：碰撞盒的中心、方向與大小（英尺、度）；大小已經補上類型的預設值。 */
+/** 一個障礙物：外框的中心、方向與大小（英尺、度）；大小已經補上類型的預設值。撞不撞得到看框裡面的外形（obstacleOutlines.ts）。 */
 export interface LevelObstacleFt {
   readonly type: ObstacleType;
   readonly centerXFt: number;
@@ -152,7 +152,7 @@ export interface LevelObstacleFt {
   readonly widthFt: number;
   /** 縱向（沿 heading）的長度。 */
   readonly lengthFt: number;
-  /** 停放車輛（parked_car）是哪一款車：碰撞盒就是這款車的外框。其他類型沒有這個欄位。 */
+  /** 停放車輛（parked_car）是哪一款車：外框就是這款車的長寬。其他類型沒有這個欄位。 */
   readonly model?: CarModelId;
   /** 停放車輛的車色（#rrggbb）；不寫 = 從這款車的配色裡挑一組。 */
   readonly paint?: string;
@@ -463,7 +463,7 @@ function readRows(value: unknown, at: Cursor): readonly (LevelStallFt & { readon
   return items.flatMap((item, index) => readRow(item, child(at, index), index));
 }
 
-/** 停在車位裡的車：碰撞盒先用預設值，車款決定之後換成那款車的外框。 */
+/** 停在車位裡的車：外框先用預設值，車款決定之後換成那款車的。 */
 function stallCar(stall: LevelStallFt & { readonly backedIn?: boolean }): LevelObstacleFt {
   return {
     type: 'parked_car',
@@ -769,7 +769,7 @@ function readObstacle(value: unknown, at: Cursor): LevelObstacleFt {
     return fail(typeField.at, `是不認得的障礙物類型，${got(typeName)}`);
   }
   if (typeName === 'parked_car' && size !== undefined) {
-    return fail(size.at, '不能用在 parked_car：碰撞盒就是車款的外框');
+    return fail(size.at, '不能用在 parked_car：大小就是車款的外框');
   }
   const carOnly = model ?? paint;
   if (typeName !== 'parked_car' && carOnly !== undefined) {
@@ -829,8 +829,8 @@ function readMarkings(value: unknown, at: Cursor): readonly LevelMarkingFt[] {
 }
 
 /**
- * 障礙物清單：JSON 的 `obstacles` 在前，`rows` 展開的停放車（rowCars）在後。停放車輛的車款由關卡 id 決定（固定種子，同一關永遠是同一組），碰撞盒換成那款車的外框：
- * 看到的車有多大，會撞到的範圍就有多大。JSON 裡用 `model` 指定了車款的車照指定的，不佔隨機配車的名額。
+ * 障礙物清單：JSON 的 `obstacles` 在前，`rows` 展開的停放車（rowCars）在後。停放車輛的車款由關卡 id 決定（固定種子，同一關永遠是同一組），外框換成那款車的：
+ * 看到的車有多大，外框就有多大。JSON 裡用 `model` 指定了車款的車照指定的，不佔隨機配車的名額。
  */
 function readObstacles(
   value: unknown,
@@ -863,11 +863,8 @@ function readObstacles(
   });
 }
 
-/** 基地上不能去的地方（花圃與人行道的框、場地的邊界）從畫出來的路緣往外退多少：先碰到的是路緣，圓角也不會被方方的框擋住。 */
-const LIMIT_SETBACK_FT = 1.4;
-
 /** 兩塊牆離不到這麼遠就算連在一起。 */
-const WALL_JOINT_M = ftToM(0.1);
+const WALL_JOINT_M = ftToM(0.5);
 
 /** 建築的牆與柱子，JSON 裡一塊一塊寫；連在一起的是同一個東西，從這一塊擦到那一塊不會多計一次。 */
 const BUILDING_TYPES: readonly ObstacleType[] = ['wall', 'garage_column'];
@@ -907,11 +904,7 @@ function obstaclesOf(obstaclesFt: readonly LevelObstacleFt[], boundsFt: LevelBou
     const box = obbFromFt(obstacle);
     return { ...box, shapes: outlinesOf(obstacle).map((outline) => shapeOf(place(scaled(outline, ftToM(1)), box))) };
   };
-  const limit = (box: ObbFt): Obstacle => {
-    const half = (sizeFt: number): number => ftToM(Math.max(sizeFt / 2 - LIMIT_SETBACK_FT, 0.05));
-    const inner = { ...obbFromFt(box), halfWidthM: half(box.widthFt), halfLengthM: half(box.lengthFt) };
-    return { ...inner, shapes: boxShapes(inner), limit: true };
-  };
+  const limit = (box: ObbFt): Obstacle => noGoArea(box, site?.street ?? null);
   const own = joinWalls(obstaclesFt.map((obstacle) => (obstacle.type === 'lamp_island' ? limit(obstacle) : solid(obstacle))), obstaclesFt);
   if (boundsFt === undefined) {
     return own;

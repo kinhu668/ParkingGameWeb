@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { WEATHER_IDS } from '../src/core/weather';
-import { obbCorners, obbFromFt, obbsOverlap, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
+import { obbCorners, obbFromFt, obbsOverlap, shapesOf, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
   LEVEL_IDS,
@@ -370,9 +370,10 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
       session = stepSession(session, { throttle: 1, steer: 0 });
     }
     const index = session.contactUntil.findIndex((until) => until > 0);
+    const hit = level.layout.obstacles?.[index];
     return {
       freeFt: mToFt(Math.hypot(session.vehicle.x - start.x, session.vehicle.z - start.z)),
-      what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? (level.layout.obstacles?.[index]?.low === true ? 'curb' : 'site')),
+      what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? (hit !== undefined && shapesOf(hit).every(({ low }) => low === true) ? 'curb' : 'site')),
     };
   }
 
