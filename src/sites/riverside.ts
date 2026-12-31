@@ -18,7 +18,7 @@ const BRICK = 0xb39a86;
 
 export const RIVERSIDE: SitePlan = {
   street: null,
-  japan: true,
+  japan: '桜川',
   curbs: [...streetCurb('z', WEST_CURB, 1, GUTTER), ...streetCurb('z', EAST_CURB, -1, GUTTER)],
   blocks: [],
   beds: [],

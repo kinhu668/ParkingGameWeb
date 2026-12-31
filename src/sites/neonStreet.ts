@@ -77,7 +77,7 @@ const WALKS: readonly WalkPlan[] = [
 
 export const NEON_STREET: SitePlan = {
   street: null,
-  japan: true,
+  japan: '東都',
   curbs: CURBS,
   blocks: [],
   beds: [],

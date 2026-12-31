@@ -1,6 +1,4 @@
 // 水平對臥四門房車的外部小零件：車頂的黑色飾條、門把、側燈、雨刷、鎖頭、排氣管、車牌。
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { BoxersedanLines } from './boxersedanLines';
 import { HANDLES, POCKET } from './boxersedanPanels';
@@ -114,10 +112,9 @@ export function buildBoxersedanSingles(car: PlayerCar, skin: Skin, body: Buckets
   );
 
   // 前後車牌都立在開口、凹槽的前面，後面一圈銀色的框。
-  const text = plateText(DEFAULT_SEED);
   const frame = body.of('chrome');
   const plate = ([x, y, z]: Point, towards: 1 | -1, leanRad: number): void => {
-    numberPlate(body, text, [x, y, z], towards, leanRad);
+    numberPlate(body, car, [x, y, z], towards, leanRad);
     const [half, up] = [0.1705, 0.088];
     const back = z - 0.003 * towards;
     const corner = (side: number, high: number): Point => [

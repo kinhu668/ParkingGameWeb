@@ -813,7 +813,7 @@ export function createGameScene(
   const car = createCarMesh(
     carOf(start).id,
     quality.vehicleDetail,
-    level && { paint: level.paint, lampsOn: preset.lampsOn, japan: site?.japan === true },
+    level && { paint: level.paint, lampsOn: preset.lampsOn, japan: site?.japan },
   );
   // 斜坡關的車多包一層：外層每幀把車坐到坡面上，裡面照平地的姿態擺。
   const carSeat = terrain === undefined ? undefined : new Group();

@@ -1,7 +1,5 @@
 // 三門掀背車的外部小零件：輪弧、側面飾條、門把、雨刷、噴水嘴、鎖頭、排氣管、擋泥板、車牌、後視鏡。
 import type { Group, Material } from 'three';
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -101,7 +99,7 @@ export function buildLiftbackTrim(
 }
 
 /** 左右不對稱、或只有一個的零件。 */
-export function buildLiftbackSingles(skin: Skin, body: Buckets<HeroPart>): void {
+export function buildLiftbackSingles(car: PlayerCar, skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
   const onTop = topPoints(skin);
@@ -146,10 +144,9 @@ export function buildLiftbackSingles(skin: Skin, body: Buckets<HeroPart>): void 
     fine,
   );
 
-  const text = plateText(DEFAULT_SEED);
-  numberPlate(body, text, [0, 0.318, -2.068], -1, -0.25);
+  numberPlate(body, car, [0, 0.318, -2.068], -1, -0.25);
   const recess = skin.spot(REAR_VIEW, 0, 0.67);
-  numberPlate(body, text, [0, 0.67, recess.z - RECESS_DEPTH_M + 0.008], 1, -0.05);
+  numberPlate(body, car, [0, 0.67, recess.z - RECESS_DEPTH_M + 0.008], 1, -0.05);
 }
 
 /** 後視鏡：黑色的殼，前面凸、往外略窄；窗角一塊三角形的黑板子。 */

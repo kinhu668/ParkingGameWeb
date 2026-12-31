@@ -14,7 +14,7 @@ import {
   carModelMix,
   type CarModelId,
 } from '../vehicle/carModels';
-import { PLAYER_CARS, PLAYER_CAR_IDS, rightHandDrive, type PlayerCarId } from '../vehicle/playerCars';
+import { PLAYER_CARS, PLAYER_CAR_IDS, japaneseCar, type PlayerCarId } from '../vehicle/playerCars';
 import { boundsWallsFt, obbCorners, obbFromFt, obbsOverlap, obstacleOf, place, shapeOf, shapesOf, vehicleObb, type Obb, type ObbFt, type Obstacle } from './collision';
 import { outlinesOf } from './obstacleOutlines';
 import {
@@ -1011,7 +1011,8 @@ export function parseLevel(raw: unknown, source: string): LevelDefinition {
   }
 
   const vehicleId = readOneOf(vehicle.value, vehicle.at, PLAYER_CAR_IDS);
-  const car = sitePlanOf({ id: levelId })?.japan === true ? rightHandDrive(PLAYER_CARS[vehicleId]) : PLAYER_CARS[vehicleId];
+  const region = sitePlanOf({ id: levelId })?.japan;
+  const car = region === undefined ? PLAYER_CARS[vehicleId] : japaneseCar(PLAYER_CARS[vehicleId], region);
   const { parked: startParked, ...startFt } = readStart(start.value, start.at);
   const startState: VehicleState = {
     x: ftToM(startFt.xFt),

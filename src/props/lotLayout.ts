@@ -76,6 +76,8 @@ export type LotLayout = Readonly<
   Record<Exclude<PropCategory, 'parkedCars'>, readonly PropPlacement[]>
 > & {
   readonly parkedCars: readonly ParkedCar[];
+  /** 日本的場地：車牌上的地名。 */
+  readonly japan?: string | undefined;
 };
 
 /**

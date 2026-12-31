@@ -41,6 +41,7 @@ import {
   type CarModelParts,
 } from '../vehicle/carModelParts';
 import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../vehicle/carModels';
+import { drawPlates, japanPlateBoxes, parkedPlates } from '../vehicle/japanPlates';
 import type { ParkedCar, PropPlacement } from './lotLayout';
 import { occluderBox, registerOccluders, type OccluderPart } from './occluders';
 
@@ -178,10 +179,10 @@ function restPiece(source: BufferGeometry, look: RestLook, matrix?: Matrix4, kin
  * 一款車烤漆以外的全部東西（玻璃、黑飾條、鍍鉻、燈殼、牌面、座椅、四個輪胎與輪圈）併成一個幾何：
  * 每多一款車只多一個 draw call，不是八個。輪子直接擺在輪心（前輪的方向由著色器打）；幾何的外側面朝 +X，左側的轉半圈。
  */
-function createRestGeometry(parts: CarModelParts): BufferGeometry {
+function createRestGeometry(parts: CarModelParts, plates: boolean): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   for (const [part, geometry] of parts.body) {
-    if (part !== 'paint' && part !== 'accent') {
+    if (part !== 'paint' && part !== 'accent' && (plates || part !== 'plate')) {
       pieces.push(restPiece(geometry, REST_LOOKS[part]));
     }
   }
@@ -235,12 +236,14 @@ function createRestMaterial(): MeshStandardMaterial {
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  * @param firstPlate 從第幾個車牌號碼開始用：同一關分兩批建的車，號碼才不會一樣
+ * @param japan 日本的關：車牌上的地名，牌子換成日本的（vehicle/japanPlates.ts）
  */
 export function createParkedCars(
   cars: readonly (Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model' | 'curbside'> & { readonly paint?: string })[],
   detail: VehicleDetail = 'high',
   seat?: Seat,
   firstPlate = 0,
+  japan?: string,
 ): Group {
   const group = new Group();
   group.name = 'parkedCars';
@@ -263,8 +266,9 @@ export function createParkedCars(
   const restMaterial = createRestMaterial();
   const cabMaterial = createRestMaterial();
   addCabSeats(cabMaterial);
-  // 車牌上的字：與玩家車的黑飾條同一種塑膠。
-  const trim = createSurfaceMaterial('plastic', {
+  const japanese = japan === undefined ? undefined : drawPlates(parkedPlates(cars.map(({ model }) => model), firstPlate, japan));
+  // 車牌上的字：與玩家車的黑飾條同一種塑膠；日本的是整塊牌子連字一起貼。
+  const plateMaterial = japanese?.material ?? createSurfaceMaterial('plastic', {
     space: 'local',
     color: VISUAL.trimColor,
     roughness: VISUAL.trimRoughness,
@@ -316,7 +320,7 @@ export function createParkedCars(
         mesh.setColorAt(instance, paint === undefined ? parkedCarPaint(model, variant)[part] : new Color(paint));
       });
     }
-    const rest = createRestGeometry(parts);
+    const rest = createRestGeometry(parts, japanese === undefined);
     // 前輪的方向：車頭往下坡的打向路緣（右），往上坡的打離路緣，煞車鬆了都會被路緣擋住。平地與不靠路緣的不打。
     rest.setAttribute('carSteer', new InstancedBufferAttribute(Float32Array.from(members, (index) => {
       const climb = -(carMatrices[index]?.elements[9] ?? 0);
@@ -327,10 +331,10 @@ export function createParkedCars(
     body.userData.body = parts.body;
     // 車斗、樹苗、車頂的板子不是烤漆，也要有影子。
     body.castShadow = parts.body.has('cargo');
+    const blanks = parts.body.get('plate');
     members.forEach((car) => {
-      plateGeometries[car] = parts
-        .plateText(plates[car] ?? '')
-        .applyMatrix4(carMatrices[car] ?? new Matrix4());
+      const plate = japanese === undefined || blanks === undefined ? parts.plateText(plates[car] ?? '') : japanese.on(japanPlateBoxes(blanks), car);
+      plateGeometries[car] = plate.applyMatrix4(carMatrices[car] ?? new Matrix4());
     });
   }
 
@@ -340,7 +344,7 @@ export function createParkedCars(
     (geometry) => geometry.getIndex()?.count ?? geometry.getAttribute('position').count,
   );
   const plateGeometry = mergeGeometries(plateGeometries);
-  const plateTexts: Mesh = new Mesh(plateGeometry, trim);
+  const plateTexts: Mesh = new Mesh(plateGeometry, plateMaterial);
   // 某幾台車被淡成半透明時，它們車牌上的字不畫：用分組只畫其餘的車。沒有車被淡就不分組，與原本完全相同。
   const hiddenPlates = new Set<number>();
   const setPlateHidden = (index: number, hidden: boolean): void => {
@@ -351,7 +355,7 @@ export function createParkedCars(
     }
     plateGeometry.clearGroups();
     if (hiddenPlates.size === 0) {
-      plateTexts.material = trim;
+      plateTexts.material = plateMaterial;
       return;
     }
     let start = 0;
@@ -361,7 +365,7 @@ export function createParkedCars(
       }
       start += count;
     });
-    plateTexts.material = [trim];
+    plateTexts.material = [plateMaterial];
   };
   plateTexts.name = 'parkedCars:plateText';
   plateTexts.receiveShadow = true;

@@ -16,7 +16,7 @@ import type { SitePlan } from '../src/sites/sitePlan';
 const EMPTY: SitePlan = {
   ...MARKET,
   street: null, curbs: [], blocks: [], beds: [], planters: [], walks: [], ramps: [], warningTiles: [], cornerFills: [], gutters: [], inlets: [], stripes: [], marks: [], posts: [],
-  monument: null, bollards: [], furniture: [], trees: [], lamps: [], cars: [], hedges: [], buildings: [], treeLines: [], backdrops: [], groundCover: [], raised: [], japan: true,
+  monument: null, bollards: [], furniture: [], trees: [], lamps: [], cars: [], hedges: [], buildings: [], treeLines: [], backdrops: [], groundCover: [], raised: [], japan: '東都',
 };
 
 interface Corner {

@@ -35,6 +35,8 @@ export type HeroPart =
   | 'indicator'
   | 'fog'
   | 'plate'
+  /** 日本車牌貼圖的那一面（japanPlates.ts）。 */
+  | 'plateFace'
   | 'headliner'
   | 'cabinTrim';
 
@@ -45,7 +47,7 @@ export interface LowerPaint {
   readonly risePerM: number;
 }
 
-export type HeroMaterials = Readonly<Record<HeroPart, Material>> & {
+export type HeroMaterials = Readonly<Record<Exclude<HeroPart, 'plateFace'>, Material>> & {
   readonly taillight: MeshStandardMaterial;
   readonly reverseLight: MeshStandardMaterial;
 };

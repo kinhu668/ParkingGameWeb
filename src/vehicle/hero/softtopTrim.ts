@@ -1,7 +1,5 @@
 // 敞篷雙座跑車的外部小零件：側燈、門把、鎖孔、噴水嘴、雨刷、天線、排氣管、車牌、後視鏡。
 import type { Group, Material } from 'three';
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import { Buckets, type Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -66,8 +64,7 @@ export function buildSofttopSingles(car: PlayerCar, skin: Skin, body: Buckets<He
   const rings = [0.006, 0.004, 0.003].map((radius) => circle(radius, fine ? 8 : 4));
   sweep(trim, pathOf(mast, [1, 0, 0]), (i) => rings[i]!, true);
 
-  const text = plateText(DEFAULT_SEED);
-  numberPlate(body, text, [0, 0.422, -car.lengthM / 2 + 0.0012], -1, 0);
+  numberPlate(body, car, [0, 0.422, -car.lengthM / 2 + 0.0012], -1, 0);
   // 牌子後面一圈薄框，上半段再墊一塊伸進保險桿裡的座：車牌是鎖在車上的，不是浮在前面。
   for (const [halfM, lowM, highM, deepM] of [
     [0.1695, 0.336, 0.508, 0.008],
@@ -77,7 +74,7 @@ export function buildSofttopSingles(car: PlayerCar, skin: Skin, body: Buckets<He
     const z = deepM / 2 - 2.0663;
     sweep(trim, pathOf([[-halfM, lowM, z], [halfM, lowM, z]], [0, 1, 0]), () => block, true);
   }
-  numberPlate(body, text, [0, 0.466, 2.0187], 1, -0.15);
+  numberPlate(body, car, [0, 0.466, 2.0187], 1, -0.15);
 }
 
 /** 排氣管左右各一支：略扁的橢圓，亮的只有口上捲起來的一圈，管身和裡面是黑的。 */

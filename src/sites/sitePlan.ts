@@ -358,8 +358,8 @@ export interface SitePlan {
   readonly afterglow?: true;
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
   readonly outdoors?: false;
-  /** 日本的街，靠左走：玩家的車是右駕，路緣一塊 60 公分，遠的跟車鏡頭全程放低，看得到天空與招牌。 */
-  readonly japan?: true;
+  /** 日本的街，靠左走：玩家的車是右駕，路緣一塊 60 公分，遠的跟車鏡頭全程放低，看得到天空與招牌。值是車牌上的地名（編的）。 */
+  readonly japan?: string;
   /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。 */
   readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft };
   /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */

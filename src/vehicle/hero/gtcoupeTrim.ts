@@ -1,7 +1,5 @@
 // 雙門四驅跑車的外部小零件：尾翼、門把、側燈、第三煞車燈、雨刷、鎖頭、排氣管、車牌、後視鏡。
 import { CatmullRomCurve3, Vector3, type Group, type Material } from 'three';
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
@@ -235,7 +233,7 @@ function topOf(z: number): number {
 }
 
 /** 左右不對稱、或只有一個的零件。 */
-export function buildGtcoupeSingles(skin: Skin, body: Buckets<HeroPart>): void {
+export function buildGtcoupeSingles(car: PlayerCar, skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
   const onTop = topPoints(skin);
@@ -273,9 +271,8 @@ export function buildGtcoupeSingles(skin: Skin, body: Buckets<HeroPart>): void {
   if (fine) {
     stud(body.of('chrome'), lock, 0.0135, 0.0075, 16);
   }
-  const text = plateText(DEFAULT_SEED);
-  numberPlate(body, text, [0, 0.409, -2.249], -1, -0.29);
-  numberPlate(body, text, [0, 0.483, 2.226], 1, -0.03);
+  numberPlate(body, car, [0, 0.409, -2.249], -1, -0.29);
+  numberPlate(body, car, [0, 0.483, 2.226], 1, -0.03);
 }
 
 /** 後視鏡（右邊的）：鏡殼內端離窗多遠就到哪裡，外端剛好是車寬；底是平的一塊，支臂貼著它。 */

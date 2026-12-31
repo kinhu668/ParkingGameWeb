@@ -113,7 +113,7 @@ function playerCar(level: LevelDefinition): CarMesh {
   return createCarMesh(level.vehicle, QUALITY_PRESETS.medium.vehicleDetail, {
     paint: level.paint,
     lampsOn: WEATHER_PRESETS[level.weather].lampsOn,
-    japan: sitePlanOf(level)?.japan === true,
+    japan: sitePlanOf(level)?.japan,
   });
 }
 

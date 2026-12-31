@@ -858,7 +858,7 @@ export function createLotProps(
     );
   };
 
-  frame.add(createParkedCars(layout.parkedCars, props.meshDetail, seat, FIRST_BACKGROUND_PLATE));
+  frame.add(createParkedCars(layout.parkedCars, props.meshDetail, seat, FIRST_BACKGROUND_PLATE, layout.japan));
   addLamps(frame, layout.lamps, props, hdr, lampsLit, lampStyle, shafts, lampLightScale);
 
   // 混凝土柱與柱頂的橫梁：同一個材質，一個 draw call。

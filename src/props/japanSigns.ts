@@ -78,7 +78,7 @@ export function packRegions(sizes: readonly (readonly [width: number, height: nu
 }
 
 /** 把每一塊畫到大圖上，邊緣的顏色往外延伸到空隙裡。 */
-function paintAtlas(faces: readonly SignFace[], regions: readonly Region[], side: number): CanvasTexture | null {
+function paintAtlas(cells: readonly AtlasCell[], regions: readonly Region[], side: number): CanvasTexture | null {
   if (typeof document === 'undefined') {
     return null;
   }
@@ -90,7 +90,7 @@ function paintAtlas(faces: readonly SignFace[], regions: readonly Region[], side
   if (pen === null) {
     return null;
   }
-  faces.forEach(({ paint }, index) => {
+  cells.forEach(({ paint }, index) => {
     const { x, y, width, height } = regions[index] ?? { x: 0, y: 0, width: 1, height: 1 };
     pen.save();
     pen.beginPath();
@@ -110,18 +110,30 @@ function paintAtlas(faces: readonly SignFace[], regions: readonly Region[], side
   return texture;
 }
 
-/** 一塊招牌搬到大圖上自己的那一格；brightness 寫在頂點顏色裡。 */
-function placed(shape: BufferGeometry, brightness: number, { x, y, width, height }: Region, side: number): BufferGeometry {
-  const geometry = shape.clone();
-  const uv = geometry.getAttribute('uv');
-  if (geometry.index === null) {
-    geometry.setIndex(Array.from({ length: uv.count }, (_, index) => index));
-  }
-  for (let index = 0; index < uv.count; index += 1) {
-    uv.setXY(index, (x + uv.getX(index) * width) / side, 1 - (y + (1 - uv.getY(index)) * height) / side);
-  }
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(uv.count * 3).fill(brightness), 3));
-  return geometry;
+interface AtlasCell {
+  readonly width: number;
+  readonly height: number;
+  readonly paint: SignPainter;
+}
+
+/** 幾塊畫面排進一張 side × side 的大圖（像素）；on 複製一個形狀，把它的貼圖座標（0–1）換到第 index 塊上。 */
+export function createAtlas(cells: readonly AtlasCell[], side: number): { map: CanvasTexture | null; on: (shape: BufferGeometry, index: number) => BufferGeometry } {
+  const regions = packRegions(cells.map(({ width, height }) => [width, height]), side);
+  return {
+    map: paintAtlas(cells, regions, side),
+    on: (shape, index) => {
+      const { x, y, width, height } = regions[index] ?? { x: 0, y: 0, width: 1, height: 1 };
+      const geometry = shape.clone();
+      const uv = geometry.getAttribute('uv');
+      if (geometry.index === null) {
+        geometry.setIndex(Array.from({ length: uv.count }, (_, vertex) => vertex));
+      }
+      for (let vertex = 0; vertex < uv.count; vertex += 1) {
+        uv.setXY(vertex, (x + uv.getX(vertex) * width) / side, 1 - (y + (1 - uv.getY(vertex)) * height) / side);
+      }
+      return geometry;
+    },
+  };
 }
 
 /**
@@ -129,24 +141,23 @@ function placed(shape: BufferGeometry, brightness: number, { x, y, width, height
  * @param name 模組的名字；網格叫 `name:signs`、`name:glow`（燈箱）、`name:screens`（白天也亮）、`name:cloth`、`name:neon`（鏤空的燈箱）
  */
 export function createSigns(name: string, faces: readonly SignFace[], { detail, lampsLit }: BuildingOptions): Mesh[] {
-  const side = SIDE_PX[detail];
   // 同一個畫法、同樣大小：共用一格。
   const kept: SignFace[] = [];
   const cells = faces.map((face) => {
     const same = kept.findIndex(({ paint, size, px }) => paint === face.paint && px === face.px && size.join() === face.size.join());
     return same === -1 ? kept.push(face) - 1 : same;
   });
-  const regions = packRegions(kept.map(({ size: [width, height], px = PX_PER_FT }) => [width * px, height * px]), side);
-  const map = paintAtlas(kept, regions, side);
+  const { map, on } = createAtlas(kept.map(({ size: [width, height], px = PX_PER_FT, paint }) => ({ width: width * px, height: height * px, paint })), SIDE_PX[detail]);
 
   const groups = new Map<string, BufferGeometry[]>();
   faces.forEach((face, index) => {
     const { shape, glow, always = false, cloth = false } = face;
     const kind = glow === undefined ? (cloth ? 'cloth' : 'signs') : cloth ? 'neon' : always ? 'screens' : 'glow';
-    const region = regions[cells[index] ?? 0];
-    if (region !== undefined) {
-      groups.set(kind, [...(groups.get(kind) ?? []), placed(shape, lampsLit || always ? (glow ?? 1) : 1, region, side)]);
-    }
+    const geometry = on(shape, cells[index] ?? 0);
+    // 多亮寫在頂點顏色裡。
+    const brightness = lampsLit || always ? (glow ?? 1) : 1;
+    geometry.setAttribute('color', new BufferAttribute(new Float32Array(geometry.getAttribute('uv').count * 3).fill(brightness), 3));
+    groups.set(kind, [...(groups.get(kind) ?? []), geometry]);
   });
 
   const scale = ftToM(1);

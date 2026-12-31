@@ -1,6 +1,7 @@
 // 每台車都有的配件：車窗、燈、輪拱的內襯、車底、雨刷、車牌、排氣管。尺寸由車子給，樣子在這裡。
 import { Matrix4, Vector3, type Group, type Material } from 'three';
-import { createPlate } from '../carFittings';
+import { DEFAULT_SEED } from '../../core/gameConfig';
+import { createPlate, plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
@@ -267,24 +268,30 @@ export function frontWipers(car: PlayerCar, body: Buckets<HeroPart>, build: () =
 
 /** 日本車牌比遊戲共用的牌面窄而高（33 × 16.5 cm）。 */
 const PLATE_SCALE = new Vector3(0.92, 1.43, 1);
-/** 牌子後面的黑底框（縮放前的半寬、半高、比牌面低多少）：四邊各露出 6 mm，白車上才看得出牌子的邊。 */
-const PLATE_FRAME = { halfWidthM: 0.1865, halfHeightM: 0.0617, behindM: 0.003 } as const;
+/** 牌子後面的黑底框、日本車牌貼圖的那一面（縮放前的半寬、半高、比牌面高多少）：框四邊各露出 6 mm，白車上才看得出牌子的邊。 */
+const PLATE_FRAME = [0.1865, 0.0617, -0.003] as const;
+const PLATE_FACE = [0.18, 0.0575, 0.001] as const;
 
-/** 車牌：遊戲共用的牌面與字，搬到車身上並往後仰 leanRad；towards 是朝哪邊（1 車尾、−1 車頭）。 */
+/** 車牌：遊戲共用的牌面與字，搬到車身上並往後仰 leanRad；towards 是朝哪邊（1 車尾、−1 車頭）。日本的車（car.japan）字用貼的。 */
 export function numberPlate(
   body: Buckets<HeroPart>,
-  text: string,
+  car: PlayerCar,
   [x, y, z]: Point,
   towards: 1 | -1,
   leanRad: number,
 ): void {
-  const { plate, text: glyphs } = createPlate(text, 0, 0, towards);
+  const { plate, text } = createPlate(car.japan === undefined ? plateText(DEFAULT_SEED) : '', 0, 0, towards);
   const placement = new Matrix4().makeRotationX(leanRad).scale(PLATE_SCALE).setPosition(x, y, z);
   body.of('plate').add(plate, placement);
-  const trim = body.of('trim');
-  trim.add(glyphs, placement);
-  const [w, h, back] = [towards * PLATE_FRAME.halfWidthM, PLATE_FRAME.halfHeightM, -towards * PLATE_FRAME.behindM];
-  body.moved(placement, () => trim.flat([-w, -h, back], [w, -h, back], [w, h, back], [-w, h, back]));
+  body.of('trim').add(text, placement);
+  const sheet = (part: HeroPart, [halfWidthM, h, proudM]: typeof PLATE_FRAME | typeof PLATE_FACE): void => {
+    const [w, out] = [towards * halfWidthM, towards * proudM];
+    body.moved(placement, () => body.of(part).flat([-w, -h, out], [w, -h, out], [w, h, out], [-w, h, out]));
+  };
+  sheet('trim', PLATE_FRAME);
+  if (car.japan !== undefined) {
+    sheet('plateFace', PLATE_FACE);
+  }
 }
 
 /** 排氣管：沿 points 走，管口是空的，裡面黑。 */

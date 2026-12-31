@@ -11,7 +11,7 @@ const GRATES = SLOT + 0.56;
 
 export const SHOWA_STREET: SitePlan = {
   street: null,
-  japan: true,
+  japan: '夕陽',
   curbs: [],
   blocks: [],
   beds: [],

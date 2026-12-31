@@ -43,7 +43,7 @@ export const createLiftback: CarBuilder = (car, detail, look) => {
     buildLiftbackInside(car, skin, lines, body);
   });
   buildLiftbackQuarters(skin, lines, body);
-  buildLiftbackSingles(skin, body);
+  buildLiftbackSingles(car, skin, body);
   const mirrors = createLiftbackMirrors(car, skin, body, materials.trim);
   const ray = new Float64Array(6);
   return assembleHero(car, detail, paint, materials, body, mirrors, {

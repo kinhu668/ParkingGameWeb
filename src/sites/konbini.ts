@@ -31,7 +31,7 @@ const MIDDLE = [mouthTop(E0), at(E0, BED, 1.2), at(W1, BED, 1.2), mouthTop(W1)];
 
 export const KONBINI: SitePlan = {
   street: null,
-  japan: true,
+  japan: '日の出',
   curbs: [
     ...streetCurb('x', CURB, -1, GUTTER, [
       at(W0 - DIP_FT, CURB), low(W0, CURB), low(W1, CURB), at(W1 + DIP_FT, CURB),

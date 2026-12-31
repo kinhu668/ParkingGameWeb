@@ -3,6 +3,7 @@ import { Group, Matrix4, Mesh, MeshStandardMaterial, type Material } from 'three
 import type { VehicleDetail } from '../../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../../render/renderConfig';
 import type { CarMesh, CarPaint } from '../carMesh';
+import { playerPlateMesh } from '../japanPlates';
 import type { PlayerCar } from '../playerCars';
 import { Buckets, type Point } from './bucket';
 import { createCabin, type CabinShape, type CabinStyle } from './cabin';
@@ -43,6 +44,10 @@ export function assembleHero(
   const root = new Group();
   const meshes = new Map<HeroPart, Mesh>();
   for (const [part, geometry] of body.build()) {
+    if (part === 'plateFace') {
+      root.add(playerPlateMesh(geometry, car));
+      continue;
+    }
     const mesh = shadowMesh(`body:${part}`, geometry, materials[part]);
     mesh.castShadow = !SHADOWLESS.includes(part);
     meshes.set(part, mesh);

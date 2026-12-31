@@ -14,7 +14,7 @@ import { describe, expect, test } from 'vitest';
 import { degToRad, radToDeg } from '../src/core/units';
 import { GAME_CAMERA_CONFIG } from '../src/render/renderConfig';
 import { CABIN_STYLES, createCabin, type CabinShape } from '../src/vehicle/hero/cabin';
-import { PLAYER_CARS, rightHandDrive } from '../src/vehicle/playerCars';
+import { PLAYER_CARS, japaneseCar } from '../src/vehicle/playerCars';
 import { compiled, expectCleanGeometry, expectSameGeometry, meshNamed, meshesOf, triangleCount } from './heroPartsHelpers';
 
 type HeroId = Exclude<keyof typeof CABIN_STYLES, 'keiroadster'>;
@@ -60,7 +60,7 @@ const HEROES = Object.keys(SHAPES) as HeroId[];
 const CASES = HEROES.flatMap((id) =>
   (['high', 'low'] as const).flatMap((detail) => [
     [id, detail, '左駕', PLAYER_CARS[id]] as const,
-    [id, detail, '右駕', rightHandDrive(PLAYER_CARS[id])] as const,
+    [id, detail, '右駕', japaneseCar(PLAYER_CARS[id], '東都')] as const,
   ]),
 );
 /** 整個車艙的三角形上限。 */

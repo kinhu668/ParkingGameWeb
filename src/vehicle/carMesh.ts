@@ -15,7 +15,7 @@ import { createKeiroadster } from './hero/keiroadster';
 import { createLiftback } from './hero/liftback';
 import { createSofttop } from './hero/softtop';
 import { createTurbosedan } from './hero/turbosedan';
-import { PLAYER_CARS, rightHandDrive, type PlayerCar, type PlayerCarId } from './playerCars';
+import { PLAYER_CARS, japaneseCar, type PlayerCar, type PlayerCarId } from './playerCars';
 import { createSedanMesh } from './sedanMesh';
 
 /** 燈號狀態。 */
@@ -64,8 +64,8 @@ export interface CarLook {
   readonly paint: string;
   /** 開著大燈的天氣（黃昏、雨、夜、車庫）：跳燈升起來。 */
   readonly lampsOn: boolean;
-  /** 在日本的關：右駕。 */
-  readonly japan?: boolean;
+  /** 在日本的關：車牌上的地名。 */
+  readonly japan?: string | undefined;
 }
 
 /** 建一台車：尺寸（右駕的車，駕駛的眼睛在右邊）、細分程度（CAR_DETAIL_CONFIG）與外觀。 */
@@ -86,7 +86,7 @@ const CAR_BUILDERS: Readonly<Record<PlayerCarId, CarBuilder>> = {
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */
 export function createCarMesh(id: PlayerCarId, detail: VehicleDetail = 'high', look?: CarLook): CarMesh {
   const car = PLAYER_CARS[id];
-  return CAR_BUILDERS[id](look?.japan === true ? rightHandDrive(car) : car, detail, look ?? { paint: car.paints[0], lampsOn: false });
+  return CAR_BUILDERS[id](look?.japan === undefined ? car : japaneseCar(car, look.japan), detail, look ?? { paint: car.paints[0], lampsOn: false });
 }
 
 /**

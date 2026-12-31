@@ -333,7 +333,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   const openings = plan.ramps.filter(({ parallel }) => parallel === true);
   const inOpening = (x: number, z: number): boolean => openings.some((ramp) => Math.abs(x - ramp.x) <= ramp.half && (ramp.up === 'south' ? z >= ramp.z : z <= ramp.z));
   /** 日本的車道開口：路緣降到與路面齊平，車從上面開過去；兩旁的人行道斜下去，看得出來到哪裡。 */
-  const lowered = ({ height }: CurbSample): boolean => plan.japan === true && height < CURB_HEIGHT_FT - 1e-6;
+  const lowered = ({ height }: CurbSample): boolean => plan.japan !== undefined && height < CURB_HEIGHT_FT - 1e-6;
   const wings = plan.walks.flatMap(({ rect: [x0, z0, x1, z1], heights }): LineFt[] =>
     heights === undefined ? [] : [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]],
   );

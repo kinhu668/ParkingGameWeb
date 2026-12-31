@@ -1,7 +1,5 @@
 // 四門渦輪房車的外部小零件：車頂飾條、門把、側燈、雨刷、噴水嘴、鎖頭、排氣管、車牌、後視鏡。
 import { Matrix4, type Group, type Material } from 'three';
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Bucket, Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -123,17 +121,16 @@ export function buildTurbosedanSingles(car: PlayerCar, skin: Skin, body: Buckets
     fine,
   );
 
-  const text = plateText(DEFAULT_SEED);
   // 前車牌偏車子的左邊，讓開散熱器，跟著保險桿的弧斜。
   const aside = new Matrix4().makeRotationY(0.127).setPosition(-0.356, 0.389, -2.147);
-  body.moved(aside, () => numberPlate(body, text, [0, 0, 0], -1, 0));
+  body.moved(aside, () => numberPlate(body, car, [0, 0, 0], -1, 0));
   const panel = new Skin(platePanel, skin.grain);
   const [low, middle, high] = [0.72, 0.79, 0.86].map((y) => panel.spot(REAR_VIEW, 0, y).z) as [
     number,
     number,
     number,
   ];
-  numberPlate(body, text, [0, 0.79, middle + 0.008], 1, Math.atan((high - low) / 0.14));
+  numberPlate(body, car, [0, 0.79, middle + 0.008], 1, Math.atan((high - low) / 0.14));
   if (fine) {
     stud(body.of('chrome'), panel.spot(REAR_VIEW, 0.301, 0.766), 0.0125, 0.006, 16);
   }

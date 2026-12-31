@@ -70,7 +70,7 @@ const lampFootFt = ({ street }: SitePlan): number => (street === null ? CURB_HEI
 
 /** 路緣的縫：整條澆的每 10 ft 一道伸縮縫；日本的是一塊一塊 60 公分的預鑄石。 */
 const curbLine = ({ japan }: SitePlan, { points, far }: CurbRun): CurbSample[] =>
-  traceCurb(points, far === true ? {} : { jointFt: japan === true ? 1.97 : 10 });
+  traceCurb(points, far === true ? {} : { jointFt: japan === undefined ? 10 : 1.97 });
 
 /** 人行道的高度：跟著坡道走；四個角給了高度的（日本的街）自己斜。 */
 function walkSurface({ ramps }: SitePlan, { rect: [x0, z0, x1, z1], heights }: WalkPlan): (x: number, z: number) => number {

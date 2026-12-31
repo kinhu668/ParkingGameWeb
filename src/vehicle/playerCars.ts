@@ -79,6 +79,8 @@ export interface PlayerCar {
   readonly lampOffsetM: number;
   readonly lampHeightM: number;
   readonly paints: readonly [string, ...string[]];
+  /** 在日本的關（japaneseCar）：車牌上的地名。 */
+  readonly japan?: string;
 }
 
 /** 七台都不比規格的房車大：路上的淨空、鏡頭的擺位都是照那一台抓的。 */
@@ -294,10 +296,10 @@ export const PLAYER_CARS: Readonly<Record<PlayerCarId, PlayerCar>> = {
   keiroadster: toSi('keiroadster', CARS_FT.keiroadster),
 };
 
-/** 日本的車是右駕：駕駛坐在中線的另一邊，其餘都一樣。 */
-export function rightHandDrive(car: PlayerCar): PlayerCar {
+/** 日本的車是右駕、掛日本車牌：駕駛坐在中線的另一邊，其餘都一樣。 */
+export function japaneseCar(car: PlayerCar, japan: string): PlayerCar {
   const [right, up, ahead] = car.eyeM;
-  return { ...car, eyeM: [-right, up, ahead] };
+  return { ...car, eyeM: [-right, up, ahead], japan };
 }
 
 /** 這個狀態（或算圖姿態）是哪一台車；沒填 = 規格的轎車。 */

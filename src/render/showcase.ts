@@ -91,6 +91,10 @@ function centered(object: Object3D): Object3D {
   return object;
 }
 
+/** 只在日本世界出現的車：展示時也掛日本的車牌。 */
+const JAPANESE = new Set<string>(['keiroadster', 'keiwagon', 'keitruck', 'jptaxi', 'boxvan', 'boxtruck', 'bubble', 'trike']);
+const plateRegion = (id: string): string | undefined => (JAPANESE.has(id) ? '日の出' : undefined);
+
 /** 展示登錄表：id → 建立物件（擺在原點、車頭／車位前方朝 −Z）。用 Map，`toString` 之類的 id 才不會誤中。 */
 const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D> = new Map([
   // 玩家開的車：`car_<id>` 是第一種漆色；其他漆色是 `car_<id>_<漆色>`，大燈開著（跳燈升起來）。
@@ -99,7 +103,7 @@ const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D>
       (paint, index) =>
         [
           index === 0 ? `car_${id}` : `car_${id}_${paint}`,
-          (detail: VehicleDetail): Object3D => createCarMesh(id, detail, { paint, lampsOn: index > 0 }).root,
+          (detail: VehicleDetail): Object3D => createCarMesh(id, detail, { paint, lampsOn: index > 0, japan: plateRegion(id) }).root,
         ] as const,
     ),
   ),
@@ -112,6 +116,9 @@ const SHOWCASE_OBJECTS: ReadonlyMap<string, (detail: VehicleDetail) => Object3D>
           createParkedCars(
             [{ x: 0, y: 0, z: 0, headingRad: 0, variant: 0, model }],
             detail,
+            undefined,
+            0,
+            plateRegion(model),
           ),
       ] as const,
   ),

@@ -174,14 +174,15 @@ describe.each(IDS)('玩家的跑車 %s 的外觀', (id) => {
 
   test('日本的車是右駕：方向盤在右邊，外框和左駕的一樣', () => {
     const paint = PLAYER_CARS[id].paints[0];
-    const [left, right] = [false, true].map((japan) => {
+    const [left, right] = [undefined, '東都'].map((japan) => {
       const { root, steeringWheel } = createCarMesh(id, 'low', { paint, lampsOn: false, japan });
       const box = new Box3().setFromObject(root, true);
       return { wheelX: steeringWheel.getWorldPosition(new Vector3()).x, corners: [...box.min, ...box.max] };
     });
     expect(left?.wheelX).toBeCloseTo(PLAYER_CARS[id].eyeM[0], 6);
     expect(right?.wheelX).toBeCloseTo(-PLAYER_CARS[id].eyeM[0], 6);
-    right?.corners.forEach((corner, at) => expect(corner).toBeCloseTo(left?.corners[at] ?? NaN, 4));
+    // 日本車牌的貼面比牌子高 1 mm。
+    right?.corners.forEach((corner, at) => expect(corner).toBeCloseTo(left?.corners[at] ?? NaN, 2));
   });
 
   test('白天尾燈幾乎不亮，開大燈的天氣才亮', () => {

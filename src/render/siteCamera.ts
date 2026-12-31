@@ -29,7 +29,7 @@ export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => Cha
   if (site === undefined) {
     return undefined;
   }
-  if (site.japan === true) {
+  if (site.japan !== undefined) {
     return () => JAPAN;
   }
   const { spot, startState } = level.layout;

@@ -461,7 +461,7 @@ export function createObstacleMeshes(
           curbside: site !== undefined && besideCurb(site, car.centerXFt, car.centerZFt, car.headingDeg),
         };
       });
-      const cars = createParkedCars(placements, detail, seat);
+      const cars = createParkedCars(placements, detail, seat, 0, site?.japan);
       cars.userData.obstacleIndices = indices;
       // 每一款的網格也記下各實例是哪個障礙物（obstacleInstances 用）。
       for (const child of cars.children) {

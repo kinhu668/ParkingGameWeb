@@ -1,7 +1,5 @@
 // 三門掀背車的外部小零件：側裙、輪拱的折邊、側面飾條、門把、側方向燈、水溝條、雨刷、排氣管、車牌、後視鏡。
 import { Matrix4, type Group, type Material } from 'three';
-import { DEFAULT_SEED } from '../../core/gameConfig';
-import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -189,20 +187,19 @@ export function buildHothatchSingles(car: PlayerCar, skin: Skin, body: Buckets<H
     const dish = new Skin(hothatchDishField, skin.grain);
     stud(body.of('chrome'), dish.spot(REAR_VIEW, 0.1876, 0.7096), 0.011, 0.004, 14);
   }
-  const text = plateText(DEFAULT_SEED);
-  framedPlate(body, text, [0, 0.4, -2.087], -1, 0.03);
-  framedPlate(body, text, [0, 0.7745, 1.9545], 1, -0.215);
+  framedPlate(body, car, [0, 0.4, -2.087], -1, 0.03);
+  framedPlate(body, car, [0, 0.7745, 1.9545], 1, -0.215);
 }
 
 /** 車牌連後面一圈黑框。 */
 function framedPlate(
   body: Buckets<HeroPart>,
-  text: string,
+  car: PlayerCar,
   at: Point,
   towards: 1 | -1,
   leanRad: number,
 ): void {
-  numberPlate(body, text, at, towards, leanRad);
+  numberPlate(body, car, at, towards, leanRad);
   const behind = new Matrix4().makeRotationX(leanRad).setPosition(at[0], at[1], at[2] - 0.006 * towards);
   body.moved(behind, () => {
     const half: Point = [0.174, 0.091, 0.005];

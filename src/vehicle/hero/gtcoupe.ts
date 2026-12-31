@@ -38,7 +38,7 @@ export const createGtcoupe: CarBuilder = (car, detail, look) => {
   });
   buildGtcoupeQuarters(skin, lines, body);
   buildGtcoupeTailSides(skin, body);
-  buildGtcoupeSingles(skin, body);
+  buildGtcoupeSingles(car, skin, body);
   const mirrors = createGtcoupeMirrors(car, skin, lines, body, materials.paint);
   const ray = new Float64Array(6);
   return assembleHero(car, detail, paint, materials, body, mirrors, {
