@@ -77,6 +77,7 @@ import { bestChallenges, nextOpenLevelId, recordResult } from './level/progress'
 import { bakedSurfaces } from './materials/surfaceLibrary';
 import { PROTOTYPE_LEVEL } from './level/prototypeLayout';
 import { rearClearanceFt } from './level/rearSensor';
+import { SITE_BUILDING_IDS, loadSiteBuildings, type SiteBuildingId } from './props/siteBuildings';
 import type { SpotGlowSnapshot } from './props/spotGlow';
 import { stepsToSeconds } from './level/scoring';
 import {
@@ -115,7 +116,6 @@ import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
-import { SITE_BUILDING_IDS, loadSiteBuildings, type SiteBuildingId } from './props/siteBuildings';
 import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
 import { createIntroOverlay, type IntroOverlay } from './ui/introOverlay';
