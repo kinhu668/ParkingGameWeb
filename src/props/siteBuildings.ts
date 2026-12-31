@@ -30,7 +30,7 @@ import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import {
-    createRiverShops, createRiverStreet, createShowaSouth, } from './japanDrafts';
+    createShowaSouth, } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
@@ -60,6 +60,8 @@ import { createHinodeRoadside } from './hinodeRoadside';
 import { COIN_LOT_LIGHTS, COIN_LOT_SOLIDS, createCoinLot } from './coinLot';
 import { NEON_STREETSIDE_LIGHTS, NEON_STREETSIDE_SOLIDS, createNeonStreetside } from './neonStreetside';
 import { createUmbrellaPeople } from './umbrellaPeople';
+import { createRiverShops } from './riverShops';
+import { createRiverStreet } from './riverStreet';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;

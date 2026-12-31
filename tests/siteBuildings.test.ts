@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'riverShops', 'riverStreet', 'showaSouth',
+  'showaSouth',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -613,6 +613,12 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 8_000, high: 30_000 },
     reach: null,
   },
+  // 一排七間店，由南往北；最高的是書店屋頂上的水塔。人行道上的東西離店面不超過 3.6 ft，樓上的陽台伸出來比較多。
+  riverShops: {
+    environment: 'city_street', left: -104.4, right: 107.4, back: -42, top: 35, signs: [], triangles: { low: 15_000, high: 60_000 }, reach: { ground: 3.6, letters: 1, above: 4.2 },
+  },
+  // 路邊的牌子、機器與一排燈籠；最前面是南端的那根柱子。
+  riverStreet: { environment: 'city_street', left: -16.7, right: 9.9, back: -98.3, front: 84.3, top: 11.7, signs: [], triangles: { low: 4_000, high: 14_000 }, reach: null },
 };
 
 interface Corner {
