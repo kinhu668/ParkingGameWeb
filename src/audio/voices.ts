@@ -1,5 +1,6 @@
 // 各種聲音的節點接法（合成配方）：只用 Web Audio 合成，沒有音檔。可調的數字都在 VOICE_SETTINGS。
 // 每個函式在 context 上接好節點、連到 output（sfx 匯流排）並排好時間；這個檔不保留狀態。
+import { TOWER_TIMES } from '../core/gameConfig';
 import { createRng } from '../core/rng';
 
 export const VOICE_SETTINGS = {
@@ -42,6 +43,11 @@ export const VOICE_SETTINGS = {
     subHz: [62, 38],
     subGain: 0.35,
   },
+  /**
+   * 停車塔的馬達：門往下捲、鐵板往上升，兩段鋸齒波過低通，齒輪咬合讓音量每秒抖 rattleHz 下；門碰到底「咚」一聲。
+   * 時間照 TOWER_TIMES，跟畫面上的門與鐵板同時。
+   */
+  towerMotor: { doorHz: 118, liftHz: 82, lowpassHz: 1100, rattleHz: 15, rattleShare: 0.4, gain: 0.07, rampS: 0.25, clunkHz: [120, 55], clunkGain: 0.4, clunkS: 0.16 },
   /** 車輛警報（喇叭型）：兩個方波過低通，跟著燈號一響一停。 */
   horn: { tonesHz: [420, 525], lowpassHz: 1800, gain: 0.14 },
   /** 車輛警報（警報器型）：鋸齒波一直快速上掃。 */
@@ -290,6 +296,45 @@ function sweptSaw(
   lfo.connect(depth);
   depth.connect(carrier.frequency);
   return { carrier, lfo };
+}
+
+/** 停車塔關門、升車的馬達聲：從停妥的那一刻排好整段，重來就停掉。 */
+export function startTowerMotor(context: BaseAudioContext, output: AudioNode): SustainedVoice {
+  const motor = VOICE_SETTINGS.towerMotor;
+  const doorS = context.currentTime + TOWER_TIMES.waitS;
+  const shutS = doorS + TOWER_TIMES.doorS;
+  const liftS = shutS + TOWER_TIMES.pauseS;
+  return sustain(context, output, 1, (out) => {
+    slidingSine(context, out, motor.clunkHz, motor.clunkGain, shutS, motor.clunkS);
+    const lowpass = context.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = motor.lowpassHz;
+    const level = context.createGain();
+    level.gain.value = 0;
+    for (const [fromS, toS] of [[doorS, shutS], [liftS, liftS + TOWER_TIMES.riseS]] as const) {
+      level.gain.setValueAtTime(0, fromS);
+      level.gain.linearRampToValueAtTime(motor.gain, fromS + motor.rampS);
+      level.gain.setValueAtTime(motor.gain, toS - motor.rampS);
+      level.gain.linearRampToValueAtTime(0, toS);
+    }
+    // 抖動疊在 1 上面，乘進音量。
+    const rattle = context.createGain();
+    const depth = context.createGain();
+    depth.gain.value = motor.rattleShare;
+    const [saw, gears] = [context.createOscillator(), context.createOscillator()];
+    saw.type = 'sawtooth';
+    saw.frequency.value = motor.doorHz;
+    saw.frequency.setValueAtTime(motor.liftHz, liftS);
+    gears.type = 'triangle';
+    gears.frequency.value = motor.rattleHz;
+    gears.connect(depth);
+    depth.connect(rattle.gain);
+    saw.connect(lowpass);
+    lowpass.connect(rattle);
+    rattle.connect(level);
+    level.connect(out);
+    return [saw, gears];
+  });
 }
 
 /** 車輛警報（喇叭型）：開始時是響的，之後由 gate 跟著燈號開關。detuneCents 讓每台車的音高不同。 */

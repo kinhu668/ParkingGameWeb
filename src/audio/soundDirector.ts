@@ -22,6 +22,8 @@ export type SoundCommand =
   | { readonly type: 'beep'; readonly durationS: number }
   /** 倒車雷達的長音（快碰到了）開始或停掉。 */
   | { readonly type: 'beepTone'; readonly on: boolean }
+  /** 停車塔的馬達（關門、把車升上去）開始或停掉。 */
+  | { readonly type: 'towerMotor'; readonly on: boolean }
   | { readonly type: 'alarmStart'; readonly index: number; readonly variant: AlarmVariant }
   | { readonly type: 'alarmGate'; readonly index: number; readonly on: boolean }
   | { readonly type: 'alarmStop'; readonly index: number; readonly fadeS: number }
@@ -51,6 +53,8 @@ export interface DirectorState {
   readonly rearDistanceFt: number | null;
   /** 上一幀這一局是不是還在進行。 */
   readonly running: boolean;
+  /** 停車塔的馬達是不是開始了。 */
+  readonly towerMotor: boolean;
   /** 到上一幀為止場景打過幾道閃電（重來不歸零：天氣的時間不會倒回去）。 */
   readonly lightningStrikes: number;
 }
@@ -63,6 +67,7 @@ export const DIRECTOR_START: DirectorState = {
   tone: false,
   rearDistanceFt: null,
   running: true,
+  towerMotor: false,
   lightningStrikes: 0,
 };
 
@@ -83,6 +88,8 @@ export interface DirectorFrame {
   readonly bump: SoftBump | null;
   /** 這一幀之後的警報狀態。 */
   readonly alarms: AlarmState;
+  /** 停在停車塔裡停妥了。 */
+  readonly inTower: boolean;
   /** 場景到這一幀為止打過幾道閃電（與畫面上的閃光同一份時間表；沒有閃電的天氣是 0）。 */
   readonly lightningStrikes: number;
 }
@@ -240,6 +247,9 @@ export function directSound(
   if (tone !== state.tone) {
     commands.push({ type: 'beepTone', on: tone });
   }
+  if (frame.inTower !== state.towerMotor) {
+    commands.push({ type: 'towerMotor', on: frame.inTower });
+  }
   // 雷聲：閃電開始閃的那一幀排進去。一幀裡跳過好幾道（分頁從背景回來）只排最後一道，不會一次爆出一串。
   if (frame.lightningStrikes > state.lightningStrikes) {
     commands.push({ type: 'thunder', strike: frame.lightningStrikes - 1 });
@@ -252,6 +262,7 @@ export function directSound(
       tone,
       rearDistanceFt,
       running: frame.running,
+      towerMotor: frame.inTower,
       lightningStrikes: frame.lightningStrikes,
     },
     commands,

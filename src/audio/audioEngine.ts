@@ -1,6 +1,7 @@
 // 音效引擎：第一個手勢才建立並解鎖 AudioContext；聲音 → sfx 匯流排（天氣的環境聲、背景音樂各走自己的匯流排）→ 主音量 → 限幅器 → 輸出；
 // 音量與靜音、暫停與背景分頁時停住、執行 soundDirector 的指令、給 e2e 的唯讀快照。
 // 沒有 AudioContext 或建立失敗時整個引擎是空動作：不丟例外、不寫 console。
+import { ALARM_RULES } from '../core/gameConfig';
 import { MAX_VOLUME, type AudioSettings } from '../core/save';
 import { startAmbience, type Ambience, type AmbienceKind } from './ambience';
 import type { MusicTrack } from './music';
@@ -14,6 +15,7 @@ import {
   startBeepTone,
   startHorn,
   startSiren,
+  startTowerMotor,
   startYelp,
   VOICE_SETTINGS,
   type SustainedVoice,
@@ -118,6 +120,8 @@ export function masterGain(settings: AudioSettings): number {
 
 /** 倒車雷達的長音在快照裡的名字。 */
 const TONE_KEY = 'beepTone';
+/** 停車塔的馬達在 voices 裡的名字。 */
+const MOTOR_KEY = 'towerMotor';
 
 /** 這個警報的聲音在快照裡的名字。 */
 function voiceKey(index: number, siren: boolean): string {
@@ -144,6 +148,7 @@ function musicOn(settings: AudioSettings): boolean {
 function startsSound(command: SoundCommand): boolean {
   return (
     command.type === 'thud' ||
+    command.type === 'snowThud' ||
     command.type === 'beep' ||
     command.type === 'alarmStart' ||
     command.type === 'thunder'
@@ -349,6 +354,14 @@ export function createAudioEngine(
         if (!command.on) {
           voices.get(TONE_KEY)?.stop(VOICE_SETTINGS.beep.toneFadeS);
           voices.delete(TONE_KEY);
+        }
+        break;
+      case 'towerMotor':
+        if (command.on) {
+          voices.set(MOTOR_KEY, startTowerMotor(context, sfx));
+        } else {
+          voices.get(MOTOR_KEY)?.stop(ALARM_RULES.restartFadeS);
+          voices.delete(MOTOR_KEY);
         }
         break;
       case 'alarmStart': {

@@ -9,8 +9,10 @@ import {
   startBeepTone,
   startHorn,
   startSiren,
+  startTowerMotor,
   startYelp,
 } from '../src/audio/voices';
+import { TOWER_TIMES } from '../src/core/gameConfig';
 import {
   FakeAudioContext,
   FakeNode,
@@ -361,4 +363,24 @@ describe('音量不刺耳', () => {
     }
     expect(beep.gain).toBe(0.18);
   });
+});
+
+test('停車塔的馬達：門與鐵板動的時候才有聲音，中間停一下；門碰到底咚一聲，最後收到無聲', () => {
+  const { context, bus } = stage();
+  const { waitS, doorS, pauseS, riseS } = TOWER_TIMES;
+  const voice = startTowerMotor(asContext(context), asNode(bus));
+  const [thump, saw] = context.of('oscillator');
+  const doorAt = context.currentTime + waitS;
+  const shutAt = doorAt + doorS;
+  expect(thump?.starts).toEqual([shutAt]);
+  expect(saw !== undefined && reaches(saw, bus)).toBe(true);
+  // 音量那一個節點：排了兩段，每一段都從 0 開始、到 0 結束。
+  const level = context.of('gain').find(({ gain }) => gain.events.some(([, , at]) => at === shutAt + pauseS));
+  const times = level?.gain.events.map(([, value, at]) => [value, Number((Number(at) - context.currentTime).toFixed(3))]);
+  const { gain, rampS } = VOICE_SETTINGS.towerMotor;
+  const part = (from: number, to: number) => [[0, from], [gain, from + rampS], [gain, to - rampS], [0, to]].map(([value = 0, at = 0]) => [value, Number(at.toFixed(3))]);
+  expect(times).toEqual([...part(waitS, waitS + doorS), ...part(waitS + doorS + pauseS, waitS + doorS + pauseS + riseS)]);
+  context.currentTime += 1;
+  voice.stop(0.1);
+  expect(saw?.stops).toEqual([context.currentTime + 0.1]);
 });

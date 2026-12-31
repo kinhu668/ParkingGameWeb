@@ -37,6 +37,7 @@ const QUIET: DirectorFrame = {
   hits: [],
   bump: null,
   alarms: NO_ALARMS,
+  inTower: false,
   lightningStrikes: 0,
 };
 
@@ -543,4 +544,9 @@ describe('雷聲與環境聲', () => {
     expect(ofType(commands, 'ambienceDip')).toEqual([]);
     expect(ofType(commands, 'thunder')).toHaveLength(1);
   });
+});
+
+test('停車塔的馬達：停妥的那一幀開始一次，重來就停', () => {
+  const { commands } = play([{}, { running: false, inTower: true }, { running: false, inTower: true }, { restarted: true }, {}]);
+  expect(ofType(commands, 'towerMotor').map(({ frame, on }) => [frame, on])).toEqual([[1, true], [3, false]]);
 });

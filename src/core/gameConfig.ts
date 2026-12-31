@@ -79,6 +79,9 @@ export const HIT_WARNING = {
   fadeSeconds: 0.25,
 } as const;
 
+/** 機械停車塔（effects/parkingTower.ts、audio/voices.ts）：停妥以後等多久關門、關多久、再等多久、鐵板升多久（秒）。 */
+export const TOWER_TIMES = { waitS: 0.8, doorS: 2.4, pauseS: 0.4, riseS: 4.5 } as const;
+
 /**
  * 撞車警報與救護車燈條（docs/web-b1-plan.md §2.1、§2.2）。純表現層：不加碰撞次數，不影響星數與挑戰。
  * 閃光安全：每顆燈每秒明暗不超過 3 次（WCAG 2.3.1），所以三個週期都不能小於 1/3 秒。

@@ -582,6 +582,7 @@ function runGame(
       hits,
       bump,
       alarms,
+      inTower: site?.towerSign === true && session.parked,
       lightningStrikes: gameScene.lightningStrikes(),
     });
     director = sound.state;

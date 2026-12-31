@@ -353,6 +353,14 @@ describe('倒車雷達', () => {
     expect(context.of('oscillator')).toHaveLength(4);
   });
 
+  test('停車塔的馬達：開始、停掉都照指令；重來就淡出', async () => {
+    const { engine } = await unlocked();
+    engine.run([{ type: 'towerMotor', on: true }]);
+    expect(engine.snapshot().voices).toEqual(['towerMotor']);
+    engine.run([{ type: 'towerMotor', on: false }]);
+    expect(engine.snapshot().voices).toEqual([]);
+  });
+
   test('stopAll 只停警報；長音由它自己的指令停', async () => {
     const { engine } = await unlocked();
     engine.run([HORN, { type: 'beepTone', on: true }]);

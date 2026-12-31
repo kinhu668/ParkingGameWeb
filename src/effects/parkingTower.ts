@@ -1,6 +1,7 @@
 // 機械停車塔會動的東西：後牆的字幕燈跟著車說話；停妥以後門先關上，鐵板再帶著車升上去。
 // 純視覺，不進碰撞。模型在 src/props/parkingTower.ts，這裡照名字找會動的零件。
 import { CanvasTexture, Mesh, MeshBasicMaterial, SRGBColorSpace, type Object3D } from 'three';
+import { TOWER_TIMES } from '../core/gameConfig';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { TOWER_SIGN, TOWER_WORDS, towerWord, type TowerWord } from '../level/towerSign';
 import type { VehiclePlacement } from '../vehicle/bicycleModel';
@@ -17,8 +18,6 @@ export const TOWER_PARTS = {
 export const DOOR_UP_M = 1.85;
 /** 鐵板升到這麼高，車底就過了門的上緣，外面看不到了。 */
 const RISE_M = 2.6;
-/** 停妥以後等多久關門、關多久、再等多久、升多久（秒）。 */
-const [WAIT_S, DOOR_S, PAUSE_S, RISE_S] = [0.8, 2.4, 0.4, 4.5] as const;
 
 /** 一行字是幾乘幾顆燈、一顆燈畫幾像素。 */
 const [DOTS_X, DOTS_Y, DOT_PX] = [74, 32, 6] as const;
@@ -91,8 +90,9 @@ export function createParkingTower(root: Object3D): ParkingTower | undefined {
     run(parked, frameSeconds) {
       parkedS = parked ? parkedS + frameSeconds : 0;
       const along = (startS: number, forS: number): number => Math.min(Math.max((parkedS - startS) / forS, 0), 1);
-      door.position.y = DOOR_UP_M * (1 - along(WAIT_S, DOOR_S));
-      const rising = along(WAIT_S + DOOR_S + PAUSE_S, RISE_S);
+      const { waitS, doorS, pauseS, riseS } = TOWER_TIMES;
+      door.position.y = DOOR_UP_M * (1 - along(waitS, doorS));
+      const rising = along(waitS + doorS + pauseS, riseS);
       pallet.position.y = RISE_M * rising * rising * (3 - 2 * rising);
       return pallet.position.y;
     },
