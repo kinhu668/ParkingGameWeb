@@ -1,6 +1,6 @@
-// 開場空拍時疊在畫面上的字：關卡編號與名稱、指著車位的標示、怎麼跳過。這時候 HUD 收起來。
+// 開場空拍時疊在畫面上的字：關卡編號與名稱、日文路牌的意思、指著車位的標示、怎麼跳過。這時候 HUD 收起來。
 // 點一下畫面或按任意鍵就跳過；按的是油門的話車馬上就走。
-import { isTranslationKey, t } from '../core/i18n';
+import { isTranslationKey, t, type TranslationKey } from '../core/i18n';
 import { keyboardHintsEnabled } from '../core/touchInput';
 import { worldLevels } from '../level/levelCatalog';
 import type { LevelDefinition } from '../level/levelSchema';
@@ -12,6 +12,20 @@ import { createUiBuilder } from './dom';
  * 等到車交給玩家的那一刻才第一次畫，會頓 0.1 秒以上；這樣在開頭鏡頭還停著的時候就畫好了。
  */
 const HUD_HIDDEN = 0.001;
+
+/** 日本的關：路牌上寫的字，和它的意思。 */
+const SIGNS: Readonly<Record<string, readonly (readonly [text: string, meaning: TranslationKey])[]>> = {
+  w5_l01: [['前向き駐車', 'sign.noseIn']],
+  w5_l02: [
+    ['60分', 'sign.sixtyMinutes'],
+    ['一方通行', 'sign.oneWay'],
+  ],
+  w5_l03: [['専用駐車場', 'sign.private']],
+  w5_l04: [
+    ['空', 'sign.free'],
+    ['満', 'sign.full'],
+  ],
+};
 
 export interface IntroOverlay {
   /** 每一幀：標示跟著車位走；落地的前半字淡掉，後半 HUD 淡入，同時開始能操作。 */
@@ -38,6 +52,17 @@ export function createIntroOverlay(
   ui.element('span', 'intro-name', title).textContent = isTranslationKey(level.nameKey)
     ? t(level.nameKey)
     : level.id;
+
+  const signs = SIGNS[level.id];
+  if (signs !== undefined) {
+    const list = ui.element('div', 'intro-signs', root);
+    for (const [text, meaning] of signs) {
+      const plate = ui.element('span', 'intro-sign', list);
+      plate.lang = 'ja';
+      plate.textContent = text;
+      ui.translatedElement('span', 'intro-meaning', list, meaning);
+    }
+  }
 
   const pin = ui.translatedElement(
     'div',

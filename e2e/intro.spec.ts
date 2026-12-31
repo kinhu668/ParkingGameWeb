@@ -126,6 +126,14 @@ test.describe('直拿的手機', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
+  test('日本的關、英文：開場寫出日文路牌的意思，字都在畫面裡', async ({ page }) => {
+    await openFrozen(page, 'level=w5_l02&lang=en');
+    await expect(page.locator('.intro-signs')).toHaveText('60分Parking up to 60 minutes一方通行One way');
+    for (const text of [page.locator('.intro-signs'), page.locator('.intro-title'), page.getByText('Tap to skip')]) {
+      await expect(text).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test('HUD 一淡入就能用：開場還沒播完，手指按住油門車就走', async ({ page }) => {
     await openFrozen(page, 'level=w1_l01&lang=zh-TW');
     await play(page, 3.8);

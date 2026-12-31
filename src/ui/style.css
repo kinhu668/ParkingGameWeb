@@ -1027,6 +1027,31 @@ body {
   color: #ffc45c;
 }
 
+/* 日文路牌的意思：藍底白字的小牌子，後面接一句話。 */
+.intro-signs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 4px 0;
+  font-size: 17px;
+}
+
+.intro-sign {
+  padding: 2px 10px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: #1d4fa3;
+  color: #fff;
+  font-family: 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', var(--ui-font);
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.intro-meaning {
+  margin-right: 10px;
+}
+
 /* 指著車位的標示：尖角朝下，與車位的發光標記同色。left、top 由 introOverlay.ts 每幀設。 */
 .intro-pin {
   position: absolute;
