@@ -3,46 +3,29 @@
 // 凸出量一律沿曲面的法線，所以同一片可以從車頭正面繞過車角貼到側面，厚度不變。
 import { CatmullRomCurve3, Vector3, type BufferGeometry } from 'three';
 import { merged, steps } from './carFittings';
-import { createPatch, type Place } from './carModelKit';
+import { alongNormal, createPatch, type Place } from './carModelKit';
 import { spline, type CarShell, type Knots } from './carShell';
 import { FacetBuilder, type Point3 } from './facetBuilder';
 
 /** 接縫：線寬、凸出曲面多少（遠看才不會與鈑金搶深度）、多長分一段（跟著曲面彎，不會斷斷續續地沉進鈑金）。 */
 const SEAM = { widthM: 0.008, proudM: 0.005, stepM: 0.04 } as const;
-/** 用差分算法線時往兩側各走多遠。 */
-const NORMAL_STEP_M = 0.004;
 
-/** 曲面的取樣函式做成貼片用的 Place：凸出量沿曲面的法線，朝車外。 */
-function alongNormal(point: (u: number, v: number) => Point3): Place {
-  const difference = (a: Point3, b: Point3): Vector3 => new Vector3(...a).sub(new Vector3(...b));
-  return (u, v, proudM) => {
-    const at = point(u, v);
-    if (proudM === 0) {
-      return at;
-    }
-    const normal = difference(point(u + NORMAL_STEP_M, v), point(u - NORMAL_STEP_M, v))
-      .cross(difference(point(u, v + NORMAL_STEP_M), point(u, v - NORMAL_STEP_M)))
-      .normalize();
-    // 車外：遠離車身中線上、略往車中間靠的那一點。
-    const outward = difference(at, [0, 0.5, 0.8 * at[2]]);
-    normal.multiplyScalar(normal.dot(outward) < 0 ? -proudM : proudM);
-    return [at[0] + normal.x, at[1] + normal.y, at[2] + normal.z];
-  };
-}
+/** 車身裡面的一點：中線上、略往車中間靠。 */
+const inside = (at: Point3): Point3 => [0, 0.5, 0.8 * at[2]];
 
 /** 繞著車頭（或車尾）走：u = 俯視從中線往外沿車身外緣走的距離（過了車角就在側面上）、v = 高度。 */
 export function onWrap(shell: CarShell, front: boolean): Place {
-  return alongNormal((alongM, yM) => shell.wrapPoint(front, alongM, yM));
+  return alongNormal((alongM, yM) => shell.wrapPoint(front, alongM, yM), inside);
 }
 
 /** 右側面，含側窗與窗框：u = z、v = 高度。 */
 export function onFlank(shell: CarShell): Place {
-  return alongNormal((zM, yM) => shell.sidePoint(zM, yM));
+  return alongNormal((zM, yM) => shell.sidePoint(zM, yM), inside);
 }
 
 /** 頂面，含車頭車尾收圓的那一段：u = x、v = 那一站的 z。 */
 export function onDeck(shell: CarShell): Place {
-  return alongNormal((xM, zM) => shell.topPoint(zM, xM));
+  return alongNormal((xM, zM) => shell.topPoint(zM, xM), inside);
 }
 
 /** 一條曲線整條上下平移。 */

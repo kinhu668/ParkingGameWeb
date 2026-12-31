@@ -1,4 +1,4 @@
-// 六台跑車的車艙：儀表板、方向盤、座椅、門板、地板、中央通道、車內後視鏡。
+// 玩家跑車的車艙：儀表板、方向盤、座椅、門板、地板、中央通道、車內後視鏡。
 // 車頂內襯、窗柱的飾板、行李廂地板跟著窗洞走，由車身那邊做。沒有任何字與廠徽。
 import { Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3, type Material } from 'three';
 import type { VehicleDetail } from '../../render/quality';

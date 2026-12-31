@@ -1,11 +1,12 @@
 // 平頭貨車的底盤：輪子（後輪是雙輪）、大樑、車軸、油箱、電瓶箱、工具箱、排氣管、擋泥板，以及把整台車依分區併起來。
 // 駕駛室在 truckCab.ts、車斗在 truckBed.ts。單位是公尺，車頭朝 −Z。
-import { CircleGeometry, ConeGeometry, LatheGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
+import { CircleGeometry, ConeGeometry, Vector3, type BufferGeometry } from 'three';
 import { skin, strap } from '../props/furnitureShapes';
 import { block, only, rod, shade } from '../props/partShapes';
 import { pipe } from '../props/tubes';
 import type { VehicleDetail } from '../render/quality';
 import { box, createPlate, merged, normalized } from './carFittings';
+import { disc, spread, turned } from './carKeitruckWheel';
 import { bothSides, mirrored, PLATE_TEXT_PROUD_M } from './carModelKit';
 import type { CarModelPart, CarModelParts, CarModelWheel } from './carModelParts';
 import type { CarModelDimsM } from './carModels';
@@ -21,17 +22,6 @@ const WHEEL = { radiusM: 0.395, widthM: 0.21, rimRadiusM: 0.25 } as const;
 const WHEEL_X = { front: 0.775, rear: 0.925, inner: 0.685 } as const;
 const REAR_AXLE_Z = 1.524;
 
-/** 繞 X 軸轉一圈的殼；輪廓是 [往外多遠, 半徑]，由裡往外、再往輪心。 */
-const turned = (outline: readonly (readonly [number, number])[], segments: number): BufferGeometry =>
-  normalized(new LatheGeometry(outline.map(([out, radius]) => new Vector2(radius, out)), segments).rotateZ(-Math.PI / 2));
-/** 朝外的圓片。 */
-const disc = (radiusM: number, segments: number, at: Point3): BufferGeometry => normalized(new CircleGeometry(radiusM, segments).rotateY(Math.PI / 2).translate(...at));
-const spread = (count: number, radiusM: number): Point3[] =>
-  Array.from({ length: count }, (_, index) => {
-    const angle = (2 * Math.PI * index) / count;
-    return [0, radiusM * Math.cos(angle), radiusM * Math.sin(angle)];
-  });
-
 /** 一顆 19.5 吋的鋼圈輪子：寬的胎壁、凹進去的輪盤、一圈手孔（黑的，跟輪胎一起）、八顆螺帽。 */
 function createWheel(high: boolean, rimColor: number): CarModelWheel {
   const tread = [[-0.072, 0.395], [0.072, 0.395]] as const;
@@ -43,7 +33,7 @@ function createWheel(high: boolean, rimColor: number): CarModelWheel {
       high
         ? [
             ...[tread, inside, [[0.072, 0.395], [0.099, 0.362], [0.105, 0.3], [0.097, 0.258]] as const].map((outline) => turned(outline, 28)),
-            ...spread(8, 0.17).map(([, y, z]) => disc(0.025, 6, [0.061, y, z])),
+            ...spread(8, 0.17, 0).map(([, y, z]) => disc(0.025, 6, [0.061, y, z])),
           ]
         : [tread, inside, [[0.072, 0.395], [0.105, 0.28]] as const].map((outline) => turned(outline, 16)),
     ),
@@ -53,7 +43,7 @@ function createWheel(high: boolean, rimColor: number): CarModelWheel {
             turned([[0.097, 0.264], [0.1, 0.25], [0.038, 0.237]], 28),
             turned([[0.042, 0.242], [0.056, 0.215], [0.056, 0.124], [0.044, 0.106]], 20),
             disc(0.107, 12, [0.044, 0, 0]),
-            ...spread(8, 0.082).map(([, y, z]) => normalized(new ConeGeometry(0.017, 0.015, 5, 1, true).rotateZ(-Math.PI / 2).translate(0.0515, y, z))),
+            ...spread(8, 0.082, 0).map(([, y, z]) => normalized(new ConeGeometry(0.017, 0.015, 5, 1, true).rotateZ(-Math.PI / 2).translate(0.0515, y, z))),
           ]
         : [turned([[0.105, 0.282], [0.05, 0.236]], 16), turned([[0.045, 0.242], [0.056, 0.12]], 12), disc(0.121, 8, [0.055, 0, 0])],
     ),

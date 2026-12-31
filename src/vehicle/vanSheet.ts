@@ -8,7 +8,6 @@ import type { VehicleDetail } from '../render/quality';
 import { steps } from './carFittings';
 import type { Place } from './carModelKit';
 import type { CarModelPart } from './carModelParts';
-import type { Point3 } from './facetBuilder';
 
 export interface Corner {
   readonly at: Vector3;
@@ -402,20 +401,4 @@ export class Bodywork {
     }
     return this;
   }
-}
-
-/** 曲面做成貼東西用的 Place：凸出量沿曲面的法線，朝車外（遠離車身裡的一根軸）。 */
-export function alongNormal(point: (u: number, v: number) => Point3): Place {
-  const stepM = 0.004;
-  const minus = (a: Point3, b: Point3): Vector3 => new Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  return (u, v, proudM) => {
-    const at = point(u, v);
-    if (proudM === 0) {
-      return at;
-    }
-    const normal = minus(point(u + stepM, v), point(u - stepM, v)).cross(minus(point(u, v + stepM), point(u, v - stepM))).normalize();
-    const outward = minus(at, [0, 0.6, Math.min(Math.max(at[2], -2), 2.2)]);
-    normal.multiplyScalar(normal.dot(outward) < 0 ? -proudM : proudM);
-    return [at[0] + normal.x, at[1] + normal.y, at[2] + normal.z];
-  };
 }

@@ -44,7 +44,7 @@ interface PlayerCarFt {
   readonly bodyFt: Outline;
   /** 駕駛的眼睛。 */
   readonly eyeFt: Offset;
-  /** 引擎蓋鏡頭；3.45 ft 以下近平面會切到目標車位的光牆。 */
+  /** 引擎蓋鏡頭；目標車位的光牆照它的高度縮矮（props/spotGlow.ts 的 glowHeightM）。 */
   readonly hoodEyeFt: Offset;
   /** 頭燈：離中線多遠、離地多高。 */
   readonly lampOffsetFt: number;

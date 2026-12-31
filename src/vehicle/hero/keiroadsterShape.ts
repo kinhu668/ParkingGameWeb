@@ -1,57 +1,49 @@
 // 中置引擎輕型敞篷車的車身曲面（F < 0 在裡面），到腰線為止；擋風玻璃是另一片曲面。
 // 數值是用五張照片一起解出鏡頭位置後擬合的；z = 0 在車身長的正中間。
-import { fairCurve, ramp, softMax, softMin, type Curve, type Field } from './surface';
-
-/** 節點的位置一排、數值一排。 */
-function curve(at: readonly number[], value: readonly number[], calmM: number): Curve {
-  return fairCurve(
-    at.map((t, i) => [t, value[i]!] as const),
-    calmM,
-  );
-}
+import { fairKnots, ramp, softMax, softMin, type Field } from './surface';
 
 /** 側面：半寬（沿車長），上下往內收多少（沿高度）。 */
-const halfWidth = curve(
+const halfWidth = fairKnots(
   [-1.5, -1.1, -0.65, 0, 0.55, 1, 1.25, 1.5],
   [0.7255, 0.7057, 0.7011, 0.6872, 0.6929, 0.6939, 0.6816, 0.6852],
   0.2,
 );
-const tuck = curve(
+const tuck = fairKnots(
   [0.16, 0.2, 0.25, 0.3, 0.36, 0.44, 0.54, 0.64, 0.74, 0.84],
   [0.1001, 0.0673, 0.0354, 0.0173, 0.0049, -0.0026, -0.0039, -0.0089, -0.0012, -0.01],
   0.05,
 );
 /** 上面：中線的高度、離中線 0.6 m 處的高度，兩者之間是拋物線；轉到側面的圓角多寬。 */
-const crown = curve(
+const crown = fairKnots(
   [-1.6, -1.45, -1.3, -1.1, -0.9, -0.7, -0.2, 0.5, 0.95, 1.1, 1.25, 1.4, 1.55],
   [0.5666, 0.6229, 0.6689, 0.7464, 0.7881, 0.8331, 0.867, 0.9005, 0.8943, 0.876, 0.838, 0.8276, 0.8345],
   0.12,
 );
-const ridge = curve(
+const ridge = fairKnots(
   [-1.6, -1.45, -1.3, -1.1, -0.9, -0.76, -0.62, -0.45, -0.2, 0.2, 0.55, 0.8, 1, 1.2, 1.4, 1.55],
   [0.5515, 0.5999, 0.6636, 0.711, 0.7489, 0.7591, 0.7966, 0.8003, 0.7995, 0.7922, 0.8187, 0.8497, 0.8779, 0.8913, 0.879, 0.8465],
   0.08,
 );
 const RIDGE_X2 = 0.36;
-const shoulder = curve(
+const shoulder = fairKnots(
   [-1.5, -1.2, -0.9, -0.62, -0.35, 0, 0.5, 0.9, 1.2, 1.5],
   [0.2136, 0.3476, 0.1389, 0.2089, 0.3147, 0.179, 0.112, 0.3598, 0.4401, 0.3827],
   0.2,
 );
 /** 車頭與車尾的正面：中線離車身中心多遠（沿高度）、往兩旁退多少、和側面的圓角多寬。 */
-const nose = curve(
+const nose = fairKnots(
   [0.18, 0.24, 0.3, 0.36, 0.42, 0.48, 0.54, 0.6],
   [1.5774, 1.578, 1.5913, 1.6301, 1.682, 1.6441, 1.5944, 1.6673],
   0.06,
 );
-const noseRound = curve([0.25, 0.4, 0.55], [0.2157, 0.4414, 0.5309], 0.1);
-const tail = curve(
+const noseRound = fairKnots([0.25, 0.4, 0.55], [0.2157, 0.4414, 0.5309], 0.1);
+const tail = fairKnots(
   [0.24, 0.3, 0.36, 0.42, 0.5, 0.58, 0.64, 0.7, 0.76, 0.82],
   [1.5411, 1.5909, 1.6403, 1.6487, 1.6225, 1.6682, 1.6096, 1.5816, 1.5872, 1.5876],
   0.05,
 );
-const tailSweep = curve([0.3, 0.5, 0.7], [0.1919, 0.1133, -0.05], 0.1);
-const tailRound = curve([0.3, 0.5, 0.7], [0.05, 0.2565, 0.4], 0.1);
+const tailSweep = fairKnots([0.3, 0.5, 0.7], [0.1919, 0.1133, -0.05], 0.1);
+const tailRound = fairKnots([0.3, 0.5, 0.7], [0.05, 0.2565, 0.4], 0.1);
 /** 車身的底：比鈑金的下緣低一點，下緣才還是直立的。 */
 const UNDER_Y_M = 0.17;
 
@@ -66,8 +58,8 @@ function tailFace(x: number, y: number, z: number): number {
 }
 
 /** 門上那道稜線：往前接著翼子板的下緣，往後是進氣口的上緣。底下的門板往裡凹，到門下緣的稜線才出來。 */
-export const doorCrease = curve([-1, -0.66, 0, 0.57], [0.612, 0.639, 0.672, 0.7], 0.2);
-export const doorLedge = curve([-0.62, -0.09, 0.22, 0.38, 0.48], [0.34, 0.353, 0.362, 0.368, 0.372], 0.2);
+export const doorCrease = fairKnots([-1, -0.66, 0, 0.57], [0.612, 0.639, 0.672, 0.7], 0.2);
+export const doorLedge = fairKnots([-0.62, -0.09, 0.22, 0.38, 0.48], [0.34, 0.353, 0.362, 0.368, 0.372], 0.2);
 /** 一階斜面：0 到 1 之間是直的，兩頭小小的圓角（往外多伸 0.3）。 */
 const bevel = (t: number): number => softMin(softMax(t, 0, 0.3), 1, 0.3);
 const CREASE_M = 0.014;
@@ -85,7 +77,7 @@ function scoop(y: number, z: number): number {
 }
 
 /** 前保險桿下緣翻出來的唇：稜線的高度，往輪拱升高、變薄。 */
-const lipCrest = curve([0, 0.3, 0.49, 0.558, 0.611, 0.649, 0.68], [0.252, 0.252, 0.252, 0.257, 0.264, 0.272, 0.283], 0.05);
+const lipCrest = fairKnots([0, 0.3, 0.49, 0.558, 0.611, 0.649, 0.68], [0.252, 0.252, 0.252, 0.257, 0.264, 0.272, 0.283], 0.05);
 /** 平滑的框（圖表上的一塊）：裡面是負的，離邊多遠。 */
 function patch(x: number, y: number, [outX, lowY, highY]: readonly [number, number, number], roundM: number): number {
   return softMax(softMax(y - highY, lowY - y, 0.03), x - outX, roundM);
@@ -108,7 +100,7 @@ function noseRelief(x: number, y: number): number {
 }
 
 /** 後保險桿的上緣（板縫）：中間在行李廂蓋底下，尾燈底下低一階，繞到側面一直到輪拱。 */
-const tailSeam = curve([-1.31, -0.95, -0.882, -0.811, -0.747, -0.639], [0.622, 0.624, 0.631, 0.629, 0.627, 0.621], 0.03);
+const tailSeam = fairKnots([-1.31, -0.95, -0.882, -0.811, -0.747, -0.639], [0.622, 0.624, 0.631, 0.629, 0.627, 0.621], 0.03);
 const tailSeamY = (x: number, z: number): number => tailSeam(Math.max(x - z, -1.31)) + 0.03 * (1 - ramp((x - 0.287) / 0.033));
 /** 後保險桿上的起伏：比上面的燈和鈑金凸出一公分，上緣是圓的；往輪拱兩片又平了。 */
 function tailRelief(x: number, y: number, z: number): number {

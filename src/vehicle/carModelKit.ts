@@ -34,6 +34,25 @@ export const PLATE_TEXT_PROUD_M = 0.001;
 /** 把曲面上的二維座標（u, v）與凸出量放到車上的一點。 */
 export type Place = (u: number, v: number, proudM: number) => Point3;
 
+/** 用差分算法線時往兩側各走多遠。 */
+const NORMAL_STEP_M = 0.004;
+
+/** 曲面的取樣函式做成貼東西用的 Place：凸出量沿曲面的法線，朝車外。inside 給車身裡面的一點，遠離它的那一邊是車外。 */
+export function alongNormal(point: (u: number, v: number) => Point3, inside: (at: Point3) => Point3, stepV = NORMAL_STEP_M): Place {
+  const difference = (a: Point3, b: Point3): Vector3 => new Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return (u, v, proudM) => {
+    const at = point(u, v);
+    if (proudM === 0) {
+      return at;
+    }
+    const normal = difference(point(u + NORMAL_STEP_M, v), point(u - NORMAL_STEP_M, v))
+      .cross(difference(point(u, v + stepV), point(u, v - stepV)))
+      .normalize();
+    normal.multiplyScalar(normal.dot(difference(at, inside(at))) < 0 ? -proudM : proudM);
+    return [at[0] + normal.x, at[1] + normal.y, at[2] + normal.z];
+  };
+}
+
 /** 車頭或車尾的端面：u = x、v = y。 */
 export function onFace(shell: CarShell, front: boolean): Place {
   return (xM, yM, proudM) => [xM, yM, shell.endZM(front, xM, yM) + (front ? -proudM : proudM)];

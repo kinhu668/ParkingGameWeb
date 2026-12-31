@@ -106,6 +106,14 @@ export function fairCurve(knots: readonly Knot[], calmM = 0.2): Curve {
         : read(t);
 }
 
+/** 節點的位置一排、數值一排。 */
+export function fairKnots(at: readonly number[], value: readonly number[], calmM: number): Curve {
+  return fairCurve(
+    at.map((t, i) => [t, value[i]!] as const),
+    calmM,
+  );
+}
+
 /** 左右對稱的俯視外形：中線上斜率是 0，才不會有一條折線。 */
 export function evenCurve(knots: readonly Knot[], calmM: number): Curve {
   const left = knots.slice(1).map(([x, z]): Knot => [-x, z]);

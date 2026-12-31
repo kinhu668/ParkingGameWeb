@@ -1,4 +1,4 @@
-// 六台跑車各自的視角：駕駛座、引擎蓋、左右後視鏡與倒後鏡頭的位置照 playerCars.ts，每台不同，
+// 每一台跑車各自的視角：駕駛座、引擎蓋、左右後視鏡與倒後鏡頭的位置照 playerCars.ts，每台不同，
 // 這裡確認看出去的地方沒有被自己的車擋住。規格的房車在 gameCamera.test.ts、reverseAssist.test.ts。
 import { Mesh, Raycaster, Vector3, type Camera, type Intersection } from 'three';
 import { describe, expect, test } from 'vitest';

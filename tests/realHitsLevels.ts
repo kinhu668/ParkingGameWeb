@@ -1,5 +1,5 @@
 // 「看得到的就是撞得到的」：一關畫出來的東西與會擋車的東西，高、低兩種畫質都對一遍。
-// 一關要開好幾萬個位置，全部的關分成幾組、一組一個測試檔（realHits1–8.test.ts），同時跑才快。
+// 一關要開好幾萬個位置，全部的關分成幾組、一組一個測試檔（realHits1–9.test.ts），同時跑才快。
 import { describe, expect, test } from 'vitest';
 import { mToFt } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';

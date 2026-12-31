@@ -2,10 +2,14 @@
 // 俯視時車頭與車尾怎麼收圓。全部是算得出來的曲面，鈑金（vanBody.ts）與貼在上面的東西都從這裡取點，法線才會一路接得起來。
 import type { VehicleDetail } from '../render/quality';
 import { steps } from './carFittings';
-import type { Place } from './carModelKit';
+import { alongNormal, type Place } from './carModelKit';
 import { carModelDimsM } from './carModels';
 import { smoothstep, spline } from './carShell';
-import { alongNormal } from './vanSheet';
+import type { Point3 } from './facetBuilder';
+
+/** 曲面上貼東西：凸出量朝車外，也就是遠離車身裡的一根軸。 */
+const onSkin = (point: (u: number, v: number) => Point3): Place =>
+  alongNormal(point, (at) => [0, 0.6, Math.min(Math.max(at[2], -2), 2.2)]);
 
 /** 兩款的長、寬、軸距相同。 */
 const DIMS = carModelDimsM('van');
@@ -51,7 +55,7 @@ export const headerZM = (xM: number): number => -1.47 + 0.31 * xM * xM;
 
 const hoodYM = (xM: number, zM: number): number => hoodAt(zM) - 0.09 * Math.abs(xM) ** 2.2;
 /** 引擎蓋：u = x、v = z；往後延伸到前擋底下。 */
-export const onHood: Place = alongNormal((xM, zM) => [xM, hoodYM(xM, zM), zM]);
+export const onHood: Place = onSkin((xM, zM) => [xM, hoodYM(xM, zM), zM]);
 
 /** 頂面：引擎蓋、前擋（兩側延伸成 A 柱的正面）、車頂。 */
 export function topYM(xM: number, zM: number): number {
@@ -95,7 +99,7 @@ function noseAngle(alongM: number): number {
 }
 
 /** 右側面：u = z、v = 高度。 */
-export const onSide: Place = alongNormal((zM, yM) => [sideXM(zM, yM), yM, zM]);
+export const onSide: Place = onSkin((zM, yM) => [sideXM(zM, yM), yM, zM]);
 /** 左側面。 */
 export const onLeft: Place = (zM, yM, proudM) => {
   const [x, y, z] = onSide(zM, yM, proudM);
@@ -103,7 +107,7 @@ export const onLeft: Place = (zM, yM, proudM) => {
 };
 
 /** 車頭：u = 俯視從中線沿車頭的弧走多遠（右正左負，過了車角就在側面上）、v = 高度。 */
-export const onNose: Place = alongNormal((alongM, yM) => {
+export const onNose: Place = onSkin((alongM, yM) => {
   const pastM = Math.abs(alongM) - NOSE_END_M;
   const side = Math.sign(alongM);
   if (pastM >= 0) {
@@ -124,11 +128,11 @@ export const FRONT_PLATE = { yM: 0.45, zM: 0.001 - HALF_LENGTH_M } as const;
 export const BUMPER_PROUD_M = onNose(0, FRONT_PLATE.yM, 0)[2] - FRONT_PLATE.zM - 0.008;
 
 /** 頂面：u = x、v = z。 */
-export const onTop: Place = alongNormal((xM, zM) => [xM, topYM(xM, zM), zM]);
+export const onTop: Place = onSkin((xM, zM) => [xM, topYM(xM, zM), zM]);
 
 /** 前擋：u = x、v = 沿玻璃往上走多遠（下緣 0、上緣 SCREEN_M）；兩側延伸成 A 柱的正面。 */
 export const SCREEN_M = 1.27;
-export const onScreen: Place = alongNormal((xM, upM) => {
+export const onScreen: Place = onSkin((xM, upM) => {
   const zM = cowlZM(xM) + ((headerZM(xM) - cowlZM(xM)) * upM) / SCREEN_M;
   return [xM, topYM(xM, zM), zM];
 });
@@ -155,7 +159,7 @@ export function createVanTail(rearZM: number): VanTail {
     sideEndZM,
     faceM,
     endM,
-    place: alongNormal((alongM, yM) => {
+    place: onSkin((alongM, yM) => {
       const [side, awayM] = [Math.sign(alongM), Math.abs(alongM)];
       if (awayM >= endM) {
         const zM = sideEndZM - (awayM - endM);

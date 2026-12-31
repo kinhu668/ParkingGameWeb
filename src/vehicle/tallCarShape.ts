@@ -1,8 +1,7 @@
 // 高車身的日本車（軽的高頂旅行車、計程車、中型廂型車）共用的外形：車身一圈的俯視輪廓（略帶弧度的正面、收圓的車角、側面）、
 // 引擎蓋、前擋、車頂，各是一張算得出來的曲面。鈑金（tallCarBody.ts）與貼在上面的東西都從這裡取點，法線才會一路接得起來。
-import { Vector3 } from 'three';
 import { steps } from './carFittings';
-import type { Place } from './carModelKit';
+import { alongNormal, type Place } from './carModelKit';
 import type { Point3 } from './facetBuilder';
 
 /** 車頭或車尾那一端的俯視輪廓。 */
@@ -55,20 +54,8 @@ export interface TallCarShape extends TallCarSpec {
   readonly screenM: number;
 }
 
-/** 曲面做成貼東西用的 Place：凸出量沿曲面的法線，朝車外（遠離車身裡面）。 */
-function alongNormal(point: (u: number, v: number) => Point3, stepV = 0.004): Place {
-  const stepU = 0.004;
-  const minus = (a: Point3, b: Point3): Vector3 => new Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  return (u, v, proudM) => {
-    const at = point(u, v);
-    if (proudM === 0) {
-      return at;
-    }
-    const normal = minus(point(u + stepU, v), point(u - stepU, v)).cross(minus(point(u, v + stepV), point(u, v - stepV))).normalize();
-    normal.multiplyScalar(normal.dot(minus(at, [0, 0.7, 0.75 * at[2]])) < 0 ? -proudM : proudM);
-    return [at[0] + normal.x, at[1] + normal.y, at[2] + normal.z];
-  };
-}
+/** 車身裡面的一點，算哪一邊是車外用。 */
+const inside = (at: Point3): Point3 => [0, 0.7, 0.75 * at[2]];
 
 /** 車角是超橢圓的四分之一圈：比圓弧方一點，兩端的彎度是 0，接到平的面上時反光不會斷。 */
 const CORNER_EXPONENT = 2.6;
@@ -194,14 +181,14 @@ export function createTallCarShape(spec: TallCarSpec): TallCarShape {
       const [xShare, depthShare] = nose.at(Math.abs(u), yM);
       const zM = shoulderZM - noseDepthM(xShare, yM) * depthShare;
       return [Math.sign(u) * flankXM(zM, yM) * xShare, yM, zM];
-    }),
+    }, inside),
     hullAtZ: (zM, yM) => (zM >= shoulderZM ? nose.lengthM + zM - shoulderZM : solve(nose, (xShare) => noseDepthM(xShare, yM), shoulderZM - zM, yM)),
     hullAtX: (xM, yM) => Math.sign(xM) * nose.fromX(Math.abs(xM) / flankXM(shoulderZM, yM), yM),
     onTail: alongNormal((u, yM) => {
       const [xShare, depthShare] = tail.at(Math.abs(u), yM);
       const zM = rearShoulderZM(yM) + tailDepthM(xShare) * depthShare - Math.max(Math.abs(u) - tail.lengthM, 0);
       return [Math.sign(u) * flankXM(zM, yM) * xShare, yM, zM];
-    }),
+    }, inside),
     tailAtZ: (zM, yM) => {
       const awayM = zM - rearShoulderZM(yM);
       return awayM < 0 ? tail.lengthM - awayM : solve(tail, tailDepthM, awayM, yM);
@@ -210,11 +197,11 @@ export function createTallCarShape(spec: TallCarSpec): TallCarShape {
     noseStations: nose.stations,
     tailStations: tail.stations,
     topYM,
-    onTop: alongNormal((xM, zM) => [xM, topYM(xM, zM), zM]),
-    onHood: alongNormal((xM, zM) => [xM, hoodYM(xM, zM), zM]),
+    onTop: alongNormal((xM, zM) => [xM, topYM(xM, zM), zM], inside),
+    onHood: alongNormal((xM, zM) => [xM, hoodYM(xM, zM), zM], inside),
     onScreen: alongNormal((xM, upM) => {
       const zM = cowlZM(xM) + ((headerZM(xM) - cowlZM(xM)) * upM) / screenM;
       return [xM, topYM(xM, zM), zM];
-    }, 0.01),
+    }, inside, 0.01),
   };
 }
