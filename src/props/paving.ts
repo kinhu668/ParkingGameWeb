@@ -3,7 +3,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2, Vec
 import { degToRad } from '../core/units';
 import type { GroundMark, LineFt, RectFt } from '../sites/sitePlan';
 import { sweepProfile } from './curbs';
-import { CURB_HEIGHT_FT, traceCurb } from '../sites/curbPath';
+import { CURB_HEIGHT_FT, traceCurb, type CurbPoint } from '../sites/curbPath';
 import { polygons } from './partShapes';
 
 export const CONCRETE = 0xbdb6a7;
@@ -179,13 +179,15 @@ export function paveOutline(outline: readonly Vector2[], options: Omit<PaveOptio
   return mesh.geometry();
 }
 
-/** 一條平貼地面的漆：從一點到另一點，寬 width。 */
-export function paintStripe([x0, z0, x1, z1]: LineFt, width: number, color: number): BufferGeometry {
+/** 一條平貼地面的漆，寬 width：沿著路線走，轉角照給的半徑畫成圓弧。 */
+export function paintLine(points: readonly CurbPoint[], width: number, color: number): BufferGeometry {
   const edge = { rise: 0, y: PAINT_LIFT_FT, color };
-  return sweepProfile(traceCurb([{ x: x0, z: z0 }, { x: x1, z: z1 }]), [
-    [{ inFt: -width / 2, ...edge }, { inFt: width / 2, ...edge }],
-  ]).deleteAttribute('uv');
+  return sweepProfile(traceCurb(points), [[{ inFt: -width / 2, ...edge }, { inFt: width / 2, ...edge }]]).deleteAttribute('uv');
 }
+
+/** 一條直的漆：從一點到另一點，寬 width。 */
+export const paintStripe = ([x0, z0, x1, z1]: LineFt, width: number, color: number): BufferGeometry =>
+  paintLine([{ x: x0, z: z0 }, { x: x1, z: z1 }], width, color);
 
 /** 地上的直行箭頭，7 ft 長，指著車頭的方向。 */
 export function paintArrow({ x, z, headingDeg }: GroundMark, color: number): BufferGeometry {

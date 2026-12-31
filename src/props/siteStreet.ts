@@ -31,12 +31,14 @@ function curbLine(
   });
 }
 
-/** 街邊的 curb 與 24 吋的 gutter 一起澆：路緣正面到柏油之間的那一條。 */
-export const STREET_GUTTER: readonly ProfilePoint[] = [
-  { inFt: -STREET_GUTTER_FT, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
+/** 與路緣連在一起的溝緣，寬 widthFt：路緣正面到柏油之間的那一條。 */
+export const gutterStrip = (widthFt: number): readonly ProfilePoint[] => [
+  { inFt: -widthFt, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
   { inFt: -0.45, rise: 0, y: SLAB_LIFT_FT, color: CONCRETE_GUTTER },
   { inFt: 0.02, rise: 0, y: SLAB_LIFT_FT, color: FLOW_LINE },
 ];
+/** 街邊的 curb 與 24 吋的 gutter 一起澆。 */
+export const STREET_GUTTER = gutterStrip(STREET_GUTTER_FT);
 
 /** 路緣後面、人行道板前面的那條縫：跟板與板之間的縫一樣寬、一樣的顏色，遠看才不會變成一條虛線。 */
 const WALK_FRONT_FT = CURB_BACK_FT + 0.07;

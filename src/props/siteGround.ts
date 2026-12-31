@@ -9,14 +9,15 @@ import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { VehicleDetail } from '../render/quality';
-import { sectionOf, type CornerFill, type PointFt, type RectFt, type SitePlan } from '../sites/sitePlan';
+import { sectionOf, type CornerFill, type CurbRun, type PointFt, type RectFt, type SitePlan, type WalkPlan } from '../sites/sitePlan';
 import { backdropBuilding, backdropLights } from './backdropBuildings';
 import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile } from './curbs';
-import { CURB_HEIGHT_FT, traceCurb } from '../sites/curbPath';
-import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintStripe, pave } from './paving';
+import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../sites/curbPath';
+import { gutterLidParts, tactileParts, wheelStopParts } from './japanStreet';
+import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintLine, paintStripe, pave } from './paving';
 import { box, cylinder } from './partShapes';
 import { createBlockParts } from './siteBlocks';
-import { createStreetParts, type GroundParts } from './siteStreet';
+import { createStreetParts, gutterStrip, type GroundParts } from './siteStreet';
 import { rampCuts, walkHeight } from '../sites/walkRamps';
 import { mirrorWetPaving } from './wetPaving';
 
@@ -67,7 +68,20 @@ function cornerFill({ x, z, radius, sideX, sideZ, convex, color = CONCRETE }: Co
 const LAMP_PIER_FT = 2.4;
 const lampFootFt = ({ street }: SitePlan): number => (street === null ? CURB_HEIGHT_FT : LAMP_PIER_FT + 0.08);
 
-/** 燈桿的水泥墩、沒漆的路緣、V 溝、人行道。 */
+/** 路緣的縫：整條澆的每 10 ft 一道伸縮縫；日本的是一塊一塊 60 公分的預鑄石。 */
+const curbLine = ({ japan }: SitePlan, { points, far }: CurbRun): CurbSample[] =>
+  traceCurb(points, far === true ? {} : { jointFt: japan === true ? 1.97 : 10 });
+
+/** 人行道的高度：跟著坡道走；車道開口兩側的日本人行道自己斜下去。 */
+function walkSurface({ ramps }: SitePlan, { rect: [x0, z0, x1, z1], tilt }: WalkPlan): (x: number, z: number) => number {
+  if (tilt === undefined) {
+    return (x, z) => walkHeight(ramps, x, z);
+  }
+  const [axis, from, to] = tilt;
+  return (x, z) => from + (to - from) * (axis === 'x' ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0));
+}
+
+/** 燈桿的水泥墩、沒漆的路緣與側溝、V 溝、人行道、車輪擋、側溝蓋。 */
 function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometry[] {
   const curb = curbProfile(CONCRETE);
   return [
@@ -75,7 +89,10 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
       cylinder(1, 1, LAMP_PIER_FT, x, 0, z, CONCRETE, 24),
       cylinder(0.92, 1, 0.08, x, LAMP_PIER_FT, z, CONCRETE, 24),
     ]),
-    ...plan.curbs.filter(({ paint }) => paint === 'plain').map(({ points }) => sweepProfile(traceCurb(points, { jointFt: 10 }), curb)),
+    ...plan.curbs.flatMap((run) => {
+      const strips = [...(run.gutterFt === undefined ? [] : [gutterStrip(run.gutterFt)]), ...(run.paint === 'plain' ? curb : [])];
+      return strips.length === 0 ? [] : [sweepProfile(curbLine(plan, run), strips)];
+    }),
     ...plan.gutters.map(({ line: [x0, z0, x1, z1], width = 3 }) =>
       sweepProfile(traceCurb([{ x: x0, z: z0 }, { x: x1, z: z1 }], { jointFt: 10 }), [
         [-width / 2, -0.12, 0, 0.12, width / 2].map((inFt) => ({
@@ -86,17 +103,20 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
         })),
       ]),
     ),
-    ...plan.walks.map(({ rect, jointX, jointZ, color, flush }) =>
-      flush === undefined
-        ? pave(rect, { heightAt: (x, z) => walkHeight(plan.ramps, x, z), jointX, jointZ, ...rampCuts(plan.ramps), color, skirt: true })
-        : pave(rect, { heightAt: () => SLAB_LIFT_FT, jointX, jointZ, color }),
-    ),
+    ...plan.walks.map((walk) => {
+      const { rect, jointX, jointZ, color, flush } = walk;
+      return flush === undefined
+        ? pave(rect, { heightAt: walkSurface(plan, walk), jointX, jointZ, ...rampCuts(plan.ramps), color, skirt: true })
+        : pave(rect, { heightAt: () => SLAB_LIFT_FT, jointX, jointZ, color });
+    }),
     ...plan.cornerFills.map(cornerFill),
+    ...wheelStopParts(plan, 'concrete'),
+    ...gutterLidParts(plan),
   ];
 }
 
 function paintedCurbParts(plan: SitePlan): BufferGeometry[] {
-  return plan.curbs.flatMap(({ paint, points }) => (paint === 'plain' ? [] : [sweepProfile(traceCurb(points, { jointFt: 10 }), curbProfile(CURB_PAINTS[paint]))]));
+  return plan.curbs.flatMap((run) => (run.paint === 'plain' ? [] : [sweepProfile(curbLine(plan, run), curbProfile(CURB_PAINTS[run.paint]))]));
 }
 
 /** 花圃的覆土：從路緣後面往內 1.6 ft 隆起，再填平。貼著鋪面、牆腳的邊沒有路緣擋著，直立的側面封到地面。 */
@@ -135,9 +155,10 @@ export function treeWells({ street, trees }: SitePlan): RectFt[] {
 }
 
 /** 標線、箭頭，與無障礙圖案底下的藍色方塊（白色的圖案在 siteSigns.ts）。 */
-function paintParts({ stripes, marks }: SitePlan): BufferGeometry[] {
+function paintParts({ stripes, curvedLines = [], marks }: SitePlan): BufferGeometry[] {
   return [
     ...stripes.map(({ line, width, color }) => paintStripe(line, width, PAINT_COLORS[color])),
+    ...curvedLines.map(({ points, width, color }) => paintLine(points, width, PAINT_COLORS[color])),
     ...marks.filter(({ kind }) => kind === 'arrow').map((mark) => paintArrow(mark, PAINT_COLORS.white).deleteAttribute('uv')),
     ...marks
       .filter(({ kind }) => kind === 'access')
@@ -148,9 +169,9 @@ function paintParts({ stripes, marks }: SitePlan): BufferGeometry[] {
   ];
 }
 
-/** 防撞柱、集水井的格柵、坡道底的黃色警示磚、燈桿的底板。 */
+/** 防撞柱、集水井的格柵、坡道底的黃色警示磚、燈桿的底板；日本的導盲磚與車輪擋的反光片。 */
 function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly PointFt[]): BufferGeometry[] {
-  const parts: BufferGeometry[] = [];
+  const parts: BufferGeometry[] = [...tactileParts(plan, detail), ...wheelStopParts(plan, 'tape')];
   // 燈桿的鋼底板與四根錨栓。
   const foot = lampFootFt(plan);
   for (const { x, z } of lamps) {

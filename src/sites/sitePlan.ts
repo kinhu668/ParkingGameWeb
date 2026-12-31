@@ -26,6 +26,10 @@ export type LineFt = readonly [x0: number, z0: number, x1: number, z1: number];
 export interface CurbRun {
   readonly paint: 'plain' | CurbPaint;
   readonly points: readonly CurbPoint[];
+  /** 日本的 L 型側溝：路緣腳下的水泥往車道伸出多寬。不給 = 沒有。 */
+  readonly gutterFt?: number;
+  /** 遠到看不出一塊一塊的：不畫縫。 */
+  readonly far?: true;
 }
 
 /**
@@ -107,6 +111,8 @@ export interface WalkPlan {
   readonly color?: number;
   /** 與柏油齊平、車開得上去的水泥（車庫前面、樓下的車格）。 */
   readonly flush?: true;
+  /** 沿著 x（西到東）或 z（北到南）從多高斜到多高：日本的車道開口兩側，人行道跟著路緣降下去。 */
+  readonly tilt?: readonly [axis: 'x' | 'z', from: number, to: number];
 }
 
 /** 走道中間的水泥 V 溝；不給寬度 = 3 ft。水從 line 的起點流到終點。 */
@@ -155,6 +161,11 @@ export interface StripePlan {
   readonly line: LineFt;
   readonly width: number;
   readonly color: 'white' | 'blue' | 'yellow';
+}
+
+/** 會轉彎的一條漆（日本停車格的 U 形雙線）：轉角給半徑，畫成真的圓弧。 */
+export interface CurvedLinePlan extends Pick<StripePlan, 'width' | 'color'> {
+  readonly points: readonly CurbPoint[];
 }
 
 /** 地面字與圖案、單行道的箭頭；headingDeg 是看的人車頭的方向。 */
@@ -301,6 +312,7 @@ export interface SitePlan {
   readonly runoff?: readonly GutterPlan[];
   readonly inlets: readonly (PointFt & { readonly depth?: number })[];
   readonly stripes: readonly StripePlan[];
+  readonly curvedLines?: readonly CurvedLinePlan[];
   readonly marks: readonly GroundMark[];
   readonly posts: readonly SignPost[];
   readonly monument: MonumentPlan | null;
@@ -347,6 +359,12 @@ export interface SitePlan {
   readonly japan?: true;
   /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。 */
   readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft };
-  /** 車輪擋（props/wheelStops.ts）：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。 */
+  /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */
   readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
+  /** 老街兩邊的側溝：一塊一塊 60 公分的水泥蓋，東西向的一排。 */
+  readonly gutterLids?: readonly { readonly z: number; readonly x0: number; readonly x1: number }[];
+  /** 導盲磚：一條黃色的磚，凸起的長條順著長的那一邊。 */
+  readonly tactile?: readonly RectFt[];
+  /** 南北向的河：地面在兩岸（x）之間挖空，水面比路面低 dropFt（props/river.ts）。 */
+  readonly river?: { readonly x0: number; readonly x1: number; readonly dropFt: number };
 }

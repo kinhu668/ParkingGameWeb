@@ -62,6 +62,7 @@ import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { createSite, raisedEdgesM, raisedRectsM } from '../props/site';
 import { createSiteLayout, createSiteProps } from '../props/siteLayout';
 import { createGutterWater } from '../props/gutterWater';
+import { createRiver } from '../props/river';
 import { createSea } from '../props/sea';
 import { blocksOf, createWallLampCones, siteLightInput, standingObjects } from '../props/siteLamps';
 import { createHillVista, hillEnds } from '../props/hillVista';
@@ -667,6 +668,7 @@ export function createGameScene(
       lowLine: draining[0]?.line,
     },
     terrain?.gradientAt(0, 0),
+    site?.river,
   );
   if (ground !== undefined) {
     onGround.add(ground);
@@ -678,10 +680,14 @@ export function createGameScene(
   if (site?.sea !== undefined) {
     onGround.add(createSea(quality.props.meshDetail, rippleTime));
   }
+  if (site?.river !== undefined) {
+    onGround.add(createRiver(site.river, quality.props.meshDetail, rippleTime));
+  }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
+  // 有河的關：地面中間挖空了，也不能跟著車往東西移。
   const top = terrain === undefined || site?.hill === undefined ? undefined : hillEnds(site.hill, terrain).top;
-  const groundX = (carX: number): number =>
-    top === undefined ? carX : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
+  const stayX = top === undefined ? 0 : ftToM(top.startXFt) - (top.direction * GROUND_CONFIG.sizeM) / 2;
+  const groundX = (carX: number): number => (top === undefined && site?.river === undefined ? carX : stayX);
 
   // 亮著的路燈登記給鏡頭光暈（有太陽的天氣只有太陽起光暈）。佈局裡燈的座標是 props 這個物件的本地座標。
   const registerFlareLamps = (props: Object3D, lamps: readonly PropPlacement[]): void => {

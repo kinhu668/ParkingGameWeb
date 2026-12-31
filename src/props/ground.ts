@@ -2,6 +2,7 @@
 // 噪聲來源是固定種子的貼圖（groundNoise.ts）。地面跟著車平移，紋理釘在世界上不動。
 // 路緣石與車擋落在地面上的影子也由著色器直接算（陰影貼圖畫不完整的部分）。
 import {
+  type BufferGeometry,
   Color,
   DataTexture,
   LinearFilter,
@@ -17,13 +18,14 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { GroundReflectionUniforms } from '../render/groundReflection';
 import type { GroundQualitySettings } from '../render/quality';
 import { GROUND_CONFIG, GROUND_REFLECTION_CONFIG } from '../render/renderConfig';
 import type { GroundWetnessPreset } from '../render/weatherPresets';
-import type { LineFt } from '../sites/sitePlan';
+import type { LineFt, SitePlan } from '../sites/sitePlan';
 import { generateAsphaltPixels } from './groundNoise';
 import {
   GROUND_EDGE_SHADOW_SOFTNESS,
@@ -304,6 +306,13 @@ export function createGroundMaterial(
   return material;
 }
 
+/** 一大片平面；有河的關在兩岸之間挖空。 */
+function groundGeometry(river: SitePlan['river']): BufferGeometry {
+  const half = GROUND_CONFIG.sizeM / 2;
+  const plane = (x0: number, x1: number): PlaneGeometry => new PlaneGeometry(x1 - x0, 2 * half).translate((x0 + x1) / 2, 0, 0);
+  return river === undefined ? plane(-half, half) : mergeGeometries([plane(-half, ftToM(river.x0)), plane(ftToM(river.x1), half)]);
+}
+
 /**
  * 建立地面網格（y = 0 的水平面，只收陰影不投影）。
  * @param seed 柏油的亂數種子
@@ -313,6 +322,7 @@ export function createGroundMaterial(
  * @param wetness 這種天氣的潮濕與積水；不給 = 黃昏
  * @param water 濕地與積水映出來的東西（倒影貼圖、天空的亮度、漣漪）；不給 = 只映天空、沒有漣漪
  * @param grade 坡面的斜率（只影響受光；網格由外面剪切）；不給 = 平地
+ * @param river 挖空的那一段（英尺）；有的話地面不能跟著車往東西移
  */
 export function createGround(
   seed: number,
@@ -322,9 +332,10 @@ export function createGround(
   wetness?: GroundWetnessPreset,
   water?: GroundWater,
   grade?: GroundGrade,
+  river?: SitePlan['river'],
 ): Mesh {
   const ground = new Mesh(
-    new PlaneGeometry(GROUND_CONFIG.sizeM, GROUND_CONFIG.sizeM),
+    groundGeometry(river),
     createGroundMaterial(seed, quality, maxAnisotropy, edgeShadows, wetness, water, grade),
   );
   // PlaneGeometry 預設立在 XY 平面、面朝 +Z；繞 X 轉 −90° 讓它躺平、面朝 +Y。
