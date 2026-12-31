@@ -90,4 +90,21 @@ describe('日本的車牌', () => {
       }
     }
   });
+
+  test('豆腐店的字：只有在日本的熊貓車，左右兩邊的門上，從外面看不是反的', () => {
+    const lettering = (paint: string, japan?: string): Mesh | undefined =>
+      createCarMesh('liftback', 'low', { paint, lampsOn: false, japan }).root.getObjectByName('body:lettering') as Mesh | undefined;
+    expect(lettering('panda')).toBeUndefined();
+    expect(lettering('red', '夕陽')).toBeUndefined();
+    const { geometry } = lettering('panda', '夕陽')!;
+    const [at, normal, uv] = [geometry.getAttribute('position'), geometry.getAttribute('normal'), geometry.getAttribute('uv')];
+    // 第一個字的那一頭（u 最小）：右邊的門在車尾，左邊的在車頭。
+    const first = Math.min(...Array.from({ length: uv.count }, (_, i) => uv.getX(i)));
+    const starts = Array.from({ length: at.count }, (_, i) => i).filter((i) => uv.getX(i) === first);
+    expect(new Set(starts.map((i) => Math.sign(at.getX(i))))).toEqual(new Set([-1, 1]));
+    for (const i of starts) {
+      expect(Math.sign(at.getZ(i))).toBe(Math.sign(at.getX(i)));
+      expect(normal.getX(i) * at.getX(i)).toBeGreaterThan(0);
+    }
+  });
 });

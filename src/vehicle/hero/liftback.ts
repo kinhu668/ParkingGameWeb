@@ -15,7 +15,7 @@ import {
 } from './liftbackPanels';
 import { liftbackField } from './liftbackShape';
 import { buildLiftbackTail } from './liftbackTail';
-import { buildLiftbackSingles, buildLiftbackTrim, createLiftbackMirrors } from './liftbackTrim';
+import { buildLiftbackSingles, buildLiftbackTrim, createLiftbackLettering, createLiftbackMirrors } from './liftbackTrim';
 import { COARSE_GRAIN, FINE_GRAIN, Skin } from './panels';
 import { cast } from './surface';
 
@@ -46,7 +46,7 @@ export const createLiftback: CarBuilder = (car, detail, look) => {
   buildLiftbackSingles(car, skin, body);
   const mirrors = createLiftbackMirrors(car, skin, body, materials.trim);
   const ray = new Float64Array(6);
-  return assembleHero(car, detail, paint, materials, body, mirrors, {
+  const mesh = assembleHero(car, detail, paint, materials, body, mirrors, {
     rim: 'eightSpoke',
     cabin: CABIN_STYLES.liftback,
     lampsOn: look.lampsOn,
@@ -62,4 +62,8 @@ export const createLiftback: CarBuilder = (car, detail, look) => {
       },
     },
   });
+  if (car.japan !== undefined && look.paint === 'panda') {
+    mesh.root.add(createLiftbackLettering(skin));
+  }
+  return mesh;
 };

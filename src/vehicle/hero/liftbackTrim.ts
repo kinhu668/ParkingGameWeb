@@ -1,5 +1,7 @@
 // 三門掀背車的外部小零件：輪弧、側面飾條、門把、雨刷、噴水嘴、鎖頭、排氣管、擋泥板、車牌、後視鏡。
-import type { Group, Material } from 'three';
+import { Mesh, MeshStandardMaterial, PlaneGeometry, type Group, type Material } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createAtlas, write } from '../../props/japanSigns';
 import type { PlayerCar } from '../playerCars';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -181,4 +183,39 @@ export function createLiftbackMirrors(
     shell,
     skin.fine,
   );
+}
+
+/** 門上的字：從門把下面（z、車尾那一頭）到門的前緣，離地多高，比鈑金高多少。 */
+const LETTERING = { tailZ: 0.36, noseZ: -0.6, lowY: 0.626, highY: 0.742, proudM: 0.0012 } as const;
+
+/** 熊貓車在日本是豆腐店的車（docs/web-japan-plan.md 5-3）：兩邊的門上寫著店名，貼著鈑金的弧度。 */
+export function createLiftbackLettering(skin: Skin): Mesh {
+  const { tailZ, noseZ, lowY, highY, proudM } = LETTERING;
+  const { map, on } = createAtlas(
+    [{
+      width: 1000,
+      height: 120,
+      paint: (pen, w, h) => {
+        write(pen, 'まるふく豆腐店', [0, 0, w * 0.72, h], { color: '#101112', weight: 800 });
+        write(pen, '（自家用）', [w * 0.73, h * 0.36, w * 0.27, h * 0.6], { color: '#101112', weight: 800 });
+      },
+    }],
+    1024,
+  );
+  const sides = [1, -1].map((side) => {
+    const shape = new PlaneGeometry(1, 1, skin.fine ? 24 : 8, 2);
+    const [at, normal, uv] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getAttribute('uv')];
+    for (let index = 0; index < at.count; index += 1) {
+      // 從外面看由左寫到右：右邊的門從車尾寫到車頭，左邊的反過來。
+      const along = side > 0 ? uv.getX(index) : 1 - uv.getX(index);
+      const spot = skin.spot(SIDE_VIEW, tailZ + (noseZ - tailZ) * along, lowY + (highY - lowY) * uv.getY(index));
+      at.setXYZ(index, side * (spot.x + proudM * spot.nx), spot.y + proudM * spot.ny, spot.z + proudM * spot.nz);
+      normal.setXYZ(index, side * spot.nx, spot.ny, spot.nz);
+    }
+    return on(shape, 0);
+  });
+  const mesh = new Mesh(mergeGeometries(sides), new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.6 }));
+  mesh.name = 'body:lettering';
+  mesh.receiveShadow = true;
+  return mesh;
 }

@@ -223,8 +223,11 @@ function createRestGeometry(parts: CarModelParts, plates: boolean): BufferGeomet
 }
 
 /** rest 的材質：顏色、粗糙度、金屬度都讀頂點上的值（color、gloss、cabin 屬性）。 */
-function createRestMaterial(): MeshStandardMaterial {
+function createRestMaterial(rightHandDrive: boolean): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
+  if (rightHandDrive) {
+    material.defines = { ...material.defines, RIGHT_HAND_DRIVE: '' };
+  }
   addPartsFinish(material);
   return material;
 }
@@ -236,7 +239,7 @@ function createRestMaterial(): MeshStandardMaterial {
  * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  * @param firstPlate 從第幾個車牌號碼開始用：同一關分兩批建的車，號碼才不會一樣
- * @param japan 日本的關：車牌上的地名，牌子換成日本的（vehicle/japanPlates.ts）
+ * @param japan 日本的關：車牌上的地名；牌子換成日本的（vehicle/japanPlates.ts），方向盤在右邊
  */
 export function createParkedCars(
   cars: readonly (Pick<ParkedCar, 'x' | 'y' | 'z' | 'headingRad' | 'variant' | 'model' | 'curbside'> & { readonly paint?: string })[],
@@ -263,8 +266,8 @@ export function createParkedCars(
   addPaintFinish(paintMaterial, true);
   // 車殼沒有底：影子要兩面都投，只投背面的話陽光會從車底漏到車子旁邊的地上，車像浮著。
   paintMaterial.shadowSide = DoubleSide;
-  const restMaterial = createRestMaterial();
-  const cabMaterial = createRestMaterial();
+  const restMaterial = createRestMaterial(japan !== undefined);
+  const cabMaterial = createRestMaterial(japan !== undefined);
   addCabSeats(cabMaterial);
   const japanese = japan === undefined ? undefined : drawPlates(parkedPlates(cars.map(({ model }) => model), firstPlate, japan));
   // 車牌上的字：與玩家車的黑飾條同一種塑膠；日本的是整塊牌子連字一起貼。

@@ -1,6 +1,6 @@
 // 工作車（快遞車、露營車、兩台平頭貨車）的駕駛室：玻璃又高又大，看得到整張椅子，椅子就要有椅子的形狀。
 // 其他車的車艙是 materials/carFinish.ts 的 seeCabin，座椅是幾個方塊；這裡換成 seeCab：沿著視線一步一步走到椅子的表面，
-// 不加幾何、不加 draw call。單位是公尺。兩張椅子左右對稱、方向盤在左邊（−X），前後的位置從玻璃的後緣往前算。
+// 不加幾何、不加 draw call。單位是公尺。兩張椅子左右對稱、方向盤在 driverSide 那一邊，前後的位置從玻璃的後緣往前算。
 import { Color, type Material } from 'three';
 import { extend, replaceOnce } from '../materials/shaderPatch';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
@@ -28,7 +28,7 @@ float cabGap( vec3 p, out float part ) {
   float post = max( length( vec2( x - 0.065, w - 0.14 ) ) - 0.008, abs( u - 0.6 ) - 0.06 );
   if ( post < gap ) { gap = post; part = 1.0; }
   // 方向盤：一圈、中間的蓋子、一根橫桿；軸朝駕駛的胸口斜。
-  vec3 q = p - vec3( - 0.42, 0.33, - 0.42 );
+  vec3 q = p - vec3( driverSide * 0.42, 0.33, - 0.42 );
   q.yz = vec2( 0.743 * q.y - 0.669 * q.z, 0.669 * q.y + 0.743 * q.z );
   float wheel = length( vec2( length( q.xy ) - 0.195, q.z ) ) - 0.014;
   q.z += 0.02;

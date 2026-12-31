@@ -305,6 +305,12 @@ float boxEntry( vec3 from, vec3 ray, vec3 center, vec3 halfSize ) {
   float leave = min( far.x, min( far.y, far.z ) );
   return enter < leave && leave > 0.0 ? max( enter, 0.0 ) : 1e3;
 }
+// 駕駛坐哪一邊：日本的車在右（props/parkedCars.ts）。
+#ifdef RIGHT_HAND_DRIVE
+const float driverSide = 1.0;
+#else
+const float driverSide = - 1.0;
+#endif
 void seeCabin( out vec3 inside, out float through ) {
   float sill = vCabin.x;
   float roof = vCabin.y;
@@ -347,9 +353,9 @@ void seeCabin( out vec3 inside, out float through ) {
   if ( bench < nearest ) { nearest = bench; inside = cloth * 0.7; through = 0.0; }
   float dash = boxEntry( from, ray, vec3( 0.0, sill - 0.2, vCabin.z + 0.16 * lengthM ), vec3( 0.75, 0.22, 0.13 * lengthM ) );
   if ( dash < nearest ) { nearest = dash; inside = ${vec3Of(VISUAL.dashboardColor)} * 0.8; through = 0.0; }
-  // 左駕的方向盤：直立的一圈。
+  // 方向盤：直立的一圈。
   float wheel = ( vCabin.z + 0.34 * lengthM - from.z ) / ray.z;
-  float ring = abs( length( ( from + ray * wheel ).xy - vec2( - 0.36, sill - 0.02 ) ) - 0.17 );
+  float ring = abs( length( ( from + ray * wheel ).xy - vec2( driverSide * 0.36, sill - 0.02 ) ) - 0.17 );
   if ( wheel > 0.0 && wheel < nearest && ring < 0.016 ) { inside = vec3( 0.012 ); through = 0.0; }
   // 玻璃上下緣的黑邊（膠條與陶瓷印刷）。
   float edge = min( from.y - sill, roof - from.y );
