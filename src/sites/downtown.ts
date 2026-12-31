@@ -120,7 +120,7 @@ export const DOWNTOWN: SitePlan = {
   cars: [
     // 對面等紅燈的、排在我後面的、西邊開走的；兩側一路停滿。
     { x: 176, z: -5.5, headingDeg: 270, model: 'midsize', variant: 0.3 },
-    { x: -118, z: 5.5, headingDeg: 90, model: 'suv', variant: 0.62 },
+    { x: -118, z: 5.5, headingDeg: 90, model: 'suv', variant: 0.62, always: true },
     { x: 195, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.85 },
     { x: -152, z: -5.5, headingDeg: 270, model: 'hatchback', variant: 0.1 },
     { x: -119, z: -15, headingDeg: 270, model: 'midsize', variant: 0.45 },

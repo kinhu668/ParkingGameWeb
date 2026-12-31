@@ -190,12 +190,12 @@ export interface SiteLamp extends PointFt {
   readonly headingDeg: number;
 }
 
-/** 佈景的車（可以開的範圍外面）。variant 決定車色。 */
+/** 佈景的車。variant 決定車色。 */
 export interface SiteCar extends PointFt {
   readonly headingDeg: number;
   readonly model: CarModelId;
   readonly variant: number;
-  /** 堵住街的車：畫質低、車少的時候也在。 */
+  /** 旁邊有空位、車擠得進去的（堵住街的、停在街邊的）：撞得到，畫質低、車少的時候也在。 */
   readonly always?: true;
 }
 

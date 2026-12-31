@@ -173,7 +173,7 @@ export const DRIVE_THRU: SitePlan = {
     { x: 37.1, z: 72.5, headingDeg: 270, model: 'crossover', variant: 0.62, always: true },
     { x: 37.1, z: 82.5, headingDeg: 90, model: 'midsize', variant: 0.4, always: true },
     // 前面已經在取餐窗的那一台。
-    { x: -58, z: -27, headingDeg: 270, model: 'suv', variant: 0.35 },
+    { x: -58, z: -27, headingDeg: 270, model: 'suv', variant: 0.35, always: true },
     streetCar(STREET, -100, 'near', 'crossover', 0.7),
     streetCar(STREET, 30, 'far', 'midsize', 0.2),
   ],

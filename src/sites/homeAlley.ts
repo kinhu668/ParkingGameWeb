@@ -70,7 +70,7 @@ export const HOME_ALLEY: SitePlan = {
   ],
   cars: [
     ...boundaryCars(STREET, -64, 110),
-    streetCar(STREET, -55, 'curbside', 'crossover', 0.3),
+    { ...streetCar(STREET, -55, 'curbside', 'crossover', 0.3), always: true },
     // 後院裡員工的車。
     { x: -24, z: 33, headingDeg: 90, model: 'midsize', variant: 0.12 },
     { x: -24, z: -12, headingDeg: 90, model: 'hatchback', variant: 0.7 },

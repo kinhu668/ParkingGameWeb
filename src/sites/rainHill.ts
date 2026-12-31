@@ -86,7 +86,7 @@ export const RAIN_HILL: SitePlan = {
     // 路口對面等著下坡的、從坡底上來的；兩側一路停滿。
     { x: 176, z: -5.5, headingDeg: 270, model: 'crossover', variant: 0.35 },
     { x: -120.5, z: 15.1, headingDeg: 90, model: 'midsize', variant: 0.55 },
-    { x: -106, z: -15.1, headingDeg: 270, model: 'hatchback', variant: 0.15 },
+    { x: -106, z: -15.1, headingDeg: 270, model: 'hatchback', variant: 0.15, always: true },
     { x: -132, z: 5.5, headingDeg: 90, model: 'crossover', variant: 0.7 },
     { x: 176, z: 15.1, headingDeg: 90, model: 'suv', variant: 0.25 },
     { x: 192, z: -15.1, headingDeg: 270, model: 'midsize', variant: 0.45 },

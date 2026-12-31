@@ -104,7 +104,7 @@ export const DUSK_HILL: SitePlan = {
   cars: [
     // 上坡過路口來的、往坡底開的；車格與路邊一路停到坡頂。
     { x: -190, z: 6.5, headingDeg: 90, model: 'midsize', variant: 0.55 },
-    { x: 109.5, z: -22.2, headingDeg: 0, model: 'crossover', variant: 0.3 },
+    { x: 109.5, z: -22.2, headingDeg: 0, model: 'crossover', variant: 0.3, always: true },
     { x: 118.5, z: -22.8, headingDeg: 0, model: 'hatchback', variant: 0.75 },
     { x: 118, z: 17.1, headingDeg: 90, model: 'midsize', variant: 0.05 },
     { x: -224, z: -6.5, headingDeg: 270, model: 'crossover', variant: 0.85 },
