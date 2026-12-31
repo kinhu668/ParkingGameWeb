@@ -3,7 +3,7 @@
 // 線段到車身為止，所以車後面（更遠處）的建築不會被淡掉。鏡頭貼在擺設旁邊或裡面時也算。
 // 做法：把擋住的那一個藏起來（InstancedMesh 沒辦法只讓一個實例半透明：把那個實例縮成零），原地放一個
 // 同幾何、半透明材質的替身；恢復時放回原本的、替身藏起來。原本的材質都不改，沒有東西被擋時場景與原本完全相同。
-// 車開得到它底下的屋頂（Occluder.roof）整個看穿，不是留三成；俯視鏡頭一直看穿它，才看得到底下的車位。
+// 車開得到它底下的屋頂（Occluder.roof）整個看穿，不是留三成；俯視鏡頭一直看穿它，才看得到底下的車位。疊好幾層的花（sheer）也整個看穿。
 // 淡出只屬於跟車鏡頭的主畫面：同一個場景還要給倒車輔助層的四個小畫面畫（後視鏡、鳥瞰、倒後鏡頭），
 // 那些鏡頭沒有被擋，要用 drawUnfaded 暫時把擺設放回不透明再畫。
 import {
@@ -348,7 +348,7 @@ function applyOpacity(group: FadeGroup, opacity: number): void {
   if (faded !== wasFaded) {
     swapStandIns(group, faded);
   }
-  // 全透明的（屋頂）不佔深度，但照樣投影。
+  // 全透明的（屋頂、花枝）不佔深度，但照樣投影。
   for (const { material, depthWrite } of group.standIns ?? []) {
     material.opacity = opacity;
     material.colorWrite = opacity > 0;
@@ -423,7 +423,7 @@ export function createOcclusionFade(root: Object3D, onlyRoofs = false): Occlusio
         if (!blocked && group.opacity >= 1) {
           continue;
         }
-        const opacity = nextOpacity(group.opacity, blocked, dtSeconds, roof ? 0 : CONFIG.opacity);
+        const opacity = nextOpacity(group.opacity, blocked, dtSeconds, roof || group.occluder.sheer === true ? 0 : CONFIG.opacity);
         if (opacity !== group.opacity) {
           applyOpacity(group, opacity);
         }

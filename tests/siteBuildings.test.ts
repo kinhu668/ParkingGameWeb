@@ -60,8 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeRoadside',
-  'riverShops', 'riverBanks', 'cherryTrees', 'riverStreet',
+  'hinodeRoadside', 'riverShops', 'riverStreet',
   'showaNorth', 'showaSouth', 'showaStreetside',
   'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
 ] as const satisfies readonly SiteBuildingId[];
@@ -525,6 +524,32 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   teaFields: { environment: 'open_lot', left: -405, right: 415, back: -355, front: 445, top: 52, signs: [], triangles: { low: 16_000, high: 70_000 }, reach: null },
   // 富士山與一整圈的遠景：店的屋頂後面是山頂。
   fujiView: { environment: 'open_lot', left: -1285, right: 1295, back: -1245, front: 1335, top: 253, bottom: -7.5, signs: [], triangles: { low: 6_000, high: 26_000 }, reach: null },
+  // 櫻花河岸：兩岸的樹，與河的兩面牆、對岸的房子。
+  cherryTrees: {
+    environment: 'city_street',
+    left: -14.5,
+    right: 87,
+    back: -192,
+    top: 37,
+    // 河那一邊的花垂到牆外。
+    bottom: -6,
+    signs: [],
+    triangles: { low: 45_000, high: 230_000 },
+    reach: null,
+    front: 206,
+  },
+  riverBanks: {
+    environment: 'city_street',
+    left: -71,
+    right: 118,
+    back: -353,
+    top: 52,
+    bottom: -9,
+    signs: [],
+    triangles: { low: 10_000, high: 40_000 },
+    reach: null,
+    front: 353,
+  },
 };
 
 interface Corner {

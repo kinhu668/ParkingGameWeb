@@ -94,11 +94,19 @@ function coverage(data: Uint8Array, scale: number): number {
   return passed / (data.length / 4);
 }
 
+export interface MipLevel {
+  readonly data: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+}
+
+export const leafMipmaps = (sizePx: number, style = BROAD_LEAVES): MipLevel[] => coveredMipmaps(leafTexels(sizePx, style), sizePx);
+
 /** 每一層縮小一半；縮完把透明度乘上一個倍率，讓過門檻的面積回到最大那一層的比例。 */
-export function leafMipmaps(sizePx: number, style = BROAD_LEAVES): { data: Uint8Array; width: number; height: number }[] {
-  const levels = [{ data: leafTexels(sizePx, style), width: sizePx, height: sizePx }];
-  const wanted = coverage(levels[0]?.data ?? new Uint8Array(), 1);
-  let averaged = levels[0]?.data ?? new Uint8Array();
+export function coveredMipmaps(texels: Uint8Array, sizePx: number): MipLevel[] {
+  const levels: MipLevel[] = [{ data: texels, width: sizePx, height: sizePx }];
+  const wanted = coverage(texels, 1);
+  let averaged = texels;
   for (let size = sizePx / 2; size >= 1; size /= 2) {
     const next = new Uint8Array(size * size * 4);
     for (let row = 0; row < size; row += 1) {

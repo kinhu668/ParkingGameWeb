@@ -34,6 +34,11 @@ export interface Occluder {
    * 只能用 meshes 畫，而且要標成 passable。
    */
   readonly roof?: boolean;
+  /**
+   * 疊著好幾層的東西（櫻花垂下來的花枝）：每一層都留三成，疊起來還是看不到車，所以擋到時整個看穿、只留影子。
+   * 跟 roof 不同：可以用實例畫，從正上方看照樣看得到。
+   */
+  readonly sheer?: boolean;
 }
 
 const registry = new WeakMap<Object3D, Occluder[]>();

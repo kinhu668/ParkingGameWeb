@@ -267,6 +267,22 @@ describe('只淡擋住的那一個實例', () => {
     expect(hidden).toEqual([false, false, false]);
   });
 
+  test('疊好幾層的花枝（sheer）：擋到時整個看穿、只留影子；從正上方看照樣畫出來', () => {
+    const { root, mesh } = poleScene();
+    for (const occluder of occludersOf(root)) {
+      Object.assign(occluder, { passable: true, sheer: true });
+    }
+    const fade = createOcclusionFade(root);
+    fade.update(CAMERA, POSE, false, FRAME_SECONDS, true);
+    expect(fade.fadedCount()).toBe(0);
+    for (let frame = 0; frame < 30; frame += 1) {
+      fade.update(CAMERA, POSE, true, FRAME_SECONDS);
+    }
+    const [standIn] = standIns(mesh);
+    expect(standIn?.material).toMatchObject({ opacity: 0, colorWrite: false, depthWrite: false });
+    expect(standIn?.castShadow).toBe(true);
+  });
+
   test('不是跟車鏡頭（active = false）：不淡；已經淡掉的會淡回來', () => {
     const { root, mesh } = poleScene();
     const fade = createOcclusionFade(root);

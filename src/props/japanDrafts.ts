@@ -58,16 +58,6 @@ export const createHinodeRoadside = draft('hinodeRoadside', [], [
 
 // ── 5-2（店：正面朝東，自己的 x 往北） ──
 export const createRiverShops = draft('riverShops', each([[-104, 30, 24], [-73.5, 26, 27], [-47, 32, 22], [-14.5, 28, 30], [14, 30, 25], [44.5, 34, 29], [79, 28, 23]] as const, ([x, width, height], index) => [x, x + width, 0, height, -40, 0, [0xa4553f, 0xd9ceb8, 0x9d978a][index % 3]]));
-export const createRiverBanks = draft('riverBanks', each(every(-140, 34, 9), (z, index) => [80, 116, 0, 24 + 6 * (index % 3), z, z + 30, 0xc3b8a6]), [
-  [14.1, 14.6, -9, 0.7, -420, 420, 0x8d8a82],
-  [56, 57.4, -9, 0.7, -420, 420, 0x8d8a82],
-  [13.4, 13.6, 0.7, 4.2, -420, 420, 0x24483a],
-  [58.1, 58.3, 0.7, 4.2, -420, 420, 0x24483a],
-  [57.4, 80, -0.2, 0.5, -420, 420, 0xb39a86],
-  [12, 58, 0.5, 1.2, -121, -109, 0xc23a28],
-  [12, 58, 1.2, 4.6, -109.4, -109, 0xc23a28],
-]);
-export const createCherryTrees = draft('cherryTrees', [], [10.8, 61.5].flatMap((x) => every(-160, 25.5, 14).flatMap((z): Thing[] => [pole(x, z, 1.6, 9, 0x5d4a42), [x - 7, x + 9, 15, 24, z - 9, z + 9, 0xf6dce4]])));
 export const createRiverStreet = draft('riverStreet', [], [
   pole(-15.3, 26, 0.2, 9),
   [-15.36, -15.24, 6.4, 8.8, 24.9, 27.1, 0x1f4f9c],
