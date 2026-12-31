@@ -17,13 +17,20 @@ const ARRIVAL: ChaseRig = {
   tightDistanceM: ftToM(13),
 };
 
+/** 日本的關全程放低、放平：升高的話，屋頂後面的富士山、櫻花與樓上的招牌都在畫面外面。 */
+const JAPAN: ChaseRig = { ...ARRIVAL, fovDeg: 50, behindRearM: ftToM(26), heightM: ftToM(13), lookAtHeightM: ftToM(6) };
+
 /** 離車位 farM 以外是開場的擺位，nearM 以內完全換成一般的遠距離跟車（停車時要看得到車四周的地面）。起點比 farM 近的關，兩段等比例縮短。 */
 const APPROACH = { farM: ftToM(58), nearM: ftToM(30) };
 
 /** 這一關的遠距離跟車鏡頭：開場低、靠近車位時慢慢升高；undefined = 一般的。 */
 export function chaseFarFor(level: LevelDefinition): ((car: GroundVector) => ChaseRig) | undefined {
-  if (sitePlanOf(level) === undefined) {
+  const site = sitePlanOf(level);
+  if (site === undefined) {
     return undefined;
+  }
+  if (site.japan === true) {
+    return () => JAPAN;
   }
   const { spot, startState } = level.layout;
   const parking = GAME_CAMERA_CONFIG.chaseFar;

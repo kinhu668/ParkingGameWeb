@@ -5,6 +5,7 @@ import { headingFromDirection, type GroundVector } from '../core/heading';
 import { degToRad, radToDeg } from '../core/units';
 import { routeForLevel } from '../level/levelRoutes';
 import type { LevelDefinition } from '../level/levelSchema';
+import { sitePlanOf } from '../sites';
 import { droneGround, planIntroFlight, type DroneRig } from './introFlight';
 import type { SightBox } from './occlusionFade';
 import { INTRO_FLIGHT_CONFIG as CONFIG } from './renderConfig';
@@ -60,7 +61,9 @@ export function createIntroCamera(
   const route = (routeForLevel(id)?.segments ?? []).flatMap((segment) =>
     segment.kind === 'path' ? segment.points : [],
   );
-  const flight = planIntroFlight(layout, [startState, ...route, spot], arrivalRig(), blockers);
+  // 不飛的時候只看車位。
+  const firstLook = still ? undefined : sitePlanOf({ id })?.firstLook;
+  const flight = planIntroFlight(layout, [startState, ...route, spot], arrivalRig(), blockers, firstLook);
   const seconds = still ? CONFIG.stillSeconds : flight.seconds;
   const camera = new PerspectiveCamera(CONFIG.fovDeg, arrival.aspect, arrival.near, arrival.far);
   const spotTop = new Vector3(spot.x, groundYM(spot) + CONFIG.pinHeightM, spot.z);

@@ -389,6 +389,9 @@ export const INTRO_FLIGHT_CONFIG = {
   turnRadPerS: degToRad(60),
   minFlySeconds: 2.4,
   maxFlySeconds: 4,
+  /** 有自己的第一眼的關：最長的時間多這麼多；途中在車位前面停多久（照平均速度算的，跟著飛行的時間一起縮放）。 */
+  firstLookSeconds: 1,
+  spotSeconds: 1.2,
   /** 最後這幾秒慢慢併進遊戲鏡頭（位置、方向與視角）。 */
   landSeconds: 1.4,
   /** 減少動態效果時不飛，停在車位前面這麼久。 */

@@ -1,9 +1,11 @@
 // 開場的空拍鏡頭怎麼飛（docs/web-intro-plan.md）：先停在車位前面，再升高、沿著要開的方向退回去，降到車後面。
+// 有自己的第一眼的關（SitePlan.firstLook）：先看整個場景，再飛到車位前面停一下。
 // 這裡只算擺位，不碰相機：全部照平地算，坡面由 introCamera.ts 最後才加上去。
 import { MathUtils } from 'three';
 import { forward, headingDelta, headingFromDirection, type GroundVector } from '../core/heading';
 import { ftToM } from '../core/units';
 import type { SessionLayout } from '../level/session';
+import type { SitePlan } from '../sites/sitePlan';
 import { blockerTopM, clearFraction } from './cameraBlockers';
 import { pointInBox, type SightBox } from './occlusionFade';
 import { INTRO_FLIGHT_CONFIG as CONFIG } from './renderConfig';
@@ -17,10 +19,12 @@ export interface DroneRig extends GroundVector {
   readonly heightM: number;
 }
 
+type FirstLook = NonNullable<SitePlan['firstLook']>;
+
 export interface IntroFlight {
   /** 從頭到尾幾秒。 */
   readonly seconds: number;
-  /** 第幾秒的擺位；0 = 停在車位前面，seconds = 飛到 arrival。 */
+  /** 第幾秒的擺位；0 = 第一眼，seconds = 飛到 arrival。 */
   at(seconds: number): DroneRig;
 }
 
@@ -160,8 +164,28 @@ function splineAt(controls: readonly DroneRig[], along: number): DroneRig {
   };
 }
 
-/** 要經過的幾個擺位，從車位到車：第一眼 → 每一段路的中間 → 車後面。角度一路接續，每次走比較短的那一邊。 */
-function keyRigs(layout: SessionLayout, waypoints: readonly GroundVector[], arrival: DroneRig, blockers: readonly SightBox[]): DroneRig[] {
+/** 第一眼的擺位：從 eye 看向 lookAt。 */
+function firstLookRig({ eye, lookAt }: FirstLook): DroneRig {
+  const [fromX, fromUp, fromZ] = eye;
+  const [x, up, z] = lookAt;
+  return {
+    x: ftToM(x),
+    z: ftToM(z),
+    lookYM: ftToM(up),
+    yawRad: headingFromDirection(x - fromX, z - fromZ),
+    backM: ftToM(Math.hypot(x - fromX, z - fromZ)),
+    heightM: ftToM(fromUp),
+  };
+}
+
+/** 要經過的幾個擺位，從頭到尾：（這一關自己的第一眼 →）車位前面 → 每一段路的中間 → 車後面。角度一路接續，每次走比較短的那一邊。 */
+function keyRigs(
+  layout: SessionLayout,
+  waypoints: readonly GroundVector[],
+  arrival: DroneRig,
+  blockers: readonly SightBox[],
+  firstLook?: FirstLook,
+): DroneRig[] {
   const opening = openingRig(layout, blockers);
   const legs = waypoints.slice(1).map((to, index) => ({ from: waypoints[index] ?? to, to }));
   const directions = legs.map(({ from, to }) => headingFromDirection(to.x - from.x, to.z - from.z));
@@ -180,6 +204,10 @@ function keyRigs(layout: SessionLayout, waypoints: readonly GroundVector[], arri
     keys.push(cruiseRig(from, to, yawRad, index === 0 ? MathUtils.smoothstep(turned, fromRad, toRad) : 0));
   });
   keys.push(opening);
+  if (firstLook !== undefined) {
+    // 在車位前面停一下：同一個擺位走兩次。
+    keys.push(opening, firstLookRig(firstLook));
+  }
 
   let last = arrival.yawRad;
   return keys
@@ -195,23 +223,28 @@ function keyRigs(layout: SessionLayout, waypoints: readonly GroundVector[], arri
  * @param route 參考路線在地面上的點，從起點到車位中心
  * @param arrival 最後要接上的擺位（車後面的遊戲鏡頭）
  * @param blockers 鏡頭不能進去的東西（平地上的世界座標）
+ * @param firstLook 這一關自己的第一眼；不給 = 從車位前面開始
  */
 export function planIntroFlight(
   layout: SessionLayout,
   route: readonly GroundVector[],
   arrival: DroneRig,
   blockers: readonly SightBox[],
+  firstLook?: FirstLook,
 ): IntroFlight {
   const tall = blockers.filter((box) => blockerTopM(box) >= CONFIG.goAroundTopM);
-  const keys = keyRigs(layout, waypointsAround(route, tall), arrival, blockers);
-  const opening = keys[0] ?? arrival;
+  const keys = keyRigs(layout, waypointsAround(route, tall), arrival, blockers, firstLook);
+  const first = keys[0] ?? arrival;
+  /** 從第幾段開始離開車位：第一眼 → 車位 → 停一下 → 離開。 */
+  const leavingLeg = firstLook === undefined ? 0 : 2;
 
   // 控制點：頭尾各三個，中間照時間平均分。
-  const legs = keys.slice(1).map((key, index) => legSeconds(keys[index] ?? key, key));
+  const legs = keys.slice(1).map((key, index) => legSeconds(keys[index] ?? key, key) || CONFIG.spotSeconds);
   const totalSeconds = legs.reduce((sum, leg) => sum + leg, 0);
-  const flySeconds = MathUtils.clamp(totalSeconds, CONFIG.minFlySeconds, CONFIG.maxFlySeconds);
+  const maxFlySeconds = CONFIG.maxFlySeconds + (firstLook === undefined ? 0 : CONFIG.firstLookSeconds);
+  const flySeconds = MathUtils.clamp(totalSeconds, CONFIG.minFlySeconds, maxFlySeconds);
   const steps = Math.round(flySeconds / CONFIG.controlSeconds);
-  const controls: DroneRig[] = [opening, opening, opening];
+  const controls: DroneRig[] = [first, first, first];
   for (let step = 1; step < steps; step += 1) {
     let left = (totalSeconds * step) / steps;
     let leg = 0;
@@ -221,7 +254,7 @@ export function planIntroFlight(
     }
     const amount = left / (legs[leg] ?? 1);
     // 離開車位時先升高、眼睛留在車位上；快到車的時候才降下來。
-    const leaving = leg === 0;
+    const leaving = leg === leavingLeg;
     const landing = leg === legs.length - 1;
     controls.push(
       between(
