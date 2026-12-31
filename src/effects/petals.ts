@@ -13,7 +13,7 @@ import type { SitePlan } from '../sites/sitePlan';
 /** 從多高開始落；躺多久；風（往西，一點點往北）。公尺與秒。 */
 const [TOP_M, REST_S] = [6.5, 2.5] as const;
 const WIND = 'vec3( - 0.55, 0.0, - 0.18 )';
-const COUNT: Record<VehicleDetail, number> = { low: 420, high: 1300 };
+const COUNT: Record<VehicleDetail, number> = { low: 1100, high: 3600 };
 
 /** 一片花瓣，長 1：柄在原點，前端有缺口，兩側往上翹。 */
 function petalGeometry(): InstancedBufferGeometry {
@@ -55,7 +55,7 @@ const PLACE = /* glsl */ `
 	vec3 at = landing + vec3( 0.0, flight.y * left, 0.0 ) - ${WIND} * left;
 	at.xz += 0.3 * min( left, 1.0 ) * vec2( sin( 1.9 * left + 40.0 * flight.x ), cos( 1.4 * left + 70.0 * flight.x ) );
 	// 遠的畫大一點，不會細到一閃一閃。
-	float size = max( 0.028, 0.0014 * distance( cameraPosition, at ) );
+	float size = max( 0.034, 0.0017 * distance( cameraPosition, at ) );
 	size *= smoothstep( 0.0, 0.5, now ) * ( 1.0 - smoothstep( cycleS - 0.5, cycleS, now ) );
 	transformed = at + petalTurn * transformed * size;
 }
