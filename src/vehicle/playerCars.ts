@@ -220,12 +220,22 @@ function offsetM([right, up, ahead]: Offset): Offset {
   return [ftToM(right), ftToM(up), ftToM(ahead)];
 }
 
-/** 輪胎碰得到路緣的那一塊（英尺）：胎面寬，前後到輪胎在路緣高度的那一圈。照車身的方向，打了方向盤也不轉。 */
+/** 前輪的外形四個角各切掉多少（英尺）：往旁邊、往前後。 */
+const FRONT_TIRE_CUT_FT = [0.25, 0.35] as const;
+
+/**
+ * 輪胎碰得到路緣的那一塊（英尺）：胎面寬，前後到輪胎在路緣高度的那一圈。照車身的方向，打了方向盤也不轉，
+ * 停著打方向盤才不會撞到。前輪打滿的時候四個角是空的，所以切掉：最多早 0.26 ft 碰到，打直的時候最多晚 0.2 ft。
+ */
 function tiresOf({ trackFt, tireWidthFt, tireRadiusFt, frontAxleFt, wheelbaseFt }: PlayerCarFt): Outline[] {
-  const reach = Math.sqrt(tireRadiusFt ** 2 - (tireRadiusFt - CURB_HEIGHT_FT) ** 2);
-  return [frontAxleFt, frontAxleFt - wheelbaseFt].flatMap((axle) =>
-    [-trackFt / 2, trackFt / 2].map((middle) => rect(middle - tireWidthFt / 2, axle - reach, middle + tireWidthFt / 2, axle + reach)),
-  );
+  const [half, reach] = [tireWidthFt / 2, Math.sqrt(tireRadiusFt ** 2 - (tireRadiusFt - CURB_HEIGHT_FT) ** 2)];
+  const [cut, back] = FRONT_TIRE_CUT_FT;
+  const front = mirrored([[half - cut, reach], [half, reach - back], [half, back - reach], [half - cut, -reach]]);
+  const rear = rect(-half, -reach, half, reach);
+  return [
+    { tire: front, axle: frontAxleFt },
+    { tire: rear, axle: frontAxleFt - wheelbaseFt },
+  ].flatMap(({ tire, axle }) => [-trackFt / 2, trackFt / 2].map((middle) => tire.map(([right, ahead]) => [middle + right, axle + ahead] as const)));
 }
 
 function toSi(id: PlayerCarId, car: PlayerCarFt): PlayerCar {

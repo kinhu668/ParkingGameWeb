@@ -3,6 +3,7 @@ import { Matrix4, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { FIXED_STEP_SECONDS } from '../src/core/gameConfig';
 import { forward, headingDelta, right } from '../src/core/heading';
+import type { Outline } from '../src/core/outline';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { rearWheelContacts } from '../src/effects/tireMarks';
 import { vehicleHits, vehicleObb, type Obb } from '../src/level/collision';
@@ -144,6 +145,28 @@ describe.each(PLAYER_CAR_IDS)('%s 開起來', (id) => {
     const besideFt = mToFt(car.bodyWidthM) / 2;
     expect(vehicleHits(stateOf(car), [wall(besideFt + 1.01, 0, 2, 30)])).toEqual([]);
     expect(vehicleHits(stateOf(car), [wall(besideFt + 0.99, 0, 2, 30)])).toEqual([0]);
+  });
+
+  test('輪胎的外形不隨方向盤轉：打滿時最多比畫出來的前輪早 0.3 ft 碰到路緣，打直時最多晚 0.2 ft；後輪剛剛好', () => {
+    const [half, reach] = [mToFt(car.tireWidthM) / 2, Math.sqrt(mToFt(car.tireRadiusM) ** 2 - (mToFt(car.tireRadiusM) - 0.5) ** 2)];
+    const drawn: Outline = [[-half, reach], [half, reach], [half, -reach], [-half, -reach]];
+    /** 往 towardRad 那個方向，外形從輪胎中心伸出去多遠；輪胎先轉 steerRad。 */
+    const extentFt = (outline: Outline, towardRad: number, steerRad = 0): number =>
+      Math.max(...outline.map(([x, y]) => x * Math.cos(towardRad + steerRad) + y * Math.sin(towardRad + steerRad)));
+    const sides = [-car.trackM / 2, car.trackM / 2];
+    const centers = [...sides.map((x) => [x, car.frontAxleM] as const), ...sides.map((x) => [x, -car.rearAxleM] as const)];
+    car.tiresM.forEach((tire, index) => {
+      const [x, y] = centers[index] ?? [NaN, NaN];
+      const outline = tire.map(([right, ahead]) => [mToFt(right - x), mToFt(ahead - y)] as const);
+      const isFront = index < 2;
+      for (let toward = 0; toward < 360; toward += 5) {
+        for (let steer = isFront ? -35 : 0; steer <= (isFront ? 35 : 0); steer += 5) {
+          const early = extentFt(outline, degToRad(toward)) - extentFt(drawn, degToRad(toward), degToRad(steer));
+          expect(early).toBeLessThan(isFront ? 0.3 : 1e-9);
+          expect(early).toBeGreaterThan(!isFront ? -1e-9 : steer === 0 ? -0.21 : -0.5);
+        }
+      }
+    });
   });
 
   test('倒車感應器從這台車的車尾量起；輪胎痕從後輪底下畫', () => {
