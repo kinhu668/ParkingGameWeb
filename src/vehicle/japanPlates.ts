@@ -4,7 +4,7 @@ import { Box3, BoxGeometry, BufferAttribute, Mesh, MeshStandardMaterial, Vector3
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEFAULT_SEED } from '../core/gameConfig';
 import { createRng } from '../core/rng';
-import { createAtlas, fillBox, write, type SignPainter } from '../props/japanSigns';
+import { createAtlas, fillBox, write, type AtlasCell, type SignPainter } from '../props/japanSigns';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import type { CarModelId } from './carModels';
 import type { PlayerCar, PlayerCarId } from './playerCars';
@@ -102,9 +102,9 @@ function platePainter({ kind, region, classNumber, kana, serial }: JapanPlate): 
   };
 }
 
-/** 幾塊車牌排在同一張圖上；on 把形狀的貼圖座標（0–1）換到第 index 塊。 */
-export function drawPlates(plates: readonly JapanPlate[]): { material: MeshStandardMaterial; on: (shape: BufferGeometry, index: number) => BufferGeometry } {
-  const { map, on } = createAtlas(plates.map((plate) => ({ ...SIZE_PX, paint: platePainter(plate) })), plates.length === 1 ? 512 : 1024);
+/** 幾塊車牌（後面可以再接別的貼紙）排在同一張圖上；on 把形狀的貼圖座標（0–1）換到第 index 塊。 */
+export function drawPlates(plates: readonly JapanPlate[], stickers: readonly AtlasCell[] = []): { material: MeshStandardMaterial; on: (shape: BufferGeometry, index: number) => BufferGeometry } {
+  const { map, on } = createAtlas([...plates.map((plate) => ({ ...SIZE_PX, paint: platePainter(plate) })), ...stickers], plates.length === 1 ? 512 : 1024);
   return { material: new MeshStandardMaterial({ map, roughness: VISUAL.plateRoughness }), on };
 }
 

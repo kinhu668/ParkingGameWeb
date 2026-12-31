@@ -114,7 +114,8 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       for (const [xM, yM] of wheel.centers) {
         expect(yM).toBeCloseTo(wheel.radiusM, 6);
         expect(xM + wheel.widthM / 2).toBeLessThanOrEqual(dims.widthM / 2 + ENVELOPE_TOLERANCE_M);
-        expect(xM - wheel.widthM / 2).toBeGreaterThan(dims.widthM / 4);
+        // 箱型貨車的車寬含後視鏡（車身 1.9 m），後軸量的是雙輪裡面那一顆。
+        expect(xM - wheel.widthM / 2).toBeGreaterThan(model === 'boxtruck' ? 1.9 / 4 : dims.widthM / 4);
       }
       const tire = boundsOf(wheel.tire);
       expect(tire.max.y).toBeCloseTo(wheel.radiusM, 2);
@@ -123,8 +124,8 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       const rim = boundsOf(wheel.rim);
       expect(rim.max.y).toBeLessThanOrEqual(wheel.radiusM);
       expect(wheel.rimRadiusM).toBeLessThan(wheel.radiusM);
-      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）。
-      expect(wheel.radiusM).toBeGreaterThan(0.28);
+      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）；輕型卡車是 12 吋的小輪子（半徑 0.268 m），高頂的輕型車是 14 吋（0.279 m）。
+      expect(wheel.radiusM).toBeGreaterThan(model === 'keitruck' ? 0.26 : model === 'keiwagon' ? 0.278 : 0.28);
       expect(wheel.radiusM).toBeLessThan(MIXED_CAR_MODEL_IDS.includes(model) ? 0.37 : 0.42);
     });
 

@@ -42,6 +42,7 @@ import {
 } from '../vehicle/carModelParts';
 import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../vehicle/carModels';
 import { drawPlates, japanPlateBoxes, parkedPlates } from '../vehicle/japanPlates';
+import { TRUCK_LIVERY, truckLivery } from '../vehicle/truckLivery';
 import type { ParkedCar, PropPlacement } from './lotLayout';
 import { occluderBox, registerOccluders, type OccluderPart } from './occluders';
 
@@ -72,7 +73,7 @@ const REST_LOOKS: Readonly<Record<Exclude<CarModelPart, 'paint' | 'accent'>, Res
   cargo: { roughness: 0.75, metalness: 0 },
 };
 /** 玻璃又高又大的工作車：車窗後面的駕駛室另外做（vehicle/cabSeats.ts）。 */
-const CAB_MODELS: ReadonlySet<CarModelId> = new Set<CarModelId>(['van', 'camper', 'flatbed', 'landscaper']);
+const CAB_MODELS: ReadonlySet<CarModelId> = new Set<CarModelId>(['van', 'camper', 'flatbed', 'landscaper', 'keitruck', 'boxtruck']);
 const TIRE_LOOK: RestLook = {
   color: VISUAL.tireColor,
   roughness: VISUAL.tireRoughness,
@@ -269,7 +270,8 @@ export function createParkedCars(
   const restMaterial = createRestMaterial(japan !== undefined);
   const cabMaterial = createRestMaterial(japan !== undefined);
   addCabSeats(cabMaterial);
-  const japanese = japan === undefined ? undefined : drawPlates(parkedPlates(cars.map(({ model }) => model), firstPlate, japan));
+  const models = cars.map(({ model }) => model);
+  const japanese = japan === undefined ? undefined : drawPlates(parkedPlates(models, firstPlate, japan), models.includes('boxtruck') ? TRUCK_LIVERY : []);
   // 車牌上的字：與玩家車的黑飾條同一種塑膠；日本的是整塊牌子連字一起貼。
   const plateMaterial = japanese?.material ?? createSurfaceMaterial('plastic', {
     space: 'local',
@@ -337,7 +339,8 @@ export function createParkedCars(
     const blanks = parts.body.get('plate');
     members.forEach((car) => {
       const plate = japanese === undefined || blanks === undefined ? parts.plateText(plates[car] ?? '') : japanese.on(japanPlateBoxes(blanks), car);
-      plateGeometries[car] = plate.applyMatrix4(carMatrices[car] ?? new Matrix4());
+      const lettering = model === 'boxtruck' && japanese !== undefined ? mergeGeometries([plate, truckLivery((shape, cell) => japanese.on(shape, cars.length + cell))]) : plate;
+      plateGeometries[car] = lettering.applyMatrix4(carMatrices[car] ?? new Matrix4());
     });
   }
 

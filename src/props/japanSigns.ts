@@ -110,7 +110,7 @@ function paintAtlas(cells: readonly AtlasCell[], regions: readonly Region[], sid
   return texture;
 }
 
-interface AtlasCell {
+export interface AtlasCell {
   readonly width: number;
   readonly height: number;
   readonly paint: SignPainter;

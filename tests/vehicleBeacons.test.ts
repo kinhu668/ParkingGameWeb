@@ -377,8 +377,8 @@ describe('燈周圍的光暈', () => {
         expect(point.color.g).toBeGreaterThan(point.color.r * 0.5);
       } else {
         expect(point.color.r).toBeGreaterThan(point.color.b * 2);
-        // 光暈在尾燈上，不在它與保險桿反光片的中間。
-        expect(point.position.y).toBeGreaterThan(0.6);
+        // 光暈在尾燈上，不在它與保險桿反光片的中間；輕型卡車的尾燈掛在貨斗的橫樑底下（0.57 m）。
+        expect(point.position.y).toBeGreaterThan(model === 'keitruck' ? 0.56 : 0.6);
       }
     }
   });

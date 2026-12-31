@@ -49,12 +49,13 @@ void seeCab( out vec3 inside, out float through ) {
   through = step( sill + 0.02, hit.y ) * step( hit.y, roof - 0.07 );
   inside = hit.y > roof - 0.07 ? ${vec3Of(VISUAL.headlinerColor)} * 0.5 : ${vec3Of(VISUAL.cabinTrimColor)} * 0.5;
 
-  vec3 hip = vec3( 0.0, 1.05, vCabin.w - 0.6 );
+  // 車頂低的（輕型卡車）坐得低一點，儀表板跟著。
+  vec3 hip = vec3( 0.0, min( 1.05, roof - 0.85 ), vCabin.w - 0.6 );
   float dashHalf = 0.5 * ( hip.z - 0.62 - vCabin.z );
-  float dash = boxEntry( from, ray, vec3( 0.0, 1.08, vCabin.z + dashHalf ), vec3( 0.88, 0.25, dashHalf ) );
+  float dash = boxEntry( from, ray, vec3( 0.0, hip.y + 0.03, vCabin.z + dashHalf ), vec3( 0.88, 0.25, dashHalf ) );
   if ( dash < nearest ) {
     nearest = dash;
-    inside = ${vec3Of(VISUAL.dashboardColor)} * ( from.y + ray.y * dash > 1.329 ? 0.8 : 0.4 );
+    inside = ${vec3Of(VISUAL.dashboardColor)} * ( from.y + ray.y * dash > hip.y + 0.279 ? 0.8 : 0.4 );
     through = 0.0;
   }
   // 視線經過椅子那一帶才走：每一步走「離最近的表面多遠」。

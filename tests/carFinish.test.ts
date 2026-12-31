@@ -93,7 +93,7 @@ describe('工作車的駕駛室（vehicle/cabSeats.ts）', () => {
       expect(shaped, model).toBe(!plain);
       return shaped;
     });
-    expect([...cabs].sort()).toEqual(['camper', 'flatbed', 'landscaper', 'van']);
+    expect([...cabs].sort()).toEqual(['boxtruck', 'camper', 'flatbed', 'keitruck', 'landscaper', 'van']);
   });
 });
 
