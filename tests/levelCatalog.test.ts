@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { WEATHER_IDS } from '../src/core/weather';
-import { obbCorners, obbFromFt, obbsOverlap, shapesOf, vehicleHits, vehicleObb, type ObbFt } from '../src/level/collision';
+import { obbCorners, obbFromFt, obbsOverlap, obstacleOf, shapesOf, vehicleHits, vehicleObb, vehicleWithin, type ObbFt } from '../src/level/collision';
 import {
   LEVELS,
   LEVEL_IDS,
@@ -371,9 +371,11 @@ describe('起點停在車位裡的關卡（安全出車）', () => {
     }
     const index = session.contactUntil.findIndex((until) => until > 0);
     const hit = level.layout.obstacles?.[index];
+    // 撞到之後車停在前一步的位置：離車不到 0.2 ft 的那幾塊就是碰到的（路緣與緊貼在後面的燈桿是同一個東西）。
+    const touched = hit === undefined ? [] : shapesOf(hit).filter((shape) => vehicleWithin(session.vehicle, obstacleOf([shape]), ftToM(0.2)));
     return {
       freeFt: mToFt(Math.hypot(session.vehicle.x - start.x, session.vehicle.z - start.z)),
-      what: index < 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? (hit !== undefined && shapesOf(hit).every(({ low }) => low === true) ? 'curb' : 'site')),
+      what: touched.length === 0 ? 'nothing' : (level.obstaclesFt[index]?.type ?? (touched.every(({ low }) => low === true) ? 'curb' : 'site')),
     };
   }
 
