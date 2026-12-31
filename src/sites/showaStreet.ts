@@ -56,7 +56,7 @@ export const SHOWA_STREET: SitePlan = {
   afterglow: true,
   // 夕陽快下山了：店裡的燈、鈴蘭燈剛點亮，加在天光上面。
   light: { area: [-120, -34, 130, 34], height: 30, brightness: 0.5, reflectionAt: { x: 10, z: 0 } },
-  firstLook: { eye: [52, 7, 3.5], lookAt: [-60, 11, -1] },
+  firstLook: { eye: [100, 9, 2.5], lookAt: [-60, 15, -1], fovDeg: 25 },
   gutterLids: [
     { z: DRAIN, x0: -420, x1: 420 },
     { z: -DRAIN, x0: -420, x1: -GRATES },
