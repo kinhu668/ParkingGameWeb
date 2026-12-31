@@ -3,10 +3,11 @@ import { Mesh, type BufferGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
 import { createParkedCars } from '../src/props/parkedCars';
 import { createCarMesh } from '../src/vehicle/carMesh';
-import { CAR_MODEL_IDS, type CarModelId } from '../src/vehicle/carModels';
+import { CAR_MODEL_IDS, carModelDimsM, type CarModelId } from '../src/vehicle/carModels';
 import { drawPlates, japanPlateBoxes, parkedPlates, playerPlate } from '../src/vehicle/japanPlates';
 import { createCarModelParts } from '../src/vehicle/carModelParts';
 import { PLAYER_CARS } from '../src/vehicle/playerCars';
+import { TRUCK_LIVERY, truckLivery } from '../src/vehicle/truckLivery';
 import { SITE_LEVELS } from './siteLevels';
 
 /** 真的在用的地名裡，和編的比較像的幾個：不能撞到。 */
@@ -56,6 +57,18 @@ describe('日本的車牌', () => {
       return [Math.min(...us!), Math.max(...us!), Math.min(...vs!), Math.max(...vs!)].map((value) => value.toFixed(3)).join();
     });
     expect(new Set(cells).size).toBe(3);
+  });
+
+  test('送貨卡車的店名貼在車身兩側與車尾，不超出車身；其他車沒有', () => {
+    const lettering = truckLivery((shape) => shape);
+    const [width, height, length] = sizeOf(lettering);
+    const dims = carModelDimsM('boxtruck');
+    expect(TRUCK_LIVERY).toHaveLength(2);
+    expect(width).toBeLessThan(dims.widthM);
+    expect(height).toBeLessThan(0.65);
+    expect(length).toBeLessThan(dims.lengthM);
+    const counts = (['boxtruck', 'boxvan'] as const).map((model) => platesOf(createParkedCars(carsOf([model]), 'low', undefined, 0, '東都')).geometry.getAttribute('position').count);
+    expect(counts).toEqual([48 + lettering.getAttribute('position').count, 48]);
   });
 
   test('停著的車：前後各一塊 33 × 16.5 公分，位置和加州的一樣；原本的牌面不畫', () => {
