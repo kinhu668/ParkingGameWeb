@@ -61,5 +61,10 @@ export const ONSEN_STREET: SitePlan = {
   hazeScale: 1.6,
   light: { area: [-26, -52, 75, 112], height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
   river: { x0: 0, x1: ONSEN_BANK, dropFt: 7 },
+  steam: [
+    // 溫泉水流進河裡；足湯的池子。
+    { rect: [3, -150, ONSEN_BANK - 3, 150], heightFt: -7, puffs: 44, sizeFt: 9, riseFt: 9, strength: 0.2 },
+    { rect: [-31, -13, -25, 13], heightFt: 1.3, puffs: 14, sizeFt: 3.2, riseFt: 6, strength: 0.34 },
+  ],
   firstLook: { eye: [-9, 13, 112], lookAt: [-1, 9, 0], fovDeg: 46 },
 };

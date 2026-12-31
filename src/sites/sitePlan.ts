@@ -387,4 +387,13 @@ export interface SitePlan {
   readonly river?: { readonly x0: number; readonly x1: number; readonly dropFt: number };
   /** 落櫻：area 裡一直有花瓣飄下來（effects/petals.ts）；地上到處散著幾片，along（x）是積成一條的路緣與牆腳。 */
   readonly petals?: { readonly area: RectFt; readonly along: readonly number[] };
+  /** 熱氣從哪裡冒出來（effects/steam.ts）：離地多高、幾團、一團最後多大、升多高（英尺）、多濃（0–1）。 */
+  readonly steam?: readonly {
+    readonly rect: RectFt;
+    readonly heightFt: number;
+    readonly puffs: number;
+    readonly sizeFt: number;
+    readonly riseFt: number;
+    readonly strength: number;
+  }[];
 }

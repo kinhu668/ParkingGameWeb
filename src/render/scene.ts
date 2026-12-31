@@ -26,6 +26,7 @@ import { createParkingTower } from '../effects/parkingTower';
 import { createPetals } from '../effects/petals';
 import { createSceneEffects } from '../effects/sceneEffects';
 import { createSnow } from '../effects/snow';
+import { createSteam } from '../effects/steam';
 import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
 import { NO_ALARMS, type AlarmState, type LampMotion } from '../level/alarm';
@@ -894,6 +895,9 @@ export function createGameScene(
   effects.root.userData[SKIP_GROUND_REFLECTION] = true;
   if (preset.snow && ambientFx) {
     effects.root.add(createSnow(quality.level, DEFAULT_SEED, rippleTime, siteLight));
+  }
+  if (site?.steam !== undefined && ambientFx) {
+    effects.root.add(createSteam(site.steam, quality.level, DEFAULT_SEED, rippleTime, siteLight));
   }
   onGround.add(effects.root);
 
