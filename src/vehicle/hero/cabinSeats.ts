@@ -27,6 +27,23 @@ const PROFILE: readonly (readonly [across: number, bolster: number, depth: numbe
   [0.72, 0, 1.05, 'shell'],
   [0, 0, 1.1, 'shell'],
 ];
+/** 又直又窄的高背椅：正面全是布，側面和背後是殼。 */
+const HIGHBACK: typeof PROFILE = [
+  [0, 0, 0, 'center'],
+  [0.3, 0.02, 0, 'center'],
+  [0.56, 0.08, 0, 'center'],
+  [0.6, 0, 0, 'center'],
+  [0.6, 0, 0, 'side'],
+  [0.68, 0.5, 0, 'side'],
+  [0.8, 1, 0, 'side'],
+  [0.92, 0.8, 0.02, 'side'],
+  [0.98, 0.4, 0.12, 'side'],
+  [0.98, 0.4, 0.12, 'shell'],
+  [1, 0.1, 0.35, 'shell'],
+  [0.97, 0, 0.75, 'shell'],
+  [0.86, 0, 1, 'shell'],
+  [0, 0, 1.08, 'shell'],
+];
 /** 一整圈：右半邊接鏡射的左半邊。 */
 const ringOf = (half: typeof PROFILE) => [
   ...half.map((point) => [1, point] as const),
@@ -35,6 +52,8 @@ const ringOf = (half: typeof PROFILE) => [
 const RING = ringOf(PROFILE);
 /** 遠看的車：只留轉折的點。 */
 const PLAIN_RING = ringOf(PROFILE.filter((_, index) => [0, 3, 4, 7, 10, 12, 13, 15].includes(index)));
+const RINGS = [RING, PLAIN_RING] as const;
+const HIGHBACK_RINGS = [ringOf(HIGHBACK), ringOf(HIGHBACK.filter((_, index) => [0, 3, 4, 6, 8, 9, 11, 13].includes(index)))] as const;
 
 /** 一站：沿長度的位置、半寬、側翼多高、中間鼓多少、多厚。 */
 type Station = readonly [along: number, half: number, bolster: number, bulge: number, depth: number];
@@ -46,8 +65,9 @@ function upholster(
   map: (across: number, out: number, along: number) => Point3,
   looks: Readonly<Record<Fabric, Look>>,
   outward: readonly [first: Point3, last: Point3],
+  [near, far]: typeof RINGS = RINGS,
 ): void {
-  const ring = stations.length > 8 ? RING : PLAIN_RING;
+  const ring = stations.length > 8 ? near : far;
   const rows = stations.map(([along, half, bolster, bulge, depth]) =>
     ring.map(([side, [across, rise, thick]]) =>
       map(side * across * half, bulge * (1 - across * across) + bolster * rise - depth * thick, along),
@@ -108,6 +128,28 @@ function createSeat({ style, shape, eye, high }: Bay, seatY: number): PartMesh {
         tube(back, [[sign * 0.055, 0.55, 0.03], [sign * 0.055, 0.64, 0.02]], 0.006, 8, look(0xb8babd, 0.25, 1));
       }
     }
+  } else if (kind === 'highback') {
+    upholster(
+      back,
+      sample(
+        pick(
+          [-0.02, 0.03, 0.12, 0.22, 0.32, 0.4, 0.46, 0.57, 0.61, 0.64, 0.662, 0.678, 0.69, 0.697, 0.7],
+          [-0.02, 0.12, 0.3, 0.45, 0.6, 0.66, 0.7],
+        ),
+        sew([0.525]),
+        [
+          curve([-0.04, 0.2], [0.08, 0.222], [0.25, 0.225], [0.36, 0.2], [0.45, 0.163], [0.545, 0.139], [0.605, 0.131], [0.64, 0.12], [0.668, 0.1], [0.685, 0.078], [0.7, 0.03]),
+          curve([-0.04, 0.04], [0.1, 0.075], [0.28, 0.068], [0.42, 0.035], [0.55, 0.012], [0.7, 0.002]),
+          curve([-0.04, 0], [0.12, 0.02], [0.3, 0.006], [0.5, 0.01], [0.6, 0.022], [0.7, 0.004]),
+          curve([-0.04, 0.09], [0.2, 0.1], [0.45, 0.078], [0.6, 0.062], [0.67, 0.045], [0.7, 0.018]),
+        ],
+      ),
+      // 坐得低、椅背高：頂端照照片在眼睛上面 4 公分。
+      (across, out, along) => onBack(across, out, 1.05 * along),
+      looks,
+      [[0, -1, 0], [0, 1, 0]],
+      HIGHBACK_RINGS,
+    );
   } else {
     upholster(
       back,
@@ -142,14 +184,15 @@ function createSeat({ style, shape, eye, high }: Bay, seatY: number): PartMesh {
   mesh.append(back, place([0, 0, 0], RECLINE_RAD));
 
   // 椅墊：從椅背的底往前，前緣往下圓。
+  const narrow = kind === 'highback' ? 0.9 : 1;
   const drop = curve([0, 0.02], [0.18, 0], [0.38, 0.022], [0.43, 0.017], [0.465, 0], [0.485, -0.02], [0.495, -0.045]);
   upholster(
     mesh,
     sample(
       pick([0, 0.06, 0.22, 0.3, 0.36, 0.4, 0.43, 0.455, 0.473, 0.486, 0.495], [0, 0.18, 0.38, 0.495]),
-      sew([0.12, 0.19, 0.26]),
+      sew(kind === 'highback' ? [] : [0.12, 0.19, 0.26]),
       [
-        curve([0, 0.225], [0.18, 0.245], [0.38, 0.25], [0.45, 0.243], [0.495, 0.215]),
+        curve([0, narrow * 0.225], [0.18, narrow * 0.245], [0.38, narrow * 0.25], [0.45, narrow * 0.243], [0.495, narrow * 0.215]),
         curve([0, 0.03], [0.18, 0.06], [0.38, 0.05], [0.44, 0.034], [0.495, 0.004]),
         curve([0, 0], [0.2, 0.004], [0.4, 0.016], [0.495, 0]),
         curve([0, 0.12], [0.3, 0.13], [0.44, 0.12], [0.495, 0.06]),

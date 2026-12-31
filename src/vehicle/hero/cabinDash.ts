@@ -11,6 +11,7 @@ const GLOSS = look(0x101113, 0.18);
 const SEAM = look(0x101113, 0.95);
 const BUTTON = look(0x26272a, 0.5);
 const MARK = look(0xb9bcc0, 0.6);
+const RED = look(0xb3231c, 0.45);
 
 /** 軸朝 +Z（朝著看的人）的旋轉面。 */
 export const lathe = (rings: readonly Ring[], count: number): PartMesh =>
@@ -204,10 +205,16 @@ function stackItem(
       }
       return;
     case 'knobs':
+    case 'hazard':
       tile(solid, surface, [u0, u1, v0, v1], accent, { raise: 0.003, bevel: 0.0015 });
       for (const side of [-1, 0, 1]) {
         const radius = Math.min(0.42 * (v1 - v0), 0.27 * half);
         const at = onSurface(surface, middle + side * 0.64 * half, center, 0.003);
+        if (kind === 'hazard' && side < 0) {
+          // 左邊的旋鈕換成紅色的警示燈按鈕。
+          solid.append(lathe([[0, 0.6 * radius, RED], [0.008, 0.56 * radius, RED], [0.009, 0, RED]], high ? 16 : 6), at);
+          continue;
+        }
         solid.append(lathe([[0, 1.2 * radius, BLACK, 0.6], [0.002, 1.17 * radius, BLACK]], high ? 20 : 8), at);
         knob(solid, at, radius, BUTTON, high);
       }
@@ -265,6 +272,36 @@ function addHood(mesh: PartMesh, bay: Bay, endY: number): void {
   const inside = ring(0, HOOD_INSET_M, 1, 0).map(([x, y]): Point3 => [x, y, center[2] - (y - center[1]) * Math.tan(tilt)]);
   mesh.grid([fold, inside], look(0x1b1c1f, 0.85), { closed: true, outward: [0, 0, 1], open: 0.6 });
   cap(mesh, inside, look(0x141517, 0.6), [0, Math.sin(tilt), Math.cos(tilt)], 0.6);
+}
+
+/** 各自獨立的圓筒錶座：捲過的筒口朝著駕駛，後半截收進儀表板裡；中間一塊同色的座把它們連起來。 */
+function addPods(mesh: PartMesh, bay: Bay, finish: Look): void {
+  const { dials } = bay.style.gauges;
+  const panel = gaugePanel(bay).at;
+  for (const { at, radius } of dials) {
+    const [outer, inner] = [1.45 * radius, 1.1 * radius];
+    mesh.append(
+      lathe(
+        [
+          [-0.15, 0.62 * outer, finish],
+          [-0.08, 0.9 * outer, finish],
+          [-0.02, 0.99 * outer, finish],
+          [0.034, outer, finish],
+          [0.041, 0.975 * outer, finish],
+          [0.043, 0.93 * outer, finish],
+          [0.04, inner + 0.002, finish],
+          [0.004, inner, BLACK, 0.4],
+        ],
+        bay.high ? 36 : 14,
+      ),
+      panel.clone().multiply(place([at[0], at[1], 0])),
+    );
+  }
+  const [first, last] = [dials[0], dials[dials.length - 1]];
+  if (first !== undefined && last !== undefined) {
+    const width = last.at[0] - first.at[0];
+    mesh.append(pillow([width, 0.075, 0.14], 0.03, finish, { steps: bay.high ? [14, 3] : [8, 1], power: 4 }), panel.clone().multiply(place([(first.at[0] + last.at[0]) / 2, -0.012, -0.075])));
+  }
 }
 
 /** 圓錶一圈的角度：從左下（0）順時針到右下（1）。 */
@@ -381,11 +418,13 @@ export function createDash(bay: Bay): DashParts {
   const lip = eye[2] - hood.ahead;
   /** 副駕駛在哪一邊：1 = 右（左駕）、−1 = 左（右駕）。 */
   const passenger = -Math.sign(eye[0]);
+  /** 靠駕駛的上緣有多高。 */
+  const level = (x: number): number => edge.y - (dash.droop ?? 0) * (x / reach) ** 4;
   /** 軟墊的上面是平的：從上緣直直接到前擋底下。 */
   const top = (x: number) => {
     const near = edge.z + dash.wrap * (x / reach) ** 2;
     const far = Math.min(front.z + 0.17 * x * x, near - 0.06);
-    return { near, far, height: (z: number): number => edge.y + ((front.y - edge.y) * (near - z)) / (near - far) };
+    return { near, far, height: (z: number): number => level(x) + ((front.y - level(x)) * (near - z)) / (near - far) };
   };
   /** pit：儀表罩底下往下挖多深，錶板才不會埋在儀表板裡。 */
   const section = (x: number, pit = 0): readonly (readonly [number, number])[] => {
@@ -393,9 +432,12 @@ export function createDash(bay: Bay): DashParts {
     const back = Math.max(lip - 0.11, far + 0.01);
     return roundPath(
       [
-        [near - dash.tuck - 0.13, edge.y - dash.height - 0.05, 0],
+        // 圓滾滾的儀表板底下還有一片直的暗板子，其他的往前收到腳踏板上面。
+        dash.roll === true
+          ? [near - dash.tuck - 0.03, edge.y - dash.height - 0.09, 0]
+          : [near - dash.tuck - 0.13, edge.y - dash.height - 0.05, 0],
         [near - dash.tuck, edge.y - dash.height, 0.03],
-        [near - (dash.tuck * pit) / dash.height, edge.y - pit, pit > 0 ? 0.004 : dash.round],
+        [near - (dash.tuck * pit) / dash.height, level(x) - pit, pit > 0 ? 0.004 : dash.round],
         [back, pit > 0 ? edge.y - pit : height(back), 0],
         [back - 0.004, height(back - 0.004), 0],
         [far, front.y, 0],
@@ -408,13 +450,14 @@ export function createDash(bay: Bay): DashParts {
   const shares = high ? [-1, -0.97, -0.85, 0.12, 0.25, 0.37, 0.5, 0.6, 0.7, 0.78, 0.85, 0.97, 1] : [-1, 0.2, 0.6, 1];
   // 坑比罩子的內壁寬一點點、比外壁窄，才看不到；邊上那一站重複一次，成為摺線。
   const pitHalf = hood.halfWidth - 0.012;
+  const pitM = hood.pods === undefined ? 0.125 : 0;
   const stations = [
     ...shares.map((share) => ({ x: passenger * share * reach, pit: 0, end: Math.abs(share) === 1 ? passenger * share : 0 })),
-    ...(high ? [-1 / 3, 1 / 3] : []).map((share) => ({ x: eye[0] + share * pitHalf, pit: 0.125, end: 0 })),
+    ...(high ? [-1 / 3, 1 / 3] : []).map((share) => ({ x: eye[0] + share * pitHalf, pit: pitM, end: 0 })),
     ...[-1, 1].flatMap((side) => [
       { x: eye[0] + side * (pitHalf + 0.0015), pit: 0, end: 0 },
       { x: eye[0] + side * (pitHalf + 0.0015), pit: 0, end: 0 },
-      { x: eye[0] + side * pitHalf, pit: 0.125, end: 0 },
+      { x: eye[0] + side * pitHalf, pit: pitM, end: 0 },
     ]),
   ].sort((a, b) => a.x - b.x);
   solid.grid(
@@ -505,7 +548,7 @@ export function createDash(bay: Bay): DashParts {
     tile(solid, surface, [rect[0] - gap, rect[1] + gap, rect[2] - gap, rect[3] + gap], SEAM, { raise: 0.0008, bevel: 0.0004, steps: [3, 3] });
     tile(solid, surface, rect, finish, { raise: 0.0018, bevel: 0.0014, steps: [3, 3] });
   };
-  if (high) {
+  if (high && dash.roll !== true) {
     lid(onSide(inner, outer, faceEnd, faceEnd + 0.56 * dash.height), dash.lower);
     tile(solid, surface, onSide((inner + outer) / 2 - 0.03, (inner + outer) / 2 + 0.03, faceEnd + 0.56 * dash.height - 0.024, faceEnd + 0.56 * dash.height - 0.008), BUTTON, { raise: 0.009, bevel: 0.002 });
     if (dash.airbag) {
@@ -514,8 +557,10 @@ export function createDash(bay: Bay): DashParts {
       tile(solid, surface, onSide(inner, reach - 0.14, -dash.round - 0.055, -dash.round - 0.012), SEAM, { raise: 0.001, bevel: 0.0006, open: 0.35 });
       tile(solid, surface, onSide(inner - 0.004, reach - 0.136, -dash.round - 0.063, -dash.round - 0.055), dash.pad, { raise: 0.012, bevel: 0.004 });
     }
+  }
+  const far = Math.hypot(edge.z - front.z, edge.y - front.y);
+  if (high) {
     // 除霧的長條出風口，以及駕駛膝蓋前面的飾板。
-    const far = Math.hypot(edge.z - front.z, edge.y - front.y);
     for (const side of [-1, 1]) {
       const [near, end] = [0.07, reach - 0.2];
       const [low, up] = [far - 0.062, far - 0.044];
@@ -529,7 +574,23 @@ export function createDash(bay: Bay): DashParts {
     lid(onSide(-reach + 0.03, -stack.halfWidth - 0.03, faceEnd, faceEnd + 0.4 * dash.height), dash.lower);
   }
 
-  addHood(solid, bay, top(eye[0]).height(lip - hood.length) - 0.012);
+  if (dash.roll === true) {
+    const spine = stack.halfWidth + 0.004;
+    tile(solid, surface, [-spine, spine, -dash.round - 0.012, far - 0.075], dash.pad, { raise: 0.018, bevel: 0.011, skirt: 0.02, steps: [2, high ? 24 : 12] });
+    // 喇叭：一圈鼓起來的邊，裡面是黑的網。
+    for (const side of [-1, 1]) {
+      const at = onSurface(surface, side * (spine + 0.135), dash.round + 0.085).multiply(new Matrix4().makeScale(0.095, 0.052, 1));
+      solid.append(
+        lathe([[-0.012, 1.3, dash.pad], [0.012, 1.17, dash.pad], [0.019, 1.04, dash.pad], [0.017, 0.98, dash.pad], [0.017, 0.98, SEAM], [0.021, 0.5, SEAM], [0.022, 0, SEAM]], high ? 30 : 10),
+        at,
+      );
+    }
+  }
+  if (hood.pods === undefined) {
+    addHood(solid, bay, top(eye[0]).height(lip - hood.length) - 0.012);
+  } else {
+    addPods(solid, bay, hood.pods);
+  }
   const panel = gaugePanel(bay).at;
   if (style.gauges.bars) {
     addBars(glow, panel, high);

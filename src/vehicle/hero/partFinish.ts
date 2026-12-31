@@ -49,6 +49,15 @@ float partRelief( int grain, vec2 p ) {
   }
   return partNoise( p * 620.0 );
 }
+/** 斑馬紋的布：1 是亮的底、0 是黑的條紋。條紋順著 p.y，左右搖擺、粗細不一，有的地方併在一起；太遠分不清就變成一片灰。 */
+float partZebra( vec2 p ) {
+  float sway = 3.6 * partNoise( p * vec2( 5.0, 8.0 ) ) + 1.1 * partNoise( p * vec2( 15.0, 24.0 ) + 5.0 );
+  float at = p.x * 42.0 + sway;
+  float wave = abs( 2.0 * fract( at ) - 1.0 );
+  float edge = 0.48 + 0.6 * ( partNoise( p * vec2( 30.0, 18.0 ) + 11.0 ) - 0.5 );
+  float soft = 0.05 + fwidth( p.x * 42.0 ) + fwidth( sway );
+  return mix( smoothstep( edge - soft, edge + soft, wave ), 0.52, smoothstep( 0.5, 1.1, soft ) );
+}
 `
   .replaceAll('GRAIN_CLOTH', String(GRAIN.cloth))
   .replaceAll('GRAIN_CARPET', String(GRAIN.carpet))
@@ -83,6 +92,10 @@ if ( grain == ${GRAIN.brushed} || grain == ${GRAIN.slotted} ) {
   vec3 uAxis = alongX ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
   vec3 vAxis = alongY ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );
   float seen = 1.0 - smoothstep( 0.0005, 0.0016, length( fwidth( p ) ) );
+  if ( grain == ${GRAIN.zebra} ) {
+    diffuseColor.rgb *= mix( 0.07, 1.0, partZebra( p ) );
+    grain = ${GRAIN.cloth};
+  }
   float relief = partRelief( grain, p );
   float reach = 0.0006;
   vec2 lean = vec2( partRelief( grain, p + vec2( reach, 0.0 ) ), partRelief( grain, p + vec2( 0.0, reach ) ) ) - relief;

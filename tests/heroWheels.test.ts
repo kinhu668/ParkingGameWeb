@@ -1,4 +1,4 @@
-// 六台跑車的輪子：尺寸照車款表、轉向與滾動的層次、外側朝外、幾何乾淨、面數在預算內。不開 WebGL。
+// 七台跑車的輪子：尺寸照車款表、轉向與滾動的層次、外側朝外、幾何乾淨、面數在預算內。不開 WebGL。
 import { Box3, Raycaster, Vector3, type Material, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { createHeroWheels, type RimStyleId } from '../src/vehicle/hero/wheels';
@@ -12,7 +12,8 @@ const RIMS = {
   hothatch: 'sevenSpoke',
   turbosedan: 'fiveTwin',
   boxersedan: 'meshTen',
-} as const satisfies Readonly<Record<Exclude<PlayerCarId, 'sedan' | 'keiroadster'>, RimStyleId>>;
+  keiroadster: 'steelHoles',
+} as const satisfies Readonly<Record<Exclude<PlayerCarId, 'sedan'>, RimStyleId>>;
 const CASES = (Object.keys(RIMS) as (keyof typeof RIMS)[]).flatMap((id) =>
   (['high', 'low'] as const).map((detail) => [id, detail] as const),
 );

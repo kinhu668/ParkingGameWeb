@@ -92,9 +92,11 @@ describe.each(CASES)('%s（%s）', (id, detail) => {
     }
   });
 
-  test('後視鏡不算碰撞面：都突出在車身外面，離地 2.5 ft 以上（比路緣、輪擋、三角錐的座都高）', () => {
+  // 輕型敞篷車矮很多：後視鏡的底離地 2.43 ft。
+  const lowestFt = id === 'keiroadster' ? 2.4 : 2.5;
+  test(`後視鏡不算碰撞面：都突出在車身外面，離地 ${lowestFt} ft 以上（比路緣、輪擋、三角錐的座都高）`, () => {
     const mirrors = vertices.filter(({ mirror }) => mirror);
     expect(Math.max(...mirrors.map(({ right }) => right))).toBeGreaterThan(mToFt(car.bodyWidthM) / 2);
-    expect(Math.min(...mirrors.map(({ up }) => up))).toBeGreaterThan(2.5);
+    expect(Math.min(...mirrors.map(({ up }) => up))).toBeGreaterThan(lowestFt);
   });
 });

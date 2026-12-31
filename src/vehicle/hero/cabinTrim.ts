@@ -13,7 +13,7 @@ const METAL = look(0xa9acb0, 0.28, 1);
 
 /** 地板、腳踏的斜面、防火牆、座椅後面（後座椅墊底下）的立面、中央通道。 */
 export function addFloor(mesh: PartMesh, { shape, style, high, rearZ, arch }: Bay): void {
-  const { carpet, tunnel } = style.trim;
+  const { carpet, tunnel, mat = carpet } = style.trim;
   const { floorYM: floor, cowl } = shape;
   const wall = cowl.zM + 0.07;
   const end = style.open ? rearZ : rearZ - 0.37;
@@ -52,10 +52,11 @@ export function addFloor(mesh: PartMesh, { shape, style, high, rearZ, arch }: Ba
   // 腳踏墊：略高的一塊，邊緣一圈滾邊。
   const ground: Surface = (x, along) => [x, floor, -along];
   for (const side of [-1, 1]) {
-    const x = side * 0.4;
+    // 窄的車往中間靠，才不會插進門檻。
+    const x = side * Math.min(0.4, shape.halfWidthM(floor, wall + 0.33) - 0.225);
     const [near, far] = [-(wall + 0.75), -(wall + 0.33)];
     tile(mesh, ground, [x - 0.2, x + 0.2, near, far], look(0x111214, 0.95), { raise: 0.008, bevel: 0.003 });
-    tile(mesh, ground, [x - 0.19, x + 0.19, near + 0.01, far - 0.01], carpet, { raise: 0.0095, bevel: 0.002 });
+    tile(mesh, ground, [x - 0.19, x + 0.19, near + 0.01, far - 0.01], mat, { raise: 0.0095, bevel: 0.002 });
   }
 }
 

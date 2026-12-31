@@ -1,4 +1,4 @@
-// 六台跑車的車艙：貼著車身給的形狀、駕駛的眼睛看出去不被擋住、儀表板與後視鏡在該在的地方、幾何乾淨、面數在預算內。
+// 七台跑車的車艙：貼著車身給的形狀、駕駛的眼睛看出去不被擋住、儀表板與後視鏡在該在的地方、幾何乾淨、面數在預算內。
 // 不開 WebGL。車艙的形狀是照片量的大概值，不是真的車身。
 import {
   Box3,
@@ -17,7 +17,7 @@ import { CABIN_STYLES, createCabin, type CabinShape } from '../src/vehicle/hero/
 import { PLAYER_CARS, japaneseCar } from '../src/vehicle/playerCars';
 import { compiled, expectCleanGeometry, expectSameGeometry, meshNamed, meshesOf, triangleCount } from './heroPartsHelpers';
 
-type HeroId = Exclude<keyof typeof CABIN_STYLES, 'keiroadster'>;
+type HeroId = keyof typeof CABIN_STYLES;
 type Spot = readonly [zM: number, yM: number];
 
 /** 前擋下緣、前擋上緣、後擋上緣、窗台與地板的高度、窗台那麼高的地方的半寬。前擋往兩側彎，車頂中間高、往後先高起來。 */
@@ -55,6 +55,7 @@ const SHAPES: Readonly<Record<HeroId, CabinShape>> = {
   hothatch: shapeOf([-0.8, 0.935], [-0.12, 1.305], [1.15, 1.31], 0.9, 0.2, 0.75),
   turbosedan: shapeOf([-0.87, 0.965], [-0.21, 1.345], [0.875, 1.345], 0.935, 0.21, 0.76),
   boxersedan: shapeOf([-0.79, 0.955], [-0.16, 1.345], [0.99, 1.345], 0.925, 0.21, 0.76),
+  keiroadster: shapeOf([-0.76, 0.79], [-0.115, 1.125], [0.62, 1.1], 0.75, 0.21, 0.61),
 };
 const HEROES = Object.keys(SHAPES) as HeroId[];
 const CASES = HEROES.flatMap((id) =>
@@ -160,8 +161,9 @@ describe.each(CASES)('%s 的車艙（%s，%s）', (id, detail, _side, car) => {
   });
 
   test('往下 30° 是儀表板；從方向盤的圈裡看得到大半個錶面', () => {
-    // 往中線那一邊看得多一點，往車門那一邊很快就是門板。
-    for (const azimuth of [-20, -10, 0, 10, 20, -35 * Math.sign(eye.x)]) {
+    // 往中線那一邊看得多一點，往車門那一邊很快就是門板。窄的輕型車坐得離中線近，再轉就越過中控台了。
+    const toMiddle = id === 'keiroadster' ? 27 : 35;
+    for (const azimuth of [-20, -10, 0, 10, 20, -toMiddle * Math.sign(eye.x)]) {
       const hit = firstHit(meshes, eye, lookDirection(azimuth, -30));
       expect(['cabin:dashboard', 'cabin:gauges', 'steeringWheel:rim']).toContain(hit?.object.name);
       expect(hit?.distance).toBeLessThan(1.2);
@@ -215,7 +217,7 @@ describe.each(CASES)('%s 的車艙（%s，%s）', (id, detail, _side, car) => {
 });
 
 test('有車頂的車：兩片遮陽板在前座的前上方，中間空著', () => {
-  for (const id of HEROES.filter((hero) => hero !== 'softtop')) {
+  for (const id of HEROES.filter((hero) => !CABIN_STYLES[hero].open)) {
     const { eyeM } = PLAYER_CARS[id];
     const { header } = SHAPES[id];
     const { root } = createCabin(PLAYER_CARS[id], SHAPES[id], CABIN_STYLES[id], 'high', false);
@@ -235,7 +237,7 @@ test('敞篷的只有前座，其他車的後座在後輪前面、不碰到輪�
     root.updateMatrixWorld(true);
     const seats = new Box3().setFromObject(meshNamed(root, 'cabin:seats'), true);
     const behindEye = seats.max.z + car.eyeM[2];
-    if (id === 'softtop') {
+    if (CABIN_STYLES[id].open) {
       expect(behindEye).toBeLessThan(0.45);
     } else {
       expect(behindEye).toBeGreaterThan(0.6);

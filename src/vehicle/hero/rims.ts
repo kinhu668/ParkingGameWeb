@@ -1,4 +1,4 @@
-// 六種輪圈。做法照真的鋁圈：一整片有弧度的盤面，在上面「開窗」，窗與窗之間留下來的就是輪輻。
+// 七種輪圈。做法照真的鋁圈：一整片有弧度的盤面，在上面「開窗」，窗與窗之間留下來的就是輪輻。
 // 窗緣的倒角、輪輻的稜、輪轂的凹陷都由「離窗緣多遠」與「離軸心多遠」算出高度，所以輪輻接輪轂、接外圈的地方自然是圓角。
 // 盤面以外的唇、桶身、中央蓋、螺帽是旋轉面。
 // 尺寸以輪圈半徑為 1；x 是離輪圈外緣那個平面多遠（負的是凹進去），最後才乘上公尺。軸沿本地 X、外側朝 +X、角度從 +Y 往 +Z。
@@ -7,7 +7,7 @@ import { degToRad } from '../../core/units';
 import type { VehicleDetail } from '../../render/quality';
 import { PartMesh, curve, look, turn, type Look, type Ring } from './partMesh';
 
-export type RimStyleId = 'eightSpoke' | 'tenSpoke' | 'sixSpoke' | 'sevenSpoke' | 'fiveTwin' | 'meshTen';
+export type RimStyleId = 'eightSpoke' | 'tenSpoke' | 'sixSpoke' | 'sevenSpoke' | 'fiveTwin' | 'meshTen' | 'steelHoles';
 
 /** 盤面上的一點：[y, z]。 */
 type Flat = readonly [y: number, z: number];
@@ -18,6 +18,8 @@ interface Window {
   readonly outer: number;
   readonly corners: readonly [inner: number, outer: number];
   readonly steps: readonly [rim: number, hub: number];
+  /** 左右兩側各取幾個點，近看與遠看；不給 = 7 與 4。 */
+  readonly sides?: readonly [high: number, low: number];
 }
 
 interface RimDesign {
@@ -41,6 +43,10 @@ interface RimDesign {
   readonly shoulder: readonly (readonly [x: number, r: number, open?: number])[];
   /** 輪轂比盤面再陷下去多深（圓筒形的井，螺帽鎖在井底）；0 = 平的。 */
   readonly well: number;
+  /** 輪轂像碗一樣陷下去：由輪轂的外緣往中央蓋，[x, 半徑, 多開闊]。 */
+  readonly bowl?: readonly (readonly [x: number, r: number, open?: number])[];
+  /** 盤面後面墊一片黑的（鋼圈的孔看進去是黑的），桶身也從這裡才開始。 */
+  readonly backing?: number;
   /** 中央蓋的半徑與高度。 */
   readonly cap: readonly [radius: number, rise: number];
   /** 螺帽：幾顆、離軸心多遠、第一顆的角度（度）、陷在多大的圓孔裡（0 = 直接鎖在平面上）。 */
@@ -51,6 +57,8 @@ interface RimDesign {
   readonly lip: Look;
   readonly nut: Look;
   readonly capLook: Look;
+  /** 中央蓋裡面那一片另外的顏色。 */
+  readonly capFace?: Look;
 }
 
 const polar = (r: number, angle: number): Flat => [r * Math.cos(angle), r * Math.sin(angle)];
@@ -67,6 +75,7 @@ const parallel = (offset: number) => (r: number): number => Math.asin(offset / r
 const splay = curve([0.3, 8], [0.5, 14], [0.9, 18]);
 
 const DARK_NUT = look(0x2b2c2e, 0.35, 0.9);
+const SHADE = look(0x060607, 0.95);
 const STEEL_NUT = look(0x9b9ea2, 0.3, 1);
 
 const DESIGNS: Readonly<Record<RimStyleId, RimDesign>> = {
@@ -245,6 +254,58 @@ const DESIGNS: Readonly<Record<RimStyleId, RimDesign>> = {
     lip: look(0xa88c57, 0.3, 0.75),
     nut: DARK_NUT,
     capLook: look(0x937747, 0.34, 0.6),
+  },
+  // 沖壓的鋼圈：一圈十五個圓孔，各坐在一個淺窪裡；盤面往中間隆起一圈，再像碗一樣陷到鎖螺帽的座，軸套從中間凸出來。
+  steelHoles: {
+    groups: 15,
+    spokes: [straight(0)],
+    halfWidth: (r) => r * Math.sin(Math.PI / 15) - 0.068,
+    windows: [{ inner: 0.604, outer: 0.74, corners: [0.068, 0.068], steps: [3, 2], sides: [5, 3] }],
+    height: (() => {
+      const face = curve([0.36, -0.12], [0.5, -0.012], [0.55, -0.024], [0.672, -0.078], [0.805, -0.145]);
+      return (r: number, edge: number): number => {
+        const rise = Math.min(Math.max((edge - 0.008) / 0.036, 0), 1);
+        return face(r) - 0.024 * (1 - rise * rise * (3 - 2 * rise));
+      };
+    })(),
+    rows: [0, 0.012, 0.036],
+    thickness: 0.02,
+    hub: 0.5,
+    face: 0.805,
+    // 盤面和桶身之間一道暗縫，往外是兩道階梯，裡角暗、稜上亮。
+    shoulder: [
+      [-0.19, 0.812, 0.1],
+      [-0.13, 0.821, 0.9],
+      [-0.116, 0.85, 0.45],
+      [-0.116, 0.85, 0.45],
+      [-0.082, 0.877, 0.9],
+      [-0.07, 0.93, 0.5],
+      [-0.07, 0.93, 0.5],
+      [-0.02, 0.948, 0.9],
+      [0, 0.965],
+    ],
+    well: 0,
+    bowl: [
+      [-0.007, 0.482],
+      [-0.016, 0.46, 0.95],
+      [-0.048, 0.429, 0.8],
+      [-0.1, 0.39, 0.6],
+      [-0.12, 0.366, 0.55],
+      [-0.12, 0.366, 0.55],
+      [-0.113, 0.348, 0.9],
+      [-0.12, 0.33, 0.7],
+      [-0.12, 0.215, 0.7],
+      [-0.108, 0.205, 0.8],
+      [-0.108, 0.16, 0.6],
+    ],
+    backing: -0.21,
+    cap: [0.136, 0.15],
+    lugs: { count: 4, at: 0.263, from: 45, pocket: 0 },
+    paint: look(0xb0aeaa, 0.34, 0.68),
+    lip: look(0xbab8b4, 0.3, 0.72),
+    nut: STEEL_NUT,
+    capLook: look(0x85868a, 0.3, 0.9),
+    capFace: look(0x121315, 0.25, 0.2),
   },
 };
 
@@ -507,10 +568,10 @@ export function addRim(
   const rimAngles: number[] = [];
   const hubAngles: number[] = [];
   const turns = turn(groups);
-  windows.forEach(({ inner, outer, steps }, index) => {
+  windows.forEach(({ inner, outer, steps, sides: [near, far] = [7, 4] }, index) => {
     const [left, right] = [spokeAt(index), spokeAt(index + 1)];
     const [rimSteps, hubSteps] = high ? steps : [Math.ceil(steps[0] / 3), Math.ceil(steps[1] / 4)];
-    const radii = turn(high ? 7 : 4).map((_, step, all) => mix(hub, face, step / (all.length - 1)));
+    const radii = turn(high ? near : far).map((_, step, all) => mix(hub, face, step / (all.length - 1)));
     const middle = (inner + outer) / 2;
     const angle = (left(middle) + right(middle)) / 2;
     punch(
@@ -577,10 +638,11 @@ export function addRim(
   // 桶身：從窗外緣後面往內，落到最窄的那一段，再張開到內側的胎唇。
   const back = -depthM / radiusM;
   const throat = Math.max(...windows.map(({ outer }) => outer)) + 0.012;
+  const mouth = design.backing ?? -0.05;
   revolve(
     high
       ? [
-          [-0.05, throat, paint, 0.75],
+          [mouth, throat, paint, 0.75],
           [-0.36, throat - 0.01, paint, 0.5],
           [-0.36, throat - 0.01, paint, 0.5],
           [-0.4, 0.84, paint, 0.45],
@@ -588,11 +650,14 @@ export function addRim(
           [back, 0.985, paint, 0.15],
         ]
       : [
-          [-0.05, throat, paint, 0.75],
+          [mouth, throat, paint, 0.75],
           [back, 0.985, paint, 0.2],
         ],
     turn(high ? 32 : 14),
   );
+  if (design.backing !== undefined) {
+    revolve([[mouth, throat, SHADE, 0.3], [mouth, hub, SHADE, 0.3]], turn(14));
+  }
 
   if (design.fingers !== undefined) {
     // 一根指頭：斷面是半個橢圓加兩側往下的邊，內端照圓頭收攏，外端埋進桶身的牆裡。
@@ -668,6 +733,7 @@ export function addRim(
               [plain(hub) - well, hub - 0.022, paint, 0.45],
             ] satisfies Ring[])
           : []),
+        ...(high ? (design.bowl ?? []).map(([x, r, open]): Ring => [x, r, paint, open ?? 1]) : []),
         [plain(capRadius) - well, capRadius - 0.012, paint, well > 0 ? 0.55 : 0.7],
       ],
       hubAngles,
@@ -675,6 +741,7 @@ export function addRim(
   }
   // 中央蓋：外面一圈邊、裡面略低的一片微鼓的蓋子，沒有徽飾。
   const capX = plain(capRadius) - design.well;
+  const { capFace = design.capLook } = design;
   revolve(
     [
       [capX - 0.02, capRadius, design.capLook, 0.6],
@@ -685,11 +752,11 @@ export function addRim(
         ? ([
             [capX + capRise, 0.86 * capRadius, design.capLook],
             [capX + capRise - 0.01, 0.8 * capRadius, design.capLook, 0.7],
-            [capX + capRise - 0.01, 0.8 * capRadius, design.capLook],
-            [capX + capRise, 0.4 * capRadius, design.capLook],
+            [capX + capRise - 0.01, 0.8 * capRadius, capFace],
+            [capX + capRise, 0.4 * capRadius, capFace],
           ] satisfies Ring[])
         : []),
-      [capX + capRise + 0.003, 0, design.capLook],
+      [capX + capRise + 0.003, 0, capFace],
     ],
     turn(high ? 24 : 8),
   );

@@ -16,7 +16,7 @@ export interface CabinShape {
 
 /** 中控台由上往下的一格：種類與高度。 */
 export type StackItem = readonly [
-  kind: 'vents' | 'display' | 'radio' | 'sliders' | 'knobs' | 'buttons' | 'cover' | 'tray',
+  kind: 'vents' | 'display' | 'radio' | 'sliders' | 'knobs' | 'hazard' | 'buttons' | 'cover' | 'tray',
   heightM: number,
 ];
 
@@ -49,6 +49,10 @@ export interface CabinStyle {
     readonly sideVent: 'round' | 'square';
     /** 副駕駛座前面有安全氣囊的蓋子（沒有的是一道置物槽）。 */
     readonly airbag: boolean;
+    /** 副駕駛座前面是一整條光滑的圓筒（沒有手套箱和置物槽），中間一道高起來的脊由前擋接到中控台，兩邊各一個橢圓的喇叭。 */
+    readonly roll?: boolean;
+    /** 兩端比中間低多少：前面的腰線比儀表板低的車，兩端往下彎才碰得到車門。 */
+    readonly droop?: number;
   };
   /** 儀表罩：罩緣在眼睛前方多遠、頂端多低；半寬、多方（超橢圓的次方）、往前擋延伸多長、上緣比下緣多伸出來多少。 */
   readonly hood: {
@@ -58,6 +62,8 @@ export interface CabinStyle {
     readonly power: number;
     readonly length: number;
     readonly overhang: number;
+    /** 沒有共用的罩子：每個圓錶自己一個這種表面的圓筒，立在儀表板前面。 */
+    readonly pods?: Look;
   };
   readonly gauges: {
     readonly dials: readonly Dial[];
@@ -95,8 +101,8 @@ export interface CabinStyle {
     readonly seam: Look;
   };
   readonly seats: {
-    /** sport：頭枕是分開的；bucket：頭枕連著椅背；harness：再加肩上兩個安全帶孔。 */
-    readonly kind: 'sport' | 'bucket' | 'harness';
+    /** sport：頭枕是分開的；bucket：頭枕連著椅背；harness：再加肩上兩個安全帶孔；highback：又直又窄的一整片，圓頂。 */
+    readonly kind: 'sport' | 'bucket' | 'harness' | 'highback';
     readonly center: Look;
     readonly side: Look;
     readonly shell: Look;
@@ -109,6 +115,8 @@ export interface CabinStyle {
     /** 門板中間那一塊。 */
     readonly insert: Look;
     readonly carpet: Look;
+    /** 腳踏墊；不給 = 和地毯一樣。 */
+    readonly mat?: Look;
     /** 中央通道的高度（離地板）。 */
     readonly tunnel: number;
     /** 排檔桿：桿露出多長、頭的半徑、頭與防塵套。 */

@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Color, Matrix3, Matrix4, Mesh, Vector3
 import type { Point3 } from '../facetBuilder';
 
 /** 表面的細紋（partFinish.ts 照這個數字畫）。 */
-export const GRAIN = { smooth: 0, plastic: 1, cloth: 2, leather: 3, carpet: 4, brushed: 5, slotted: 6 } as const;
+export const GRAIN = { smooth: 0, plastic: 1, cloth: 2, leather: 3, carpet: 4, brushed: 5, slotted: 6, zebra: 7 } as const;
 
 /** 一種表面。 */
 export interface Look {
