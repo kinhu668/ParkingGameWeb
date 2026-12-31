@@ -63,7 +63,7 @@ const DRAFTS = [
   'hinodeMart', 'hinodeRoadside', 'teaFields', 'fujiView',
   'riverShops', 'riverBanks', 'cherryTrees', 'riverStreet',
   'showaNorth', 'showaSouth', 'showaStreetside',
-  'neonWest', 'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
+  'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -230,6 +230,18 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 20_000, high: 50_000 },
     // 票亭島伸到人行道上：停在入口的車左邊就是它。
     reach: { ground: 4.1, letters: 2, above: 6 },
+  },
+  neonWest: {
+    environment: 'city_street',
+    left: -116.3,
+    // 街角朝橫街的那一面也有招牌與托架。
+    right: 95.5,
+    back: -100.3,
+    top: 138,
+    signs: [],
+    triangles: { low: 15_000, high: 58_000 },
+    // 招牌都在人行道上方 9 ft 以上，最多凸出 5.4 ft。
+    reach: { ground: 3, letters: 1, above: 5.5 },
   },
   nightNorth: {
     environment: 'city_street',

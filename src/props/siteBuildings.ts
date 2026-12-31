@@ -30,13 +30,14 @@ import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import {
-  createCherryTrees, createCoinLot, createFujiView, createHinodeMart, createHinodeRoadside, createNeonCrossing, createNeonEast, createNeonStreetside, createNeonWest,
+  createCherryTrees, createCoinLot, createFujiView, createHinodeMart, createHinodeRoadside, createNeonCrossing, createNeonEast, createNeonStreetside,
   createRiverBanks, createRiverShops, createRiverStreet, createShowaNorth, createShowaSouth, createShowaStreetside, createTeaFields, createUmbrellaPeople,
 } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
 import { NIGHT_SOUTH_LIGHTS, NIGHT_SOUTH_SOLIDS, createNightSouth } from './nightSouth';
+import { NEON_WEST_LIGHTS, NEON_WEST_SOLIDS, createNeonWest } from './neonWest';
 import { createNurseryYard } from './nurseryYard';
 import { ORDER_ISLAND_LIGHTS, ORDER_ISLAND_SOLIDS, createOrderIsland } from './orderIsland';
 import { createOtterbyMarket } from './otterbyMarket';
@@ -118,7 +119,7 @@ const BUILDERS = {
   showaNorth: { create: createShowaNorth, baseFt: 0 },
   showaSouth: { create: createShowaSouth, baseFt: 0 },
   showaStreetside: { create: createShowaStreetside, baseFt: 0 },
-  neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT },
+  neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_WEST_LIGHTS, solids: NEON_WEST_SOLIDS } },
   neonEast: { create: createNeonEast, baseFt: CURB_HEIGHT_FT },
   neonCrossing: { create: createNeonCrossing, baseFt: 0 },
   coinLot: { create: createCoinLot, baseFt: 0 },

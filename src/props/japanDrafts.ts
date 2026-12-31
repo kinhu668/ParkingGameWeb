@@ -130,12 +130,7 @@ export const createShowaStreetside = draft('showaStreetside', [], [
   ...each([-31, 58], (x) => pole(x, 9.55, 1.2, 1.9, 0x4d7238)),
 ]);
 
-// ── 5-4（西側的大樓：正面朝東，自己的 x 往北；東側：正面朝西，自己的 x 往南） ──
-export const createNeonWest = draft('neonWest', [
-  ...each([[27, 25.3, 92], [52.6, 24, 118], [77.1, 14.9, 100], [-57, 25, 104], [-84, 26, 78], [-116, 31, 130]] as const, ([x, width, height], index): Box => [x, x + width, 0, height, -38, 0, [0x55585f, 0x6a5f58, 0x4a5058][index % 3]]),
-  // 停車場後面隔一塊空地才是下一棟：車倒進去以後，鏡頭在這塊空地上。
-  [-60, 60, 0, 46, -100, -66, 0x6d6a64],
-]);
+// ── 5-4（東側的大樓：正面朝西，自己的 x 往南） ──
 export const createNeonEast = draft('neonEast', each([[-92, 30, 126], [-61.5, 24, 88], [-37, 27, 108], [-9.5, 22, 74], [13, 29, 134], [42.5, 26, 96], [69, 30, 112], [99.5, 34, 90]] as const, ([x, width, height], index) => [x, x + width, 0, height, -38, 0, [0x4a5058, 0x6a5f58, 0x55585f][index % 3]]));
 // 丁字路口的對面：高架鐵路與橋下的店，後面是有大螢幕的大樓。
 export const createNeonCrossing = draft('neonCrossing', [
