@@ -182,7 +182,7 @@ export interface WeatherPreset {
   readonly ground: GroundWetnessPreset;
   /** 雨量：雨絲數 = 這個畫質級別的上限 × 這個比例；0 = 不下雨。下雨時不揚灰塵、不飄落葉。 */
   readonly rain: number;
-  /** 下雪（effects/snow.ts）；不給 = 沒有。 */
+  /** 下雪（effects/snow.ts）；不給 = 沒有。也不揚灰塵、不飄落葉。 */
   readonly snow?: true;
   /** 有沒有閃電（閃光＋電弧）。 */
   readonly lightning: boolean;

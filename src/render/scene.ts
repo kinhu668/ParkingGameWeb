@@ -878,9 +878,9 @@ export function createGameScene(
   }
   let reversingLit = false;
 
-  // 倒車輪胎痕、灰塵、落葉、雨絲、雪：純視覺的小效果，數量跟著畫質級別走。下雨時不揚灰塵、不飄落葉；
+  // 倒車輪胎痕、灰塵、落葉、雨絲、雪：純視覺的小效果，數量跟著畫質級別走。下雨、下雪時不揚灰塵、不飄落葉；
   // 車庫的水泥地坪上也沒有灰塵與落葉。
-  const dusty = preset.rain === 0 && level?.environment !== GARAGE_ENVIRONMENT;
+  const dusty = preset.rain === 0 && preset.snow !== true && level?.environment !== GARAGE_ENVIRONMENT;
   // 晚上的雨只在光裡看得到，大半是看不見的：多下幾倍，燈下才夠密。
   const rainLight = isNight(weather) ? siteLight : undefined;
   const effects = createSceneEffects(quality, spot, start, DEFAULT_SEED, {
