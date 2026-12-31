@@ -20,7 +20,7 @@
     { "type": "wall", "pos": [-38.97, 0, -20.1], "heading": 0, "size": [70.06, 19.8] },
     { "type": "wall", "pos": [49.97, 0, -20.1], "heading": 0, "size": [92.06, 19.8] },
     { "type": "wall", "pos": [0, 0, -29], "heading": 0, "size": [7.88, 2] },
-    { "type": "parked_car", "model": "trike", "pos": [-21, 0, 7.2], "heading": 270 },
-    { "type": "parked_car", "model": "bubble", "pos": [34, 0, -7.1], "heading": 90 }
+    { "type": "parked_car", "model": "trike", "paint": "#c2d5b3", "pos": [-21, 0, 7.2], "heading": 270 },
+    { "type": "parked_car", "model": "bubble", "paint": "#a42a1e", "pos": [34, 0, -7.1], "heading": 90 }
   ]
 }

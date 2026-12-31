@@ -68,7 +68,7 @@ export interface CarModelWheel {
   readonly rimColor: number;
   readonly tire: BufferGeometry;
   readonly rim: BufferGeometry;
-  /** 右前輪、右後輪的輪心（車的本地座標）；左側鏡射。 */
+  /** 右前輪、右後輪的輪心（車的本地座標）；左側鏡射。x = 0 的在中線上，只有一個（三輪貨車的前輪）。 */
   readonly centers: readonly [Point3, Point3];
 }
 

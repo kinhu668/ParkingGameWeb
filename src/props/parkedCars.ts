@@ -90,10 +90,15 @@ const CURBED_WHEEL_RAD = degToRad(28);
 
 /**
  * 這台車的車色與第二個車色（線性色彩）：依 variant 從這款車的配色表裡挑一組。
- * 第二個車色用在 accent 分區（條紋之類）；沒有那個分區的車款用不到。
+ * 第二個車色用在 accent 分區（條紋、輪圈蓋之類）；沒有那個分區的車款用不到。
+ * @param chosen 關卡指定的車色：配色表裡有它就用那一組，沒有就整台同一色。
  */
-export function parkedCarPaint(model: CarModelId, variant: number): { paint: Color; accent: Color } {
+export function parkedCarPaint(model: CarModelId, variant: number, chosen?: string): { paint: Color; accent: Color } {
   const paints = PARKED_CAR_PAINTS[model];
+  if (chosen !== undefined) {
+    const paint = new Color(chosen);
+    return { paint, accent: new Color(paints.find(([body]) => body === paint.getHex())?.[1] ?? paint) };
+  }
   const index = Math.min(Math.floor(variant * paints.length), paints.length - 1);
   const [paint, accent] = paints[index] ?? [0xffffff, 0xffffff];
   return { paint: new Color(paint), accent: new Color(accent) };
@@ -195,6 +200,10 @@ function createRestGeometry(parts: CarModelParts, plates: boolean): BufferGeomet
   };
   for (const side of [-1, 1]) {
     for (const [xM, yM, zM] of wheel.centers) {
+      // 三輪貨車的前輪在中線上，只有一個。
+      if (side < 0 && xM === 0) {
+        continue;
+      }
       const matrix = new Matrix4().compose(
         new Vector3(side * xM, yM, zM),
         new Quaternion().setFromEuler(new Euler(0, side < 0 ? Math.PI : 0, 0)),
@@ -322,7 +331,7 @@ export function createParkedCars(
       mesh.castShadow = part === 'paint';
       members.forEach((car, instance) => {
         const { paint, variant = 0 } = cars[car] ?? {};
-        mesh.setColorAt(instance, paint === undefined ? parkedCarPaint(model, variant)[part] : new Color(paint));
+        mesh.setColorAt(instance, parkedCarPaint(model, variant, paint)[part]);
       });
     }
     const rest = createRestGeometry(parts, japanese === undefined);

@@ -41,10 +41,10 @@ function endBounds(geometry: BufferGeometry, front: boolean): Box3 {
   return box;
 }
 
-/** 四個輪子各自的擺放矩陣（右前、右後、左前、左後）：與 parkedCars.ts 相同，左側轉半圈。 */
+/** 每個輪子各自的擺放矩陣（右前、右後、左前、左後）：與 parkedCars.ts 相同，左側轉半圈；在中線上的（三輪貨車的前輪）只有一個。 */
 function wheelMatrices(parts: CarModelParts): Matrix4[] {
   return [1, -1].flatMap((side) =>
-    parts.wheel.centers.map(([xM, yM, zM]) =>
+    parts.wheel.centers.filter(([xM]) => side > 0 || xM > 0).map(([xM, yM, zM]) =>
       new Matrix4()
         .makeRotationY(side < 0 ? Math.PI : 0)
         .setPosition(new Vector3(side * xM, yM, zM)),
@@ -52,7 +52,7 @@ function wheelMatrices(parts: CarModelParts): Matrix4[] {
   );
 }
 
-/** 整台車（車身各分區＋四個輪子）的外框。 */
+/** 整台車（車身各分區＋輪子）的外框。 */
 function envelopeOf(parts: CarModelParts): Box3 {
   const box = new Box3();
   for (const geometry of parts.body.values()) {
@@ -69,7 +69,7 @@ function triangles(geometry: BufferGeometry): number {
 }
 
 function totalTriangles(parts: CarModelParts): number {
-  let total = 4 * (triangles(parts.wheel.tire) + triangles(parts.wheel.rim));
+  let total = wheelMatrices(parts).length * (triangles(parts.wheel.tire) + triangles(parts.wheel.rim));
   for (const geometry of parts.body.values()) {
     total += triangles(geometry);
   }
@@ -94,7 +94,7 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
     });
 
     test('外框的四個角旁邊都有東西：擦到的時候看得到撞到什麼', () => {
-      // 保險桿的高度：離地 0.3–2.5 ft。衝浪客的車尾沒有車身，是擺在地上的冰桶與水桶。
+      // 保險桿的高度：離地 0.3–2.5 ft。衝浪客的車尾沒有車身，是擺在地上的冰桶與水桶；三輪貨車的船頭往前收窄，前面兩個角空得比較多。
       const points = [...parts.body.values()].flatMap((geometry) => {
         const positions = geometry.getAttribute('position');
         return Array.from({ length: positions.count }, (_, vertex) => new Vector3().fromBufferAttribute(positions, vertex));
@@ -102,7 +102,7 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       for (const [side, end] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
         const [x, z] = [(side * dims.widthM) / 2, (end * dims.lengthM) / 2];
         const nearestFt = mToFt(points.reduce((nearest, point) => Math.min(nearest, Math.hypot(point.x - x, point.z - z)), Infinity));
-        expect(nearestFt, `${side < 0 ? '左' : '右'}${end < 0 ? '前' : '後'}`).toBeLessThan(model === 'surfer' ? 0.8 : 1);
+        expect(nearestFt, `${side < 0 ? '左' : '右'}${end < 0 ? '前' : '後'}`).toBeLessThan(model === 'surfer' ? 0.8 : model === 'trike' && end < 0 ? 1.4 : 1);
       }
     });
 
@@ -114,9 +114,13 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       for (const [xM, yM] of wheel.centers) {
         expect(yM).toBeCloseTo(wheel.radiusM, 6);
         expect(xM + wheel.widthM / 2).toBeLessThanOrEqual(dims.widthM / 2 + ENVELOPE_TOLERANCE_M);
-        // 箱型貨車的車寬含後視鏡（車身 1.9 m），後軸量的是雙輪裡面那一顆。
-        expect(xM - wheel.widthM / 2).toBeGreaterThan(model === 'boxtruck' ? 1.9 / 4 : dims.widthM / 4);
+        if (xM > 0) {
+          // 箱型貨車的車寬含後視鏡（車身 1.9 m），後軸量的是雙輪裡面那一顆。
+          expect(xM - wheel.widthM / 2).toBeGreaterThan(model === 'boxtruck' ? 1.9 / 4 : dims.widthM / 4);
+        }
       }
+      // 只有三輪貨車的前輪在中線上。
+      expect(front[0] === 0).toBe(model === 'trike');
       const tire = boundsOf(wheel.tire);
       expect(tire.max.y).toBeCloseTo(wheel.radiusM, 2);
       expect(tire.max.z).toBeCloseTo(wheel.radiusM, 2);
@@ -124,8 +128,9 @@ describe.each(CAR_MODEL_IDS.flatMap((model) => DETAILS.map((detail) => [model, d
       const rim = boundsOf(wheel.rim);
       expect(rim.max.y).toBeLessThanOrEqual(wheel.radiusM);
       expect(wheel.rimRadiusM).toBeLessThan(wheel.radiusM);
-      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）；輕型卡車是 12 吋的小輪子（半徑 0.268 m），高頂的輕型車是 14 吋（0.279 m）。
-      expect(wheel.radiusM).toBeGreaterThan(model === 'keitruck' ? 0.26 : model === 'keiwagon' ? 0.278 : 0.28);
+      // 輪徑像一台車的輪子（直徑約 1.9–2.4 ft；比轎車大、不進隨機配車的車款到 2.7 ft）；輕型卡車是 12 吋的小輪子（半徑 0.268 m），高頂的輕型車是 14 吋（0.279 m），圓頂小車 10 吋（0.245 m），三輪貨車 9 吋（0.25 m）。
+      const smallestM: Partial<Record<CarModelId, number>> = { keitruck: 0.26, keiwagon: 0.278, bubble: 0.24, trike: 0.245 };
+      expect(wheel.radiusM).toBeGreaterThan(smallestM[model] ?? 0.28);
       expect(wheel.radiusM).toBeLessThan(MIXED_CAR_MODEL_IDS.includes(model) ? 0.37 : 0.42);
     });
 
@@ -367,5 +372,11 @@ describe('停放車輛的配色', () => {
     expect(parkedCarPaint(model, 1).paint.getHex()).toBe(
       new Color(paints[paints.length - 1]?.[0] ?? 0).getHex(),
     );
+  });
+
+  test('關卡指定的車色：配色表裡有就連第二個車色一起用，沒有就整台同一色', () => {
+    const hexes = (model: CarModelId, chosen: string): number[] => Object.values(parkedCarPaint(model, 0.9, chosen)).map((color) => color.getHex());
+    expect(hexes('trike', '#c2d5b3')).toEqual([0xc2d5b3, 0xd9b83f]);
+    expect(hexes('trike', '#123456')).toEqual([0x123456, 0x123456]);
   });
 });

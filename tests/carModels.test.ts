@@ -14,15 +14,15 @@ import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
 /** 第 4 世界擋路的大車。 */
 const WORK_VEHICLES: readonly CarModelId[] = ['landscaper', 'flatbed', 'camper', 'van', 'surfer'];
-/** 日本當地的車：真車的長、車身寬、高、軸距（公尺，docs/web-japan-plan.md §3）。 */
+/** 日本當地的車：真車的長、車身寬、高、軸距（公尺，docs/web-japan-plan.md §3）；計程車的高含車頂燈。 */
 const JAPANESE: Partial<Record<CarModelId, readonly [lengthM: number, bodyM: number, heightM: number, wheelbaseM: number]>> = {
   keiwagon: [3.395, 1.475, 1.79, 2.52],
   keitruck: [3.395, 1.475, 1.78, 1.905],
-  jptaxi: [4.4, 1.695, 1.75, 2.75],
+  jptaxi: [4.4, 1.695, 1.875, 2.75],
   boxvan: [4.695, 1.73, 1.89, 2.85],
   boxtruck: [6.1, 1.995, 2.97, 3.4],
   bubble: [2.995, 1.295, 1.36, 1.8],
-  trike: [2.97, 1.295, 1.5, 1.95],
+  trike: [2.97, 1.295, 1.455, 1.95],
 };
 
 describe('車款表', () => {
@@ -130,8 +130,8 @@ describe('車款表', () => {
       expect(Math.abs(dims.wheelbaseM - wheelbaseM)).toBeLessThan(0.01);
       expect(dims.widthM - bodyM).toBeGreaterThan(0.05);
       expect(dims.widthM - bodyM).toBeLessThan(0.25);
-      // 兩根車軸都在車子底下。
-      expect(dims.axlesZM[0]).toBeGreaterThan(-dims.lengthM / 2 + 0.4);
+      // 兩根車軸都在車子底下；三輪貨車的單一前輪緊接在船頭尖後面。
+      expect(dims.axlesZM[0]).toBeGreaterThan(-dims.lengthM / 2 + (model === 'trike' ? 0.32 : 0.4));
       expect(dims.axlesZM[1]).toBeLessThan(dims.lengthM / 2 - 0.4);
     },
   );
