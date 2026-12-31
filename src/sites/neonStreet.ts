@@ -161,7 +161,7 @@ export const NEON_STREET: SitePlan = {
     { x: 69, z: 62, lights: 'driving' },
   ],
   light: { area: [-54, -130, 104, 110], height: 40, brightness: 1.5, reflectionAt: { x: 36, z: 10 } },
-  firstLook: { eye: [36.9, 9, 96], lookAt: [45, 26, -60] },
+  firstLook: { eye: [36.9, 9, 96], lookAt: [45, 24, -60], fovDeg: 32 },
   wheelStops: [0, 1, 2, 3, 4].flatMap((stall) => [-2.05, 2.05].map((side) => ({ x: -16.45, z: (LINES[stall] ?? 0) + 4.1 + side, headingDeg: 270 }))),
   tactile: [
     [21.5, -86.5, 22.5, M0 - DIP_FT],
