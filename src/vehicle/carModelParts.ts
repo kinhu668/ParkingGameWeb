@@ -6,11 +6,17 @@ import type { BufferGeometry } from 'three';
 import type { VehicleDetail } from '../render/quality';
 import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 import { BODY_LAYOUT } from './carBody';
+import { createBoxtruckParts } from './carBoxtruck';
+import { createBoxvanParts } from './carBoxvan';
+import { createBubbleParts } from './carBubble';
 import { createCamperParts } from './carCamper';
 import { createCrossoverParts } from './carCrossover';
 import { createFastbackParts } from './carFastback';
 import { createFlatbedParts } from './carFlatbed';
 import { createHatchbackParts } from './carHatchback';
+import { createJptaxiParts } from './carJptaxi';
+import { createKeitruckParts } from './carKeitruck';
+import { createKeiwagonParts } from './carKeiwagon';
 import { createLandscaperParts } from './carLandscaper';
 import { createMidsizeParts } from './carMidsize';
 import { createMinivanParts } from './carMinivan';
@@ -26,6 +32,7 @@ import { createRallyParts } from './carRally';
 import { createRoadsterParts } from './carRoadster';
 import { createSurferParts } from './carSurfer';
 import { createSuvParts } from './carSuv';
+import { createTrikeParts } from './carTrike';
 import { createVanParts } from './carVan';
 import { createWidebodyParts } from './carWidebody';
 import type { Point3 } from './facetBuilder';
@@ -119,6 +126,13 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
   camper: createCamperParts,
   van: createVanParts,
   surfer: createSurferParts,
+  keiwagon: createKeiwagonParts,
+  keitruck: createKeitruckParts,
+  jptaxi: createJptaxiParts,
+  boxvan: createBoxvanParts,
+  boxtruck: createBoxtruckParts,
+  bubble: createBubbleParts,
+  trike: createTrikeParts,
 };
 
 /**

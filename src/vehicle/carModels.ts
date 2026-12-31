@@ -25,6 +25,13 @@ export const CAR_MODEL_IDS = [
   'camper',
   'van',
   'surfer',
+  'keiwagon',
+  'keitruck',
+  'jptaxi',
+  'boxvan',
+  'boxtruck',
+  'bubble',
+  'trike',
 ] as const;
 
 export type CarModelId = (typeof CAR_MODEL_IDS)[number];
@@ -130,6 +137,34 @@ export const CAR_MODEL_OUTLINES_FT: Readonly<Record<CarModelId, readonly Outline
     circle(0.74, -2.51, -8.71),
     [[2.03, -7.34], [2.95, -7.27], [3.12, -7.41], [3.24, -9.25], [3.12, -9.39], [2.2, -9.47], [2.06, -9.35], [1.91, -7.48]],
   ],
+  keiwagon: [
+    mirrored([[1.5, 5.57], [2.08, 5.42], [2.35, 5.07], [2.42, 4.57], [2.42, -4.77], [2.3, -5.27], [1.94, -5.51], [1.21, -5.57]]),
+    rect(-2.73, 2.88, 2.73, 3.12),
+  ],
+  keitruck: [
+    mirrored([[1.5, 5.57], [2.08, 5.5], [2.35, 5.32], [2.42, 5.07], [2.42, -5.17], [2.3, -5.42], [1.94, -5.51], [1.21, -5.57]]),
+    rect(-2.75, 4.38, 2.75, 4.62),
+  ],
+  jptaxi: [
+    mirrored([[1.72, 7.22], [2.39, 6.95], [2.7, 6.32], [2.78, 5.42], [2.78, -5.78], [2.64, -6.68], [2.22, -7.16], [1.39, -7.22]]),
+    rect(-2.98, 3.28, 2.98, 3.52),
+  ],
+  boxvan: [
+    mirrored([[1.76, 7.7], [2.44, 7.49], [2.75, 7], [2.84, 6.3], [2.84, -6.58], [2.7, -7.28], [2.27, -7.64], [1.42, -7.7]]),
+    rect(-3.08, 3.88, 3.08, 4.12),
+  ],
+  boxtruck: [
+    mirrored([[2.03, 10.01], [2.82, 9.93], [3.18, 9.76], [3.27, 9.51], [3.27, -9.61], [3.11, -9.86], [2.62, -9.95], [1.64, -10.01]]),
+    rect(-3.55, 9.28, 3.55, 9.52),
+  ],
+  bubble: [
+    mirrored([[1.32, 4.92], [1.83, 4.55], [2.06, 3.71], [2.13, 2.52], [2.13, -3], [2.02, -4.2], [1.7, -4.86], [1.06, -4.92]]),
+    rect(-2.25, 1.08, 2.25, 1.32),
+  ],
+  trike: [
+    mirrored([[1.32, 4.87], [1.83, 4.72], [2.06, 4.37], [2.13, 3.87], [2.13, -4.07], [2.02, -4.57], [1.7, -4.81], [1.06, -4.87]]),
+    rect(-2.3, 3.28, 2.3, 3.52),
+  ],
 };
 
 export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
@@ -169,6 +204,21 @@ export const CAR_MODEL_DIMS_FT: Readonly<Record<CarModelId, CarModelDimsFt>> = {
   van: { lengthFt: 20, widthFt: 7, heightFt: 9, wheelbaseFt: 12, axleShiftFt: -0.7 },
   /** 衝浪客的老休旅車：車頂的長板往車尾多伸出將近 3 ft。 */
   surfer: { lengthFt: 19, widthFt: 6.6, heightFt: 7, wheelbaseFt: 9.6, axleShiftFt: -1.8 },
+  // 日本當地的車（第 5 世界，docs/web-japan-plan.md §3）：真車的長、高、軸距；寬是車身再加兩邊的後視鏡。
+  /** 高頂的輕型車（kei）：3.395 × 1.475 × 1.79 m。 */
+  keiwagon: { lengthFt: 11.14, widthFt: 5.45, heightFt: 5.87, wheelbaseFt: 8.27 },
+  /** 輕型卡車：駕駛室坐在前輪上面，後面是三面放得下來的貨斗。 */
+  keitruck: { lengthFt: 11.14, widthFt: 5.5, heightFt: 5.84, wheelbaseFt: 6.25, axleShiftFt: -0.35 },
+  /** 計程車：高車身、滑門。 */
+  jptaxi: { lengthFt: 14.44, widthFt: 5.95, heightFt: 5.74, wheelbaseFt: 9.02 },
+  /** 家用的大廂型車：4.695 × 1.73 × 1.89 m。 */
+  boxvan: { lengthFt: 15.4, widthFt: 6.15, heightFt: 6.2, wheelbaseFt: 9.35 },
+  /** 送貨的兩噸箱型貨車。 */
+  boxtruck: { lengthFt: 20.01, widthFt: 7.1, heightFt: 9.74, wheelbaseFt: 11.15, axleShiftFt: -0.9 },
+  /** 昭和的老泡泡車：後置引擎，圓的。 */
+  bubble: { lengthFt: 9.83, widthFt: 4.5, heightFt: 4.46, wheelbaseFt: 5.91 },
+  /** 昭和的三輪貨車：前面只有一輪。 */
+  trike: { lengthFt: 9.74, widthFt: 4.6, heightFt: 4.92, wheelbaseFt: 6.4 },
 };
 
 /** 一款車的外框與軸距（公尺）。 */

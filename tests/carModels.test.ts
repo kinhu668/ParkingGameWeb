@@ -14,6 +14,16 @@ import { MIXED_CAR_MODEL_IDS } from './mixedCars';
 const EVERYDAY = ['sedan', 'midsize', 'crossover', 'hatchback'] as const;
 /** 第 4 世界擋路的大車。 */
 const WORK_VEHICLES: readonly CarModelId[] = ['landscaper', 'flatbed', 'camper', 'van', 'surfer'];
+/** 日本當地的車：真車的長、車身寬、高、軸距（公尺，docs/web-japan-plan.md §3）。 */
+const JAPANESE: Partial<Record<CarModelId, readonly [lengthM: number, bodyM: number, heightM: number, wheelbaseM: number]>> = {
+  keiwagon: [3.395, 1.475, 1.79, 2.52],
+  keitruck: [3.395, 1.475, 1.78, 1.905],
+  jptaxi: [4.4, 1.695, 1.75, 2.75],
+  boxvan: [4.695, 1.73, 1.89, 2.85],
+  boxtruck: [6.1, 1.995, 2.97, 3.4],
+  bubble: [2.995, 1.295, 1.36, 1.8],
+  trike: [2.97, 1.295, 1.5, 1.95],
+};
 
 describe('車款表', () => {
   test('轎車排第一，新車款加在最後面', () => {
@@ -34,6 +44,13 @@ describe('車款表', () => {
       'camper',
       'van',
       'surfer',
+      'keiwagon',
+      'keitruck',
+      'jptaxi',
+      'boxvan',
+      'boxtruck',
+      'bubble',
+      'trike',
     ]);
   });
 
@@ -71,7 +88,7 @@ describe('車款表', () => {
     expect(carModelDimsM(model).lengthM).toBeCloseTo(ftToM(dims.lengthFt), 12);
   });
 
-  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model) && !WORK_VEHICLES.includes(model)))(
+  test.each(CAR_MODEL_IDS.filter((model) => !MIXED_CAR_MODEL_IDS.includes(model) && !WORK_VEHICLES.includes(model) && JAPANESE[model] === undefined))(
     '%s：只由關卡指定的車款比轎車高，大小與比例像一台車',
     (model) => {
       const dims = CAR_MODEL_DIMS_FT[model];
@@ -103,6 +120,21 @@ describe('車款表', () => {
     expect(front + lengthFt / 2).toBeGreaterThan(2.5);
     expect(front + lengthFt / 2).toBeLessThan(4);
   });
+
+  test.each(Object.entries(JAPANESE) as [CarModelId, readonly [number, number, number, number]][])(
+    '%s：長、高、軸距是真車的（差不到 1 公分），寬是車身再加兩邊的後視鏡',
+    (model, [lengthM, bodyM, heightM, wheelbaseM]) => {
+      const dims = carModelDimsM(model);
+      expect(Math.abs(dims.lengthM - lengthM)).toBeLessThan(0.01);
+      expect(Math.abs(dims.heightM - heightM)).toBeLessThan(0.01);
+      expect(Math.abs(dims.wheelbaseM - wheelbaseM)).toBeLessThan(0.01);
+      expect(dims.widthM - bodyM).toBeGreaterThan(0.05);
+      expect(dims.widthM - bodyM).toBeLessThan(0.25);
+      // 兩根車軸都在車子底下。
+      expect(dims.axlesZM[0]).toBeGreaterThan(-dims.lengthM / 2 + 0.4);
+      expect(dims.axlesZM[1]).toBeLessThan(dims.lengthM / 2 - 0.4);
+    },
+  );
 
   // 家用房車（midsize）與轎車同樣的長寬，其餘的大車都比轎車長、寬。
   test.each(['suv', 'minivan', 'midsize', 'pickup'] as const)('%s：佔地不比轎車小', (model) => {

@@ -17,7 +17,7 @@ import { CABIN_STYLES, createCabin, type CabinShape } from '../src/vehicle/hero/
 import { PLAYER_CARS, rightHandDrive } from '../src/vehicle/playerCars';
 import { compiled, expectCleanGeometry, expectSameGeometry, meshNamed, meshesOf, triangleCount } from './heroPartsHelpers';
 
-type HeroId = keyof typeof CABIN_STYLES;
+type HeroId = Exclude<keyof typeof CABIN_STYLES, 'keiroadster'>;
 type Spot = readonly [zM: number, yM: number];
 
 /** 前擋下緣、前擋上緣、後擋上緣、窗台與地板的高度、窗台那麼高的地方的半寬。前擋往兩側彎，車頂中間高、往後先高起來。 */

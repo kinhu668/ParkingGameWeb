@@ -1,4 +1,4 @@
-// 六台車的車艙各長什麼樣子。尺寸是公尺，位置從駕駛的眼睛量（cabinTypes.ts）；沒有字、沒有廠徽。
+// 每台跑車的車艙各長什麼樣子。尺寸是公尺，位置從駕駛的眼睛量（cabinTypes.ts）；沒有字、沒有廠徽。
 import type { PlayerCarId } from '../playerCars';
 import type { CabinStyle } from './cabinTypes';
 import { GRAIN, look } from './partMesh';
@@ -174,6 +174,33 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
     trim: {
       doors: 4, doorEndM: 0.305, door: look(0x2f3135, 0.64, 0, plastic), insert: look(0x2b3142, 0.94, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.22,
       lever: { length: 0.09, radius: 0.0235, knob: look(0x26272a, 0.4, 0, leather), boot: BLACK_LEATHER },
+    },
+  },
+  // 輕型敞篷車：窄窄的兩人座，三個像機車儀表的圓錶，灰黑兩色的布椅，短短的排檔。
+  keiroadster: {
+    open: true,
+    dash: {
+      ahead: 0.58, drop: 0.225, round: 0.045, height: 0.18, tuck: 0.06, wrap: 0.04,
+      pad: PAD, lower: LOWER, accent: look(0x26272a, 0.5), sideVent: 'round', airbag: false,
+    },
+    hood: { ahead: 0.565, drop: 0.175, halfWidth: 0.17, power: 2.4, length: 0.16, overhang: 0.018 },
+    gauges: {
+      dials: [
+        { at: [-0.1, -0.008], radius: 0.034, needle: 0.6, marks: 4, step: 0, red: 1 },
+        { at: [0, 0], radius: 0.046, needle: 0.1, marks: 9, step: 1, red: 0.86 },
+        { at: [0.1, -0.008], radius: 0.036, needle: 0, marks: 7, step: 20, red: 1 },
+      ],
+      bars: false, ...WHITE_FACE, ring: look(0x2a2b2e, 0.4, 0.4), glow: [0.12, 0.5],
+    },
+    stack: {
+      halfWidth: 0.1, raise: 0.016, lean: 0.07, panel: LOWER,
+      items: [['vents', 0.044], ['radio', 0.05], ['sliders', 0.04], ['tray', 0.03]],
+    },
+    wheel: { radius: 0.176, grip: 0.0145, spokes: [0, 180, 270], spokeHalf: 0.021, holes: false, pad: [0.06, 0.05, 2.6], arm: 0.006, rim: GRIP, spoke: look(0x2c2d30, 0.5, 0.2), seam: GREY_SEAM },
+    seats: { kind: 'bucket', center: look(0x6d6c69, 0.95, 0, cloth), side: BLACK_CLOTH, shell: SHELL },
+    trim: {
+      doors: 2, doorEndM: 0.56, door: look(0x2f3135, 0.64, 0, plastic), insert: look(0x5a5a58, 0.94, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.24,
+      lever: { length: 0.07, radius: 0.02, knob: look(0x1a1b1d, 0.3), boot: BLACK_LEATHER },
     },
   },
 };

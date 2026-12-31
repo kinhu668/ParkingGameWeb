@@ -12,7 +12,7 @@ const RIMS = {
   hothatch: 'sevenSpoke',
   turbosedan: 'fiveTwin',
   boxersedan: 'meshTen',
-} as const satisfies Readonly<Record<Exclude<PlayerCarId, 'sedan'>, RimStyleId>>;
+} as const satisfies Readonly<Record<Exclude<PlayerCarId, 'sedan' | 'keiroadster'>, RimStyleId>>;
 const CASES = (Object.keys(RIMS) as (keyof typeof RIMS)[]).flatMap((id) =>
   (['high', 'low'] as const).map((detail) => [id, detail] as const),
 );
