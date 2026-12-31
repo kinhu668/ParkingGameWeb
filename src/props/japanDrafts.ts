@@ -81,16 +81,7 @@ export const createShowaStreetside = draft('showaStreetside', [], [
   ...each([-31, 58], (x) => pole(x, 9.55, 1.2, 1.9, 0x4d7238)),
 ]);
 
-// ── 5-4（東側的大樓：正面朝西，自己的 x 往南） ──
-export const createNeonEast = draft('neonEast', each([[-92, 30, 126], [-61.5, 24, 88], [-37, 27, 108], [-9.5, 22, 74], [13, 29, 134], [42.5, 26, 96], [69, 30, 112], [99.5, 34, 90]] as const, ([x, width, height], index) => [x, x + width, 0, height, -38, 0, [0x4a5058, 0x6a5f58, 0x55585f][index % 3]]));
-// 丁字路口的對面：高架鐵路與橋下的店，後面是有大螢幕的大樓。
-export const createNeonCrossing = draft('neonCrossing', [
-  [-300, 400, 0, 15, -186, -158, 0x3f3a36],
-  [-300, 400, 15.5, 23.6, -187, -156, 0x7d8285],
-  [-90, 20, 0, 120, -250, -196, 0x4a5058],
-  [24, 78, 0, 96, -250, -196, 0x33363d],
-  [82, 200, 0, 140, -250, -196, 0x55585f],
-]);
+// ── 5-4 ──
 export const createCoinLot = draft('coinLot', [], [
   [-19.4, -18.9, 0, 1.3, -27, 32, 0xa9a49a],
   [14.4, 14.9, 0.5, 3.4, -27, 15, 0xe8e8e2],

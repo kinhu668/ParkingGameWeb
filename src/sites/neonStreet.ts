@@ -147,6 +147,7 @@ export const NEON_STREET: SitePlan = {
     portrait: { carX: 0, carY: 0.28, fovDeg: 62 },
   },
   openHorizon: 'all',
+  hazeScale: 1.6,
   litCars: [
     // 等紅燈的一排、對向開過來的兩排、停在路邊等客人的計程車。
     { x: 36.9, z: -58, lights: 'braking' },

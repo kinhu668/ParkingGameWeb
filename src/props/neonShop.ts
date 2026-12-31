@@ -235,9 +235,9 @@ export const noren =
     });
     fillBox(pen, '#c8a468', 0, 0, w, h * 0.05);
   };
-export function hangNoren({ faces, parts }: Build, [x0, x1, y0, y1]: Opening, z: number, paint: SignPainter): void {
+export function hangNoren({ faces, parts }: Build, [x0, x1, y0, y1]: Opening, z: number, paint: SignPainter, px = 40): void {
   const size = [x1 - x0, y1 - y0] as const;
-  faces.push({ size, shape: flat(size, [(x0 + x1) / 2, (y0 + y1) / 2, z]), paint, glow: 0.8, cloth: true, px: 40 });
+  faces.push({ size, shape: flat(size, [(x0 + x1) / 2, (y0 + y1) / 2, z]), paint, glow: 0.8, cloth: true, px });
   parts.trim.push(only(block(x0 - 0.3, x1 + 0.3, y1 - 0.02, y1 + 0.08, z - 0.05, z + 0.05, 0xa88654), 'front', 'left', 'right', 'up', 'down'));
 }
 
@@ -300,4 +300,53 @@ export function barrel({ parts, faces, low }: Build, [x, y, z]: Point, paint: Si
   const shape = new CylinderGeometry(radius, radius, tall, sides, 1, true, -Math.PI / 2, Math.PI).translate(x, y + tall / 2, z);
   faces.push({ size: [3.2, tall], shape, paint, glow, px: 40 });
   parts.matte.push(only(block(x - radius * 0.72, x + radius * 0.72, y + tall - 0.02, y + tall, z - 0.5, z + radius * 0.72, shade(0xa8894e, 0.8)), 'up'));
+}
+
+// ── 客人 ─────────────────────────────────────────────────────────────────
+
+/** 店裡的客人，畫的是背影：四周是空的，店裡的光勾出肩膀的邊。places 是一個一個站在哪裡（0–1）。 */
+export const backs =
+  (seed: number, places: readonly number[]): SignPainter =>
+  (pen, w, h) => {
+    const rng = createRng(seed);
+    for (const place of places) {
+      const [x, tall] = [place * w, h * (0.86 + 0.13 * rng())];
+      const [half, top, hem] = [tall * (0.135 + 0.025 * rng()), h - tall, rng() < 0.35 ? 0.72 : 0.56];
+      const [coat, trousers] = [['#1a1c26', '#3a2f28', '#22303a', '#8f8a80', '#4a2a26', '#5a5a4a'][Math.floor(rng() * 6)] ?? '#1a1c26', rng() < 0.7 ? '#14151b' : '#2a2724'];
+      for (const [leg, foot] of [[-0.55, -0.62], [0.1, 0.24]] as const) {
+        pen.fillStyle = trousers;
+        pen.beginPath();
+        for (const [dx, y] of [[leg, 0.5], [leg + 0.5, 0.5], [foot + 0.42, 1], [foot, 1]] as const) {
+          pen.lineTo(x + dx * half, top + y * tall);
+        }
+        pen.fill();
+      }
+      for (const [grow, color] of [[0.07, 'rgba(255,196,120,1)'], [0, coat]] as const) {
+        // 肩膀往下微微收腰，外套的下襬又放開。
+        const at = (dx: number, y: number): [number, number] => [x + dx * half * (1 + grow), top + (y - grow * 0.1) * tall];
+        pen.fillStyle = color;
+        pen.beginPath();
+        pen.moveTo(...at(-0.3, 0.155));
+        pen.quadraticCurveTo(...at(-0.95, 0.165), ...at(-1, 0.26));
+        pen.lineTo(...at(-1.04, 0.5));
+        pen.lineTo(...at(-0.78, hem));
+        pen.lineTo(...at(0.78, hem));
+        pen.lineTo(...at(1.04, 0.5));
+        pen.lineTo(...at(1, 0.26));
+        pen.quadraticCurveTo(...at(0.95, 0.165), ...at(0.3, 0.155));
+        pen.fill();
+      }
+      if (rng() < 0.4) {
+        fillBox(pen, '#2a1c14', x + half * 0.7, top + tall * 0.5, half * 0.9, tall * 0.13);
+      }
+      pen.fillStyle = rng() < 0.75 ? '#17120f' : '#5a4030';
+      pen.beginPath();
+      pen.ellipse(x, top + tall * 0.08, tall * 0.062, tall * 0.078, 0, 0, Math.PI * 2);
+      pen.fill();
+    }
+  };
+/** 一排人站在 (x, y, z)：一片鏤空的畫，寬 wide，最高的人 5.8 ft。 */
+export function crowd({ faces }: Build, [x, y, z]: Point, wide: number, paint: SignPainter, px: number): void {
+  const size = [wide, 5.8] as const;
+  faces.push({ size, shape: flat(size, [x, y + 2.9, z]), paint, glow: 0.8, cloth: true, px });
 }

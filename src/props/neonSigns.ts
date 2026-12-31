@@ -107,6 +107,13 @@ export const TENANTS = {
   school: tenant({ rows: ['学習', '塾'], bg: '#ffd42a', ink: '#173a96', foot: ['#173a96', '6F', '#ffffff'] }),
   eyes: tenant({ rows: ['眼', '科'], bg: '#1c94d2', ink: '#ffffff', foot: ['#ffffff', '5F', '#1470a8'] }),
   vacant: tenant({ rows: ['テナント', '募集中'], bg: '#d8d8cc', ink: '#3a3c40', dead: true }),
+  yakitori: tenant({ rows: ['焼', '鳥'], bg: '#f3e2bc', ink: '#8a1a10', font: 'mincho', foot: ['#8a1a10', '2F', '#f3e2bc'] }),
+  gyoza: tenant({ rows: ['餃', '子'], bg: '#ffd21e', ink: '#d0201a', rim: '#ffffff', head: ['#d0201a', '焼きたて', '#ffffff'] }),
+  darts: tenant({ rows: ['ダー', 'ツ'], bg: '#101418', ink: '#3af08a', foot: ['#e8303a', '4F', '#ffffff'] }),
+  nails: tenant({ rows: ['ネイ', 'ル'], bg: '#ffd9e6', ink: '#d02a7a', foot: ['#d02a7a', '3F', '#ffffff'] }),
+  travel: tenant({ rows: ['旅', '行'], bg: '#1a9ad0', ink: '#ffffff', head: ['#ffe22e', '格安', '#0a5a90'], foot: ['#ffffff', '5F', '#0a5a90'] }),
+  tailor: tenant({ rows: ['洋服', '直し'], bg: '#f0ece0', ink: '#2a3a5a', foot: ['#2a3a5a', '3F', '#ffffff'] }),
+  dance: tenant({ rows: ['ダン', 'ス'], bg: '#3a1a7a', ink: '#ff7ac8', foot: ['#ff7ac8', '9F', '#3a1a7a'] }),
 } as const satisfies Record<string, SignPainter>;
 
 interface Tall {
@@ -360,6 +367,39 @@ export function neonBar(build: Build, x: number, y: number): void {
 export function ledLine({ parts, options }: Build, [x0, x1, y0, y1]: Opening, z: number, light: Rgb): void {
   parts.inside.push(glowing(only(block(x0, x1, y0, y1, z, z + 0.12, 0xffffff), 'front', 'left', 'right', 'up', 'down'), dim(light, options.lampsLit ? 1 : 0.2)));
   parts.trim.push(panel(x0 - 0.1, x1 + 0.1, y0 - 0.1, y1 + 0.1, z - 0.02, 0x2a2d31));
+}
+
+/** 大看板上緣的一排投光燈：伸出來的支架、燈頭，往回照著牌面。 */
+export function spotlights({ parts, options, low }: Build, [x0, x1]: readonly [number, number], y: number, z: number, count: number): void {
+  for (let lamp = 0; lamp < count; lamp += 1) {
+    const x = x0 + ((x1 - x0) * (lamp + 0.5)) / count;
+    parts.trim.push(
+      only(bar([x, y - 0.2, z], [x, y + 1, z + 2.5], 0.14, IRON), 'left', 'right', ...(low ? [] : (['up', 'down'] as const))),
+      only(block(x - 0.45, x + 0.45, y + 0.86, y + 1.3, z + 2.3, z + 3, IRON), 'front', 'left', 'right', 'up'),
+    );
+    const lens = only(block(x - 0.38, x + 0.38, y + 0.8, y + 0.86, z + 2.36, z + 2.94, 0xffffff), 'down', 'front');
+    parts.inside.push(glowing(lens, options.lampsLit ? [6, 5.7, 5] : [0.6, 0.6, 0.58]));
+  }
+}
+/** 投光燈照在牌面上的一格一格：正下方亮，兩盞之間與下半塊暗。 */
+export function washed(pen: Pen, w: number, h: number, count: number): void {
+  pen.save();
+  // 只壓暗、不加白：顏色才不會褪掉。
+  pen.globalCompositeOperation = 'multiply';
+  const fall = pen.createLinearGradient(0, 0, 0, h);
+  fall.addColorStop(0, '#ffffff');
+  fall.addColorStop(1, '#8d8794');
+  pen.fillStyle = fall;
+  pen.fillRect(0, 0, w, h);
+  for (let gap = 0; gap <= count; gap += 1) {
+    const x = (gap / count) * w;
+    const dark = pen.createRadialGradient(x, 0, 0, x, 0, h * 0.42);
+    dark.addColorStop(0, 'rgba(70,62,84,.75)');
+    dark.addColorStop(1, 'rgba(70,62,84,0)');
+    pen.fillStyle = dark;
+    pen.fillRect(0, 0, w, h);
+  }
+  pen.restore();
 }
 
 /** 斜撐：屋頂招牌背後的鋼架。 */

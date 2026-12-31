@@ -115,12 +115,76 @@ const film: SignPainter = (pen, w, h) => {
     pen.fillRect(0, 0, w, h);
   }
 };
-const PAINTED: Readonly<Record<string, readonly [paint: SignPainter, glow: number]>> = {
-  B: [blinds('#ffe6b4', '#a98d62'), 0.85],
-  S: [blinds('#f4fbff', '#8fa3ad'), 0.8],
-  C: [curtain, 0.8],
-  X: [cartons, 0.55],
-  F: [film, 1.3],
+/** 高的樓層用畫的辦公室：從街上往上看是天花板，一排一排的燈管越遠越短，窗邊是櫃子與盆栽的背影。 */
+const office = (seed: number): SignPainter => (pen, w, h) => {
+  const rng = createRng(seed);
+  const air = pen.createLinearGradient(0, 0, 0, h);
+  for (const [stop, color] of [[0, '#b9c9c6'], [0.5, '#8d9f9e'], [0.52, '#7b8b88'], [1, '#3c4746']] as const) {
+    air.addColorStop(stop, color);
+  }
+  pen.fillStyle = air;
+  pen.fillRect(0, 0, w, h);
+  for (const [y, half, tall] of [[0.07, 0.62, 0.085], [0.24, 0.46, 0.055], [0.37, 0.36, 0.035]] as const) {
+    if (rng() > 0.14) {
+      fillBox(pen, '#fbfff8', (0.5 - half + 0.1 * rng()) * w, y * h, 2 * half * w, tall * h);
+    }
+  }
+  for (let x = -0.1 * rng(); x < 1; ) {
+    const [wide, tall] = [0.12 + 0.24 * rng(), 0.12 + 0.24 * rng()];
+    const tone = 26 + 30 * rng();
+    fillBox(pen, `rgb(${tone},${tone * 1.1},${tone * 1.12})`, x * w, h * (1 - tall), wide * w + 1, tall * h);
+    x += wide;
+  }
+};
+/** 暖色的店：垂下來的燈，靠窗坐著的人只看得到頭與肩膀的影子。 */
+const dining = (seed: number): SignPainter => (pen, w, h) => {
+  const rng = createRng(seed);
+  const air = pen.createLinearGradient(0, 0, 0, h);
+  for (const [stop, color] of [[0, '#8a5a2a'], [0.35, '#e0a04c'], [0.75, '#b87432'], [1, '#4a2a12']] as const) {
+    air.addColorStop(stop, color);
+  }
+  pen.fillStyle = air;
+  pen.fillRect(0, 0, w, h);
+  for (let lamp = 0; lamp < 2; lamp += 1) {
+    const [x, y] = [(0.26 + 0.48 * lamp + 0.1 * (rng() - 0.5)) * w, (0.2 + 0.08 * rng()) * h];
+    fillBox(pen, '#2a1a10', x - 0.5, 0, 1, y);
+    pen.fillStyle = '#fff4cf';
+    pen.beginPath();
+    pen.arc(x, y, w * 0.075, 0, Math.PI * 2);
+    pen.fill();
+  }
+  pen.fillStyle = '#1c100a';
+  for (const at of rng() < 0.35 ? [0.5] : [0.27, 0.74]) {
+    const [x, y] = [(at + 0.08 * (rng() - 0.5)) * w, (0.66 + 0.06 * rng()) * h];
+    pen.beginPath();
+    pen.arc(x, y, w * 0.085, 0, Math.PI * 2);
+    pen.ellipse(x, y + h * 0.17, w * 0.19, h * 0.11, 0, 0, Math.PI * 2);
+    pen.fill();
+  }
+  fillBox(pen, '#1c100a', 0, h * 0.84, w, h * 0.16);
+};
+/** 旅館的房間：紗簾拉了一半，後面一盞檯燈。 */
+const bedroom: SignPainter = (pen, w, h) => {
+  fillBox(pen, '#6e4c2c', 0, 0, w, h);
+  const lamp = pen.createRadialGradient(w * 0.68, h * 0.55, 0, w * 0.68, h * 0.55, w * 0.7);
+  lamp.addColorStop(0, '#fff0c0');
+  lamp.addColorStop(1, 'rgba(110,76,44,0)');
+  pen.fillStyle = lamp;
+  pen.fillRect(0, 0, w, h);
+  for (let fold = 0; fold < 7; fold += 1) {
+    fillBox(pen, fold % 2 === 0 ? 'rgba(236,214,176,.92)' : 'rgba(196,166,120,.92)', (fold / 7) * w * 0.52, 0, (w * 0.52) / 7 + 1, h);
+  }
+};
+/** 每一種窗有幾張畫，相鄰的輪著用。 */
+const PAINTED: Readonly<Record<string, readonly [paints: readonly SignPainter[], glow: number]>> = {
+  B: [[blinds('#ffe6b4', '#a98d62')], 0.85],
+  S: [[blinds('#f4fbff', '#8fa3ad')], 0.8],
+  C: [[curtain], 0.8],
+  X: [[cartons], 0.55],
+  F: [[film], 1.3],
+  o: [[office(3), office(8), office(21)], 1],
+  w: [[dining(5), dining(12), dining(19)], 1.05],
+  h: [[bedroom], 0.85],
 };
 
 /** 開著燈的房間：從街上往上看，看到的多半是天花板與一排一排的燈。O 是辦公室，W 是暖色的店。 */
@@ -173,7 +237,10 @@ export function paneFace({ faces, low }: Build, [x0, x1, y0, y1]: Opening, paint
   faces.push({ size, shape: flat([x1 - x0, y1 - y0], [(x0 + x1) / 2, (y0 + y1) / 2, -revealOf(low) - back]), paint, glow, px });
 }
 
-/** 一個窗洞：玻璃、直框與橫框、每一格後面的樣子。lives 一格一個字：O 辦公室、W 店、B 暖的百葉簾、S 白的、C 窗簾、X 紙箱、F 色膜、. 關燈。 */
+/**
+ * 一個窗洞：玻璃、直框與橫框、每一格後面的樣子。lives 一格一個字：O 辦公室、W 店、B 暖的百葉簾、S 白的、C 窗簾、X 紙箱、F 色膜、. 關燈；
+ * 高的樓層用畫的就夠：o 辦公室、w 店、h 旅館的房間。
+ */
 export function windowBand(build: Build, [x0, x1, y0, y1]: Opening, floor: number, lives: string, frame: number, seed: number): void {
   const { parts, low } = build;
   const z = -revealOf(low);
@@ -187,9 +254,10 @@ export function windowBand(build: Build, [x0, x1, y0, y1]: Opening, floor: numbe
     while (cells[to] === life && PAINTED[life] === undefined) {
       to += 1;
     }
-    const painted = PAINTED[life];
-    if (painted !== undefined) {
-      paneFace(build, [at(from), at(to), y0, y1], painted[0], painted[1] * (0.7 + 0.45 * createRng(seed + from)()));
+    const [paints, glow] = PAINTED[life] ?? [[], 0];
+    const paint = paints[(seed + from) % paints.length];
+    if (paint !== undefined) {
+      paneFace(build, [at(from), at(to), y0, y1], paint, glow * (0.7 + 0.45 * createRng(seed + from)()));
     } else if (life === '.') {
       parts.enamel.push(panel(at(from), at(to), y0, y1, z - 0.3, 0x0b0f14));
     } else {

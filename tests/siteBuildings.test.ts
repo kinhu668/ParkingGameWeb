@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'hinodeRoadside', 'riverShops', 'riverStreet', 'showaSouth', 'showaStreetside', 'neonEast', 'neonCrossing', 'coinLot', 'neonStreetside', 'umbrellaPeople',
+  'hinodeRoadside', 'riverShops', 'riverStreet', 'showaSouth', 'showaStreetside', 'coinLot', 'neonStreetside', 'umbrellaPeople',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -239,6 +239,30 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     triangles: { low: 15_000, high: 58_000 },
     // 招牌都在人行道上方 9 ft 以上，最多凸出 5.4 ft。
     reach: { ground: 3, letters: 1, above: 5.5 },
+  },
+  neonEast: {
+    environment: 'city_street',
+    // 服飾那棟朝橫街的窗框。
+    left: -92.2,
+    right: 133.6,
+    back: -38.1,
+    top: 142.2,
+    signs: [],
+    triangles: { low: 11_000, high: 40_000 },
+    // 招牌都在人行道上方 9 ft 以上，最多凸出 5.5 ft。
+    reach: { ground: 3, letters: 1, above: 5.6 },
+  },
+  neonCrossing: {
+    environment: 'city_street',
+    // 橫街的兩頭、大街南邊盡頭的那一排樓。
+    left: -440,
+    right: 440,
+    back: -350,
+    top: 206,
+    signs: [],
+    triangles: { low: 9_000, high: 34_000 },
+    reach: null,
+    front: 470,
   },
   nightNorth: {
     environment: 'city_street',
