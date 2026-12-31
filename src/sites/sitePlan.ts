@@ -305,6 +305,8 @@ export interface SitePlan {
   /** 人行道上的花圃（走向同上）：一圈矮邊，中間是土。 */
   readonly planters: readonly (readonly CurbPoint[])[];
   readonly walks: readonly WalkPlan[];
+  /** 人行道鋪的是 20 × 10 公分的小磚（materials/pavers.ts），不是一大片水泥。 */
+  readonly pavers?: true;
   readonly ramps: readonly RampPlan[];
   /** 坡道底的黃色警示磚。 */
   readonly warningTiles: readonly RectFt[];

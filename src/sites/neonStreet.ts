@@ -16,7 +16,7 @@ const [STOP, ZEBRA] = [-72, [-93, -79]] as const;
 const [CROSS, CROSS_N, CROSS_WALL, SIDE_ZEBRA] = [-110, -143, -155, [4, 16]] as const;
 /** 側溝寬、中央線、街角的圓角、街角大樓的北牆。 */
 const [GUTTER, CENTER, CORNER, CORNER_WALL] = [1.15, 52.95, 10, -92] as const;
-/** 人行道的淺灰地磚。 */
+/** 人行道的灰褐色小磚。 */
 const TILE = 0x9d9a94;
 
 /** 沿著 x 或 z 走，在斑馬線（from 到 to）前面降下去的路緣。 */
@@ -51,13 +51,13 @@ const [LAND_S, LAND_N] = [ZEBRA[1] + DIP_FT, ZEBRA[0] - DIP_FT] as const;
 const [SIDE_W, SIDE_E] = [SIDE_ZEBRA[0] - DIP_FT, SIDE_ZEBRA[1] + DIP_FT] as const;
 const ARC_Z = CROSS + CORNER;
 const [ARC_W, ARC_E] = [WEST_CURB - CORNER, EAST_CURB + CORNER] as const;
-const paved = (x0: number, z0: number, x1: number, z1: number): WalkPlan => ({ rect: [x0, z0, x1, z1], color: TILE, ...(x1 - x0 > z1 - z0 ? { jointX: 9.84 } : { jointZ: 9.84 }) });
+const paved = (x0: number, z0: number, x1: number, z1: number): WalkPlan => ({ rect: [x0, z0, x1, z1], color: TILE });
 
 const WALKS: readonly WalkPlan[] = [
   paved(WEST_WALL, M1 + DIP_FT, WEST_CURB - CURB_BACK_FT, 420),
   paved(RAIL, LAND_S, WEST_CURB - CURB_BACK_FT, M0 - DIP_FT),
   ...mouthWings('z', [M0, M1], RAIL, WEST_CURB, TILE),
-  { rect: [RAIL, M0, WEST_CURB - CURB_BACK_FT, M1], jointZ: 8.2, color: TILE, flush: true },
+  { rect: [RAIL, M0, WEST_CURB - CURB_BACK_FT, M1], color: TILE, flush: true },
   paved(EAST_CURB + CURB_BACK_FT, LAND_S, EAST_WALL, 420),
   // 路口的西南角、東南角、北側。
   ...crossingLanding('z', ZEBRA, WEST_WALL, WEST_CURB, TILE),
@@ -83,6 +83,7 @@ export const NEON_STREET: SitePlan = {
   beds: [],
   planters: [],
   walks: WALKS,
+  pavers: true,
   ramps: [],
   // 斑馬線前面的點狀導盲磚：離路緣 30 公分、兩塊深。
   warningTiles: [

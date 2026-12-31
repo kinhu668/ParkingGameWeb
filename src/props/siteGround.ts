@@ -1,8 +1,9 @@
 // 一關的基地：路緣是一整條掃出來的（curbs.ts），人行道、溝緣、花圃、坡道、標線都跟著路緣的線走。位置全部來自
 // 基地資料（src/sites/），輪胎撞得到的路緣也是同一條線（level/siteObstacles.ts）。單位是英尺，北是 −Z。
-import { Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector2, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D } from 'three';
+import { BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector2, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { degToRad, ftToM, mToFt } from '../core/units';
+import { addPavers } from '../materials/pavers';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
@@ -84,7 +85,7 @@ function walkSurface({ ramps }: SitePlan, { rect: [x0, z0, x1, z1], heights }: W
   };
 }
 
-/** 燈桿的水泥墩、沒漆的路緣與側溝、V 溝、人行道、車輪擋、側溝蓋。 */
+/** 燈桿的水泥墩、沒漆的路緣與側溝、V 溝、車輪擋、側溝蓋。 */
 function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometry[] {
   const curb = curbProfile(CONCRETE);
   return [
@@ -106,6 +107,14 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
         })),
       ]),
     ),
+    ...wheelStopParts(plan, 'concrete'),
+    ...gutterLidParts(plan),
+  ];
+}
+
+/** 人行道與街角。 */
+function walkParts(plan: SitePlan): BufferGeometry[] {
+  return [
     ...plan.walks.map((walk) => {
       const { rect, jointX, jointZ, color, flush } = walk;
       return flush === undefined
@@ -113,8 +122,6 @@ function concreteParts(plan: SitePlan, lamps: readonly PointFt[]): BufferGeometr
         : pave(rect, { heightAt: () => SLAB_LIFT_FT, jointX, jointZ, color });
     }),
     ...plan.cornerFills.map(cornerFill),
-    ...wheelStopParts(plan, 'concrete'),
-    ...gutterLidParts(plan),
   ];
 }
 
@@ -263,7 +270,15 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   if (wet?.reflection !== undefined) {
     mirrorWetPaving(pavement, wet.reflection);
   }
-  const paving = add('sitePavement', parts.concrete, pavement, detail === 'high');
+  const walks = walkParts(plan);
+  const paving = add('sitePavement', [...parts.concrete, ...walks], pavement, detail === 'high');
+  if (paving !== undefined && plan.pavers === true) {
+    // 人行道併在最後面。
+    const { count } = paving.geometry.getAttribute('position');
+    const first = count - walks.reduce((sum, walk) => sum + walk.getAttribute('position').count, 0);
+    paving.geometry.setAttribute('paver', new BufferAttribute(Float32Array.from({ length: count }, (_, vertex) => (vertex >= first ? 1 : 0)), 1));
+    addPavers(pavement);
+  }
   if (paving !== undefined && wet?.reflection !== undefined) {
     // 它自己讀倒影貼圖，不能同時畫進去。
     paving.userData[SKIP_GROUND_REFLECTION] = true;

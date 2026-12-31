@@ -38,6 +38,20 @@ function ground(plan: Partial<SitePlan>, name: string): Corner[] {
 
 const range = (values: readonly number[]): readonly [number, number] => [Math.min(...values), Math.max(...values)];
 
+test('人行道的小磚：只鋪在人行道與街角上，路緣與沒要求的基地都沒有', () => {
+  const plan = { curbs: [{ paint: 'plain', points: [{ x: -30, z: 10 }, { x: 30, z: 10 }] }], walks: [{ rect: [-30, 2, 30, 9] }] } as const;
+  const paving = (pavers?: true): Mesh<BufferGeometry, MeshStandardMaterial> =>
+    createSiteGround({ ...EMPTY, ...plan, ...(pavers === undefined ? {} : { pavers }) }, 'low', new Group()).getObjectByName('sitePavement') as never;
+  expect(paving().geometry.getAttribute('paver')).toBeUndefined();
+  const { geometry, material } = paving(true);
+  const paver = geometry.getAttribute('paver');
+  cornersOf(geometry, mToFt(1)).forEach(({ z }, index) => expect(paver.getX(index)).toBe(z < 9.2 ? 1 : 0));
+  const shader = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+  material.onBeforeCompile(shader as never, undefined as never);
+  expect(shader.vertexShader).toContain('attribute float paver;');
+  expect(shader.fragmentShader).toContain('vPaver.z > 0.5');
+});
+
 describe('路緣', () => {
   const kerb = { paint: 'plain', points: [{ x: -30, z: 10 }, { x: 30, z: 10 }] } as const;
   /** 縫的位置：正面底下一排頂點裡，靠得很近的兩個的中間。 */

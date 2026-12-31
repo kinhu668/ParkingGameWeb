@@ -13,8 +13,8 @@ const [SHOPS, BANK] = [-23.7, 14.1] as const;
 const [BAY_W, BAY_E, GUTTER] = [BAY_X - 3.28, BAY_X + 3.28, 0.56] as const;
 /** 十一格：車在正中間那一格的南邊起步。 */
 const BAYS = [-5.5 * BAY, 5.5 * BAY] as const;
-/** 人行道的紅褐色磚。 */
-const BRICK = 0xb39a86;
+/** 人行道的磚：店面那一側淺色，河邊紅褐色。 */
+const [PALE, BRICK] = [0xc9bba4, 0xb0907c] as const;
 
 export const RIVERSIDE: SitePlan = {
   street: null,
@@ -24,9 +24,10 @@ export const RIVERSIDE: SitePlan = {
   beds: [],
   planters: [],
   walks: [
-    { rect: [SHOPS, -420, WEST_CURB - 0.45, 420], jointZ: 6.56, color: BRICK },
-    { rect: [EAST_CURB + 0.45, -420, BANK, 420], jointZ: 6.56, color: BRICK },
+    { rect: [SHOPS, -420, WEST_CURB - 0.45, 420], color: PALE },
+    { rect: [EAST_CURB + 0.45, -420, BANK, 420], color: BRICK },
   ],
+  pavers: true,
   ramps: [],
   warningTiles: [],
   cornerFills: [],
