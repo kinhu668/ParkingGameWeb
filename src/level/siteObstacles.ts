@@ -8,7 +8,7 @@ import { blockCurb, onStreet, streetCurbs } from '../sites/curbRuns';
 import type { PointFt, SitePlan, StreetPlan } from '../sites/sitePlan';
 import { CAR_MODEL_OUTLINES_FT } from '../vehicle/carModels';
 import { obbFromFt, obstacleOf, place, shapeOf, type BoundsFt, type ObbFt, type Obstacle, type Shape } from './collision';
-import { BUILDING_OUTLINES_FT, FURNITURE_OUTLINES_FT } from './obstacleOutlines';
+import { BUILDING_OUTLINES_FT, FURNITURE_OUTLINES_FT, WHEEL_STOP_OUTLINE_FT } from './obstacleOutlines';
 
 /** 比這矮的路緣（坡道底、車道開口）輪胎直接開過去。 */
 const CLIMB_FT = 0.15;
@@ -137,6 +137,14 @@ function standing(plan: SitePlan): Shape[][] {
   ];
 }
 
+/** 車輪擋：輪胎頂到就停住，不算碰撞。 */
+function wheelStopObstacles({ wheelStops = [] }: SitePlan): Obstacle[] {
+  return wheelStops.map((stop) => {
+    const shapes = stand([WHEEL_STOP_OUTLINE_FT], stop, stop.headingDeg).map((shape): Shape => ({ ...shape, low: true }));
+    return { ...obstacleOf(shapes), limit: true, wheelStop: true };
+  });
+}
+
 export function siteObstacles(plan: SitePlan, { minXFt, maxXFt, minZFt, maxZFt }: BoundsFt): Obstacle[] {
   const [from, to] = [pointM({ x: minXFt - OVERHANG_FT, z: minZFt - OVERHANG_FT }), pointM({ x: maxXFt + OVERHANG_FT, z: maxZFt + OVERHANG_FT })];
   const reachable = (shapes: readonly Shape[]): Shape[] =>
@@ -154,5 +162,5 @@ export function siteObstacles(plan: SitePlan, { minXFt, maxXFt, minZFt, maxZFt }
     }
     groups.push(own);
   }
-  return groups.map(reachable).filter(({ length }) => length > 0).map(obstacleOf);
+  return [...groups.map(reachable).filter(({ length }) => length > 0).map(obstacleOf), ...wheelStopObstacles(plan)];
 }

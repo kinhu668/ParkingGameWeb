@@ -464,6 +464,15 @@ describe('開到界線（Obstacle.limit）：車停住，不算碰撞', () => {
     expect(limitHintVisible(repeat(stopped, FULL_REVERSE, 121))).toBe(false);
   });
 
+  test('頂到車輪擋：一樣停住、不算碰撞，但是看得到，不說「車不能開到那裡」', () => {
+    const obstacles = (layout.obstacles ?? []).map((obstacle) => ({ ...obstacle, wheelStop: true as const }));
+    const stopped = repeat(startSession({ ...layout, obstacles }), FULL_THROTTLE, 600);
+    expect(stopped.vehicle.z).toBe(repeat(startSession(layout), FULL_THROTTLE, 600).vehicle.z);
+    expect(stopped.vehicle.speedMps).toBe(0);
+    expect(stopped.collisions).toBe(0);
+    expect(limitHintVisible(stopped)).toBe(false);
+  });
+
   test('同一步也碰到真的東西：算碰撞', () => {
     const wall = wallFt(0, -(HALF_CAR_FT + 1) - 1, 20, 2);
     const session = repeat(startSession({ ...layout, obstacles: [...(layout.obstacles ?? []), wall] }), FULL_THROTTLE, 300);

@@ -33,8 +33,10 @@ export interface Shape {
 export interface Obstacle extends Obb {
   /** 真實外形的每一塊；不填 = 外框就是外形。 */
   readonly shapes?: readonly Shape[];
-  /** 看不見的界線：車到這裡就停住，不算碰撞。 */
+  /** 車到這裡就停住，不算碰撞：看不見的界線，或是車輪擋。 */
   readonly limit?: true;
+  /** 車輪擋（limit 也是 true）：看得到，不用說「車不能開到那裡」。 */
+  readonly wheelStop?: true;
 }
 
 /** 對外（關卡資料）的矩形：英尺與度。 */

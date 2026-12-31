@@ -185,7 +185,7 @@ function bounceBack(previous: VehicleState, moved: VehicleState): VehicleState {
   };
 }
 
-/** 開到界線的車：停在上一步的位置，不反彈、不算碰撞。 */
+/** 開到界線、頂到車輪擋的車：停在上一步的位置，不反彈、不算碰撞。 */
 function stopAt(previous: VehicleState, moved: VehicleState): VehicleState {
   return { ...previous, speedMps: 0, steerRad: moved.steerRad };
 }
@@ -260,7 +260,8 @@ export function stepSession(session: Session, input: DriveInput): Session {
   const hits = touched.filter((index) => obstacles[index]?.limit !== true);
   const limited = hits.length === 0 && touched.length > 0;
   const vehicle = hits.length > 0 ? bounceBack(session.vehicle, moved) : limited ? stopAt(session.vehicle, moved) : moved;
-  const limitUntil = limited ? stepCount + LIMIT_HINT_STEPS : session.limitUntil;
+  const outOfBounds = limited && touched.some((index) => obstacles[index]?.wheelStop !== true);
+  const limitUntil = outOfBounds ? stepCount + LIMIT_HINT_STEPS : session.limitUntil;
   // 同時壓到的每個物件各計各的；還在同一次接觸裡的（一直頂著、彈開又碰回去）不重複計。
   const counted = hits.filter((index) => stepCount >= (session.contactUntil[index] ?? 0));
   const collisions = session.collisions + counted.length;

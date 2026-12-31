@@ -57,6 +57,16 @@ export function outlinesOf({ type, model, widthFt, lengthFt }: LevelObstacleFt):
     : outlines.map((outline) => scaled(outline, widthFt / size.widthFt, lengthFt / size.lengthFt));
 }
 
+/** 日本的車輪擋（props/wheelStops.ts）：一塊長 60 公分、寬 15 公分、高 12 公分。 */
+export const WHEEL_STOP_FT = { length: 1.97, depth: 0.49, height: 0.39 };
+/** 輪胎的外形是照路緣的高度量的，車輪擋矮一點，真的碰到的時候輪胎再往前 0.08 ft：兩面各往裡縮。 */
+export const WHEEL_STOP_OUTLINE_FT = rect(
+  -WHEEL_STOP_FT.length / 2,
+  0.08 - WHEEL_STOP_FT.depth / 2,
+  WHEEL_STOP_FT.length / 2,
+  WHEEL_STOP_FT.depth / 2 - 0.08,
+);
+
 /** 街上的設備；站在人行道上的從路緣的高度再往上一點量起（底座與矮邊，保險桿懸得過去）。 */
 export const FURNITURE_OUTLINES_FT: Readonly<Record<FurnitureKind, readonly Outline[]>> = {
   meter: [circle(0.16)],
