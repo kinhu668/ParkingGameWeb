@@ -60,7 +60,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'riverShops', 'riverStreet', 'showaSouth', 'coinLot', 'neonStreetside', 'umbrellaPeople',
+  'riverShops', 'riverStreet', 'showaSouth',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -264,6 +264,13 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     reach: null,
     front: 470,
   },
+  // 一座停車場：原點是關卡的原點。鎖板掀起來才看得到的側面，平躺時藏在路面底下。
+  coinLot: {
+    environment: 'city_street', left: -19.5, right: 21.2, back: -27.1, top: 18, bottom: -0.65,
+    signs: [], triangles: { low: 7000, high: 26_000 }, reach: null, front: 32.1,
+  },
+  umbrellaPeople: { environment: 'city_street', left: 18.9, right: 87.9, back: -64.3, top: 7.1, signs: [], triangles: { low: 6000, high: 24_000 }, reach: null, front: 60.1 },
+  neonStreetside: { environment: 'city_street', left: 23.6, right: 82.2, back: -74.1, top: 27.7, signs: [], triangles: { low: 4000, high: 14_000 }, reach: null, front: 200.1 },
   nightNorth: {
     environment: 'city_street',
     left: -125,

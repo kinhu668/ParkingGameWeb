@@ -56,25 +56,3 @@ export const createRiverStreet = draft('riverStreet', [], [
 
 // ── 5-3 ──
 export const createShowaSouth = draft('showaSouth', each(every(-190, 26, 15), (x, index) => [x, x + 25.5, 0, 19 + 4 * (index % 3), -32, 0, [0x5f8574, 0xd9c9a6, 0x6a4a34][index % 3]]));
-
-// ── 5-4 ──
-export const createCoinLot = draft('coinLot', [], [
-  [-19.4, -18.9, 0, 1.3, -27, 32, 0xa9a49a],
-  [14.4, 14.9, 0.5, 3.4, -27, 15, 0xe8e8e2],
-  [-18.4, -16.6, 0, 5.2, 24.9, 27, 0xf0f0ea],
-  [-18.5, -15.5, 0, 6.1, 27.3, 32.15, 0xc8372a],
-  pole(18.4, 11.2, 0.5, 17, 0xd8b030),
-  [16.6, 20.2, 9, 17, 11, 11.4, 0xf0c81e],
-  pole(-17.9, -12.6, 0.45, 17),
-  ...each([-22.9, -14.7, -6.5, 9.9], (z) => [-9.2, -6.6, 0, 0.62, z - 1.35, z + 1.35, 0xe8c020]),
-]);
-export const createNeonStreetside = draft('neonStreetside', [], [
-  [28.6, 28.8, 0.5, 3.2, -74, 11, 0xe8e8e2],
-  [28.6, 28.8, 0.5, 3.2, 36, 200, 0xe8e8e2],
-  [77.1, 77.3, 0.5, 3.2, -74, 200, 0xe8e8e2],
-  ...each([-40, 5, 80, 140], (z) => pole(27.6, z, 0.6, 26, 0x3a3d40)),
-  ...each([-40, 20, 80, 140], (z) => pole(78.3, z, 0.6, 26, 0x3a3d40)),
-]);
-export const createUmbrellaPeople = draft('umbrellaPeople', [], [
-  ...each([[23.6, -62], [21, -57], [24, 43], [20.6, 47], [24.4, 58], [83, -58], [86, 6], [82.4, 40]] as const, ([x, z]) => pole(x, z, 1.4, 5.6, 0x3a4250)),
-]);

@@ -30,9 +30,7 @@ import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
 import {
-  createCoinLot, createNeonStreetside,
-  createRiverShops, createRiverStreet, createShowaSouth, createUmbrellaPeople,
-} from './japanDrafts';
+    createRiverShops, createRiverStreet, createShowaSouth, } from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
@@ -59,6 +57,9 @@ import { NEON_CROSSING_LIGHTS, NEON_CROSSING_SOLIDS, createNeonCrossing } from '
 import { NEON_EAST_LIGHTS, NEON_EAST_SOLIDS, createNeonEast } from './neonEast';
 import { SHOWA_STREETSIDE_LIGHTS, SHOWA_STREETSIDE_SOLIDS, createShowaStreetside } from './showaStreetside';
 import { createHinodeRoadside } from './hinodeRoadside';
+import { COIN_LOT_LIGHTS, COIN_LOT_SOLIDS, createCoinLot } from './coinLot';
+import { NEON_STREETSIDE_LIGHTS, NEON_STREETSIDE_SOLIDS, createNeonStreetside } from './neonStreetside';
+import { createUmbrellaPeople } from './umbrellaPeople';
 
 interface Builder {
   readonly create: (options: BuildingOptions) => Group;
@@ -132,8 +133,8 @@ const BUILDERS = {
   neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_WEST_LIGHTS, solids: NEON_WEST_SOLIDS } },
   neonEast: { create: createNeonEast, baseFt: CURB_HEIGHT_FT, light: { lights: NEON_EAST_LIGHTS, solids: NEON_EAST_SOLIDS } },
   neonCrossing: { create: createNeonCrossing, baseFt: 0, light: { lights: NEON_CROSSING_LIGHTS, solids: NEON_CROSSING_SOLIDS } },
-  coinLot: { create: createCoinLot, baseFt: 0 },
-  neonStreetside: { create: createNeonStreetside, baseFt: 0 },
+  coinLot: { create: createCoinLot, baseFt: 0, light: { lights: COIN_LOT_LIGHTS, solids: COIN_LOT_SOLIDS } },
+  neonStreetside: { create: createNeonStreetside, baseFt: 0, light: { lights: NEON_STREETSIDE_LIGHTS, solids: NEON_STREETSIDE_SOLIDS } },
   umbrellaPeople: { create: createUmbrellaPeople, baseFt: CURB_HEIGHT_FT },
 } satisfies Record<string, Builder>;
 
