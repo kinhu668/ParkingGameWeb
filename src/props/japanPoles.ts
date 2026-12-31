@@ -258,7 +258,7 @@ const DENSE: PoleStyle = {
 /** 5-3 的街燈：燈罩的下緣多高、往街上伸多遠。 */
 const LAMP = { y: 15.4, out: 3.3 } as const;
 
-export const POLE_STYLES = { tidy: TIDY, dense: DENSE } as const;
+const POLE_STYLES = { tidy: TIDY, dense: DENSE } as const;
 export type PoleStyleName = keyof typeof POLE_STYLES;
 
 // ── 一排桿子 ─────────────────────────────────────────────────────────────

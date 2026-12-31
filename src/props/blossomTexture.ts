@@ -160,7 +160,7 @@ function paintBough(tile: Tile, middle: number, full: boolean, rng: Rng): void {
 }
 
 /** 大圖的一格（RGBA）；A 是花的形狀，沒有花的地方先塗上花的顏色，縮小時邊緣才不會變黑。 */
-export function blossomTexels([column, row]: Cell, sizePx: number): Uint8Array {
+function blossomTexels([column, row]: Cell, sizePx: number): Uint8Array {
   const data = new Uint8Array(sizePx * sizePx * 4);
   for (let offset = 0; offset < data.length; offset += 4) {
     data.set([232, 214, 218, 0], offset);

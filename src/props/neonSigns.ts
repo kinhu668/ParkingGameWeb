@@ -165,7 +165,7 @@ const lying = (paint: SignPainter): SignPainter => (pen, w, h) => {
   paint(pen, h, w);
 };
 /** 同一張牌面貼在幾個地方（位置、朝哪邊）。 */
-export function signFaces(
+function signFaces(
   [width, height]: SignFace['size'],
   places: readonly (readonly [at: Point, facingDeg: number])[],
   paint: SignPainter,
@@ -229,7 +229,7 @@ export interface StackBox {
   readonly glow?: number;
 }
 /** 一格的高度，含格與格之間的縫。 */
-export const STACK_UNIT = 4.55;
+const STACK_UNIT = 4.55;
 interface StackLook {
   readonly frame?: number;
   /** 箱子的寬；整座凸出牆面 width + 0.7。 */

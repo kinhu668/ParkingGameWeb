@@ -37,7 +37,7 @@ const WHEEL: TallCarWheelStyle = {
 };
 
 /** 車頂燈的燈殼：夜裡要讓它亮起來，疊一片同樣形狀的發光面就行。 */
-export function createJptaxiRoofLamp(detail: VehicleDetail): BufferGeometry {
+function createJptaxiRoofLamp(detail: VehicleDetail): BufferGeometry {
   const high = detail === 'high';
   return sheetGeometry(createPod([0, ROOF_Y + 0.0665, 0.14], [0.17, 0.058, 0.078], 0.32, high ? 24 : 12, high ? [-1, -0.8, -0.4, 0, 0.4, 0.8, 1] : [-0.8, 0, 0.7, 1]));
 }

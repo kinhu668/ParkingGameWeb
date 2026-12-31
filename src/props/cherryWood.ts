@@ -12,7 +12,7 @@ const BARK_PX = 256;
 const BARK_FT = 2.6;
 
 /** 樹皮：深的灰褐色，一道一道橫的皮孔，被直的裂紋切斷。左右、上下都接得起來。 */
-export function barkTexels(sizePx: number): Uint8Array {
+function barkTexels(sizePx: number): Uint8Array {
   const rng = createRng(0xba4c);
   const tone = new Float32Array(sizePx * sizePx).fill(0.33);
   const wrap = (at: number): number => ((Math.round(at) % sizePx) + sizePx) % sizePx;

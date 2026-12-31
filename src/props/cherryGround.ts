@@ -36,7 +36,7 @@ function paintPetal(data: Uint8Array, sizePx: number, x: number, y: number, rng:
   }
 }
 
-export function petalTexels(sizePx: number): Uint8Array {
+function petalTexels(sizePx: number): Uint8Array {
   const [data, rng] = [new Uint8Array(sizePx * sizePx * 8), createRng(0x9e7a)];
   for (let offset = 0; offset < data.length; offset += 4) {
     data.set([250, 231, 231, 0], offset);
