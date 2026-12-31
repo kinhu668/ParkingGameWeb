@@ -2,6 +2,7 @@
 // 以及要倒車的三關「一把停不進去」的掃描（附拿掉擋路東西的對照組）。
 import { describe, expect, test } from 'vitest';
 import { PHYSICS_HZ } from '../src/core/gameConfig';
+import { degToRad } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
 import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
 import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
@@ -47,6 +48,28 @@ describe('第 5 世界的關卡表', () => {
       expect([vehicle, paint]).not.toContain(WORLD_5[index]?.paint);
     });
   });
+});
+
+/** 街的走向、中線、半寬（英尺），與街上有幾台車（連玩家的）。5-2 是往北的單行道：右邊的路緣當作中線。 */
+const STREETS: Readonly<Record<string, readonly [along: 'x' | 'z', center: number, half: number, cars: number]>> = {
+  w5_l01: ['x', 65.32, 13, 1],
+  w5_l02: ['z', 7.4, 22, 8],
+  w5_l03: ['x', 0, 9.85, 3],
+  w5_l04: ['z', 52.95, 22.95, 10],
+};
+
+test.each(CASES)('%s：街上的每一台車都靠左，停在路邊的也一樣', (id, { startFt, obstaclesFt }) => {
+  const [along, center, half, cars] = STREETS[id] ?? ['x', 0, 0, 0];
+  const parked = obstaclesFt.filter(({ type }) => type === 'parked_car').map(({ centerXFt: xFt, centerZFt: zFt, headingDeg }) => ({ xFt, zFt, headingDeg }));
+  const onStreet = [startFt, ...parked]
+    .map(({ xFt, zFt, headingDeg }) => ({ across: (along === 'x' ? zFt : xFt) - center, at: `(${xFt}, ${zFt})`, headingDeg }))
+    .filter(({ across }) => Math.abs(across) < half);
+  expect(onStreet).toHaveLength(cars);
+  for (const { across, at, headingDeg } of onStreet) {
+    // 車的右手邊：朝北（0°）是 +x，朝東（90°）是 +z。
+    const right = along === 'x' ? Math.sin(degToRad(headingDeg)) : Math.cos(degToRad(headingDeg));
+    expect(-across * right, `${at} 朝 ${headingDeg}°`).toBeGreaterThan(0);
+  }
 });
 
 describe.each(CASES)('%s 的官方路線', (id, level) => {
