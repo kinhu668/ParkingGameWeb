@@ -41,6 +41,8 @@ const LAMPS: Readonly<Record<LitCar['lights'], readonly (readonly [CarModelPart,
     ['taillight', LENS.red.lit, 0.6],
   ],
 };
+/** 日本計程車的車頂燈（車款的 accent 分區）：上路時亮著，四面都看得到。 */
+const ROOF_LAMP = { model: 'jptaxi', color: 0xfff1cf, brightness: 0.7, glowM: 0.55 };
 const BRIGHTNESS = { hdr: 2.4, direct: 1 };
 const GLOW = { hdr: 0.5, direct: 0.3 };
 /** 別的車的燈朝前後照：從正上方只看得到一點點光暈。 */
@@ -66,6 +68,7 @@ interface FoundCar {
   readonly instance: number;
   readonly matrix: Matrix4;
   readonly lens: BufferGeometry;
+  readonly roofLamp: BufferGeometry | undefined;
   /** 是第幾個障礙物（佈景的車沒有）。 */
   readonly index: number | undefined;
 }
@@ -92,12 +95,19 @@ function findCar({ x, z, lights }: LitCar, scene: Object3D): FoundCar | undefine
           instance,
           matrix,
           lens: parts === undefined ? createDeliveryVanLampGeometry(LENS.amber) : mergeGeometries(pieces),
+          roofLamp: mesh.name === `parkedCars:${ROOF_LAMP.model}:rest` ? parts?.get('accent') : undefined,
           index: (mesh.userData.obstacleIndices as readonly number[] | undefined)?.[instance],
         };
       }
     }
   }
   return undefined;
+}
+
+function roofGlow(lamp: BufferGeometry): GlowPoint {
+  lamp.computeBoundingBox();
+  const position = (lamp.boundingBox ?? new Box3()).getCenter(new Vector3());
+  return { position, aim: new Vector3(), sizeM: ROOF_LAMP.glowM, color: new Color(ROOF_LAMP.color).multiplyScalar(ROOF_LAMP.brightness) };
 }
 
 function createGlows(points: readonly GlowPoint[], hdr: boolean, fromAbove?: number): ReturnType<typeof createGlowMesh> {
@@ -181,8 +191,8 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     if (found === undefined) {
       return [];
     }
-    const { matrix, lens } = found;
-    const mesh = new Mesh(lens, material);
+    const { matrix, lens, roofLamp } = found;
+    const mesh = new Mesh(roofLamp === undefined ? lens : mergeGeometries([lens, litPiece(roofLamp, 'accent', ROOF_LAMP.color, ROOF_LAMP.brightness)]), material);
     // 只有顏色、沒有法線；底下車身的燈罩已經在環境光遮蔽那一遍裡。
     mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
     mesh.matrixAutoUpdate = false;
@@ -190,7 +200,7 @@ export function createLitCars(cars: readonly LitCar[], scene: Object3D, hdr: boo
     root.add(mesh);
     const hazard = car.lights === 'hazard';
     lens.computeBoundingBox();
-    const points = lampGlowPoints(lens).map((point) => ({
+    const points = [...lampGlowPoints(lens), ...(roofLamp === undefined ? [] : [roofGlow(roofLamp)])].map((point) => ({
       ...point,
       position: point.position.applyMatrix4(matrix),
       aim: point.aim.transformDirection(matrix),

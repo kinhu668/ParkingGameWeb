@@ -145,7 +145,8 @@ describe('車窗後面的車艙', () => {
       expect(sill).toBeCloseTo(Math.min(...heights), 5);
       expect(roof).toBeCloseTo(Math.max(...heights), 5);
       expect(sill).toBeGreaterThan(0.6);
-      expect(rear - front).toBeGreaterThan(1.5);
+      // 三輪貨車的駕駛室只有一排座位，從擋風玻璃到後窗 0.8 公尺。
+      expect(rear - front).toBeGreaterThan(model === 'trike' ? 0.8 : 1.5);
       expect(rear - front).toBeLessThan(4.5);
     },
   );

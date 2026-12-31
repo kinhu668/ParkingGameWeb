@@ -53,17 +53,27 @@ describe.each(LIT_LEVELS)('%s 亮著燈的車', (_, level, cars) => {
     expect(shown(0.6, 'steady')).toEqual(cars.map(() => true));
   });
 
-  it('光暈照著燈朝的方向：從那台車的中心看，車頭的朝前、車尾的朝後', () => {
+  it('光暈照著燈朝的方向：從那台車的中心看，車頭的朝前、車尾的朝後；計程車的車頂燈四面都看得到', () => {
+    let roofLamps = 0;
     for (const glow of lit.root.children.filter((child): child is Mesh => child.name === 'beacon:glow')) {
       const { attributes, instanceCount } = glow.geometry as InstancedBufferGeometry;
       for (let index = 0; index < instanceCount; index += 1) {
         const at = new Vector3().fromBufferAttribute(attributes.glow as BufferAttribute, index);
         const aim = new Vector3().fromBufferAttribute(attributes.aim as BufferAttribute, index);
         const car = cars.reduce((a, b) => (Math.hypot(at.x - ftToM(a.x), at.z - ftToM(a.z)) < Math.hypot(at.x - ftToM(b.x), at.z - ftToM(b.z)) ? a : b));
-        expect(aim.length()).toBeCloseTo(1, 6);
-        expect(aim.dot(at.sub(new Vector3(ftToM(car.x), at.y, ftToM(car.z))))).toBeGreaterThan(ftToM(5));
+        const fromCenter = at.clone().sub(new Vector3(ftToM(car.x), at.y, ftToM(car.z)));
+        if (aim.length() === 0) {
+          roofLamps += 1;
+          expect(at.y).toBeGreaterThan(ftToM(5.5));
+          expect(fromCenter.length()).toBeLessThan(ftToM(1));
+        } else {
+          expect(aim.length()).toBeCloseTo(1, 6);
+          expect(aim.dot(fromCenter)).toBeGreaterThan(ftToM(5));
+        }
       }
     }
+    const taxis = level.obstaclesFt.filter(({ model, centerXFt, centerZFt }) => model === 'jptaxi' && cars.some(({ x, z }) => x === centerXFt && z === centerZFt));
+    expect(roofLamps).toBe(taxis.length);
   });
 
   it('被撞的車晃動時燈罩跟著走，停下來就回到原位；別台不動', () => {

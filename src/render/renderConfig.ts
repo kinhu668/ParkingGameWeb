@@ -1470,12 +1470,13 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
   ],
   // 日本當地的車。輕型車是柔和的雙色調，輕型卡車幾乎都是白的，計程車是深藍；第二車色是車門上的字、貨箱上的腰帶。
   keiwagon: [
-    [0xe9e6dc, 0xe9e6dc],
-    [0x7fa9bd, 0xe9e6dc],
-    [0xc9a7a0, 0xe9e6dc],
+    [0xe1e5e8, 0xe1e5e8],
+    [0x7fa9bd, 0xe1e5e8],
+    [0x15171a, 0x15171a],
+    [0xd3c7aa, 0xe1e5e8],
+    [0xc2a09a, 0xe1e5e8],
+    [0x9db08c, 0xe1e5e8],
     [0x4b5058, 0x4b5058],
-    [0xd9c9a0, 0xe9e6dc],
-    [0x9db08c, 0xe9e6dc],
   ],
   keitruck: [
     [0xf1f1ec, 0x2f5d43],
@@ -1483,18 +1484,20 @@ export const PARKED_CAR_PAINTS: Readonly<Record<CarModelId, readonly (readonly [
     [0xece7db, 0x27405e],
     [0x9fb0bd, 0xe9ebec],
   ],
+  // 第二車色是車頂燈的白殼：關卡指定的車色都要列在這裡，不然燈殼會跟著車色走。
   jptaxi: [
     [0x10131f, 0xdcdcd4],
     [0xd99e1a, 0xdcdcd4],
     [0x1f4a3a, 0xdcdcd4],
     [0xe1e5e8, 0xdcdcd4],
   ],
+  // 第二車色是車頭、車尾的亮黑飾板。
   boxvan: [
-    [0xe1e5e8, 0xe1e5e8],
-    [0x15171a, 0x15171a],
-    [0x3b1822, 0x3b1822],
-    [0x8d9297, 0x8d9297],
-    [0x1c2740, 0x1c2740],
+    [0xe1e5e8, 0x0e1012],
+    [0x15171a, 0x0e1012],
+    [0x3b1822, 0x0e1012],
+    [0x8d9297, 0x0e1012],
+    [0x1c2740, 0x0e1012],
   ],
   boxtruck: [
     // 便利商店的靛藍腰帶（字在 vehicle/truckLivery.ts）；底下的朱紅線在模型裡。

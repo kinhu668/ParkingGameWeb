@@ -27,7 +27,7 @@
     { "type": "parked_car", "model": "hatchback", "pos": [-17.9, 0, 7.6], "heading": 0 },
     { "type": "parked_car", "model": "keiwagon", "pos": [-9.7, 0, 6.6], "heading": 0 },
     { "type": "parked_car", "model": "boxvan", "pos": [6.7, 0, 8.4], "heading": 0 },
-    { "type": "parked_car", "model": "jptaxi", "paint": "#1a2140", "pos": [26.4, 0, 8], "heading": 0 },
+    { "type": "parked_car", "model": "jptaxi", "paint": "#10131f", "pos": [26.4, 0, 8], "heading": 0 },
     { "type": "parked_car", "model": "keitruck", "pos": [34.6, 0, 6.4], "heading": 0 },
     { "type": "parked_car", "model": "keitruck", "pos": [-43.4, 0, -5.4], "heading": 270 },
     { "type": "parked_car", "model": "keiwagon", "pos": [-43.6, 0, -15], "heading": 270 },
