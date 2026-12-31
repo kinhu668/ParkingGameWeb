@@ -136,6 +136,14 @@ export function createAtlas(cells: readonly AtlasCell[], side: number): { map: C
   };
 }
 
+/** 布的輪廓。擋到鏡頭而淡掉的替身：alpha 已經乘上不透明度，先除回來才能挖洞；它又混色又算覆蓋率，所以開根號（與 blossoms.ts 的花瓣一樣）。 */
+const CLOTH_CUT = /* glsl */ `
+float cloth = diffuseColor.a / opacity;
+cloth = smoothstep( alphaTest, alphaTest + max( fwidth( cloth ), 0.02 ), cloth );
+if ( cloth < 0.05 ) discard;
+diffuseColor.a = cloth * sqrt( opacity );
+`;
+
 /**
  * 一個模組的全部招牌。開燈只換材質與亮度，哪一塊在哪個網格不變。
  * @param name 模組的名字；網格叫 `name:signs`、`name:glow`（燈箱）、`name:screens`（白天也亮）、`name:cloth`、`name:neon`（鏤空的燈箱）
@@ -165,6 +173,12 @@ export function createSigns(name: string, faces: readonly SignFace[], { detail, 
     const [selfLit, cloth] = [kind === 'screens' || (lampsLit && (kind === 'glow' || kind === 'neon')), kind === 'cloth' || kind === 'neon'];
     const common = { map, vertexColors: true, ...(cloth ? { side: DoubleSide, alphaTest: 0.5, alphaToCoverage: true } : {}) };
     const material: Material = selfLit ? new MeshBasicMaterial(common) : new MeshStandardMaterial({ ...common, roughness: cloth ? 0.9 : 0.55 });
+    if (cloth) {
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', CLOTH_CUT);
+      };
+      material.customProgramCacheKey = () => 'japanCloth';
+    }
     const mesh = new Mesh(mergeGeometries(geometries).scale(scale, scale, scale), material);
     mesh.name = `${name}:${kind}`;
     // 牌子的影子由後面的板子投；布自己投。
