@@ -1101,7 +1101,7 @@ body {
 /* 世界分頁：標題下面一排，每個世界一個；選到的那個亮著，還沒解鎖的多一個鎖頭。 */
 .select-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
   margin: 14px 0 16px;
 }
@@ -1179,8 +1179,13 @@ body {
   }
 }
 
-/* 直式手機：四個分頁排成 2 × 2，每個都放得下世界名稱。 */
+/* 直式手機：分頁一排兩個，每個都放得下世界名稱；落單的最後一個占滿一排。 */
 @media (max-width: 600px) {
+  /* 卡片多到捲得動時標題在最上面，右上角是語言按鈕：英文的標題小一點才不會鑽到按鈕底下。 */
+  .select-title {
+    font-size: 32px;
+  }
+
   .select-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1188,6 +1193,10 @@ body {
 
   .select-tab {
     padding: 8px 12px 9px;
+  }
+
+  .select-tab:last-child:nth-child(odd) {
+    grid-column: span 2;
   }
 
   .select-tab-name {

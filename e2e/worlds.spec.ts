@@ -1,6 +1,6 @@
-// 世界分頁 e2e（批次 C1，docs/web-c1-plan.md）：選關畫面標題下面一排四個世界分頁（tablist／tab／tabpanel）。
+// 世界分頁 e2e（批次 C1，docs/web-c1-plan.md）：選關畫面標題下面一排五個世界分頁（tablist／tab／tabpanel）。
 // 點、手指點、鍵盤（Tab 走到選到的分頁，←／→ 切換並繞回，Home／End）都能切；卡片區一次只放選到的那個世界的卡，一關一張。
-// 世界解鎖看「編號比它小的世界累計的星數」（2: 7、3: 14、4: 6）；還鎖著的分頁打得開，卡片上方寫還差幾顆星。
+// 世界解鎖看「編號比它小的世界累計的星數」（2: 7、3: 14、4: 6；第 5 世界一開始就開著）；還鎖著的分頁打得開，卡片上方寫還差幾顆星。
 // 進場的分頁：有效的 ?world= ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界；切分頁時網址的 world 跟著換。
 //
 // 「從某一關回來」用第 1 世界與第 4 世界的關各驗一次。
@@ -10,12 +10,12 @@ import { LEVEL_ORDER } from '../src/level/levelOrder';
 import { expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
 /** 世界分頁，依顯示順序（src/level/levelCatalog.ts 的 WORLDS）。 */
-const WORLDS = [1, 2, 3, 4] as const;
+const WORLDS = [1, 2, 3, 4, 5] as const;
 /** 交付用 JPG 的品質：這個畫面大半是壓暗的背景，80 只有 73／88 KB；92 才落在要求的 100–250 KB。 */
 const DELIVERY_JPEG_QUALITY = 92;
 const WORLD_NAMES = {
-  'zh-TW': ['停車場入門', '路邊停車', '立體停車場', '窄位脫困'],
-  en: ['Parking Lot Basics', 'Street Parking', 'The Garage', 'Tight Squeeze'],
+  'zh-TW': ['停車場入門', '路邊停車', '立體停車場', '窄位脫困', '日本'],
+  en: ['Parking Lot Basics', 'Street Parking', 'The Garage', 'Tight Squeeze', 'Japan'],
 } as const;
 
 /** 第 world 個世界的關卡 id，依關卡順序。 */
@@ -120,8 +120,8 @@ function inside(inner: Box, outer: Box): boolean {
 }
 
 /**
- * 分頁列的版面：四個分頁都在畫面裡、彼此不重疊、沒碰到語言按鈕，世界名稱與「第 N 世界」都在自己的分頁裡（沒被切掉），
- * 分頁列在卡片的上面。回傳四個分頁的位置（依世界順序）。
+ * 分頁列的版面：五個分頁都在畫面裡、彼此不重疊、沒碰到語言按鈕，世界名稱與「第 N 世界」都在自己的分頁裡（沒被切掉），
+ * 分頁列在卡片的上面。回傳五個分頁的位置（依世界順序）。
  */
 async function expectTabsLaidOut(page: Page, viewportWidth: number): Promise<readonly Box[]> {
   const tabBoxes: Box[] = [];
@@ -149,11 +149,11 @@ async function expectTabsLaidOut(page: Page, viewportWidth: number): Promise<rea
   return tabBoxes;
 }
 
-test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語言跟著換', async ({ page }) => {
+test('五個世界分頁：點與鍵盤都能切換，卡片區、網址與語言跟著換', async ({ page }) => {
   await page.goto('/?lang=zh-TW');
   await expect(page.locator('#level-select')).toBeVisible();
 
-  // 一排四個分頁，依序；第一次來顯示第 1 世界，網址沒有被改。
+  // 一排五個分頁，依序；第一次來顯示第 1 世界，網址沒有被改。
   await expect(page.getByRole('tablist')).toHaveAccessibleName('世界');
   await expect(page.getByRole('tab')).toHaveCount(WORLDS.length);
   await expect(page.locator('.select-tab-name')).toHaveText([...WORLD_NAMES['zh-TW']]);
@@ -161,7 +161,7 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expectWorldShown(page, 1);
   await expectWorldParam(page, null);
 
-  // 空的存檔：第 1 世界開著（沒有鎖頭、卡片上方沒有那一行），第 1 關可以點；其餘三個世界鎖著。
+  // 空的存檔：第 1 世界開著（沒有鎖頭、卡片上方沒有那一行），第 1 關可以點；第 2、3、4 世界鎖著，第 5 世界不用星星。
   await expect(tab(page, 1)).toHaveAttribute('data-locked', 'false');
   await expect(tab(page, 1).locator('.select-tab-lock')).toHaveCount(0);
   await expect(tab(page, 1)).toHaveAccessibleName('第 1 世界 停車場入門');
@@ -171,6 +171,8 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
     await expect(tab(page, world)).toHaveAttribute('data-locked', 'true');
     await expect(tab(page, world).locator('.select-tab-lock')).toBeVisible();
   }
+  await expect(tab(page, 5)).toHaveAttribute('data-locked', 'false');
+  await expect(tab(page, 5)).toHaveAccessibleName('第 5 世界 日本');
   // 螢幕報讀唸到的分頁名稱：第幾世界、世界名稱、還差幾顆星。
   await expect(tab(page, 2)).toHaveAccessibleName('第 2 世界 路邊停車 再拿 7 顆星解鎖');
 
@@ -196,19 +198,25 @@ test('四個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(tab(page, 4)).toBeFocused();
   await expect(worldNote(page)).toHaveText('再拿 6 顆星解鎖');
   await page.keyboard.press('ArrowRight');
+  await expectWorldShown(page, 5);
+  await expect(worldNote(page)).toHaveCount(0);
+  await expect(page.locator('.level-card[data-level="w5_l01"]')).toBeEnabled();
+  await page.keyboard.press('ArrowRight');
   await expectWorldShown(page, 1);
   await expect(tab(page, 1)).toBeFocused();
   await expect(worldNote(page)).toHaveCount(0);
   await expectWorldParam(page, '1');
   await page.keyboard.press('ArrowLeft');
-  await expectWorldShown(page, 4);
-  await expect(tab(page, 4)).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expectWorldShown(page, 3);
+  await expectWorldShown(page, 5);
+  await expect(tab(page, 5)).toBeFocused();
   await page.keyboard.press('Home');
   await expectWorldShown(page, 1);
   await expect(tab(page, 1)).toBeFocused();
   await page.keyboard.press('End');
+  await expectWorldShown(page, 5);
+  await expect(tab(page, 5)).toBeFocused();
+  await expectWorldParam(page, '5');
+  await page.keyboard.press('ArrowLeft');
   await expectWorldShown(page, 4);
   await expect(tab(page, 4)).toBeFocused();
   await expectWorldParam(page, '4');
@@ -420,7 +428,7 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
   await expectWorldParam(page, '3');
 
   // 沒有這個世界、不是數字：第 1 世界。
-  for (const value of ['5', 'abc']) {
+  for (const value of ['6', 'abc']) {
     await page.goto(`/?lang=en&world=${value}`);
     await expectWorldShown(page, 1);
     await expectWorldParam(page, value);
@@ -461,14 +469,14 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
   await expect(current).toHaveAttribute('data-level', 'w1_l01');
 });
 
-test('桌機（1280×720，zh-TW）：四個分頁排一列；第 1 世界有星數與「目前」標籤', async ({ page }) => {
+test('桌機（1280×720，zh-TW）：五個分頁排一列；第 1 世界有星數與「目前」標籤', async ({ page }) => {
   await page.goto('/?lang=zh-TW');
   await openWithStars(page, [2, 1, 1], '/?lang=zh-TW');
   await visitLevelAndReturn(page, '/?level=w1_l04&lang=zh-TW', 'w1_l04');
   await expectWorldShown(page, 1);
 
   const tabBoxes = await expectTabsLaidOut(page, 1280);
-  // 一列四個：上緣都一樣高，由左到右。
+  // 一列五個：上緣都一樣高，由左到右。
   for (const [index, tabBox] of tabBoxes.entries()) {
     expect(tabBox.y).toBe(tabBoxes[0]?.y);
     expect(tabBox.x).toBeGreaterThanOrEqual((tabBoxes[index - 1]?.x ?? -1) + (tabBoxes[index - 1]?.width ?? 0));
@@ -485,7 +493,7 @@ test('桌機（1280×720，zh-TW）：四個分頁排一列；第 1 世界有星
 test.describe('手機直式（412×892）', () => {
   test.use({ viewport: { width: 412, height: 892 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 
-  test('四個分頁排成 2 × 2：都在畫面裡、不重疊、沒碰到語言按鈕與「目前」標籤；手指點分頁會切換', async ({
+  test('分頁一排兩個、最後一個占滿一排：都在畫面裡、不重疊、沒碰到語言按鈕與「目前」標籤；手指點分頁會切換', async ({
     page,
   }) => {
     await page.goto('/?lang=en');
@@ -498,17 +506,20 @@ test.describe('手機直式（412×892）', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.locator('.select-tab-name')).toHaveText([...WORLD_NAMES[locale]]);
       const tabBoxes = await expectTabsLaidOut(page, 412);
-      const [first, second, third, fourth] = tabBoxes;
-      if (!first || !second || !third || !fourth) {
-        throw new Error('分頁不到四個');
+      const [first, second, third, fourth, fifth] = tabBoxes;
+      if (!first || !second || !third || !fourth || !fifth) {
+        throw new Error('分頁不到五個');
       }
-      // 2 × 2：1、2 在上排，3、4 在下排，左右對齊。
+      // 1、2 一排，3、4 一排，左右對齊；5 自己一排，跟兩個加起來一樣寬。
       expect(second.y).toBe(first.y);
       expect(second.x).toBeGreaterThan(first.x + first.width);
       expect(third.y).toBeGreaterThan(first.y + first.height);
       expect(third.x).toBe(first.x);
       expect(fourth.y).toBe(third.y);
       expect(fourth.x).toBe(second.x);
+      expect(fifth.y).toBeGreaterThan(third.y + third.height);
+      expect(fifth.x).toBe(first.x);
+      expect(fifth.x + fifth.width).toBeCloseTo(second.x + second.width, 1);
       // 「目前」標籤在自己的卡片裡，沒碰到任何分頁。
       const badgeBox = await boxOf(page.locator('.level-card[data-current="true"] .level-card-badge'));
       for (const tabBox of tabBoxes) {
@@ -550,7 +561,7 @@ test.describe('手機直式（412×892）', () => {
 test.describe('手機橫式（892×412）', () => {
   test.use({ viewport: { width: 892, height: 412 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 
-  test('四個分頁排一列：都在畫面裡、不重疊、沒碰到語言按鈕，兩種語言都放得下', async ({ page }) => {
+  test('五個分頁排一列：都在畫面裡、不重疊、沒碰到語言按鈕，兩種語言都放得下', async ({ page }) => {
     await page.goto('/?lang=en&world=4');
     await expectWorldShown(page, 4);
 
