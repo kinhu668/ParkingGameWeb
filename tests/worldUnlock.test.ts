@@ -57,14 +57,9 @@ describe('世界解鎖的門檻', () => {
     expect(worldStars(EMPTY_SAVE, 1)).toBe(0);
   });
 
-  test('空的存檔：第 1 世界開著，其餘各差門檻那麼多顆', () => {
-    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6]);
-    expect([1, 2, 3, 4].map((world) => isWorldUnlocked(world, EMPTY_SAVE))).toEqual([
-      true,
-      false,
-      false,
-      false,
-    ]);
+  test('空的存檔：第 1 世界與第 5 世界（日本）開著，其餘各差門檻那麼多顆', () => {
+    expect([1, 2, 3, 4, 5].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6, 0]);
+    expect([1, 2, 3, 4, 5].map((world) => isWorldUnlocked(world, EMPTY_SAVE))).toEqual([true, false, false, false, true]);
   });
 
   test('沒有門檻的世界（原型關的世界 0、沒列的編號）一律開著', () => {
@@ -112,7 +107,7 @@ describe('世界解鎖的門檻', () => {
   });
 
   test('unlockAll：每個世界都算解鎖', () => {
-    expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
+    expect([1, 2, 3, 4, 5].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
   });
 });
 

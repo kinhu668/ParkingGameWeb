@@ -68,6 +68,8 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     ['w4_l03', '山壁上的房子朝南，太陽貼著海面從西邊來', { x: 0, z: 1 }, 0.1],
     ['w4_l04', '量販店的側牆朝東', { x: 1, z: 0 }, 0.9],
     ['w4_l07', '速食店朝停車場的那一面', { x: 0, z: 1 }, 0.85],
+    ['w5_l01', '便利商店的正面與後面的富士山', { x: 0, z: 1 }, 0.6],
+    ['w5_l02', '櫻花朝起點的那一面', { x: 0, z: 1 }, 0.95],
   ] as const)('%s：%s，照得到太陽', (id, _what, facing, least) => {
     const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG[id] ?? NaN));
     expect(toSun.x * facing.x + toSun.z * facing.z).toBeGreaterThan(least);
@@ -77,6 +79,12 @@ describe('個別關卡的太陽方位 sunAzimuthDeg', () => {
     const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG.w4_l05 ?? NaN));
     const ahead = forward(degToRad(levelById('w4_l05')?.startFt.headingDeg ?? NaN));
     expect(toSun.x * ahead.x + toSun.z * ahead.z).toBeLessThan(-0.95);
+  });
+
+  test('w5_l03（往西開）：夕陽在街的盡頭，在車頭正前方', () => {
+    const toSun = forward(degToRad(LEVEL_SUN_AZIMUTH_DEG.w5_l03 ?? NaN));
+    const ahead = forward(degToRad(levelById('w5_l03')?.startFt.headingDeg ?? NaN));
+    expect(toSun.x * ahead.x + toSun.z * ahead.z).toBeGreaterThan(0.99);
   });
 
   test('`?weather=` 換了天氣，方位的覆寫仍然適用（樓的位置沒變）', () => {

@@ -96,7 +96,7 @@ export const BAY_HILL: SitePlan = {
   hedges: [],
   buildings: [
     { id: 'bayNorth', x: 0, z: -FACE_Z },
-    { id: 'baySouth', x: 0, z: FACE_Z, turned: true },
+    { id: 'baySouth', x: 0, z: FACE_Z, facing: 'north' },
   ],
   treeLines: [-1, 1].flatMap((south) => [
     { line: [182, south * 25, 286, south * 25] as const, count: 5, width: 12, height: 16 },

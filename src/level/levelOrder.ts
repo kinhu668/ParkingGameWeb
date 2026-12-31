@@ -9,4 +9,5 @@ export const LEVEL_ORDER: Readonly<Record<number, readonly string[]>> = {
   2: ['w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04'],
   3: ['w3_l01', 'w3_l04', 'w3_l03', 'w3_l06'],
   4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07'],
+  5: ['w5_l01', 'w5_l02', 'w5_l03', 'w5_l04'],
 };

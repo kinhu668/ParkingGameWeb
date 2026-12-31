@@ -10,6 +10,7 @@ export const STARS_TO_UNLOCK_NEXT = 1;
  * 解鎖某個世界要在「編號比它小的世界」累計拿到幾顆星（可調）。
  * 沒列的世界（第 1 世界、原型關的世界 0）一開始就開著。
  * 第 4 世界（窄位脫困）只要 6 顆，第 1 世界過六關就開：它不必等第 2、3 世界（docs/web-rollout-plan.md §6）。
+ * 第 5 世界（日本）沒列：一開始就開著，換個口味隨時可以去（docs/web-japan-plan.md §5）。
  */
 export const WORLD_UNLOCK_TOTAL_STARS: Readonly<Record<number, number>> = { 2: 7, 3: 14, 4: 6 };
 

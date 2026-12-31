@@ -135,8 +135,8 @@ export const DOWNTOWN: SitePlan = {
   ],
   hedges: [],
   buildings: [
-    { id: 'cityGarage', x: DRIVEWAY.x, z: FACE_Z, turned: true },
-    { id: 'nightSouth', x: 0, z: FACE_Z, turned: true },
+    { id: 'cityGarage', x: DRIVEWAY.x, z: FACE_Z, facing: 'north' },
+    { id: 'nightSouth', x: 0, z: FACE_Z, facing: 'north' },
     { id: 'nightNorth', x: 0, z: -FACE_Z },
   ],
   treeLines: [

@@ -82,7 +82,7 @@ describe('世界分頁的內容', () => {
       );
   }
 
-  test('四個分頁，依世界順序；名稱的翻譯鍵是 select.world1 … select.world4；每個世界每一關一張卡', () => {
+  test('五個分頁，依世界順序；名稱的翻譯鍵是 select.world1 … select.world5；每個世界每一關一張卡', () => {
     const tabs = worldTabs(EMPTY_SAVE, false);
     expect(tabs.map((tab) => tab.world)).toEqual(WORLDS);
     expect(tabs.map((tab) => tab.nameKey)).toEqual([
@@ -90,24 +90,25 @@ describe('世界分頁的內容', () => {
       'select.world2',
       'select.world3',
       'select.world4',
+      'select.world5',
     ]);
     for (const tab of tabs) {
       expect(tab.cards).toEqual(levelCards(worldLevels(tab.world), EMPTY_SAVE, false));
     }
   });
 
-  test('空的存檔：第 1 世界開著，第 2、3、4 世界各差 7、14、6 顆星', () => {
-    expect(worldTabs(EMPTY_SAVE, false).map((tab) => tab.starsToUnlock)).toEqual([0, 7, 14, 6]);
+  test('空的存檔：第 1、5 世界開著，第 2、3、4 世界各差 7、14、6 顆星', () => {
+    expect(worldTabs(EMPTY_SAVE, false).map((tab) => tab.starsToUnlock)).toEqual([0, 7, 14, 6, 0]);
   });
 
   test('第 1 世界 6 顆星：第 4 世界解鎖，第 2 世界還差 1 顆；5 顆星：第 4 世界還差 1 顆', () => {
-    expect(worldTabs(oneStarEach(6), false).map((tab) => tab.starsToUnlock)).toEqual([0, 1, 8, 0]);
+    expect(worldTabs(oneStarEach(6), false).map((tab) => tab.starsToUnlock)).toEqual([0, 1, 8, 0, 0]);
     expect(worldTabs(oneStarEach(5), false)[3]?.starsToUnlock).toBe(1);
   });
 
   test('unlockAll：每個世界、每一關都解鎖', () => {
     const tabs = worldTabs(EMPTY_SAVE, true);
-    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 0, 0, 0]);
+    expect(tabs.map((tab) => tab.starsToUnlock)).toEqual([0, 0, 0, 0, 0]);
     expect(tabs.flatMap((tab) => tab.cards).every((card) => card.state === 'unlocked')).toBe(true);
   });
 

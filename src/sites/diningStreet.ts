@@ -90,7 +90,7 @@ export const DINING_STREET: SitePlan = {
   hedges: [],
   buildings: [
     { id: 'diningNorth', x: 0, z: -31 },
-    { id: 'diningSouth', x: 0, z: 31, turned: true },
+    { id: 'diningSouth', x: 0, z: 31, facing: 'north' },
     { id: 'diningParklet', ...PARKLET },
   ],
   treeLines: [

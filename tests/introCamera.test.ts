@@ -1,5 +1,5 @@
 // 開場的空拍鏡頭（introCamera.ts、introFlight.ts）：每一關的橫式與直式，第一眼就看得到車位、一路不穿過東西、
-// 不會快到看不清楚，最後剛好停在遊戲鏡頭的位置。斜坡的關，場景是照平地組的，所以先當成平地測，再另外測高度；
+// 不會快到看不清楚，最後剛好停在遊戲鏡頭的位置。日本的關有自己的第一眼：先看整條街，再飛到車位前面停一下。斜坡的關，場景是照平地組的，所以先當成平地測，再另外測高度；
 // 錯層的車庫，建築照真的高度做，直接測真的。
 import { Mesh, Triangle, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
@@ -16,6 +16,8 @@ import { pointInBox, segmentHitsBox, type SightBox } from '../src/render/occlusi
 import { INTRO_FLIGHT_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { chaseFarFor } from '../src/render/siteCamera';
 import { viewHeightAt } from '../src/render/terrainView';
+import { sitePlanOf } from '../src/sites';
+import type { Point3Ft } from '../src/sites/sitePlan';
 import { PASSABLE_MESHES, blockedBetween, buildLevelWorld, fadingMeshes, roofMeshes, solidMeshes } from './levelWorld';
 
 /** 桌面與直拿的手機，各用它們平常的畫質；平常用近距離跟車的人，飛行的終點不同。 */
@@ -84,6 +86,7 @@ function spotPoints({ x, z, headingRad, lengthM, widthM }: ParkingSpot, groundM:
 describe.each(LEVELS)('$id', (level) => {
   const { terrain, ...layout } = level.layout;
   const staged: LevelDefinition = terrain?.split === undefined ? { ...level, layout } : level;
+  const firstLook = sitePlanOf(level)?.firstLook;
   /** 避讓是在平地上算的：把鏡頭放回平地。 */
   const onFlat = ({ x, y, z }: Vector3): Vector3 => new Vector3(x, y - (staged === level && terrain !== undefined ? viewHeightAt(terrain, x, z) : 0), z);
 
@@ -106,9 +109,23 @@ describe.each(LEVELS)('$id', (level) => {
         degPerS: radToDeg(shot.camera.quaternion.angleTo(camera.quaternion)) / FRAME_S,
       };
     });
+    /** 看車位的那一幀：平常是第一幀；有自己第一眼的關，是飛到車位前面停的那一下（離開第一眼以後最慢的一幀）。 */
+    const paused = steps.map(({ ftPerS }, index) => ({ ftPerS, shot: shots[index + 1] })).filter(({ shot }, index) => index * FRAME_S > INTRO_FLIGHT_CONFIG.holdSeconds + 0.5 && shot?.landed === 0);
+    const spotShot = firstLook === undefined ? shots[0] : paused.reduce((slowest, step) => (step.ftPerS < slowest.ftPerS ? step : slowest), paused[0] ?? { ftPerS: Infinity, shot: undefined }).shot;
 
-    test('第一眼：標示在畫面中間，車位看得到、沒被擋住', () => {
-      const { camera, spotScreen } = shots[0] ?? {};
+    if (firstLook !== undefined) {
+      test('這一關自己的第一眼：從基地說的地方看出去，前面沒有東西擋著', () => {
+        const [eye, lookAt] = [firstLook.eye, firstLook.lookAt].map(([x, y, z]: Point3Ft) => new Vector3(ftToM(x), ftToM(y), ftToM(z)));
+        const camera = shots[0]?.camera ?? stage.arrival;
+        expect(camera.position.distanceTo(eye ?? camera.up)).toBeLessThan(ftToM(0.1));
+        const { x, y } = (lookAt ?? camera.up).clone().project(camera);
+        expect(Math.hypot(x, y)).toBeLessThan(0.01);
+        expect(blockedBetween(camera.position, lookAt ?? camera.up, solid)).toBeUndefined();
+      });
+    }
+
+    test('看車位的那一眼：標示在畫面中間，車位看得到、沒被擋住', () => {
+      const { camera, spotScreen } = spotShot ?? {};
       expect(Math.abs(spotScreen?.x ?? 1)).toBeLessThan(0.05);
       expect(Math.abs(spotScreen?.y ?? 1)).toBeLessThan(0.3);
       const seen = spotPoints(layout.spot, staged.layout.terrain?.heightAt(layout.spot.x, layout.spot.z) ?? 0).filter((point) => {
@@ -128,7 +145,7 @@ describe.each(LEVELS)('$id', (level) => {
       expect(blockers.filter((box) => mToFt(blockerTopM(box)) > 8 && segmentHitsBox(eye, ground, box))).toEqual([]);
     });
 
-    test('一路不穿過東西，不會太快，五秒上下就到', () => {
+    test('一路不穿過東西，不會太快，五秒上下就到（有自己第一眼的關多一秒）', () => {
       expect(steps.map(({ hit }) => hit).filter((hit) => hit !== undefined)).toEqual([]);
       expect(
         shots.filter(({ camera }) => blockers.some((box) => pointInBox(onFlat(camera.position), box, ftToM(0.5)))),
@@ -136,7 +153,7 @@ describe.each(LEVELS)('$id', (level) => {
       expect(Math.max(...steps.map(({ ftPerS }) => ftPerS))).toBeLessThan(125);
       expect(Math.max(...steps.map(({ degPerS }) => degPerS))).toBeLessThan(130);
       expect(shots.length * FRAME_S).toBeGreaterThan(3.5);
-      expect(shots.length * FRAME_S).toBeLessThan(6);
+      expect(shots.length * FRAME_S).toBeLessThan(firstLook === undefined ? 6 : 7);
     });
 
     test('不從電線旁邊擦過去：近的電線會整條橫在畫面上', () => {

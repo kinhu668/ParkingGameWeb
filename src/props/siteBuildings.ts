@@ -2,10 +2,10 @@
 // y = 0 是人行道的頂面；加油站站在柏油上，原點是棚子的中心；籬笆後面的房子朝 −Z。
 // 車開得進去的（電影院樓下、後巷的車庫）直接用關卡的座標，y = 0 是柏油。
 import type { Group } from 'three';
-import { ftToM } from '../core/units';
+import { degToRad, ftToM } from '../core/units';
 import type { Terrain } from '../level/terrain';
 import type { LightPanel } from '../render/lightBake';
-import type { SiteBuilding } from '../sites/sitePlan';
+import { turnDegOf, type SiteBuilding } from '../sites/sitePlan';
 import { AIRFIELD_LIGHTS, AIRFIELD_SOLIDS, createAirfield } from './airfield';
 import { AIRPORT_BOOTH_LIGHTS, AIRPORT_BOOTH_SOLIDS, createAirportBooth } from './airportBooth';
 import { ALLEY_HOMES_LIGHTS, ALLEY_HOMES_SOLIDS, HOME_GARAGE_ROOM, createAlleyHomes } from './alleyHomes';
@@ -29,6 +29,10 @@ import { DINING_SOUTH_LIGHTS, DINING_SOUTH_SOLIDS, createDiningSouth } from './d
 import { createDuskNorth, createDuskSouth } from './duskHomes';
 import { GARAGE_ROOFTOP_LIGHTS, GARAGE_ROOFTOP_SOLIDS, createGarageRooftop } from './garageRooftop';
 import { createGasStation } from './gasStation';
+import {
+  createCherryTrees, createCoinLot, createFujiView, createHinodeMart, createHinodeRoadside, createNeonCrossing, createNeonEast, createNeonStreetside, createNeonWest,
+  createRiverBanks, createRiverShops, createRiverStreet, createShowaNorth, createShowaSouth, createShowaStreetside, createTeaFields, createUmbrellaPeople,
+} from './japanDrafts';
 import { createMainNorth } from './mainNorth';
 import { createMainSouth } from './mainSouth';
 import { NIGHT_NORTH_LIGHTS, NIGHT_NORTH_SOLIDS, createNightNorth } from './nightNorth';
@@ -103,44 +107,67 @@ const BUILDERS = {
   shuttleBus: { create: createShuttleBus, baseFt: 0, light: { lights: SHUTTLE_BUS_LIGHTS, solids: SHUTTLE_BUS_SOLIDS } },
   pickleRocket: { create: createPickleRocket, baseFt: CURB_HEIGHT_FT, light: { lights: PICKLE_ROCKET_LIGHTS, solids: PICKLE_ROCKET_SOLIDS } },
   orderIsland: { create: createOrderIsland, baseFt: CURB_HEIGHT_FT, light: { lights: ORDER_ISLAND_LIGHTS, solids: ORDER_ISLAND_SOLIDS } },
+  hinodeMart: { create: createHinodeMart, baseFt: CURB_HEIGHT_FT },
+  hinodeRoadside: { create: createHinodeRoadside, baseFt: 0 },
+  teaFields: { create: createTeaFields, baseFt: 0 },
+  fujiView: { create: createFujiView, baseFt: 0 },
+  riverShops: { create: createRiverShops, baseFt: CURB_HEIGHT_FT },
+  riverBanks: { create: createRiverBanks, baseFt: 0 },
+  cherryTrees: { create: createCherryTrees, baseFt: 0 },
+  riverStreet: { create: createRiverStreet, baseFt: 0 },
+  showaNorth: { create: createShowaNorth, baseFt: 0 },
+  showaSouth: { create: createShowaSouth, baseFt: 0 },
+  showaStreetside: { create: createShowaStreetside, baseFt: 0 },
+  neonWest: { create: createNeonWest, baseFt: CURB_HEIGHT_FT },
+  neonEast: { create: createNeonEast, baseFt: CURB_HEIGHT_FT },
+  neonCrossing: { create: createNeonCrossing, baseFt: 0 },
+  coinLot: { create: createCoinLot, baseFt: 0 },
+  neonStreetside: { create: createNeonStreetside, baseFt: 0 },
+  umbrellaPeople: { create: createUmbrellaPeople, baseFt: CURB_HEIGHT_FT },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;
 export const SITE_BUILDING_IDS = Object.keys(BUILDERS) as readonly SiteBuildingId[];
 
 /** 這一棟的燈與牆，換成關卡的座標。 */
-export function lightOf({ id, x, z, turned }: SiteBuilding): BuildingLight | undefined {
-  const { light, baseFt } = BUILDERS[id] as Builder;
+export function lightOf(building: SiteBuilding): BuildingLight | undefined {
+  const { light, baseFt } = BUILDERS[building.id] as Builder;
   if (light === undefined) {
     return undefined;
   }
-  const side = turned ? -1 : 1;
-  const block = ({ x0, x1, front, back, base = 0, top }: BuildingBlock): BuildingBlock => ({
-    x0: x + Math.min(side * x0, side * x1),
-    x1: x + Math.max(side * x0, side * x1),
-    front: z + Math.max(side * front, side * back),
-    back: z + Math.min(side * front, side * back),
-    base: baseFt + base,
-    top: baseFt + top,
-  });
+  const turnDeg = turnDegOf(building);
+  const [cos, sin] = [Math.round(Math.cos(degToRad(turnDeg))), Math.round(Math.sin(degToRad(turnDeg)))];
+  /** 模型的 (x, z) 在基地的哪裡。 */
+  const place = (x: number, z: number): readonly [number, number] => [building.x + x * cos - z * sin, building.z + x * sin + z * cos];
+  const block = ({ x0, x1, front, back, base = 0, top }: BuildingBlock): BuildingBlock => {
+    const [[xa, za], [xb, zb]] = [place(x0, back), place(x1, front)];
+    return { x0: Math.min(xa, xb), x1: Math.max(xa, xb), front: Math.max(za, zb), back: Math.min(za, zb), base: baseFt + base, top: baseFt + top };
+  };
   return {
-    lights: light.lights.map(({ at, facing, ...panel }) => ({
-      ...panel,
-      at: [x + side * at[0], baseFt + at[1], z + side * at[2]],
-      facing: typeof facing === 'number' && turned ? facing + 180 : facing,
-    })),
+    lights: light.lights.map(({ at, facing, size, ...panel }) => {
+      const [x, z] = place(at[0], at[2]);
+      return {
+        ...panel,
+        at: [x, baseFt + at[1], z],
+        // 朝上、朝下的燈，寬與深跟著房子轉。
+        size: typeof facing !== 'number' && cos === 0 ? [size[1], size[0]] : size,
+        facing: typeof facing === 'number' ? facing + turnDeg : facing,
+      };
+    }),
     solids: light.solids.map(block),
     ...(light.rooms === undefined ? {} : { rooms: light.rooms.map(block) }),
   };
 }
 
 /** @param terrain 斜坡關（街沿著 X）：原點站在那裡的地面上，坡度交給模型自己一階一階站 */
-export function createSiteBuilding({ id, x, z, turned }: SiteBuilding, options: BuildingOptions, terrain?: Terrain): Group {
+export function createSiteBuilding(site: SiteBuilding, options: BuildingOptions, terrain?: Terrain): Group {
+  const { id, x, z } = site;
   const { create, baseFt } = BUILDERS[id];
   const [atX, atZ] = [ftToM(x), ftToM(z)];
-  const rise = (terrain?.gradientAt(atX, atZ).x ?? 0) * (turned ? -1 : 1);
+  // 坡上的兩排房子都朝南或朝北。
+  const rise = (terrain?.gradientAt(atX, atZ).x ?? 0) * (site.facing === 'north' ? -1 : 1);
   const building = create({ ...options, rise });
   building.position.set(atX, ftToM(baseFt) + (terrain?.heightAt(atX, atZ) ?? 0), atZ);
-  building.rotation.y = turned ? Math.PI : 0;
+  building.rotation.y = -degToRad(turnDegOf(site));
   return building;
 }

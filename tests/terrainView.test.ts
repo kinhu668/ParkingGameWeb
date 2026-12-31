@@ -183,8 +183,8 @@ describe.each(SITE_LEVELS.filter(({ plan }) => plan.hill !== undefined))('坡上
     const blockers = collectCameraBlockers(world);
     const blocked = (x: number, z: number): boolean => blockers.some((box) => pointInBox({ x: ftToM(x), y: ftToM(8), z: ftToM(z) }, box));
     // 公園只有矮牆，沒有東西擋鏡頭。
-    for (const { x, z, turned } of plan.buildings.filter(({ id }) => id !== 'rainPark')) {
-      const behind = turned === true ? 4 : -4;
+    for (const { x, z, facing } of plan.buildings.filter(({ id }) => id !== 'rainPark')) {
+      const behind = facing === 'north' ? 4 : -4;
       const hits = Array.from({ length: 17 }, (_, index) => blocked(x - 80 + index * 10, z + behind)).filter(Boolean).length;
       // 樓梯花園那一塊沒有房子。
       expect(hits).toBeGreaterThan(12);

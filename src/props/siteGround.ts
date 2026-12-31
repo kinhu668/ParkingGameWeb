@@ -15,7 +15,7 @@ import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile } from '
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../sites/curbPath';
 import { gutterLidParts, tactileParts, wheelStopParts } from './japanStreet';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintLine, paintStripe, pave } from './paving';
-import { box, cylinder } from './partShapes';
+import { box, cylinder, lerp } from './partShapes';
 import { createBlockParts } from './siteBlocks';
 import { createStreetParts, gutterStrip, type GroundParts } from './siteStreet';
 import { rampCuts, walkHeight } from '../sites/walkRamps';
@@ -72,13 +72,16 @@ const lampFootFt = ({ street }: SitePlan): number => (street === null ? CURB_HEI
 const curbLine = ({ japan }: SitePlan, { points, far }: CurbRun): CurbSample[] =>
   traceCurb(points, far === true ? {} : { jointFt: japan === true ? 1.97 : 10 });
 
-/** 人行道的高度：跟著坡道走；車道開口兩側的日本人行道自己斜下去。 */
-function walkSurface({ ramps }: SitePlan, { rect: [x0, z0, x1, z1], tilt }: WalkPlan): (x: number, z: number) => number {
-  if (tilt === undefined) {
+/** 人行道的高度：跟著坡道走；四個角給了高度的（日本的街）自己斜。 */
+function walkSurface({ ramps }: SitePlan, { rect: [x0, z0, x1, z1], heights }: WalkPlan): (x: number, z: number) => number {
+  if (heights === undefined) {
     return (x, z) => walkHeight(ramps, x, z);
   }
-  const [axis, from, to] = tilt;
-  return (x, z) => from + (to - from) * (axis === 'x' ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0));
+  const [northwest, northeast, southwest, southeast] = heights;
+  return (x, z) => {
+    const east = (x - x0) / (x1 - x0);
+    return lerp(lerp(northwest, northeast, east), lerp(southwest, southeast, east), (z - z0) / (z1 - z0));
+  };
 }
 
 /** 燈桿的水泥墩、沒漆的路緣與側溝、V 溝、人行道、車輪擋、側溝蓋。 */
@@ -199,12 +202,14 @@ function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly Poi
   for (const tile of plan.warningTiles) {
     const [x0, z0, x1, z1] = tile;
     const middle = (x0 + x1) / 2;
-    const top = (z: number): number => walkHeight(plan.ramps, middle, z) + 0.012;
-    parts.push(pave(tile, { heightAt: (_, z) => top(z), color: DOME_YELLOW }));
+    const slope = plan.walks.find(({ rect: [west, north, east, south], heights }) => heights !== undefined && x0 >= west && x1 <= east && z0 >= north && z1 <= south);
+    const surface = slope === undefined ? (_: number, z: number) => walkHeight(plan.ramps, middle, z) : walkSurface(plan, slope);
+    const top = (x: number, z: number): number => surface(x, z) + 0.012;
+    parts.push(pave(tile, { heightAt: top, color: DOME_YELLOW }));
     const pitch = 0.2;
     for (let x = x0 + pitch / 2; detail === 'high' && x < x1; x += pitch) {
       for (let z = z1 - pitch / 2; z > z0; z -= pitch) {
-        parts.push(cylinder(0.035, 0.06, 0.018, x, top(z) - 0.002, z, DOME_YELLOW, 5));
+        parts.push(cylinder(0.035, 0.06, 0.018, x, top(x, z) - 0.002, z, DOME_YELLOW, 5));
       }
     }
   }

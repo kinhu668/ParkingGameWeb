@@ -38,6 +38,7 @@ const WORLD_IDS: Readonly<Record<number, readonly string[]>> = {
   3: ['w3_l01', 'w3_l04', 'w3_l03', 'w3_l06'],
   // 窄位脫困。
   4: ['w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07'],
+  5: ['w5_l01', 'w5_l02', 'w5_l03', 'w5_l04'],
 };
 const ALL_IDS = Object.values(WORLD_IDS).flat();
 
@@ -67,7 +68,7 @@ function facingTargetFt(level: LevelDefinition): number {
 }
 
 describe('關卡目錄', () => {
-  test('原型關、四個世界的關都載得進來，依關卡順序', () => {
+  test('原型關、五個世界的關都載得進來，依關卡順序', () => {
     expect(LEVEL_IDS).toEqual(ALL_IDS);
     expect(LEVELS.map((level) => level.id)).toEqual(LEVEL_IDS);
   });
@@ -148,8 +149,8 @@ describe('關卡目錄', () => {
 });
 
 describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
-  test('四個世界，依分頁順序 1–4；目錄裡每一關的世界不是原型關的 0 就在這裡面', () => {
-    expect(WORLDS).toEqual([1, 2, 3, 4]);
+  test('五個世界，依分頁順序 1–5；目錄裡每一關的世界不是原型關的 0 就在這裡面', () => {
+    expect(WORLDS).toEqual([1, 2, 3, 4, 5]);
     for (const level of LEVELS) {
       expect(level.world === 0 || WORLDS.includes(level.world), level.id).toBe(true);
     }
@@ -174,7 +175,7 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
   });
 
   test('entryWorld：沒給或無效的 ?world= → 剛離開的那一關所在的世界', () => {
-    for (const requested of [undefined, 0, 5, 9]) {
+    for (const requested of [undefined, 0, 6, 9]) {
       for (const world of WORLDS) {
         expect(entryWorld(requested, world), `${requested} / ${world}`).toBe(world);
       }
@@ -184,7 +185,7 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
   test('entryWorld：都沒有（第一次來、原型關的世界 0、沒有這個世界）→ 第 1 世界', () => {
     expect(entryWorld(undefined, undefined)).toBe(1);
     expect(entryWorld(undefined, 0)).toBe(1);
-    expect(entryWorld(undefined, 5)).toBe(1);
+    expect(entryWorld(undefined, 6)).toBe(1);
     expect(entryWorld(7, 0)).toBe(1);
     expect(entryWorld(0, undefined)).toBe(1);
   });
@@ -264,16 +265,17 @@ describe('每一關開的車（docs/web-jdm-cars-plan.md §3）', () => {
     expect(PROTOTYPE_LEVEL.vehicle).toBe('sedan');
   });
 
-  test('六台都出場至少 3 關，每台至少有兩種漆色', () => {
-    for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan')) {
+  test('六台都出場至少 3 關，每台至少有兩種漆色；小小的輕敞篷只在日本', () => {
+    for (const id of PLAYER_CAR_IDS.filter((car) => car !== 'sedan' && car !== 'keiroadster')) {
       const own = levels.filter((level) => level.vehicle === id);
       expect(own.length, id).toBeGreaterThanOrEqual(3);
       expect(new Set(own.map((level) => level.paint)).size, id).toBeGreaterThanOrEqual(2);
     }
+    expect(levels.filter((level) => level.vehicle === 'keiroadster').map((level) => level.id)).toEqual(['w5_l02']);
   });
 
-  test('敞篷的 softtop 只在不下雨的關卡；1-1 是黑白的 liftback', () => {
-    for (const level of levels.filter((each) => each.vehicle === 'softtop')) {
+  test('兩台敞篷只在不下雨的關卡；1-1 是黑白的 liftback', () => {
+    for (const level of levels.filter((each) => each.vehicle === 'softtop' || each.vehicle === 'keiroadster')) {
       expect(['clear', 'dusk', 'night', 'garage'], level.id).toContain(level.weather);
     }
     expect(mustFind('w1_l01')).toMatchObject({ vehicle: 'liftback', paint: 'panda' });
@@ -575,10 +577,10 @@ describe('w1_ 開頭的關：停車場入門，加上搬到第 2 世界的郵局
     expect(WEATHER_IDS.filter((weather) => !used.has(weather))).toEqual(['storm']);
   });
 
-  test('路邊平行停車都在第 2 世界', () => {
+  test('路邊平行停車都在第 2 世界與日本', () => {
     const parallel = LEVELS.filter((level) => level.parking === 'parallel');
-    expect(parallel.map((level) => level.id)).toEqual(['w1_l09', 'w2_l01', 'w2_l04']);
-    expect(new Set(parallel.map((level) => level.world))).toEqual(new Set([2]));
+    expect(parallel.map((level) => level.id)).toEqual(['w1_l09', 'w2_l01', 'w2_l04', 'w5_l02']);
+    expect(new Set(parallel.map((level) => level.world))).toEqual(new Set([2, 5]));
   });
 
   test('w1_l09：車位長邊沿著路（比寬邊長得多），前後各有一台同向的停放車', () => {
@@ -645,6 +647,10 @@ describe('停車種類與車頭入庫的方向（挑戰計畫 §1）', () => {
     ['w3_l04', 0],
     ['w3_l06', 0],
     ['w4_l04', 90],
+    ['w5_l01', 0],
+    ['w5_l02', null],
+    ['w5_l03', 0],
+    ['w5_l04', 270],
   ];
 
   test('表涵蓋目錄裡每一個停進去的關；開出去的關沒有車位可停：沒有停車種類，也沒有車頭入庫的方向', () => {

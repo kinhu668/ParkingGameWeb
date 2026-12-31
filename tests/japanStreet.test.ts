@@ -68,7 +68,7 @@ describe('路緣', () => {
 });
 
 test('斜的人行道從一頭的高度均勻降到另一頭', () => {
-  const walk = ground({ walks: [{ rect: [0, 0, 2.5, 8], tilt: ['x', 0.5, 0.02] }] }, 'sitePavement').filter(({ y }) => y > 0.001);
+  const walk = ground({ walks: [{ rect: [0, 0, 2.5, 8], heights: [0.5, 0.02, 0.5, 0.02] }] }, 'sitePavement').filter(({ y }) => y > 0.001);
   for (const { x, y } of walk) {
     expect(y).toBeCloseTo(0.5 - (0.48 * x) / 2.5, 3);
   }

@@ -1,0 +1,28 @@
+{
+  "id": "w5_l02",
+  "name_key": "level.w5_l02.name",
+  "world": 5,
+  "environment": "city_street",
+  "weather": "clear",
+  "vehicle": "keiroadster",
+  "paint": "yellow",
+  "max_moves": 3,
+  "time_limit": 130,
+  "target_time": 46,
+  "max_collisions": 4,
+  "parking": "parallel",
+  "bounds": { "min": [-34, -92], "max": [18, 96] },
+  "start": { "pos": [0.6, 0, 54], "heading": 0 },
+  "target": { "pos": [-9.84, 0, 0], "heading": 0, "size": [6.56, 16.4] },
+  "obstacles": [
+    { "type": "lamp_island", "pos": [-23.95, 0, 2], "heading": 0, "size": [20.1, 188] },
+    { "type": "lamp_island", "pos": [12.7, 0, 2], "heading": 0, "size": [10.6, 188] },
+    { "type": "parked_car", "model": "boxvan", "pos": [-9.84, 0, -16.4], "heading": 0 },
+    { "type": "parked_car", "model": "hatchback", "pos": [-9.74, 0, 15.6], "heading": 0 },
+    { "type": "parked_car", "model": "keiwagon", "pos": [-9.94, 0, 33.4], "heading": 0 },
+    { "type": "parked_car", "model": "midsize", "pos": [-9.84, 0, 65.4], "heading": 0 },
+    { "type": "parked_car", "model": "hatchback", "pos": [-9.84, 0, -33.2], "heading": 0 },
+    { "type": "parked_car", "model": "keiwagon", "pos": [-9.84, 0, -50.4], "heading": 0 },
+    { "type": "parked_car", "model": "jptaxi", "pos": [-9.84, 0, -82], "heading": 0 }
+  ]
+}

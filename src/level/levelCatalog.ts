@@ -12,8 +12,8 @@ const LEVEL_FILES: Readonly<Record<string, unknown>> = import.meta.glob('../leve
 
 const JSON_EXTENSION = '.json';
 
-/** 關卡選擇畫面的世界分頁，依顯示順序：1 停車場入門、2 路邊停車、3 立體停車場、4 窄位脫困。 */
-export const WORLDS: readonly number[] = [1, 2, 3, 4];
+/** 關卡選擇畫面的世界分頁，依顯示順序：1 停車場入門、2 路邊停車、3 立體停車場、4 窄位脫困、5 日本。 */
+export const WORLDS: readonly number[] = [1, 2, 3, 4, 5];
 
 /** 沒有別的依據時，關卡選擇畫面顯示的世界。 */
 const DEFAULT_WORLD = 1;

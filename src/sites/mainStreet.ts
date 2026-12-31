@@ -234,7 +234,7 @@ export const MAIN_STREET: SitePlan = {
   hedges: [...NORTH_HEDGES, ...NORTH_HEDGES.map(acrossLine)],
   buildings: [
     { id: 'mainNorth', x: 0, z: -FACE_Z },
-    { id: 'mainSouth', x: 0, z: FACE_Z, turned: true },
+    { id: 'mainSouth', x: 0, z: FACE_Z, facing: 'north' },
   ],
   treeLines: [
     // 隔著路口的行道樹、街廓裡面、天邊前面的一排。

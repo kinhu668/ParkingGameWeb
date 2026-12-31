@@ -1,0 +1,26 @@
+{
+  "id": "w5_l03",
+  "name_key": "level.w5_l03.name",
+  "world": 5,
+  "environment": "city_street",
+  "weather": "dusk",
+  "vehicle": "liftback",
+  "paint": "panda",
+  "max_moves": 2,
+  "time_limit": 150,
+  "target_time": 50,
+  "max_collisions": 4,
+  "parking": "bay",
+  "head_in_heading": 0,
+  "bounds": { "min": [-74, -30], "max": [96, 14] },
+  "start": { "pos": [58, 0, 1.6], "heading": 270 },
+  "target": { "pos": [0, 0, -18.8], "heading": 180, "size": [7.88, 17.4] },
+  "obstacles": [
+    { "type": "wall", "pos": [11, 0, 12.1], "heading": 0, "size": [170, 3.8] },
+    { "type": "wall", "pos": [-38.97, 0, -20.1], "heading": 0, "size": [70.06, 19.8] },
+    { "type": "wall", "pos": [49.97, 0, -20.1], "heading": 0, "size": [92.06, 19.8] },
+    { "type": "wall", "pos": [0, 0, -29], "heading": 0, "size": [7.88, 2] },
+    { "type": "parked_car", "model": "trike", "pos": [-21, 0, 7.2], "heading": 270 },
+    { "type": "parked_car", "model": "bubble", "pos": [34, 0, -7.1], "heading": 270 }
+  ]
+}

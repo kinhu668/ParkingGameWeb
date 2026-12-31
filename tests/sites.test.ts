@@ -4,6 +4,7 @@ import { Box3, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, SRGBCo
 import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt } from '../src/core/units';
 import { obbCorners, obbFromFt, obbsOverlap, type Obb, type ObbFt } from '../src/level/collision';
+import { siteObstacles } from '../src/level/siteObstacles';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../src/sites/curbPath';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import type { PropPlacement } from '../src/props/lotLayout';
@@ -23,6 +24,7 @@ import type { ObstacleType } from '../src/level/obstacleTypes';
 import { carModelDimsM } from '../src/vehicle/carModels';
 import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { reachOf } from './reach';
+import { distanceToShape } from './shapes';
 import { SITE_LEVELS } from './siteLevels';
 
 interface Rect {
@@ -264,18 +266,26 @@ const blockOutline = ({ curbs, back = [] }: BlockPlan): PointFt[] => [...curbs.f
 
 const boxOf = ({ x, z, headingRad, sizeX, sizeZ }: PropPlacement): Obb => ({ x, z, headingRad, halfWidthM: sizeX / 2, halfLengthM: sizeZ / 2 });
 
-/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、得來速的限高桿比較低。 */
-const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l07: 9 };
+/** 車開得到的地方，建築離地多高才不算擋路：一般是雨棚（14 ft）；車庫的門與樑、電影院的樓下、停車場大樓的入口、樓梯間門口的招牌、得來速的限高桿、昭和商店街店門口的燈籠比較低。 */
+const HEADROOM_FT: Readonly<Record<string, number>> = { w1_l08: 7, w1_l10: 10, w1_l09: 11, w3_l01: 8, w3_l03: 7, w3_l04: 10, w3_l06: 8, w4_l07: 9, w5_l03: 6.2 };
 /** 掛在車頭上方牆上的儲物櫃：停進去的車頭在它底下。範圍與離地多高。 */
 const OVER_HOOD: Readonly<Record<string, { readonly rect: Rect; readonly low: number }>> = {
   w3_l03: { rect: { minX: 23.3, maxX: 27, minZ: -26.5, maxZ: -18 }, low: 4.55 },
 };
 
-test('有基地資料的關：四個世界的每一關', () => {
-  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06', 'w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07']);
-  // 街道本身就是能開的地方：街廓只有這種關有。
+/** 日本的關，車開的就是街：街往外繼續，邊界的那一段沒有東西擋著。 */
+const STREET_ENDS: Readonly<Record<string, readonly LineFt[]>> = {
+  w5_l01: [[-120, 52.2, -120, 78.44], [100, 52.2, 100, 78.44]],
+  w5_l02: [[-13.9, -92, 7.4, -92], [-13.9, 96, 7.4, 96]],
+  w5_l03: [[-74, -10.2, -74, 10.2], [96, -10.2, 96, 10.2]],
+  w5_l04: [[30, -78, 75.9, -78], [30, 100, 75.9, 100]],
+};
+
+test('有基地資料的關：五個世界的每一關', () => {
+  expect(SITE_LEVELS.map(({ id }) => id)).toEqual(['w1_l01', 'w1_l02', 'w1_l03', 'w1_l04', 'w1_l08', 'w1_l10', 'w1_l05', 'w1_l09', 'w2_l01', 'w2_l03', 'w2_l04', 'w3_l01', 'w3_l04', 'w3_l03', 'w3_l06', 'w4_l01', 'w4_l02', 'w4_l03', 'w4_l04', 'w4_l05', 'w4_l06', 'w4_l07', 'w5_l01', 'w5_l02', 'w5_l03', 'w5_l04']);
+  // 街道本身就是能開的地方：街廓只有這種關有；日本的街，人行道與路緣一塊一塊給。
   for (const { id, level, plan } of SITE_LEVELS) {
-    expect(plan.blocks.length > 0, id).toBe(plan.street === null && level.environment !== 'parking_garage');
+    expect(plan.blocks.length > 0, id).toBe(plan.street === null && plan.japan === undefined && level.environment !== 'parking_garage');
   }
 });
 
@@ -322,6 +332,13 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
   /** 車道的開口（停車場大樓的入口）：與路面齊平，車開得過去。 */
   const openings = plan.ramps.filter(({ parallel }) => parallel === true);
   const inOpening = (x: number, z: number): boolean => openings.some((ramp) => Math.abs(x - ramp.x) <= ramp.half && (ramp.up === 'south' ? z >= ramp.z : z <= ramp.z));
+  /** 日本的車道開口：路緣降到與路面齊平，車從上面開過去；兩旁的人行道斜下去，看得出來到哪裡。 */
+  const lowered = ({ height }: CurbSample): boolean => plan.japan === true && height < CURB_HEIGHT_FT - 1e-6;
+  const wings = plan.walks.flatMap(({ rect: [x0, z0, x1, z1], heights }): LineFt[] =>
+    heights === undefined ? [] : [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]],
+  );
+  /** 車輪擋的上面：輪胎頂到它就停住。 */
+  const onWheelStop = (x: number, z: number): boolean => (plan.wheelStops ?? []).some((stop) => Math.hypot(stop.x - x, stop.z - z) < 1.1);
   /** 在可以開的範圍的邊上或裡面（鄰居的停車場不算）。 */
   const ours = (x: number, z: number): boolean => depthIn(LOT, x, z) > -1.3;
 
@@ -373,7 +390,11 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const gapAt = (x: number, z: number): number => (near(x, z) && !inOpening(x, z) ? Math.abs(freeFt(x, z)) : 0);
       for (const { points } of CURBS) {
         const samples = traceCurb(points);
-        samples.forEach(({ x, z, inX, inZ, along }, index) => {
+        samples.forEach((sample, index) => {
+          const { x, z, inX, inZ, along } = sample;
+          if (lowered(sample)) {
+            return;
+          }
           // 圓弧的中間也可能剛好朝正北、正東：直線上的點跟前一個或後一個同方向。
           const straight = [samples[index - 1], samples[index + 1]].some((other) => other !== undefined && other.inX * inX + other.inZ * inZ > 1 - 1e-9);
           if (straight && (Math.abs(inX) > 0.9999 || Math.abs(inZ) > 0.9999)) {
@@ -383,7 +404,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
           }
           // 斜的直線段（圓弧的一小段不到 2 ft）：關卡 JSON 的座標只到 0.01 ft。
           const next = samples[index + 1];
-          if (next !== undefined && next.along - along > 2.2) {
+          if (next !== undefined && !lowered(next) && next.along - along > 2.2) {
             const [middleX, middleZ] = [(x + next.x) / 2, (z + next.z) / 2];
             expect(gapAt(middleX, middleZ), `線段中間 (${middleX}, ${middleZ})`).toBeLessThan(0.02);
           }
@@ -471,7 +492,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       });
     });
     const solid = level.obstaclesFt.filter(({ type }) => type !== 'lamp_island' && type !== 'wall' && type !== 'garage_column' && type !== 'pallet');
-    const edges = [...CURBS.flatMap(({ points }) => segmentsOf(traceCurb(points))), ...streetEdges(plan)];
+    const edges = [...CURBS.flatMap(({ points }) => segmentsOf(traceCurb(points))), ...streetEdges(plan), ...wings, ...(STREET_ENDS[level.id] ?? [])];
     const covered = (x: number, z: number): boolean =>
       edges.some((line) => distanceTo(line, x, z) < 1.35 && !inOpening(x, z)) ||
       plan.bollards.some((bollard) => Math.hypot(bollard.x - x, bollard.z - z) < 1.35) ||
@@ -610,7 +631,7 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
     test('車開得到的地方只有貼地的東西', () => {
       const lowest = { x: 0, y: 0, z: 0, name: '' };
       for (const { name, x, y, z } of verticesOf(ground)) {
-        if (y > 0.05 && openFt(x, z) >= 1.3) {
+        if (y > 0.05 && openFt(x, z) >= 1.3 && !onWheelStop(x, z)) {
           // 路緣的正面有一點斜度；圓角凸出去的不到 1.3 ft。
           expect.fail(`${name} (${x}, ${y}, ${z})`);
         }
@@ -624,13 +645,16 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const overHood = OVER_HOOD[level.id];
       const space = new Box3(new Vector3(LOT.minX, 4, LOT.minZ), new Vector3(LOT.maxX, headroomFt + mToFt(split?.riseM ?? 0), LOT.maxZ));
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
+      // 站在街上的電線桿、郵筒、販賣機：車會撞到它，不會開到它裡面。
+      const posts = siteObstacles(plan, boundsFt).flatMap(({ limit, shapes = [] }) => (limit === true ? [] : shapes.filter(({ low }) => low === undefined)));
+      const inPost = (x: number, z: number): boolean => posts.some(({ points }) => distanceToShape({ x: ftToM(x), z: ftToM(z) }, points) < ftToM(0.1));
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
         for (const points of [verticesOf(root), edgePointsOf(root, space)]) {
           for (const { name, x, y: height, z } of points) {
             const y = height - floorFt(x, z);
             // 牆上的管線與壁燈凸出來不到 1 ft：車頂比車身窄，碰不到。
-            if (y > 4 && y < headroomFt - 0.1 && openFt(x, z) > 1 && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
+            if (y > 4 && y < headroomFt - 0.1 && openFt(x, z) > 1 && !inPost(x, z) && !(overHood !== undefined && y > overHood.low && depthIn(overHood.rect, x, z) > 0)) {
               expect.fail(`${name} (${x}, ${height}, ${z})`);
             }
           }

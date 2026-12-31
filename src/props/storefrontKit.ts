@@ -754,11 +754,13 @@ export interface BuildingBlock {
 export function assembleBuilding(
   name: string,
   parts: Parts,
-  { detail, lampsLit, covers = [], blocks, roof = false }: BuildingOptions & {
+  { detail, lampsLit, covers = [], blocks, roof = false, thin = false }: BuildingOptions & {
     readonly covers?: readonly Cover[];
     readonly blocks: readonly BuildingBlock[];
     /** 車開得到它底下的屋頂或樓上：不擋鏡頭，擋住車的時候整個看穿（occluders.ts）。不要有玻璃與水痕。 */
     readonly roof?: boolean;
+    /** 圍籬、矮牆、招牌柱：不擋鏡頭，擋住車的時候整組淡掉。一樣不要有玻璃與水痕。 */
+    readonly thin?: boolean;
   },
 ): Group {
   const group = new Group();
@@ -797,8 +799,8 @@ export function assembleBuilding(
       { x: ftToM(x1 - x0), y: ftToM(top - base), z: ftToM(front - back) },
     ),
   );
-  if (roof) {
-    registerOccluders(group, [{ boxes, parts: [], meshes: group.children as Mesh[], passable: true, roof: true }]);
+  if (roof || thin) {
+    registerOccluders(group, [{ boxes, parts: [], meshes: group.children as Mesh[], passable: true, roof }]);
   } else {
     registerCameraBlockers(group, boxes);
   }

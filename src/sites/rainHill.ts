@@ -103,7 +103,7 @@ export const RAIN_HILL: SitePlan = {
   hedges: [],
   buildings: [
     { id: 'rainNorth', x: 0, z: -WALL_Z },
-    { id: 'rainPark', x: 0, z: WALL_Z, turned: true },
+    { id: 'rainPark', x: 0, z: WALL_Z, facing: 'north' },
   ],
   treeLines: [
     { line: [-286, 78, 92, 78], count: 13, width: 22, height: 36 },

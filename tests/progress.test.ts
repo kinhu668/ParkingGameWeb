@@ -92,7 +92,7 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
   }
 
   test('空的存檔：第 1 世界開著；第 2、3、4 世界各差 7、14、6 顆', () => {
-    expect([1, 2, 3, 4].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6]);
+    expect([1, 2, 3, 4, 5].map((world) => starsToUnlockWorld(world, EMPTY_SAVE))).toEqual([0, 7, 14, 6, 0]);
     expect(isWorldUnlocked(1, EMPTY_SAVE)).toBe(true);
     expect(isWorldUnlocked(4, EMPTY_SAVE)).toBe(false);
   });
@@ -105,10 +105,10 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
     expect(starsToUnlockWorld(3, save)).toBe(8);
   });
 
-  test('第 1 世界每關都 3 星：四個世界都解鎖', () => {
+  test('第 1 世界每關都 3 星：五個世界都解鎖', () => {
     const save = world1Save(world1.length, 3);
     expect(worldStars(save, 1)).toBe(world1.length * 3);
-    expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, save))).toBe(true);
+    expect([1, 2, 3, 4, 5].every((world) => isWorldUnlocked(world, save))).toBe(true);
   });
 
   test('過過的關一直開著：前一關沒有星、世界還鎖著也一樣；它後面的關照規則', () => {
@@ -124,7 +124,7 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
   });
 
   test('unlockAll：不看星數，每個世界都解鎖', () => {
-    expect([1, 2, 3, 4].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
+    expect([1, 2, 3, 4, 5].every((world) => isWorldUnlocked(world, EMPTY_SAVE, true))).toBe(true);
   });
 
   test('第 1 世界的解鎖不受世界門檻影響：舊存檔讀進來，各關的狀態與以前相同', () => {

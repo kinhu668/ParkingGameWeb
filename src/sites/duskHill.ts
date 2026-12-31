@@ -128,7 +128,7 @@ export const DUSK_HILL: SitePlan = {
   ],
   buildings: [
     { id: 'duskNorth', x: 0, z: NORTH_FACE_Z },
-    { id: 'duskSouth', x: 0, z: SOUTH_FACE_Z, turned: true },
+    { id: 'duskSouth', x: 0, z: SOUTH_FACE_Z, facing: 'north' },
   ],
   treeLines: [
     { line: [-286, -31, -184, -31], count: 5, width: 11, height: 15 },

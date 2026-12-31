@@ -1,0 +1,9 @@
+{
+  "level": "w5_l01",
+  "segments": [
+    { "type": "path", "gear": "forward", "speed_mph": 8, "points": [[-92, 60], [-62, 60]] },
+    { "type": "arc", "gear": "forward", "steer": -0.23, "distance_ft": 46.15, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": 0.21, "distance_ft": 14.84, "speed_mph": 3 },
+    { "type": "arc", "gear": "forward", "steer": -0.53, "distance_ft": 25.15, "speed_mph": 3 }
+  ]
+}

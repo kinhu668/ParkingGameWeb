@@ -111,8 +111,8 @@ export interface WalkPlan {
   readonly color?: number;
   /** 與柏油齊平、車開得上去的水泥（車庫前面、樓下的車格）。 */
   readonly flush?: true;
-  /** 沿著 x（西到東）或 z（北到南）從多高斜到多高：日本的車道開口兩側，人行道跟著路緣降下去。 */
-  readonly tilt?: readonly [axis: 'x' | 'z', from: number, to: number];
+  /** 四個角的高度（西北、東北、西南、東南），中間均勻地過渡：日本的街，往車道開口、斑馬線斜下去的那幾塊。 */
+  readonly heights?: readonly [northwest: number, northeast: number, southwest: number, southeast: number];
 }
 
 /** 走道中間的水泥 V 溝；不給寬度 = 3 ft。水從 line 的起點流到終點。 */
@@ -250,11 +250,14 @@ export interface FurnitureItem extends PointFt {
   readonly drops?: readonly (readonly [x: number, up: number, z: number])[];
 }
 
-/** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。正面朝南；turned = 轉 180°，站在街的南側。 */
+/** 近處的建築與大件佈景（props/siteBuildings.ts）；(x, z) 是模型的原點。模型的正面朝南；站在街的另一側的轉過來。 */
 export interface SiteBuilding extends PointFt {
   readonly id: SiteBuildingId;
-  readonly turned?: true;
+  readonly facing?: 'north' | 'east' | 'west';
 }
+
+/** 模型從朝南轉過來幾度（順時針）。 */
+export const turnDegOf = ({ facing }: Pick<SiteBuilding, 'facing'>): number => (facing === undefined ? 0 : { west: 90, north: 180, east: 270 }[facing]);
 
 /** 亮著燈的車：在開的、踩著煞車的、停在路邊閃雙黃燈的。位置要對到一台真的車（佈景的或關卡 JSON 裡的）。 */
 export interface LitCar extends PointFt {

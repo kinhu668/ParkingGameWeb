@@ -5,7 +5,7 @@ import { circle, rect, scaled, type Outline } from '../core/outline';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import { traceCurb, type CurbSample } from '../sites/curbPath';
 import { blockCurb, onStreet, streetCurbs } from '../sites/curbRuns';
-import type { PointFt, SitePlan, StreetPlan } from '../sites/sitePlan';
+import { turnDegOf, type PointFt, type SitePlan, type StreetPlan } from '../sites/sitePlan';
 import { CAR_MODEL_OUTLINES_FT } from '../vehicle/carModels';
 import { obbFromFt, obstacleOf, place, shapeOf, type BoundsFt, type ObbFt, type Obstacle, type Shape } from './collision';
 import { BUILDING_OUTLINES_FT, FURNITURE_OUTLINES_FT, WHEEL_STOP_OUTLINE_FT } from './obstacleOutlines';
@@ -123,10 +123,10 @@ function standing(plan: SitePlan): Shape[][] {
   // 停車場的燈桿站在水泥墩上，街燈只有一個錐形的底座。
   const lamp = [circle(plan.street === null ? 0.57 : 1)];
   return [
-    ...plan.buildings.map(({ id, turned, ...at }) => {
-      const { solid = [], low = [] } = BUILDING_OUTLINES_FT[id] ?? {};
-      const headingDeg = turned === true ? 180 : 0;
-      return [...stand(solid, at, headingDeg), ...stand(low, at, headingDeg).map((shape): Shape => ({ ...shape, low: true }))];
+    ...plan.buildings.map((building) => {
+      const { solid = [], low = [] } = BUILDING_OUTLINES_FT[building.id] ?? {};
+      const headingDeg = turnDegOf(building);
+      return [...stand(solid, building, headingDeg), ...stand(low, building, headingDeg).map((shape): Shape => ({ ...shape, low: true }))];
     }),
     ...[...plan.posts, ...(plan.exitSign === undefined ? [] : [plan.exitSign])].map((post) => stand([circle(0.12)], post)),
     ...(plan.monument === null ? [] : [stand([rect(-4.9, -1.1, 4.9, 1.1)], plan.monument)]),

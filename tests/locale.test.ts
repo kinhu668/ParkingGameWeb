@@ -107,14 +107,15 @@ describe('翻譯檔', () => {
     expect(Object.keys(MESSAGES[locale] ?? {})).toEqual(expect.arrayContaining(PLANNED_KEYS));
   });
 
-  test('世界分頁：四個世界的名稱、「第 N 世界」與「再拿 N 顆星解鎖」兩種語言都有；舊的 select.world 拿掉了', () => {
+  test('世界分頁：五個世界的名稱、「第 N 世界」與「再拿 N 顆星解鎖」兩種語言都有；舊的 select.world 拿掉了', () => {
     expect(
-      [1, 2, 3, 4].map((world) => [zhTW[`select.world${world}` as keyof typeof zhTW], en[`select.world${world}` as keyof typeof en]]),
+      [1, 2, 3, 4, 5].map((world) => [zhTW[`select.world${world}` as keyof typeof zhTW], en[`select.world${world}` as keyof typeof en]]),
     ).toEqual([
       ['停車場入門', 'Parking Lot Basics'],
       ['路邊停車', 'Street Parking'],
       ['立體停車場', 'The Garage'],
       ['窄位脫困', 'Tight Squeeze'],
+      ['日本', 'Japan'],
     ]);
     expect(zhTW['select.worldLocked']).toBe('再拿 {stars} 顆星解鎖');
     expect(en['select.worldLocked']).toBe('Earn {stars} more stars to unlock');
