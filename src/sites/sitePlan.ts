@@ -372,4 +372,6 @@ export interface SitePlan {
   readonly tactile?: readonly RectFt[];
   /** 南北向的河：地面在兩岸（x）之間挖空，水面比路面低 dropFt（props/river.ts）。 */
   readonly river?: { readonly x0: number; readonly x1: number; readonly dropFt: number };
+  /** 落櫻：area 裡一直有花瓣飄下來（effects/petals.ts）；地上到處散著幾片，along（x）是積成一條的路緣與牆腳。 */
+  readonly petals?: { readonly area: RectFt; readonly along: readonly number[] };
 }

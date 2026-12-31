@@ -7,6 +7,7 @@ import {
   HemisphereLight,
   Scene,
   Vector3,
+  type Material,
   type Object3D,
   type Texture,
   type WebGLRenderer,
@@ -20,6 +21,7 @@ import { createLightning } from '../effects/lightning';
 import { createLightningArcs } from '../effects/lightningArc';
 import type { StrikeArea } from '../effects/lightningBolt';
 import { createLitCars, createTailGlow } from '../effects/litCars';
+import { createPetals } from '../effects/petals';
 import { createSceneEffects } from '../effects/sceneEffects';
 import { createSwayMeshes } from '../effects/swayMeshes';
 import { createVehicleBeacons } from '../effects/vehicleBeacons';
@@ -28,6 +30,7 @@ import type { Sway } from '../level/hitSway';
 import { GARAGE_ENVIRONMENT, type LevelEnvironment, type LevelGoal, type LevelMarkingFt } from '../level/levelSchema';
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { Terrain } from '../level/terrain';
+import { addPetalLitter } from '../materials/petalLitter';
 import {
   configureSurfaceLibrary,
   prepareSurfaceLibrary,
@@ -671,6 +674,9 @@ export function createGameScene(
     site?.river,
   );
   if (ground !== undefined) {
+    if (site?.petals !== undefined) {
+      addPetalLitter(ground.material as Material, site.petals.along.map(ftToM), quality.props.meshDetail);
+    }
     onGround.add(ground);
   }
   const streams = preset.rain > 0 ? [...(site?.gutters ?? []), ...(site?.runoff ?? [])] : draining;
@@ -682,6 +688,10 @@ export function createGameScene(
   }
   if (site?.river !== undefined) {
     onGround.add(createRiver(site.river, quality.props.meshDetail, rippleTime));
+  }
+  const petals = site === undefined || !ambientFx ? undefined : createPetals(site, quality.props.meshDetail, DEFAULT_SEED, rippleTime);
+  if (petals !== undefined) {
+    onGround.add(petals);
   }
   // 斜坡關：坡面只到坡頂為止，再過去是水平的橫街（props/hillVista.ts）；地面的邊緣停在那裡，不跟著車走。
   // 有河的關：地面中間挖空了，也不能跟著車往東西移。

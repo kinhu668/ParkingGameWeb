@@ -175,7 +175,7 @@ describe('河', () => {
     expect(corners.every(({ y }) => Math.abs(y + 7.9) < 1e-3)).toBe(true);
     const shader = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
     (river.material as MeshStandardMaterial).onBeforeCompile(shader as never, undefined as never);
-    expect(shader.fragmentShader).toContain('raft( drift )');
+    expect(shader.fragmentShader).toContain('petalCover( drift, raft( drift ) )');
     expect(shader.fragmentShader.includes('#define RIVER_HIGH')).toBe(detail === 'high');
     expect(Object.keys(shader.uniforms)).toEqual(['time']);
   });

@@ -2,7 +2,8 @@
 // 還是標準材質：天空與兩岸的倒影來自環境貼圖，太陽、霧與色調分級照常作用。著色器裡的座標是世界的公尺。
 import { Mesh, MeshStandardMaterial, PlaneGeometry, type IUniform } from 'three';
 import { ftToM } from '../core/units';
-import { PATTERNS, glslFloat, replaceOnce } from '../materials/shaderPatch';
+import { PETAL_RGB, petalPattern } from '../materials/petalLitter';
+import { glslFloat, replaceOnce } from '../materials/shaderPatch';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 import type { SitePlan } from '../sites/sitePlan';
@@ -12,24 +13,16 @@ type RiverPlan = NonNullable<SitePlan['river']>;
 /** 水面往南北各畫多遠。 */
 const REACH_FT = 1200;
 
-const HEAD = /* glsl */ `
+const head = (detail: VehicleDetail): string => /* glsl */ `
 uniform float time;
 varying vec2 vRiver;
-${PATTERNS}
+${petalPattern(detail)}
 // 水面有幾成蓋著花瓣：順著水流拉長的一條一條，靠岸的地方多。
 float raft( vec2 p ) {
 	float lane = noise( vec2( p.x * 0.6 + 1.6 * noise( vec2( 3.0, p.y * 0.07 ) ), p.y * 0.06 ) );
 	float clump = noise( p * vec2( 1.4, 0.4 ) + 7.0 );
 	float bank = 0.42 * exp( - 0.8 * min( vRiver.x - WEST, EAST - vRiver.x ) );
-	return smoothstep( 0.5, 0.95, 0.6 * lane + 0.4 * clump + bank );
-}
-// 一格一片花瓣，位置與方向各不相同。
-float petals( vec2 p, float share ) {
-	vec2 cell = floor( p );
-	float turn = 6.2832 * hash( cell + 17.3 );
-	vec2 off = p - cell - 0.5 - 0.12 * vec2( cos( 3.0 * turn ), sin( 5.0 * turn ) );
-	off = vec2( off.x * cos( turn ) + off.y * sin( turn ), off.y * cos( turn ) - off.x * sin( turn ) );
-	return step( hash( cell ), share ) * ( 1.0 - smoothstep( 0.8, 1.0, length( off / vec2( 0.38, 0.27 ) ) ) );
+	return 0.012 + 0.85 * smoothstep( 0.52, 1.0, 0.6 * lane + 0.4 * clump + bank );
 }
 float ripple( vec2 p ) {
 	float height = noise( p * vec2( 1.9, 1.1 ) - vec2( 0.0, 0.8 * time ) );
@@ -43,15 +36,8 @@ float ripple( vec2 p ) {
 const COLOR = /* glsl */ `
 #include <color_fragment>
 vec2 drift = vRiver - vec2( 0.0, 0.24 * time );
-float share = raft( drift );
-// 遠到一個像素蓋住好幾片：換成平均的顏色，不會閃。
-float wide = length( fwidth( drift ) ) / 0.06;
-float petal = petals( drift / 0.06, share );
-#ifdef RIVER_HIGH
-	petal = max( petal, petals( drift.yx / 0.047 + 5.5, share * share ) );
-#endif
-petal = mix( petal, 0.5 * share, smoothstep( 0.4, 1.3, wide ) );
-diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.66, 0.71 ), petal );
+float petal = petalCover( drift, raft( drift ) );
+diffuseColor.rgb = mix( diffuseColor.rgb, ${PETAL_RGB}, petal );
 `;
 
 const ROUGHNESS = /* glsl */ `
@@ -64,7 +50,7 @@ const NORMAL = /* glsl */ `
 {
 	float here = ripple( vRiver );
 	vec2 slope = vec2( ripple( vRiver + vec2( 0.05, 0.0 ) ), ripple( vRiver + vec2( 0.0, 0.05 ) ) ) - here;
-	slope *= 0.9 * ( 1.0 - 0.8 * petal ) / ( 1.0 + 6.0 * wide * 0.06 );
+	slope *= 0.9 * ( 1.0 - 0.8 * petal ) / ( 1.0 + 6.0 * length( fwidth( vRiver ) ) );
 	normal = normalize( ( viewMatrix * vec4( - slope.x, 1.0, - slope.y, 0.0 ) ).xyz );
 }
 `;
@@ -80,7 +66,7 @@ function createRiverMaterial({ x0, x1 }: RiverPlan, detail: VehicleDetail, time:
       '#include <begin_vertex>\nvRiver = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
     );
     shader.fragmentShader = [
-      ['void main() {', `${banks}${HEAD}\nvoid main() {`],
+      ['void main() {', `${banks}${head(detail)}\nvoid main() {`],
       ['#include <color_fragment>', COLOR],
       ['#include <roughnessmap_fragment>', ROUGHNESS],
       ['#include <normal_fragment_maps>', NORMAL],

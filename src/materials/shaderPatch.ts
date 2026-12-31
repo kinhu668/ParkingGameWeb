@@ -37,6 +37,8 @@ export function extend(material: Material, key: string, edit: (shader: ShaderSou
  * cover 是一個像素（中心在 x、寬 wide）有幾成在 a 到 b 裡面，線比像素細也只是變淡，不會閃。
  */
 export const PATTERNS = /* glsl */ `
+#ifndef PATTERNS
+#define PATTERNS
 float hash( vec2 p ) {
   vec3 q = fract( p.xyx * 0.1031 );
   q += dot( q, q.yzx + 33.33 );
@@ -50,4 +52,5 @@ float noise( vec2 p ) {
 float cover( float x, float a, float b, float wide ) {
   return clamp( ( min( x + 0.5 * wide, b ) - max( x - 0.5 * wide, a ) ) / wide, 0.0, 1.0 );
 }
+#endif
 `;

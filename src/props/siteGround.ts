@@ -4,6 +4,7 @@ import { BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { degToRad, ftToM, mToFt } from '../core/units';
 import { addPavers } from '../materials/pavers';
+import { addPetalLitter } from '../materials/petalLitter';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
@@ -285,7 +286,12 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   }
   add('sitePaintedCurbs', parts.paintedCurbs, surface('wornPaint', 0.82, 0, 2), detail === 'high');
   add('siteMulch', parts.mulch, createScenerySurface('mulch'), false);
-  const paint = add('sitePaint', parts.paint, surface('wornPaint', 0.8), false);
+  const lines = surface('wornPaint', 0.8);
+  const paint = add('sitePaint', parts.paint, lines, false);
+  if (plan.petals !== undefined) {
+    const along = plan.petals.along.map(ftToM);
+    [pavement, lines].forEach((material) => addPetalLitter(material, along, detail));
+  }
   if (paint !== undefined) {
     paint.userData[SKIP_GROUND_REFLECTION] = true;
   }

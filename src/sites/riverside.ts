@@ -65,5 +65,6 @@ export const RIVERSIDE: SitePlan = {
   },
   openHorizon: 'all',
   river: { x0: 14.6, x1: 56, dropFt: 8.4 },
+  petals: { area: [SHOPS + 1, -120, 60, 110], along: [SHOPS, WEST_CURB, EAST_CURB, BANK] },
   firstLook: { eye: [1, 5.2, 72], lookAt: [-1, 8, -20] },
 };
