@@ -87,7 +87,10 @@ export function createIntroCamera(
       camera.quaternion.slerp(arrival.quaternion, landed);
       // 直式的畫面很窄：視角加寬到左右至少看得到 minWidthDeg。
       const halfWidth = Math.tan(degToRad(CONFIG.minWidthDeg) / 2);
-      const fovDeg = Math.max(CONFIG.fovDeg, radToDeg(2 * Math.atan(halfWidth / camera.aspect)));
+      // 第一眼是長鏡頭的關：一邊看一邊慢慢拉開，飛走的時候已經是平常的視角。
+      const pulledBack = MathUtils.smoothstep(elapsed, 0, CONFIG.holdSeconds + CONFIG.pullBackSeconds);
+      const lensDeg = MathUtils.lerp(firstLook?.fovDeg ?? CONFIG.fovDeg, CONFIG.fovDeg, pulledBack);
+      const fovDeg = Math.max(lensDeg, radToDeg(2 * Math.atan(halfWidth / camera.aspect)));
       camera.fov = MathUtils.lerp(fovDeg, arrival.fov, landed);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

@@ -114,6 +114,6 @@ export const KONBINI: SitePlan = {
   },
   hazeScale: 3,
   openHorizon: 'all',
-  firstLook: { eye: [7, 9, 100], lookAt: [9, 20, 0] },
+  firstLook: { eye: [7, 9, 100], lookAt: [9, 20, 0], fovDeg: 28 },
   wheelStops: STALLS.flatMap((x) => [-2.05, 2.05].map((side) => ({ x: x + side, z: 2.75, headingDeg: 0 }))),
 };

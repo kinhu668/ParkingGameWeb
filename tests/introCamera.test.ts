@@ -4,7 +4,7 @@
 import { Mesh, Triangle, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { forward, right } from '../src/core/heading';
-import { ftToM, mToFt, radToDeg } from '../src/core/units';
+import { degToRad, ftToM, mToFt, radToDeg } from '../src/core/units';
 import { LEVELS } from '../src/level/levelCatalog';
 import type { LevelDefinition } from '../src/level/levelSchema';
 import type { ParkingSpot } from '../src/level/parkingJudge';
@@ -121,6 +121,14 @@ describe.each(LEVELS)('$id', (level) => {
         const { x, y } = (lookAt ?? camera.up).clone().project(camera);
         expect(Math.hypot(x, y)).toBeLessThan(0.01);
         expect(blockedBetween(camera.position, lookAt ?? camera.up, solid)).toBeUndefined();
+        // 長鏡頭的第一眼：直式的畫面不會比平常窄，飛到車位前面已經拉開。
+        const { fovDeg: usualDeg, minWidthDeg } = INTRO_FLIGHT_CONFIG;
+        const widthDeg = radToDeg(2 * Math.atan(Math.tan(degToRad(camera.fov / 2)) * camera.aspect));
+        expect(widthDeg).toBeGreaterThan(minWidthDeg - 0.1);
+        if (camera.aspect > 1) {
+          expect(camera.fov).toBeCloseTo(firstLook.fovDeg ?? usualDeg, 1);
+        }
+        expect(spotShot?.camera.fov).toBeGreaterThanOrEqual(usualDeg);
       });
     }
 

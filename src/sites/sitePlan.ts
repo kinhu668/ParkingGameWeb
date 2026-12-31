@@ -362,8 +362,8 @@ export interface SitePlan {
   readonly outdoors?: false;
   /** 日本的街，靠左走：玩家的車是右駕，路緣一塊 60 公分，遠的跟車鏡頭全程放低，看得到天空與招牌。值是車牌上的地名（編的）。 */
   readonly japan?: string;
-  /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。 */
-  readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft };
+  /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。fovDeg = 長鏡頭的垂直視角，遠的山、招牌看起來大，看完再拉開。 */
+  readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft; readonly fovDeg?: number };
   /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */
   readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
   /** 老街兩邊的側溝：一塊一塊 60 公分的水泥蓋，東西向的一排。 */

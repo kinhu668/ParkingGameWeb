@@ -391,6 +391,8 @@ export const INTRO_FLIGHT_CONFIG = {
   maxFlySeconds: 4,
   /** 有自己的第一眼的關：最長的時間多這麼多；途中在車位前面停多久（照平均速度算的，跟著飛行的時間一起縮放）。 */
   firstLookSeconds: 1,
+  /** 第一眼是長鏡頭的關：開始飛以後再過這麼久，拉開成平常的視角。 */
+  pullBackSeconds: 0.9,
   spotSeconds: 1.2,
   /** 最後這幾秒慢慢併進遊戲鏡頭（位置、方向與視角）。 */
   landSeconds: 1.4,
