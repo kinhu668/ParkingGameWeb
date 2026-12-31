@@ -78,6 +78,13 @@ export const REST_AREA: SitePlan = {
     { x: -42, z: -18, headingDeg: 90, model: 'keiwagon', variant: 0.4 },
     { x: 42, z: -27.1, headingDeg: 270, model: 'boxvan', variant: 0.8 },
   ],
+  // 引擎還開著、大燈照在走道上的四台。
+  litCars: [
+    { x: -16.535, z: 19.029, lights: 'driving' },
+    { x: 16.535, z: 19.029, lights: 'driving' },
+    { x: 16.535, z: -28.543, lights: 'driving' },
+    { x: -16.535, z: -38.058, lights: 'driving' },
+  ],
   hedges: SIDES.map((side) => ({ line: [side * (ISLAND_IN + ISLAND_OUT) / 2, ISLAND_N + 4, side * (ISLAND_IN + ISLAND_OUT) / 2, ISLAND_S - 4], step: 2.6, size: 3.2 })),
   buildings: [
     { id: 'restStop', x: 0, z: REST_SHOPS },
