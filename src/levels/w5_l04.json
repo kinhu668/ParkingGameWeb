@@ -25,16 +25,16 @@
     { "type": "wall", "pos": [-19.15, 0, 2.5], "heading": 0, "size": [0.5, 59] },
     { "type": "parked_car", "model": "hatchback", "pos": [-10.6, 0, -22.9], "heading": 90 },
     { "type": "parked_car", "model": "keiwagon", "pos": [-12.4, 0, -14.7], "heading": 90 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [-10.4, 0, -6.5], "heading": 90 },
+    { "type": "parked_car", "model": "jptaxi", "paint": "#d99e1a", "pos": [-10.4, 0, -6.5], "heading": 90 },
     { "type": "parked_car", "model": "boxvan", "pos": [-10, 0, 9.9], "heading": 90 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [36.9, 0, -58], "heading": 0 },
+    { "type": "parked_car", "model": "jptaxi", "paint": "#1a2140", "pos": [36.9, 0, -58], "heading": 0 },
     { "type": "parked_car", "model": "hatchback", "pos": [47.6, 0, -56], "heading": 0 },
     { "type": "parked_car", "model": "boxvan", "pos": [47.6, 0, -36], "heading": 0 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [47.6, 0, 12], "heading": 0 },
+    { "type": "parked_car", "model": "jptaxi", "paint": "#d99e1a", "pos": [47.6, 0, 12], "heading": 0 },
     { "type": "parked_car", "model": "midsize", "pos": [47.6, 0, 40], "heading": 0 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [58.3, 0, -20], "heading": 180 },
+    { "type": "parked_car", "model": "jptaxi", "paint": "#1a2140", "pos": [58.3, 0, -20], "heading": 180 },
     { "type": "parked_car", "model": "hatchback", "pos": [58.3, 0, 30], "heading": 180 },
     { "type": "parked_car", "model": "boxvan", "pos": [69, 0, 4], "heading": 180 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [69, 0, 62], "heading": 180 }
+    { "type": "parked_car", "model": "jptaxi", "paint": "#1f4a3a", "pos": [69, 0, 62], "heading": 180 }
   ]
 }

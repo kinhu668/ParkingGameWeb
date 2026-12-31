@@ -23,6 +23,6 @@
     { "type": "parked_car", "model": "midsize", "pos": [-9.84, 0, 65.4], "heading": 0 },
     { "type": "parked_car", "model": "hatchback", "pos": [-9.84, 0, -33.2], "heading": 0 },
     { "type": "parked_car", "model": "keiwagon", "pos": [-9.84, 0, -50.4], "heading": 0 },
-    { "type": "parked_car", "model": "jptaxi", "pos": [-9.84, 0, -82], "heading": 0 }
+    { "type": "parked_car", "model": "jptaxi", "paint": "#1a2140", "pos": [-9.84, 0, -82], "heading": 0 }
   ]
 }
