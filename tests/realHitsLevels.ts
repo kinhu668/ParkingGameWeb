@@ -62,7 +62,7 @@ export function mismatches(level: LevelDefinition): string[] {
 
 export function testGroup(group: number): void {
   describe.each(GROUPS[group] ?? [])('%s', (id) => {
-    test('車開得到的每一個地方：算碰撞的地方看得到東西，看得到的東西車穿不過去', { timeout: 180_000 }, () => {
+    test('從起點往外每 1 ft、每 22.5 度找一遍：算碰撞的地方看得到東西，看得到的東西車穿不過去', { timeout: 180_000 }, () => {
       const level = LEVELS.find((candidate) => candidate.id === id);
       if (level === undefined) {
         throw new Error(`沒有 ${id}`);

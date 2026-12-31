@@ -135,6 +135,15 @@ describe('rearClearanceFt：車尾到正後方最近的東西', () => {
     expect(behind).toBeGreaterThan(40);
   });
 
+  test('後面有好幾樣東西：說的是最近的那一樣，跟它們排在第幾個沒有關係', () => {
+    const random = createRng(0xb16);
+    for (let round = 0; round < 400; round += 1) {
+      const vehicle = vehicleAt(0, 0, 360 * random());
+      const things = Array.from({ length: 6 }, () => box(60 * random() - 30, 60 * random() - 30, 0.5 + 25 * random(), 0.5 + 25 * random(), 360 * random()));
+      expect(rearClearanceFt(vehicle, things)).toBe(Math.min(...things.map((thing) => rearClearanceFt(vehicle, [thing]))));
+    }
+  });
+
   test('路緣量到後輪：保險桿懸得過去，所以比量到車尾遠', () => {
     const curb: Obstacle = obstacleOf([{ ...shapeOf([{ x: ftToM(-10), z: ftToM(12) }, { x: ftToM(10), z: ftToM(12) }]), low: true }]);
     const clearance = rearClearanceFt(vehicleAt(0, 0), [curb]);
