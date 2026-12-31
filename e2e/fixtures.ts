@@ -17,12 +17,14 @@ export const test = base.extend<{ readonly pageProblems: readonly string[] }>({
   // 要看開場的測試自己在網址寫 `intro=on`（intro.spec.ts）。
   page: async ({ page }, use) => {
     // 街景是玩到才下載的檔案，網頁載入完了遊戲還沒開始：等「載入中」拿掉才算開好。
-    const goto = page.goto.bind(page);
-    page.goto = async (url, options) => {
-      const response = await goto(url.includes('intro=') ? url : `${url}${url.includes('?') ? '&' : '?'}intro=off`, options);
+    const started = async <T>(loaded: Promise<T>): Promise<T> => {
+      const response = await loaded;
       await page.locator('#loading').waitFor({ state: 'detached' });
       return response;
     };
+    const [goto, reload] = [page.goto.bind(page), page.reload.bind(page)];
+    page.goto = (url, options) => started(goto(url.includes('intro=') ? url : `${url}${url.includes('?') ? '&' : '?'}intro=off`, options));
+    page.reload = (options) => started(reload(options));
     await use(page);
   },
   pageProblems: [
