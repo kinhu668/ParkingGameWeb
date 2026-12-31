@@ -60,10 +60,11 @@ export function createIntroOverlay(
   if (signs !== undefined) {
     const list = ui.element('div', 'intro-signs', root);
     for (const [text, meaning] of signs) {
-      const plate = ui.element('span', 'intro-sign', list);
+      const row = ui.element('div', 'intro-pair', list);
+      const plate = ui.element('span', 'intro-sign', row);
       plate.lang = 'ja';
       plate.textContent = text;
-      ui.translatedElement('span', 'intro-meaning', list, meaning);
+      ui.translatedElement('span', 'intro-meaning', row, meaning);
     }
   }
 
