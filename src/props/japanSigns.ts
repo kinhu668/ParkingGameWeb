@@ -99,11 +99,19 @@ function paintAtlas(cells: readonly AtlasCell[], regions: readonly Region[], sid
     pen.translate(x, y);
     paint(pen, width, height);
     pen.restore();
-    pen.drawImage(canvas, x, y, 1, height, x - GAP_PX, y, GAP_PX, height);
-    pen.drawImage(canvas, x + width - 1, y, 1, height, x + width, y, GAP_PX, height);
-    pen.drawImage(canvas, x - GAP_PX, y, width + 2 * GAP_PX, 1, x - GAP_PX, y - GAP_PX, width + 2 * GAP_PX, GAP_PX);
-    pen.drawImage(canvas, x - GAP_PX, y + height - 1, width + 2 * GAP_PX, 1, x - GAP_PX, y + height, width + 2 * GAP_PX, GAP_PX);
   });
+  // 從一份拷貝拿邊緣的顏色：畫布每畫自己一次，瀏覽器就要整張複製一次。
+  const copy = document.createElement('canvas');
+  [copy.width, copy.height] = [side, side];
+  copy.getContext('2d')?.drawImage(canvas, 0, 0);
+  for (const { x, y, width, height } of regions) {
+    for (const [fromX, wide, toX, acrossPx] of [[x, 1, x - GAP_PX, GAP_PX], [x, width, x, width], [x + width - 1, 1, x + width, GAP_PX]] as const) {
+      pen.drawImage(copy, fromX, y, wide, 1, toX, y - GAP_PX, acrossPx, GAP_PX);
+      pen.drawImage(copy, fromX, y + height - 1, wide, 1, toX, y + height, acrossPx, GAP_PX);
+    }
+    pen.drawImage(copy, x, y, 1, height, x - GAP_PX, y, GAP_PX, height);
+    pen.drawImage(copy, x + width - 1, y, 1, height, x + width, y, GAP_PX, height);
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -200,6 +208,8 @@ const FONTS = {
   gothic: '"Yu Gothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Meiryo","MS PGothic",sans-serif',
   mincho: '"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","MS PMincho",serif',
 } as const;
+/** 字一律用這個字級，再縮放成要的大小：瀏覽器每遇到一個新的字級，都要重新找字型、重量一次。 */
+const LETTER_PX = 100;
 /** 直排時要轉過來的字、要往右上靠的小字。 */
 const TURNED = /[ー〜～…（）()「」-]/;
 const SMALL = /[ぁぃぅぇぉっゃゅょァィゥェォッャュョ、。]/;
@@ -227,8 +237,8 @@ export function write(
   const size = vertical === true ? Math.min(step, width) * 0.98 : height * 0.9;
   pen.save();
   [pen.textAlign, pen.textBaseline, pen.lineJoin] = ['center', 'middle', 'round'];
-  pen.font = `${String(weight)} ${String(size)}px ${FONTS[font]}`;
-  [pen.fillStyle, pen.strokeStyle, pen.lineWidth] = [color, outline ?? color, size * outlineWidth];
+  pen.font = `${String(weight)} ${String(LETTER_PX)}px ${FONTS[font]}`;
+  [pen.fillStyle, pen.strokeStyle, pen.lineWidth] = [color, outline ?? color, LETTER_PX * outlineWidth];
   letters.forEach((letter, index) => {
     const nudge = vertical === true && SMALL.test(letter) ? size * 0.12 : 0;
     pen.save();
@@ -236,7 +246,7 @@ export function write(
     if (vertical === true && TURNED.test(letter)) {
       pen.rotate(Math.PI / 2);
     }
-    pen.scale(Math.min(1, width / pen.measureText(letter).width), 1);
+    pen.scale(Math.min(size / LETTER_PX, width / pen.measureText(letter).width), size / LETTER_PX);
     if (outline !== undefined) {
       pen.strokeText(letter, 0, 0);
     }

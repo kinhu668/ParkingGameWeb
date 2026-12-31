@@ -106,11 +106,14 @@ describe('一個模組的招牌', () => {
 });
 
 describe('寫字', () => {
-  test('橫排一次寫完、太寬就壓扁；直排一個字一格，長音轉過來', () => {
+  test('橫排一次寫完、太寬就壓扁，不管多大都用同一個字級；直排一個字一格，長音轉過來', () => {
     const row = fakeCanvas();
     write(row.pen, '喫茶', [0, 0, 50, 20]);
-    expect(row.calls.filter(({ name }) => name === 'fillText').map(({ args }) => args[0])).toEqual(['喫茶']);
-    expect(row.calls.find(({ name }) => name === 'scale')?.args).toEqual([0.5, 1]);
+    write(row.pen, '喫茶', [0, 0, 50, 200]);
+    const args = (wanted: string): (readonly unknown[])[] => row.calls.filter(({ name }) => name === wanted).map((call) => call.args);
+    expect(args('fillText').map(([text]) => text)).toEqual(['喫茶', '喫茶']);
+    expect(args('scale')).toEqual([[0.18, 0.18], [0.5, 1.8]]);
+    expect(new Set(args('font=').flat()).size).toBe(1);
     const column = fakeCanvas();
     write(column.pen, 'ラーメン', [0, 0, 20, 80], { vertical: true });
     expect(column.calls.filter(({ name }) => name === 'fillText').map(({ args }) => args[0])).toEqual(['ラ', 'ー', 'メ', 'ン']);
