@@ -1,5 +1,6 @@
 // 場地的燈光：燈照到哪裡、被什麼擋住（render/lightBake.ts）。單位是英尺。
 import { describe, expect, it } from 'vitest';
+import { degToRad } from '../src/core/units';
 import { bakeLight, carBlock, wallBlock, type BakedLight, type LightBakeInput, type LightPanel } from '../src/render/lightBake';
 
 const LAMP: LightPanel = { at: [0, 10, 0], facing: 'down', size: [1, 1], color: 0xffffff, strength: 1 };
@@ -52,6 +53,30 @@ describe('一盞燈', () => {
     expect(up).toBeGreaterThan(0.01);
     expect(up).toBeLessThan(0.3);
   });
+});
+
+it('牆上的燈往哪個方向轉都一樣：正面照得到，幾乎貼著牆的兩側也照得到，背後是暗的', () => {
+  /** 離燈 12 ft、偏開正面 turnDeg 的地面與半空中。 */
+  const around = (facing: number, turnDeg: number): number[] => {
+    const baked = bake({ lights: [{ ...LAMP, facing, strength: 9 }], floorTexelFt: 0.25, cellFt: 1 });
+    const turn = degToRad(facing + turnDeg);
+    const [x, z] = [12 * Math.sin(turn), -12 * Math.cos(turn)];
+    const air = [0, 1, 4, 5].reduce((sum, face) => sum + cellAt(baked, x, 14.5, z, face) ** 2, 0);
+    return [floorAt(baked, x, z), Math.sqrt(air)];
+  };
+  for (const turnDeg of [0, 50, -50, 80, -80]) {
+    const [ground = 0, air = 0] = around(90, turnDeg);
+    expect(Math.min(ground, air), String(turnDeg)).toBeGreaterThan(0.2);
+    for (const facing of [0, 37, 180, 225, 270, 300]) {
+      const [otherGround = 0, otherAir = 0] = around(facing, turnDeg);
+      expect(otherGround / ground, `${String(facing)}, ${String(turnDeg)}`).toBeCloseTo(1, 0);
+      expect(otherAir / air, `${String(facing)}, ${String(turnDeg)}`).toBeCloseTo(1, 0);
+    }
+  }
+  for (const facing of [0, 37, 90, 180, 225, 270, 300]) {
+    expect(around(facing, 100)[0]).toBe(0);
+    expect(around(facing, 180)[0]).toBe(0);
+  }
 });
 
 it('近光燈照在低處：比燈高的地方只剩一點散光', () => {

@@ -194,6 +194,27 @@ function reach({ axis, focus, lowBeam, softSq, rangeFt }: Emitter, dx: number, d
   return ((focus === 1 ? facing : facing ** focus) * above * edge * edge) / (distanceSq + softSq);
 }
 
+/**
+ * 一列格子（從西到東，離燈的 dy、dz 固定）裡，這盞燈照得到的那一段：從離燈多遠到多遠。
+ * 只是先跳過一定是 0 的格子；照不到的一列，西邊會大於東邊。
+ */
+function litSpan({ axis, rangeFt }: Emitter, dy: number, dz: number): readonly [west: number, east: number] {
+  const halfSq = rangeFt * rangeFt - dy * dy - dz * dz;
+  if (halfSq <= 0) {
+    return [1, 0];
+  }
+  const half = Math.sqrt(halfSq);
+  if (axis === undefined) {
+    return [-half, half];
+  }
+  const beside = axis[1] * dy + axis[2] * dz;
+  if (axis[0] === 0) {
+    return beside > 0 ? [-half, half] : [1, 0];
+  }
+  const front = -beside / axis[0];
+  return axis[0] > 0 ? [Math.max(-half, front), half] : [-half, Math.min(half, front)];
+}
+
 /** 從 a 到 b 的線段有沒有穿過這個盒子。 */
 function crosses({ x, z, halfX, halfZ, base, top, cos, sin }: LightBlock, ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
   // 盒子的三個方向各切出線段上的一段（0 是 a、1 是 b），三段有重疊就是穿過。平行的方向用很小的數代替 0。
@@ -229,17 +250,19 @@ const blocksAhead = (blocks: readonly LightBlock[], { at, axis, rangeFt }: Emitt
     return ax * dx + az * dz + farthest + ay * ((ay > 0 ? top : base) - at[1]) > 0;
   });
 
-/** 燈到一列格子（高度 y、位置 z 固定，從西到東）之間的盒子：其他的擋不到這一列。 */
-const blocksBetween = (blocks: readonly LightBlock[], [, lampY, lampZ]: Vec3, y: number, z: number): LightBlock[] =>
-  blocks.filter((block) => {
-    const halfZ = Math.abs(block.sin) * block.halfX + Math.abs(block.cos) * block.halfZ;
-    return Math.max(y, lampY) >= block.base && Math.min(y, lampY) <= block.top && Math.max(z, lampZ) >= block.z - halfZ && Math.min(z, lampZ) <= block.z + halfZ;
-  });
+/** 盒子在東西、南北方向各佔多寬（一半）。 */
+const spreadX = ({ halfX, halfZ, cos, sin }: LightBlock): number => Math.abs(cos) * halfX + Math.abs(sin) * halfZ;
+const spreadZ = ({ halfX, halfZ, cos, sin }: LightBlock): number => Math.abs(sin) * halfX + Math.abs(cos) * halfZ;
+/** 燈與 z、燈與高度 y 之間的盒子：其他的擋不到那裡的格子。 */
+const betweenZ = (blocks: readonly LightBlock[], lampZ: number, z: number): LightBlock[] =>
+  blocks.filter((block) => Math.max(z, lampZ) >= block.z - spreadZ(block) && Math.min(z, lampZ) <= block.z + spreadZ(block));
+const betweenY = (blocks: readonly LightBlock[], lampY: number, y: number): LightBlock[] =>
+  blocks.filter(({ base, top }) => Math.max(y, lampY) >= base && Math.min(y, lampY) <= top);
 
-function add(data: Float32Array, index: number, [r, g, b]: Vec3, by: number): void {
-  data[index] = (data[index] ?? 0) + r * by;
-  data[index + 1] = (data[index + 1] ?? 0) + g * by;
-  data[index + 2] = (data[index + 2] ?? 0) + b * by;
+function add(data: Float32Array, index: number, rgb: Vec3, by: number): void {
+  data[index] = (data[index] ?? 0) + rgb[0] * by;
+  data[index + 1] = (data[index + 1] ?? 0) + rgb[1] * by;
+  data[index + 2] = (data[index + 2] ?? 0) + rgb[2] * by;
 }
 
 /** 走過格子裡的每一格（from 到 to，不含 to）。 */
@@ -267,45 +290,66 @@ function lightCells(
   const [columns, levels, depth] = cells;
   const slot = (face: number, x: number, y: number, z: number): number => CHANNELS * (x + size[0] * (firstRow + face * levels + y + size[1] * z));
   const cell = (x: number, y: number, z: number): number => x + columns * (y + levels * z);
-  let open = new Uint8Array(columns * levels * depth);
-  eachCell([0, 0, 0], cells, (x, y, z) => {
-    const inside = filled.some((block) => contains(block, low[0] + (x + 0.5) * cellFt, low[1] + (y + 0.5) * cellFt, low[2] + (z + 0.5) * cellFt));
-    open[cell(x, y, z)] = inside ? 0 : 1;
-  });
+  /** 從 near 到 far（英尺）的那一段碰得到第幾格到第幾格（不含）。 */
+  const cellsIn = (axis: 0 | 1 | 2, near: number, far: number): readonly [number, number] => [
+    Math.max(0, Math.floor((near - low[axis]) / cellFt)),
+    Math.min(cells[axis], Math.ceil((far - low[axis]) / cellFt)),
+  ];
+  let open = new Uint8Array(columns * levels * depth).fill(1);
+  for (const block of filled) {
+    const [x0, x1] = cellsIn(0, block.x - spreadX(block), block.x + spreadX(block));
+    const [y0, y1] = cellsIn(1, block.base, block.top);
+    const [z0, z1] = cellsIn(2, block.z - spreadZ(block), block.z + spreadZ(block));
+    eachCell([x0, y0, z0], [x1, y1, z1], (x, y, z) => {
+      if (contains(block, low[0] + (x + 0.5) * cellFt, low[1] + (y + 0.5) * cellFt, low[2] + (z + 0.5) * cellFt)) {
+        open[cell(x, y, z)] = 0;
+      }
+    });
+  }
 
+  // 夜裡的大場地要走上千萬格，所以這裡是最直接的迴圈：不用 eachCell，整列照不到就跳過。
   for (const emitter of emitters) {
     const { at, rgb, rangeFt } = emitter;
+    const [lampX, lampY, lampZ] = at;
     const near = blocksAhead(blocks, emitter);
     const faint = FAINTEST / 8 / Math.max(...rgb);
     // 相鄰的格子多半被同一個盒子擋住：先試上一次擋住的那一個。
     let last = near[0];
-    let between = near;
-    const from = low.map((start, axis) => Math.max(0, Math.floor(((at[axis] ?? 0) - rangeFt - start) / cellFt))) as unknown as Vec3;
-    const to = low.map((start, axis) => Math.min(cells[axis] ?? 0, Math.ceil(((at[axis] ?? 0) + rangeFt - start) / cellFt))) as unknown as Vec3;
-    eachCell(from, to, (x, y, z) => {
-      const [px, py, pz] = [low[0] + (x + 0.5) * cellFt, low[1] + (y + 0.5) * cellFt, low[2] + (z + 0.5) * cellFt];
-      if (x === from[0]) {
-        between = blocksBetween(near, at, py, pz);
-      }
-      if (open[cell(x, y, z)] === 0) {
-        return;
-      }
-      const [dx, dy, dz] = [px - at[0], py - at[1], pz - at[2]];
-      const light = reach(emitter, dx, dy, dz);
-      if (light < faint || (last !== undefined && crosses(last, px, py, pz, at[0], at[1], at[2]))) {
-        return;
-      }
-      for (const block of between) {
-        if (crosses(block, px, py, pz, at[0], at[1], at[2])) {
-          last = block;
-          return;
+    const [y0, y1] = cellsIn(1, lampY - rangeFt, lampY + rangeFt);
+    const [z0, z1] = cellsIn(2, lampZ - rangeFt, lampZ + rangeFt);
+    for (let z = z0; z < z1; z += 1) {
+      const pz = low[2] + (z + 0.5) * cellFt;
+      const dz = pz - lampZ;
+      const beside = betweenZ(near, lampZ, pz);
+      for (let y = y0; y < y1; y += 1) {
+        const py = low[1] + (y + 0.5) * cellFt;
+        const dy = py - lampY;
+        const [west, east] = litSpan(emitter, dy, dz);
+        const [x0, x1] = cellsIn(0, lampX + west, lampX + east);
+        const between = betweenY(beside, lampY, py);
+        cells: for (let x = x0; x < x1; x += 1) {
+          if (open[cell(x, y, z)] === 0) {
+            continue;
+          }
+          const px = low[0] + (x + 0.5) * cellFt;
+          const dx = px - lampX;
+          const light = reach(emitter, dx, dy, dz);
+          if (light < faint || (last !== undefined && crosses(last, px, py, pz, lampX, lampY, lampZ))) {
+            continue;
+          }
+          for (const block of between) {
+            if (crosses(block, px, py, pz, lampX, lampY, lampZ)) {
+              last = block;
+              continue cells;
+            }
+          }
+          const each = light / Math.sqrt(dx * dx + dy * dy + dz * dz);
+          add(data, slot(dx < 0 ? 0 : 1, x, y, z), rgb, each * Math.abs(dx));
+          add(data, slot(dy < 0 ? 2 : 3, x, y, z), rgb, each * Math.abs(dy));
+          add(data, slot(dz < 0 ? 4 : 5, x, y, z), rgb, each * Math.abs(dz));
         }
       }
-      const each = light / Math.sqrt(dx * dx + dy * dy + dz * dz);
-      add(data, slot(dx < 0 ? 0 : 1, x, y, z), rgb, each * Math.abs(dx));
-      add(data, slot(dy < 0 ? 2 : 3, x, y, z), rgb, each * Math.abs(dy));
-      add(data, slot(dz < 0 ? 4 : 5, x, y, z), rgb, each * Math.abs(dz));
-    });
+    }
   }
 
   // 牆裡面的格子填成隔壁的光（往裡面兩格）：貼著牆取樣時會混到它們，不填的話牆邊多一圈黑。
@@ -447,13 +491,15 @@ function lightFloor(
         }
       }
       for (let z = z0; z < z1; z += 1) {
-        for (let x = x0; x < x1; x += 1) {
+        const dz = lowZ + (z + 0.5) * texelFt - at[2];
+        // 地面在燈的下面，低多少每一格不同：只算低一點點，那一段才不會漏。
+        const [west, east] = litSpan(emitter, -1e-6, dz);
+        for (let x = column(at[0] + west); x < column(at[0] + east); x += 1) {
           const index = CHANNELS * (x + columns * z);
           const ground = data[index + FLOOR_HEIGHT] ?? 0;
           const share = 1 - Math.abs(ground - y) / stepFt;
           const dy = ground - at[1];
           let mask = blocked[x + columns * z] ?? 0;
-          blocked[x + columns * z] = 0;
           if (mask === ALL_BLOCKED || share <= 0 || dy >= 0) {
             continue;
           }
@@ -461,10 +507,11 @@ function lightFloor(
           for (; mask !== 0; mask &= mask - 1) {
             seen -= 1;
           }
-          const [dx, dz] = [lowX + (x + 0.5) * texelFt - at[0], lowZ + (z + 0.5) * texelFt - at[2]];
+          const dx = lowX + (x + 0.5) * texelFt - at[0];
           const light = (reach(emitter, dx, dy, dz) * -dy) / Math.sqrt(dx * dx + dy * dy + dz * dz);
           add(data, index, rgb, (light * share * seen) / SHADOW_SAMPLES);
         }
+        blocked.fill(0, columns * z + x0, columns * z + x1);
       }
     }
   }
