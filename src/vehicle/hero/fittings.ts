@@ -1,6 +1,7 @@
 // 每台車都有的配件：車窗、燈、輪拱的內襯、車底、雨刷、車牌、排氣管。尺寸由車子給，樣子在這裡。
 import { Matrix4, Vector3, type Group, type Material } from 'three';
 import { createPlate } from '../carFittings';
+import type { PlayerCar } from '../playerCars';
 import { createMirrorPair } from './assemble';
 import { Buckets, type Bucket, type Point } from './bucket';
 import type { HeroPart } from './finish';
@@ -257,6 +258,11 @@ export function wiper(
     const [x, y, z] = arm[0];
     stud(bucket, { x, y, z, nx: up[0], ny: up[1], nz: up[2] }, 0.015, 0.024, 12);
   }
+}
+
+/** 前雨刷：build 照左駕擺（軸偏左、刷片往右倒），右駕的是它的鏡射。 */
+export function frontWipers(car: PlayerCar, body: Buckets<HeroPart>, build: () => void): void {
+  body.moved(new Matrix4().makeScale(-Math.sign(car.eyeM[0]), 1, 1), build);
 }
 
 /** 日本車牌比遊戲共用的牌面窄而高（33 × 16.5 cm）。 */

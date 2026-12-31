@@ -273,6 +273,12 @@ export const PLAYER_CARS: Readonly<Record<PlayerCarId, PlayerCar>> = {
   boxersedan: toSi('boxersedan', CARS_FT.boxersedan),
 };
 
+/** 日本的車是右駕：駕駛坐在中線的另一邊，其餘都一樣。 */
+export function rightHandDrive(car: PlayerCar): PlayerCar {
+  const [right, up, ahead] = car.eyeM;
+  return { ...car, eyeM: [-right, up, ahead] };
+}
+
 /** 這個狀態（或算圖姿態）是哪一台車；沒填 = 規格的轎車。 */
 export function carOf(vehicle: { readonly car?: PlayerCar }): PlayerCar {
   return vehicle.car ?? PLAYER_CARS.sedan;

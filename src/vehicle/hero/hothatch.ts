@@ -1,6 +1,5 @@
 // 三門掀背車（1990 年代的日系小鋼砲）：矮而寬的四方車尾、車頂尾翼、整片無框的後擋。
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { Buckets } from './bucket';
 import { CABIN_STYLES } from './cabin';
@@ -20,8 +19,7 @@ const PAINTS: Readonly<Record<string, CarPaint>> = {
   black: { color: 0x0b0c0e, roughness: 0.45, metalness: 0 },
 };
 
-export const createHothatch: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.hothatch;
+export const createHothatch: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`hothatch 沒有這種漆色：${look.paint}`);
@@ -38,7 +36,7 @@ export const createHothatch: CarBuilder = (detail, look) => {
     buildHothatchInside(car, skin, lines, body);
   });
   buildHothatchShells(skin, lines, body);
-  buildHothatchSingles(skin, body);
+  buildHothatchSingles(car, skin, body);
   const mirrors = createHothatchMirrors(car, skin, lines, body, materials.accent);
   const ray = new Float64Array(6);
   const mesh = assembleHero(car, detail, paint, materials, body, mirrors, {

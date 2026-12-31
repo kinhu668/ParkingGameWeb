@@ -26,6 +26,7 @@ import {
 } from './carFittings';
 import { createCarInterior } from './carInterior';
 import type { CarMesh, CarPaint } from './carMesh';
+import type { PlayerCar } from './playerCars';
 import { createBrakeDiscGeometry, createRimGeometry, createTireGeometry } from './carWheel';
 import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
@@ -139,7 +140,7 @@ function createWipers(material: Material): Group {
 }
 
 /** @param detail 細分程度（CAR_DETAIL_CONFIG）：low 面數少，high 輪拱與輪胎較圓。外框尺寸兩者相同。 */
-export function createSedanMesh(detail: VehicleDetail): CarMesh {
+export function createSedanMesh(_car: PlayerCar, detail: VehicleDetail): CarMesh {
   // 車身的材質來自材質庫，用物件座標取樣（紋路跟著車走）。
   // 烤漆：清漆底下有金屬片（法線各自歪一點，近看有細碎的反光），清漆層本身是平滑的。
   const paint = createSurfaceMaterial('carPaint', {

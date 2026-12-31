@@ -1,7 +1,6 @@
 // 水平對臥四門房車（2000 年代中期的日系拉力車）：引擎蓋上的大進氣口、水滴形的大燈、箱形的高尾翼、金色輪圈。
 import { MeshLambertMaterial, MeshStandardMaterial } from 'three';
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { buildFrontBumper, buildRearBumper, buildSkirt } from './boxersedanBumpers';
 import { buildBoxersedanInside } from './boxersedanInside';
@@ -31,8 +30,7 @@ const LIP_BLACK = { color: 0x0b0c0d } as const;
 /** 這台車的面都很圓：比共用的切粗一點點，看不出差別，三角形少三成。 */
 const GRAIN: Grain = { ...FINE_GRAIN, edgeM: 0.07, turnRad: 0.12, finestM: 0.007 };
 
-export const createBoxersedan: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.boxersedan;
+export const createBoxersedan: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`boxersedan 沒有這種漆色：${look.paint}`);
@@ -59,7 +57,7 @@ export const createBoxersedan: CarBuilder = (detail, look) => {
   });
   buildQuarters(skin, lines, body);
   buildBoxersedanWing(body, skin.fine);
-  buildBoxersedanSingles(skin, body);
+  buildBoxersedanSingles(car, skin, body);
   const mirrors = createBoxersedanMirrors(car, materials.paint, skin.fine);
   const ray = new Float64Array(6);
   return assembleHero(car, detail, paint, materials, body, mirrors, {

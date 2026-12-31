@@ -15,6 +15,8 @@ export interface PointFt {
   readonly x: number;
   readonly z: number;
 }
+/** 空中的一點：東、離地高、南。 */
+export type Point3Ft = readonly [x: number, up: number, z: number];
 /** 與座標軸平行的矩形：西、北、東、南。 */
 export type RectFt = readonly [x0: number, z0: number, x1: number, z1: number];
 /** 一條線的兩端。 */
@@ -341,4 +343,10 @@ export interface SitePlan {
   readonly afterglow?: true;
   /** false = 四周沒有戶外的地面：不鋪那一大片柏油，天邊也沒有樹林（地下室的四周是土，頂樓的四周是半空中）。 */
   readonly outdoors?: false;
+  /** 日本的街，靠左走：玩家的車是右駕，路緣一塊 60 公分，遠的跟車鏡頭全程放低，看得到天空與招牌。 */
+  readonly japan?: true;
+  /** 開場第一眼從哪裡看向哪裡，看完再飛到車位；不給 = 直接從車位前面開始。 */
+  readonly firstLook?: { readonly eye: Point3Ft; readonly lookAt: Point3Ft };
+  /** 車輪擋（props/wheelStops.ts）：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。 */
+  readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
 }

@@ -24,6 +24,7 @@ import { QUALITY_LEVELS } from '../src/render/quality';
 import { GAME_CAMERA_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { viewHeightAt } from '../src/render/terrainView';
 import { WEATHER_PRESETS } from '../src/render/weatherPresets';
+import { sitePlanOf } from '../src/sites';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { createCarMesh, type CarMesh } from '../src/vehicle/carMesh';
 import { carOf, type PlayerCarId } from '../src/vehicle/playerCars';
@@ -112,6 +113,7 @@ function playerCar(level: LevelDefinition): CarMesh {
   return createCarMesh(level.vehicle, QUALITY_PRESETS.medium.vehicleDetail, {
     paint: level.paint,
     lampsOn: WEATHER_PRESETS[level.weather].lampsOn,
+    japan: sitePlanOf(level)?.japan === true,
   });
 }
 

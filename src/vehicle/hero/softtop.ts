@@ -1,6 +1,5 @@
 // 敞篷雙座跑車（2000 年前後的日系小跑車）：長引擎蓋、短車尾，軟篷收在座椅後面。
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { Buckets } from './bucket';
 import { CABIN_STYLES } from './cabin';
@@ -29,8 +28,7 @@ const PAINTS: Readonly<Record<string, CarPaint>> = {
 /** 車門內側上緣的高度；再往上車身就往裡收了，內裝的寬度都照這個高度算。 */
 const SILL_Y_M = 0.836;
 
-export const createSofttop: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.softtop;
+export const createSofttop: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`softtop 沒有這種漆色：${look.paint}`);

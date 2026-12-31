@@ -1,6 +1,5 @@
 // 三門掀背車（1980 年代的日系小跑車）：白／紅色的上半、黑色的下半、跳燈。
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { Buckets } from './bucket';
 import { CABIN_STYLES } from './cabin';
@@ -26,8 +25,7 @@ const PAINTS: Readonly<Record<string, CarPaint>> = {
 };
 const LOWER_COLOR = 0x0c0d0f;
 
-export const createLiftback: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.liftback;
+export const createLiftback: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`liftback 沒有這種漆色：${look.paint}`);

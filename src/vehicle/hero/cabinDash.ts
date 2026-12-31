@@ -379,6 +379,8 @@ export function createDash(bay: Bay): DashParts {
   const reach = shape.halfWidthM(edge.y, edge.z);
   const front = { z: shape.cowl.zM + 0.02, y: shape.cowl.yM - 0.04 };
   const lip = eye[2] - hood.ahead;
+  /** 副駕駛在哪一邊：1 = 右（左駕）、−1 = 左（右駕）。 */
+  const passenger = -Math.sign(eye[0]);
   /** 軟墊的上面是平的：從上緣直直接到前擋底下。 */
   const top = (x: number) => {
     const near = edge.z + dash.wrap * (x / reach) ** 2;
@@ -402,12 +404,12 @@ export function createDash(bay: Bay): DashParts {
     );
   };
   const surface = sectionSurface(section, 1 + bend + 1 + bend / 2);
-  // 儀表板往兩側彎：近看的車站要夠密，貼在上面的縫才不會被弦蓋住。
+  // 儀表板往兩側彎：近看的車站要夠密，貼在上面的縫才不會被弦蓋住。照左駕排，駕駛那一側的站在下面。
   const shares = high ? [-1, -0.97, -0.85, 0.12, 0.25, 0.37, 0.5, 0.6, 0.7, 0.78, 0.85, 0.97, 1] : [-1, 0.2, 0.6, 1];
   // 坑比罩子的內壁寬一點點、比外壁窄，才看不到；邊上那一站重複一次，成為摺線。
   const pitHalf = hood.halfWidth - 0.012;
   const stations = [
-    ...shares.map((share) => ({ x: share * reach, pit: 0, end: Math.abs(share) === 1 ? share : 0 })),
+    ...shares.map((share) => ({ x: passenger * share * reach, pit: 0, end: Math.abs(share) === 1 ? passenger * share : 0 })),
     ...(high ? [-1 / 3, 1 / 3] : []).map((share) => ({ x: eye[0] + share * pitHalf, pit: 0.125, end: 0 })),
     ...[-1, 1].flatMap((side) => [
       { x: eye[0] + side * (pitHalf + 0.0015), pit: 0, end: 0 },
@@ -494,6 +496,9 @@ export function createDash(bay: Bay): DashParts {
   // 副駕駛座前面：手套箱的蓋子、上面的氣囊蓋或置物槽。
   const [inner, outer] = [stack.halfWidth + 0.035, reach - 0.135];
   const faceEnd = -dash.round - dash.height + 0.03;
+  /** 照左駕寫的一塊，右駕的左右對調。 */
+  const onSide = (from: number, to: number, low: number, up: number): readonly [number, number, number, number] =>
+    passenger > 0 ? [from, to, low, up] : [-to, -from, low, up];
   /** 四周一圈暗縫的蓋板。 */
   const lid = (rect: readonly [number, number, number, number], finish: Look): void => {
     const gap = 0.0022;
@@ -501,13 +506,13 @@ export function createDash(bay: Bay): DashParts {
     tile(solid, surface, rect, finish, { raise: 0.0018, bevel: 0.0014, steps: [3, 3] });
   };
   if (high) {
-    lid([inner, outer, faceEnd, faceEnd + 0.56 * dash.height], dash.lower);
-    tile(solid, surface, [(inner + outer) / 2 - 0.03, (inner + outer) / 2 + 0.03, faceEnd + 0.56 * dash.height - 0.024, faceEnd + 0.56 * dash.height - 0.008], BUTTON, { raise: 0.009, bevel: 0.002 });
+    lid(onSide(inner, outer, faceEnd, faceEnd + 0.56 * dash.height), dash.lower);
+    tile(solid, surface, onSide((inner + outer) / 2 - 0.03, (inner + outer) / 2 + 0.03, faceEnd + 0.56 * dash.height - 0.024, faceEnd + 0.56 * dash.height - 0.008), BUTTON, { raise: 0.009, bevel: 0.002 });
     if (dash.airbag) {
-      lid([inner + 0.02, outer - 0.02, dash.round + 0.012, dash.round + 0.13], dash.pad);
+      lid(onSide(inner + 0.02, outer - 0.02, dash.round + 0.012, dash.round + 0.13), dash.pad);
     } else {
-      tile(solid, surface, [inner, reach - 0.14, -dash.round - 0.055, -dash.round - 0.012], SEAM, { raise: 0.001, bevel: 0.0006, open: 0.35 });
-      tile(solid, surface, [inner - 0.004, reach - 0.136, -dash.round - 0.063, -dash.round - 0.055], dash.pad, { raise: 0.012, bevel: 0.004 });
+      tile(solid, surface, onSide(inner, reach - 0.14, -dash.round - 0.055, -dash.round - 0.012), SEAM, { raise: 0.001, bevel: 0.0006, open: 0.35 });
+      tile(solid, surface, onSide(inner - 0.004, reach - 0.136, -dash.round - 0.063, -dash.round - 0.055), dash.pad, { raise: 0.012, bevel: 0.004 });
     }
     // 除霧的長條出風口，以及駕駛膝蓋前面的飾板。
     const far = Math.hypot(edge.z - front.z, edge.y - front.y);
@@ -521,7 +526,7 @@ export function createDash(bay: Bay): DashParts {
         tile(solid, surface, [u - 0.0014, u + 0.0014, low, up], dash.lower, { raise: 0.002, bevel: 0.0008, skirt: 0.002 });
       }
     }
-    lid([-reach + 0.03, -stack.halfWidth - 0.03, faceEnd, faceEnd + 0.4 * dash.height], dash.lower);
+    lid(onSide(-reach + 0.03, -stack.halfWidth - 0.03, faceEnd, faceEnd + 0.4 * dash.height), dash.lower);
   }
 
   addHood(solid, bay, top(eye[0]).height(lip - hood.length) - 0.012);

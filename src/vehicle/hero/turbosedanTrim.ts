@@ -5,7 +5,7 @@ import { plateText } from '../carFittings';
 import type { PlayerCar } from '../playerCars';
 import type { Bucket, Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { createDoorMirrors, exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
+import { createDoorMirrors, exhaustPipe, frontWipers, numberPlate, topPoints, wiper } from './fittings';
 import { openEdge, Skin, type FlatKnot, type ProfilePoint } from './panels';
 import { blob, boxField, loft, stud } from './parts';
 import { REAR_VIEW, SIDE_VIEW, TOP_VIEW } from './surface';
@@ -91,26 +91,27 @@ function buildMirrorArm(skin: Skin, paint: Bucket): void {
 }
 
 /** 左右不對稱、或只有一個的零件。 */
-export function buildTurbosedanSingles(skin: Skin, body: Buckets<HeroPart>): void {
+export function buildTurbosedanSingles(car: PlayerCar, skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const onTop = topPoints(skin);
-  // 左駕：兩支雨刷的軸都偏左，刷片往右倒。
   const glass = -0.006;
   const screenUp: Point = [0, 0.866, -0.5];
-  wiper(
-    body.of('trim'),
-    [onTop(-0.042, -0.982), onTop(0.05, -0.955), onTop(0.21, -0.918, glass)],
-    [onTop(0.47, -0.853, glass), onTop(-0.05, -0.928, glass)],
-    screenUp,
-    fine,
-  );
-  wiper(
-    body.of('trim'),
-    [onTop(-0.655, -0.862), onTop(-0.57, -0.85), onTop(-0.36, -0.88, glass)],
-    [onTop(-0.1, -0.926, glass), onTop(-0.58, -0.822, glass)],
-    screenUp,
-    fine,
-  );
+  frontWipers(car, body, () => {
+    wiper(
+      body.of('trim'),
+      [onTop(-0.042, -0.982), onTop(0.05, -0.955), onTop(0.21, -0.918, glass)],
+      [onTop(0.47, -0.853, glass), onTop(-0.05, -0.928, glass)],
+      screenUp,
+      fine,
+    );
+    wiper(
+      body.of('trim'),
+      [onTop(-0.655, -0.862), onTop(-0.57, -0.85), onTop(-0.36, -0.88, glass)],
+      [onTop(-0.1, -0.926, glass), onTop(-0.58, -0.822, glass)],
+      screenUp,
+      fine,
+    );
+  });
   exhaustPipe(
     body,
     [

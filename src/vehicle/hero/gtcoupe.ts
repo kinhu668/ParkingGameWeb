@@ -1,6 +1,5 @@
 // 雙門四驅跑車（1990 年代末的日系高性能轎跑）：四顆圓尾燈、大尾翼、鼓起來的後輪拱。
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { Buckets } from './bucket';
 import { CABIN_STYLES } from './cabin';
@@ -21,8 +20,7 @@ const PAINTS: Readonly<Record<string, CarPaint>> = {
   silver: { color: 0xb5b9bb, roughness: 0.4, metalness: 0.6 },
 };
 
-export const createGtcoupe: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.gtcoupe;
+export const createGtcoupe: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`gtcoupe 沒有這種漆色：${look.paint}`);

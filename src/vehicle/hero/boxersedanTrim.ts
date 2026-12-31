@@ -1,11 +1,12 @@
 // 水平對臥四門房車的外部小零件：車頂的黑色飾條、門把、側燈、雨刷、鎖頭、排氣管、車牌。
 import { DEFAULT_SEED } from '../../core/gameConfig';
 import { plateText } from '../carFittings';
+import type { PlayerCar } from '../playerCars';
 import type { BoxersedanLines } from './boxersedanLines';
 import { HANDLES, POCKET } from './boxersedanPanels';
 import type { Buckets, Point } from './bucket';
 import type { HeroPart } from './finish';
-import { exhaustPipe, numberPlate, topPoints, wiper } from './fittings';
+import { exhaustPipe, frontWipers, numberPlate, topPoints, wiper } from './fittings';
 import { openEdge, type FlatKnot, type ProfilePoint, type Skin } from './panels';
 import { stud } from './parts';
 import { REAR_VIEW, SIDE_VIEW } from './surface';
@@ -71,27 +72,28 @@ export function buildBoxersedanTrim(
 }
 
 /** 左右不對稱、或只有一個的零件。 */
-export function buildBoxersedanSingles(skin: Skin, body: Buckets<HeroPart>): void {
+export function buildBoxersedanSingles(car: PlayerCar, skin: Skin, body: Buckets<HeroPart>): void {
   const { fine } = skin;
   const trim = body.of('trim');
   const onTop = topPoints(skin);
-  // 左駕：兩支雨刷的軸都偏左，刷片往右倒。
   const glass = -0.005;
   const screenUp: Point = [0, 0.87, -0.49];
-  wiper(
-    trim,
-    [onTop(0.29, -0.935), onTop(0.37, -0.9), onTop(0.5, -0.845, glass)],
-    [onTop(0.255, -0.883, glass), onTop(0.655, -0.808, glass)],
-    screenUp,
-    fine,
-  );
-  wiper(
-    trim,
-    [onTop(-0.39, -0.925), onTop(-0.29, -0.9), onTop(-0.02, -0.875, glass)],
-    [onTop(-0.26, -0.872, glass), onTop(0.215, -0.875, glass)],
-    screenUp,
-    fine,
-  );
+  frontWipers(car, body, () => {
+    wiper(
+      trim,
+      [onTop(0.29, -0.935), onTop(0.37, -0.9), onTop(0.5, -0.845, glass)],
+      [onTop(0.255, -0.883, glass), onTop(0.655, -0.808, glass)],
+      screenUp,
+      fine,
+    );
+    wiper(
+      trim,
+      [onTop(-0.39, -0.925), onTop(-0.29, -0.9), onTop(-0.02, -0.875, glass)],
+      [onTop(-0.26, -0.872, glass), onTop(0.215, -0.875, glass)],
+      screenUp,
+      fine,
+    );
+  });
   // 後雨刷：軸在中線右邊一點，刷片往左躺在玻璃的下緣。
   wiper(
     trim,

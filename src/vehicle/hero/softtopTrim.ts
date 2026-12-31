@@ -6,7 +6,7 @@ import type { PlayerCar } from '../playerCars';
 import { Buckets, type Point } from './bucket';
 import type { HeroPart } from './finish';
 import { createMirrorPair } from './assemble';
-import { numberPlate, wiper } from './fittings';
+import { frontWipers, numberPlate, wiper } from './fittings';
 import { COARSE_GRAIN, FINE_GRAIN, Skin, type FlatKnot } from './panels';
 import { blob, boxField, cap, circle, pathOf, pod, slab, stud, sweep } from './parts';
 import { TAIL_WALL } from './softtopPanels';
@@ -49,8 +49,10 @@ export function buildSofttopSingles(car: PlayerCar, skin: Skin, body: Buckets<He
   const onGlass = (x: number, y: number): Point => [x, y, windscreenZ(x, y)];
   // 雨刷停在玻璃下緣，兩支同一個方向。
   const up: Point = [0, 0.86, -0.51];
-  wiper(trim, [[-0.46, 0.87, -0.5], [-0.38, 0.875, -0.535], onGlass(-0.19, 0.886)], [onGlass(-0.42, 0.887), onGlass(0.04, 0.9)], up, fine);
-  wiper(trim, [[0.2, 0.882, -0.6], [0.28, 0.885, -0.575], onGlass(0.44, 0.898)], [onGlass(0.27, 0.903), onGlass(0.59, 0.885)], up, fine);
+  frontWipers(car, body, () => {
+    wiper(trim, [[-0.46, 0.87, -0.5], [-0.38, 0.875, -0.535], onGlass(-0.19, 0.886)], [onGlass(-0.42, 0.887), onGlass(0.04, 0.9)], up, fine);
+    wiper(trim, [[0.2, 0.882, -0.6], [0.28, 0.885, -0.575], onGlass(0.44, 0.898)], [onGlass(0.27, 0.903), onGlass(0.59, 0.885)], up, fine);
+  });
   if (fine) {
     stud(body.of('chrome'), skin.spot(TAIL_WALL, 0.226, 0.7475), 0.009, 0.003, 14);
   }

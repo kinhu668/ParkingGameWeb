@@ -122,10 +122,11 @@ function createMirror({ eye, shape, high }: Bay, material: Material): Group {
 
   const head = new Group();
   head.name = 'rearViewMirror:head';
-  const x = Math.sign(eye[0]) * MIRROR_TOWARD_M;
+  const driver = Math.sign(eye[0]);
+  const x = driver * MIRROR_TOWARD_M;
   head.position.set(x, y, z);
   head.rotation.order = 'YXZ';
-  head.rotation.set(tiltRad, -yawRad, 0);
+  head.rotation.set(tiltRad, driver * yawRad, 0);
   const housing = pillow([MIRROR_M.x, MIRROR_M.y, MIRROR_M.z], 0.013, shell, { steps: high ? [16, 3] : [8, 1], power: 3 });
   head.add(shadowMesh('rearViewMirror:housing', housing.build(), material));
   const glass = new Mesh(

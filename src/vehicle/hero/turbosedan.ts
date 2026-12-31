@@ -1,6 +1,5 @@
 // 四門渦輪房車（1990 年代末的日系拉力車）：滿是開口的保險桿、外擴的葉子板、立得高高的尾翼。
 import type { CarBuilder, CarPaint } from '../carMesh';
-import { PLAYER_CARS } from '../playerCars';
 import { assembleHero } from './assemble';
 import { Buckets } from './bucket';
 import { CABIN_STYLES } from './cabin';
@@ -30,8 +29,7 @@ const PAINTS: Readonly<Record<string, CarPaint>> = {
 /** 這台車的起伏多（輪眉、腰線、燈的缺口）：比共用的切粗一點點，看不出差別，三角形少三成。 */
 const GRAIN: Grain = { ...FINE_GRAIN, edgeM: 0.07, turnRad: 0.12, finestM: 0.007 };
 
-export const createTurbosedan: CarBuilder = (detail, look) => {
-  const car = PLAYER_CARS.turbosedan;
+export const createTurbosedan: CarBuilder = (car, detail, look) => {
   const paint = PAINTS[look.paint];
   if (!paint) {
     throw new Error(`turbosedan 沒有這種漆色：${look.paint}`);
@@ -54,7 +52,7 @@ export const createTurbosedan: CarBuilder = (detail, look) => {
   buildQuarters(skin, lines, body);
   buildRearLip(skin, body);
   buildTurbosedanWing(body, skin.fine);
-  buildTurbosedanSingles(skin, body);
+  buildTurbosedanSingles(car, skin, body);
   const mirrors = createTurbosedanMirrors(car, materials.paint, skin.fine);
   const ray = new Float64Array(6);
   return assembleHero(car, detail, paint, materials, body, mirrors, {

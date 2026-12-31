@@ -14,7 +14,7 @@ import { describe, expect, test } from 'vitest';
 import { degToRad, radToDeg } from '../src/core/units';
 import { GAME_CAMERA_CONFIG } from '../src/render/renderConfig';
 import { CABIN_STYLES, createCabin, type CabinShape } from '../src/vehicle/hero/cabin';
-import { PLAYER_CARS } from '../src/vehicle/playerCars';
+import { PLAYER_CARS, rightHandDrive } from '../src/vehicle/playerCars';
 import { compiled, expectCleanGeometry, expectSameGeometry, meshNamed, meshesOf, triangleCount } from './heroPartsHelpers';
 
 type HeroId = keyof typeof CABIN_STYLES;
@@ -57,7 +57,12 @@ const SHAPES: Readonly<Record<HeroId, CabinShape>> = {
   boxersedan: shapeOf([-0.79, 0.955], [-0.16, 1.345], [0.99, 1.345], 0.925, 0.21, 0.76),
 };
 const HEROES = Object.keys(SHAPES) as HeroId[];
-const CASES = HEROES.flatMap((id) => (['high', 'low'] as const).map((detail) => [id, detail] as const));
+const CASES = HEROES.flatMap((id) =>
+  (['high', 'low'] as const).flatMap((detail) => [
+    [id, detail, '左駕', PLAYER_CARS[id]] as const,
+    [id, detail, '右駕', rightHandDrive(PLAYER_CARS[id])] as const,
+  ]),
+);
 /** 整個車艙的三角形上限。 */
 const MAX_TRIANGLES = { high: 30_000, low: 5_500 } as const;
 /** 內裝離車身給的內側面至少多遠；門頂與前擋底下的溝反過來往外伸到窗框底下。 */
@@ -86,8 +91,7 @@ function worldPoints({ geometry, matrixWorld }: Mesh): Vector3[] {
   );
 }
 
-describe.each(CASES)('%s 的車艙（%s）', (id, detail) => {
-  const car = PLAYER_CARS[id];
+describe.each(CASES)('%s 的車艙（%s，%s）', (id, detail, _side, car) => {
   const shape = SHAPES[id];
   const eye = new Vector3(car.eyeM[0], car.eyeM[1], -car.eyeM[2]);
   const { root, steeringWheel } = createCabin(car, shape, CABIN_STYLES[id], detail, false);
@@ -156,7 +160,8 @@ describe.each(CASES)('%s 的車艙（%s）', (id, detail) => {
   });
 
   test('往下 30° 是儀表板；從方向盤的圈裡看得到大半個錶面', () => {
-    for (const azimuth of [-20, -10, 0, 10, 20, 35]) {
+    // 往中線那一邊看得多一點，往車門那一邊很快就是門板。
+    for (const azimuth of [-20, -10, 0, 10, 20, -35 * Math.sign(eye.x)]) {
       const hit = firstHit(meshes, eye, lookDirection(azimuth, -30));
       expect(['cabin:dashboard', 'cabin:gauges', 'steeringWheel:rim']).toContain(hit?.object.name);
       expect(hit?.distance).toBeLessThan(1.2);
@@ -179,14 +184,15 @@ describe.each(CASES)('%s 的車艙（%s）', (id, detail) => {
     }
   });
 
-  test('後視鏡整面在畫面的右上方，不擋路面，鏡面對著駕駛', () => {
+  test('後視鏡整面在畫面上方靠中線的那一邊，不擋路面，鏡面對著駕駛', () => {
+    const toMiddle = -Math.sign(eye.x);
     const { fovDeg, pitchDownRad } = GAME_CAMERA_CONFIG.cockpit;
     const camera = new PerspectiveCamera(fovDeg, 16 / 9, 0.05, 100);
     camera.position.copy(eye);
     camera.lookAt(eye.clone().add(lookDirection(0, -radToDeg(pitchDownRad))));
     camera.updateMatrixWorld(true);
     const points = worldPoints(meshNamed(root, 'rearViewMirror:housing')).map((point) => point.project(camera));
-    const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+    const [xs, ys] = [points.map(({ x }) => toMiddle * x), points.map(({ y }) => y)];
     expect(Math.max(...xs)).toBeLessThan(0.94);
     expect(Math.max(...ys)).toBeLessThan(0.94);
     expect(Math.min(...xs)).toBeGreaterThan(0.3);
