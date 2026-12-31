@@ -198,13 +198,13 @@ function southSide(build: Build): void {
   const { parts, low } = build;
   const { top } = MASSES.drugstore;
   const base: readonly Opening[] = [[9.4, 11.8, 6.8, 9], [13.4, 15.8, 6.8, 9], [22.6, 25.4, 0, 6.9], [28.4, 30.8, 6.4, 8.6]];
-  parts.brick.push(wall([0, 38, 0, 14.6], 0, TILE, base, 0.42));
+  parts.brick.push(wall([0, 38, 0, 14.6], 0, TILE, base, 0.27));
   barred(build, base[0] ?? [0, 0, 0, 0], 0.85);
   barred(build, base[1] ?? [0, 0, 0, 0], 0.3);
   barred(build, base[3] ?? [0, 0, 0, 0], 0.7);
-  parts.metal.push(panel(22.6, 25.4, 0, 6.9, -0.4, 0x5b6468));
-  parts.matte.push(panel(25, 25.2, 3.1, 3.4, -0.37, 0x1f2224));
-  card(build, [24, 5, -0.37], [1.5, 1], plate('通用口', '#f2f2ec', '#a8140f'), { glow: 0.5, px: 40 });
+  parts.metal.push(panel(22.6, 25.4, 0, 6.9, -0.26, 0x5b6468));
+  parts.matte.push(panel(25, 25.2, 3.1, 3.4, -0.23, 0x1f2224));
+  card(build, [24, 5, -0.23], [1.5, 1], plate('通用口', '#f2f2ec', '#a8140f'), { glow: 0.5, px: 40 });
   damp(build, 0, 22.6, TILE);
   damp(build, 25.4, 38, TILE);
   parts.matte.push(joint(0, 38, 14.5, 14.62, 0, TILE));

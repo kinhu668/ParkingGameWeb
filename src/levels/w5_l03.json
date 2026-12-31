@@ -17,10 +17,17 @@
   "target": { "pos": [0, 0, -18.8], "heading": 180, "size": [7.88, 17.4] },
   "obstacles": [
     { "type": "wall", "pos": [11, 0, 12.1], "heading": 0, "size": [170, 3.8] },
-    { "type": "wall", "pos": [-38.97, 0, -20.1], "heading": 0, "size": [70.06, 19.8] },
-    { "type": "wall", "pos": [49.97, 0, -20.1], "heading": 0, "size": [92.06, 19.8] },
+    { "type": "wall", "pos": [-50.18, 0, -20.15], "heading": 0, "size": [47.64, 19.7] },
+    { "type": "wall", "pos": [35.62, 0, -20.15], "heading": 0, "size": [63.36, 19.7] },
     { "type": "wall", "pos": [0, 0, -29], "heading": 0, "size": [7.88, 2] },
     { "type": "parked_car", "model": "trike", "paint": "#c2d5b3", "pos": [-21, 0, 7.2], "heading": 270 },
-    { "type": "parked_car", "model": "bubble", "paint": "#a42a1e", "pos": [34, 0, -7.1], "heading": 90 }
+    { "type": "parked_car", "model": "bubble", "paint": "#a42a1e", "pos": [34, 0, -7.1], "heading": 90 },
+    { "type": "wall", "pos": [-21, 0, -20.15], "heading": 0, "size": [9.7, 19.7] },
+    { "type": "wall", "pos": [-14.85, 0, -21.1], "heading": 0, "size": [2.5, 17.8] },
+    { "type": "wall", "pos": [-8.77, 0, -20.15], "heading": 0, "size": [9.66, 19.7] },
+    { "type": "wall", "pos": [69.45, 0, -21.1], "heading": 0, "size": [4.3, 17.8] },
+    { "type": "wall", "pos": [78.7, 0, -20.15], "heading": 0, "size": [14.2, 19.7] },
+    { "type": "wall", "pos": [88.1, 0, -21.4], "heading": 0, "size": [4.6, 17.2] },
+    { "type": "wall", "pos": [93.2, 0, -20.15], "heading": 0, "size": [5.6, 19.7] }
   ]
 }
