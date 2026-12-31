@@ -297,6 +297,8 @@ export function bladeSign(
     only(block(x - half, x + half, y0, y1, far - 0.1, far, edge), 'front', 'left', 'right'),
     only(block(x - half, x + half, y0, y1, near, near + 0.1, edge), 'back', 'left', 'right'),
     ...[y0, y1 - 0.1].map((y) => only(block(x - half, x + half, y, y + 0.1, near, far, edge), 'left', 'right', 'up', 'down')),
+    // 字的後面有底板，影子才是一整片，不是一個框。
+    only(block(x - half + 0.02, x + half - 0.02, y0, y1, near, far, edge), 'left', 'right'),
     ...[y0 + 0.7, y1 - 0.7].map((y) => only(bar([x, y, 0], [x, y, near], 0.13, 0x3a3632), 'left', 'right', 'up', 'down')),
   );
   if (!low) {

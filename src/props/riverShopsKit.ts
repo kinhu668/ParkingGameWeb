@@ -1,10 +1,11 @@
 // 5-2 櫻花河街的七間店（riverShops.ts）共用的零件：一間店的零件表、鋁窗、陽台與曬的衣服、店裡的房間、突出的招牌、立牌、桌椅、盆栽。
 // 朝 +Z 做：牆面在 z = 0、x 往看的人的右手邊（北）；y = 0 是人行道。別的方向用 turned() 轉過去。單位是英尺。
-import { CircleGeometry, PlaneGeometry, type BufferGeometry } from 'three';
+import { CircleGeometry, CylinderGeometry, PlaneGeometry, type BufferGeometry } from 'three';
 import { createRng } from '../core/rng';
 import { degToRad } from '../core/units';
 import { lightRoom, roomShell, type Rgb, type Room } from './interiorKit';
 import { flat, type SignFace, type SignPainter } from './japanSigns';
+import { tinted } from './lotProps';
 import { flowerBush, type Span } from './mainSouthKit';
 import { createBuild, type Build } from './neonKit';
 import { finBox } from './neonSigns';
@@ -259,9 +260,10 @@ export function blade(shop: Shop, { x, y, width, height, paint, frame = BLACK, p
 /** 圓的招牌：掛在一支鐵臂底下，兩面都有字。y 是圓心。 */
 export function roundBlade({ parts, faces, low }: Shop, x: number, y: number, radius: number, paint: SignPainter, rim: number): void {
   const [sides, half, z] = [low ? 14 : 28, 0.16, 0.7 + radius];
-  parts.trim.push(tube(radius, radius, 2 * half, 0, -half, 0, rim, sides).rotateZ(Math.PI / 2).translate(x, y, z));
+  // 兩端封起來，影子才是一整片，不是一個圈。
+  parts.trim.push(tinted(new CylinderGeometry(radius, radius, 2 * half, sides), rim).rotateZ(Math.PI / 2).translate(x, y, z));
   for (const side of [-1, 1]) {
-    const shape = new CircleGeometry(radius, sides).rotateY((side * Math.PI) / 2).translate(x + side * (half + 0.005), y, z);
+    const shape = new CircleGeometry(radius, sides).rotateY((side * Math.PI) / 2).translate(x + side * (half + 0.02), y, z);
     faces.push({ size: [2 * radius, 2 * radius], shape, paint, glow: 1.1, px: 60 });
   }
   const arm = y + radius + 0.28;
