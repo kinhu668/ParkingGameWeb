@@ -21,6 +21,7 @@ import { createLightning } from '../effects/lightning';
 import { createLightningArcs } from '../effects/lightningArc';
 import type { StrikeArea } from '../effects/lightningBolt';
 import { createLitCars, createTailGlow } from '../effects/litCars';
+import { createLockPlate } from '../effects/lockPlate';
 import { createPetals } from '../effects/petals';
 import { createSceneEffects } from '../effects/sceneEffects';
 import { createSwayMeshes } from '../effects/swayMeshes';
@@ -205,7 +206,7 @@ export interface GameScene {
   /** 到目前為止打過幾道閃電（雷聲用：多了一道就是剛開始閃）。沒有閃電的天氣、`?fx=off` 都是 0。 */
   lightningStrikes(): number;
   /**
-   * 目標車位的發光標記的顯示狀態走一幀：停妥後變綠再淡出、重來後回來。
+   * 目標車位的發光標記的顯示狀態走一幀：停妥後變綠再淡出、重來後回來。投幣停車場的鎖板也在這時候掀起來。
    * 每個畫面幀呼叫。沒呼叫過（定格截圖、關卡選擇的背景）就是琥珀色、完全顯示。
    * @param parked 這一局是不是已經停妥（session.parked）
    * @param frameSeconds 距離上一幀多久
@@ -817,6 +818,7 @@ export function createGameScene(
   // 目標車位的發光標記：每一關都有。
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx, preset.spotGlow);
+  const raiseLockPlate = createLockPlate(onGround);
   const exitSign = targetDeck.getObjectByName('exit-sign');
   targetDeck.add(glow.root, glow.veil);
 
@@ -1025,6 +1027,7 @@ export function createGameScene(
     lightningStrikes: () => (lightning === undefined ? 0 : lightning.strikeIndex() + 1),
     updateSpotGlow(parked, frameSeconds) {
       glow.show(parked, frameSeconds);
+      raiseLockPlate(parked, frameSeconds);
       // 過關鏡頭從外面往回看，只看得到牌子空白的背面：過關就收起來。
       if (exitSign !== undefined) {
         exitSign.visible = !parked;
