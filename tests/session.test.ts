@@ -324,7 +324,7 @@ function runUntil(
 
 describe('碰撞：退回上一步並反彈', () => {
   test('撞牆的那一步：位置與車頭退回上一步、車速反向、計一次', () => {
-    let session = startSession(layoutWithWallAhead(3));
+    let session = startSession(layoutWithWallAhead(1));
     let before = session;
     while (!wouldHit(session, FULL_THROTTLE)) {
       before = session;
@@ -340,19 +340,23 @@ describe('碰撞：退回上一步並反彈', () => {
     expect(after.vehicle.z).toBe(before.vehicle.z);
     expect(after.vehicle.headingRad).toBe(before.vehicle.headingRad);
     // 車頭離牆不到一步的距離，而且還沒碰到。
-    const gapFt = mToFt(before.vehicle.z) - HALF_CAR_FT - -(HALF_CAR_FT + 3);
+    const gapFt = mToFt(before.vehicle.z) - HALF_CAR_FT - -(HALF_CAR_FT + 1);
     expect(gapFt).toBeGreaterThanOrEqual(0);
     expect(gapFt).toBeLessThan(mToFt(impactMps * FIXED_STEP_SECONDS));
-    // 低速撞上去（3 ft 加速到約 4 mph）：車速 = −撞上去的車速 × 反彈係數。
+    // 低速撞上去（1 ft 加速到不到 3 mph）：車速 = −撞上去的車速 × 反彈係數。
     expect(impactMps).toBeGreaterThan(0);
     expect(after.vehicle.speedMps).toBeCloseTo(-impactMps * COLLISION_RULES.restitution, 12);
     expect(after.status).toBe('driving');
   });
 
-  test('高速撞上去：反彈車速夾在上限', () => {
+  test('高速撞上去：反彈車速夾在上限，放開油門只往回滾 3 吋：畫面上寫「撞到」的時候，車就在撞到的東西旁邊', () => {
     // 40 ft 的助跑：撞上去時超過 10 mph，× 反彈係數會超過上限。
     const hit = runUntil(startSession(layoutWithWallAhead(40)), FULL_THROTTLE, (s) => s.collisions > 0);
     expect(mpsToMph(hit.vehicle.speedMps)).toBeCloseTo(-COLLISION_RULES.maxBounceSpeedMph, 9);
+    const settled = repeat(hit, IDLE, 300);
+    expect(settled.vehicle.speedMps).toBeCloseTo(0, 9);
+    expect(mToFt(settled.vehicle.z - hit.vehicle.z)).toBeGreaterThan(0.1);
+    expect(mToFt(settled.vehicle.z - hit.vehicle.z)).toBeLessThan(0.3);
   });
 
   test('倒車撞到後面的東西：往前彈（車速為正）', () => {
