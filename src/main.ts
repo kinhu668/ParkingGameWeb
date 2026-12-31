@@ -115,6 +115,7 @@ import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
+import { SITE_BUILDING_IDS, loadSiteBuildings, type SiteBuildingId } from './props/siteBuildings';
 import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
 import { createIntroOverlay, type IntroOverlay } from './ui/introOverlay';
@@ -855,6 +856,30 @@ function pageRenderContext(target: HTMLCanvasElement, level?: LevelDefinition): 
   );
 }
 
+/** 畫面準備好了，下一幀就畫：拿掉 index.html 的「載入中」。 */
+function dropLoadingText(): void {
+  document.querySelector('#loading')?.remove();
+}
+
+/** 要用的房子下載好了才開始。沒下載到（斷線、剛好換了新版）就說一聲，給一顆重新整理的按鈕。 */
+function startWithBuildings(ids: readonly SiteBuildingId[], start: () => void): void {
+  loadSiteBuildings(ids).then(
+    () => {
+      start();
+      dropLoadingText();
+    },
+    () => {
+      const notice = showChoicesNotice('download-notice', t('download.failed'), []);
+      const ui = createUiBuilder();
+      ui.button('notice-reload', 'hud-panel hud-button', notice, 'download.reload', () => {
+        window.location.reload();
+      });
+      ui.refreshTexts();
+      dropLoadingText();
+    },
+  );
+}
+
 /**
  * 需要關卡的模式（一般遊戲、?cam、?bench）共用：`?level=<id>` 指定關卡，沒給就進原型關
  * （一般遊戲沒給 `?level=` 不會走到這裡，那是關卡選擇）。
@@ -873,15 +898,21 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
       navigateTo(undefined);
     });
     ui.refreshTexts();
+    dropLoadingText();
     return;
   }
-  document.documentElement.dataset.level = request.level.id;
-  run(request.level);
+  const { level } = request;
+  document.documentElement.dataset.level = level.id;
+  startWithBuildings(sitePlanOf(level)?.buildings.map(({ id }) => id) ?? [], () => {
+    run(level);
+  });
 }
 
 switch (mode.kind) {
   case 'show':
-    runShowcase(pageRenderContext(canvas), mode.id, parseShowAngles(window.location.search));
+    startWithBuildings(SITE_BUILDING_IDS, () => {
+      runShowcase(pageRenderContext(canvas), mode.id, parseShowAngles(window.location.search));
+    });
     break;
   case 'cam':
     startWithLevel((level) => {
@@ -896,6 +927,7 @@ switch (mode.kind) {
   case 'game':
     if (parseLevelParam(window.location.search) === undefined) {
       runLevelSelect();
+      dropLoadingText();
     } else {
       startWithLevel((level) => {
         runGame(pageRenderContext(canvas, level), level);
@@ -903,7 +935,3 @@ switch (mode.kind) {
     }
     break;
 }
-// 第一幀畫出來之後拿掉 index.html 的「載入中」。
-requestAnimationFrame(() => {
-  document.querySelector('#loading')?.remove();
-});

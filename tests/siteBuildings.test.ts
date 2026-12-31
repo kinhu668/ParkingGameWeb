@@ -20,11 +20,14 @@ import { CURB_HEIGHT_FT } from '../src/sites/curbPath';
 import { cameraBlockerBoxesOf } from '../src/props/occluders';
 import { parkedCarPlates } from '../src/props/parkedCars';
 import { SHUTTLE_PLATE } from '../src/props/shuttleBusKit';
-import { createSiteBuilding, lightOf, type SiteBuildingId } from '../src/props/siteBuildings';
+import { SITE_BUILDING_IDS, createSiteBuilding, lightOf, loadSiteBuildings, type SiteBuildingId } from '../src/props/siteBuildings';
 import { DRAW_ORDER } from '../src/render/drawOrder';
 import type { VehicleDetail } from '../src/render/quality';
 import { plateText } from '../src/vehicle/carFittings';
 import { SITE_LEVELS } from './siteLevels';
+
+// 每一棟房子的程式在遊戲裡是玩到那一關才下載；測試先全部載好。
+await loadSiteBuildings(SITE_BUILDING_IDS);
 
 vi.mock('../src/level/environmentSigns', async (importOriginal) => {
   const original = await importOriginal<typeof import('../src/level/environmentSigns')>();

@@ -16,9 +16,13 @@ export const test = base.extend<{ readonly pageProblems: readonly string[] }>({
   // 開場的空拍鏡頭預設關著：每個測試都從能開車的那一刻開始（換關時網址參數會跟著走）。
   // 要看開場的測試自己在網址寫 `intro=on`（intro.spec.ts）。
   page: async ({ page }, use) => {
+    // 街景是玩到才下載的檔案，網頁載入完了遊戲還沒開始：等「載入中」拿掉才算開好。
     const goto = page.goto.bind(page);
-    page.goto = (url, options) =>
-      goto(url.includes('intro=') ? url : `${url}${url.includes('?') ? '&' : '?'}intro=off`, options);
+    page.goto = async (url, options) => {
+      const response = await goto(url.includes('intro=') ? url : `${url}${url.includes('?') ? '&' : '?'}intro=off`, options);
+      await page.locator('#loading').waitFor({ state: 'detached' });
+      return response;
+    };
     await use(page);
   },
   pageProblems: [

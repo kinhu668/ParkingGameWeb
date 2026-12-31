@@ -11,9 +11,13 @@ import { createLotProps } from '../src/props/lotProps';
 import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import { occludersOf, type Occluder } from '../src/props/occluders';
 import { createSite } from '../src/props/site';
+import { SITE_BUILDING_IDS, loadSiteBuildings } from '../src/props/siteBuildings';
 import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { usesHdrChain, type QualitySettings } from '../src/render/quality';
 import { sitePlanOf } from '../src/sites';
+
+// 每一棟房子的程式在遊戲裡是玩到那一關才下載；測試先全部載好。
+await loadSiteBuildings(SITE_BUILDING_IDS);
 
 /** 錯層的車庫：建築照真的高度做，鏡頭與車要站到自己那一層上。其餘的關，場景是照平地組的（下面），當成平地測。 */
 export function decksOf({ layout: { terrain } }: LevelDefinition): Terrain | undefined {

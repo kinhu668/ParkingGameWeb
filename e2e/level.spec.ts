@@ -159,3 +159,20 @@ test('不認得的 level：不啟動遊戲，畫面列出可用的關卡 id', as
   await expect(notice).toContainText('Unknown level');
   await expect(page.locator(SHOT_READY)).toHaveCount(0);
 });
+
+test('街景沒有下載到：畫面說一聲，按「重新整理」就能玩', async ({ context }) => {
+  // 自己開一頁：抓不到檔案時瀏覽器會在 console 留一行錯誤，這裡是故意的。
+  const page = await context.newPage();
+  await page.route('**/storefront-*.js', (route) => route.abort());
+  await page.goto('/?level=w1_l01&lang=zh-TW&intro=off');
+
+  const notice = page.locator('#download-notice');
+  await expect(notice).toContainText('遊戲沒有下載完');
+  await expect(page.locator('#loading')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);
+
+  await page.unrouteAll();
+  await notice.locator('#notice-reload').click();
+  await page.waitForFunction(() => window.__parkingGame !== undefined);
+  await expect(notice).toHaveCount(0);
+});

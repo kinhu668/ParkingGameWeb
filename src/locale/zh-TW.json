@@ -157,6 +157,8 @@
   "level.w5_l06.name": "機械停車塔",
   "level.w5_l07.name": "深夜休息站車聚",
   "level.unknown": "找不到這個關卡，可用的有：",
+  "download.failed": "遊戲沒有下載完。請檢查網路，再重新整理。",
+  "download.reload": "重新整理",
   "show.unknown": "找不到這個展示物件，可用的有：",
   "bench.running": "效能測試中…",
   "bench.avgFps": "平均 FPS",

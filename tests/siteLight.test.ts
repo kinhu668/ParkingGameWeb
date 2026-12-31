@@ -24,7 +24,7 @@ import { isNight } from '../src/core/weather';
 import { LEVELS } from '../src/level/levelCatalog';
 import { createGutterWater } from '../src/props/gutterWater';
 import { SLAB_LIFT_FT } from '../src/props/paving';
-import { lightOf } from '../src/props/siteBuildings';
+import { SITE_BUILDING_IDS, lightOf, loadSiteBuildings } from '../src/props/siteBuildings';
 import { createSiteGround } from '../src/props/siteGround';
 import { blocksOf, createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
 import { createSiteLayout } from '../src/props/siteLayout';
@@ -38,6 +38,9 @@ import type { CarLights } from '../src/vehicle/carMesh';
 import { clearAheadM } from '../src/vehicle/headlightReach';
 import { carOf } from '../src/vehicle/playerCars';
 import { SITE_LEVELS } from './siteLevels';
+
+// 每一棟房子的程式在遊戲裡是玩到那一關才下載；測試先全部載好。
+await loadSiteBuildings(SITE_BUILDING_IDS);
 
 const LIT_LEVELS = LEVELS.flatMap((level) => {
   const site = sitePlanOf(level);

@@ -10,7 +10,7 @@ import { createObstacleMeshes } from '../src/props/obstacleMeshes';
 import type { PropPlacement } from '../src/props/lotLayout';
 import { furnitureFootFt, raisedEdgesM, raisedRectsM } from '../src/props/site';
 import { treePits } from '../src/props/siteBlocks';
-import { createSiteBuilding } from '../src/props/siteBuildings';
+import { SITE_BUILDING_IDS, createSiteBuilding, loadSiteBuildings } from '../src/props/siteBuildings';
 import { createSiteGround, treeWells } from '../src/props/siteGround';
 import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
 import { createSitePlanting } from '../src/props/sitePlanting';
@@ -26,6 +26,9 @@ import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { reachOf } from './reach';
 import { distanceToShape } from './shapes';
 import { SITE_LEVELS } from './siteLevels';
+
+// 每一棟房子的程式在遊戲裡是玩到那一關才下載；測試先全部載好。
+await loadSiteBuildings(SITE_BUILDING_IDS);
 
 interface Rect {
   readonly minX: number;
