@@ -13,6 +13,7 @@ import { createGtcoupe } from './hero/gtcoupe';
 import { createHothatch } from './hero/hothatch';
 import { createKeiroadster } from './hero/keiroadster';
 import { createLiftback } from './hero/liftback';
+import { createRotary } from './hero/rotary';
 import { createSofttop } from './hero/softtop';
 import { createTurbosedan } from './hero/turbosedan';
 import { PLAYER_CARS, japaneseCar, type PlayerCar, type PlayerCarId } from './playerCars';
@@ -81,6 +82,7 @@ const CAR_BUILDERS: Readonly<Record<PlayerCarId, CarBuilder>> = {
   turbosedan: createTurbosedan,
   boxersedan: createBoxersedan,
   keiroadster: createKeiroadster,
+  rotary: createRotary,
 };
 
 /** 建一台玩家開的車；look 不給 = 第一種漆色、大燈沒開。 */

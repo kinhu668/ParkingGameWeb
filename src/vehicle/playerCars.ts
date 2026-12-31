@@ -6,7 +6,7 @@ import { ftToM } from '../core/units';
 import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { VEHICLE_CONFIG_US } from './vehicleConfig';
 
-/** 規格 §4 的房車（原型關與測試用）、照 JDM 跑車做的六台、日本窄街用的輕型敞篷車。 */
+/** 規格 §4 的房車（原型關與測試用）、照 JDM 跑車做的六台、日本窄街用的輕型敞篷車、休息站車聚的轉子跑車。 */
 export const PLAYER_CAR_IDS = [
   'sedan',
   'liftback',
@@ -16,6 +16,7 @@ export const PLAYER_CAR_IDS = [
   'turbosedan',
   'boxersedan',
   'keiroadster',
+  'rotary',
 ] as const;
 
 export type PlayerCarId = (typeof PLAYER_CAR_IDS)[number];
@@ -83,7 +84,7 @@ export interface PlayerCar {
   readonly japan?: string;
 }
 
-/** 七台都不比規格的房車大：路上的淨空、鏡頭的擺位都是照那一台抓的。 */
+/** 每一台都不比規格的房車大：路上的淨空、鏡頭的擺位都是照那一台抓的。 */
 const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
   sedan: {
     lengthFt: VEHICLE_CONFIG_US.lengthFt,
@@ -237,6 +238,26 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
     lampHeightFt: 1.62,
     paints: ['yellow', 'red', 'silver'],
   },
+  rotary: {
+    lengthFt: 14.06,
+    widthFt: 6,
+    heightFt: 4.04,
+    wheelbaseFt: 7.96,
+    frontAxleFt: 4.02,
+    trackFt: 4.79,
+    tireRadiusFt: 1.04,
+    tireWidthFt: 0.74,
+    rimRadiusFt: 0.71,
+    bodyFt: [
+      [0.6, 7.03], [1.6, 6.8], [2.2, 6.4], [2.62, 5.7], [2.82, 4.7], [2.89, 3.6], [2.89, -3.4], [2.8, -5.2], [2.5, -6.3],
+      [1.9, -6.8], [0.8, -7.03],
+    ],
+    eyeFt: [-1.15, 3.4, -1.35],
+    hoodEyeFt: [0, 3.5, 3.2],
+    lampOffsetFt: 1.85,
+    lampHeightFt: 2.1,
+    paints: ['yellow', 'red', 'white'],
+  },
 };
 
 function offsetM([right, up, ahead]: Offset): Offset {
@@ -295,6 +316,7 @@ export const PLAYER_CARS: Readonly<Record<PlayerCarId, PlayerCar>> = {
   turbosedan: toSi('turbosedan', CARS_FT.turbosedan),
   boxersedan: toSi('boxersedan', CARS_FT.boxersedan),
   keiroadster: toSi('keiroadster', CARS_FT.keiroadster),
+  rotary: toSi('rotary', CARS_FT.rotary),
 };
 
 /** 日本的車是右駕、掛日本車牌：駕駛坐在中線的另一邊，其餘都一樣。 */

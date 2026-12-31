@@ -4,7 +4,8 @@ import { describe, expect, test } from 'vitest';
 import { createCarMesh } from '../src/vehicle/carMesh';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
 
-const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
+// 轉子跑車（rotary）先用敞篷車的車身代替，做好自己的模型再加進來。
+const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan' && id !== 'rotary');
 const DETAILS = ['high', 'low'] as const;
 /** 每台車高、低兩種細分；跳燈會升起來的那台再加開大燈的樣子。 */
 const CASES = [
