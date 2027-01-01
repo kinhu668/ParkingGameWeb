@@ -1873,10 +1873,11 @@ body {
 
 /* 手機上輔助小窗比較小（assistLayout.ts 的 phoneScale）：名稱與警告的字跟著縮。 */
 .assist[data-compact='true'] .assist-label {
-  left: 3px;
+  left: 2px;
   bottom: 2px;
-  padding: 0 4px;
+  padding: 0 3px;
   font-size: 9px;
+  letter-spacing: 0;
 }
 
 /* 小窗只有一百多像素寬：警告只留英文那一行（一行放得下的字級），中文那一行與後視鏡的名稱不顯示
