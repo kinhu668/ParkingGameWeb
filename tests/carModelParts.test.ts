@@ -29,7 +29,7 @@ const playerIdOf = (model: CarModelId): PlayerCarId => model.replace('show_', ''
 const OPEN_SHOW_MODELS: readonly CarModelId[] = ['show_softtop', 'show_keiroadster'];
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan' && !SHOW_MODELS.includes(model));
 /** 照新做法做的路邊車（src/vehicle/street/）：燈、輪圈、板縫都是真的，面數多。 */
-const STREET_MODELS: readonly CarModelId[] = ['midsize'];
+const STREET_MODELS: readonly CarModelId[] = ['midsize', 'hatchback'];
 /** 外框對車款表的容許誤差。 */
 const ENVELOPE_TOLERANCE_M = 0.002;
 
@@ -356,11 +356,11 @@ describe('日常的兩款：跨界休旅車與小掀背', () => {
     expect(topOf('paint')).toBeLessThan(topOf('chrome') - 0.015);
   });
 
-  test('小掀背的尾門往前斜，尾燈在尾門玻璃的旁邊', () => {
-    const [low, high] = [fromBehind('hatchback', 0, 1.03), fromBehind('hatchback', 0, 1.23)];
+  test('小掀背的尾門往前斜，尾燈在尾門玻璃的下面兩側', () => {
+    const [low, high] = [fromBehind('hatchback', -0.2, 1.03), fromBehind('hatchback', -0.2, 1.23)];
     expect([low.part, high.part]).toEqual(['glass', 'glass']);
     expect(low.point.z - high.point.z).toBeGreaterThan(0.08);
-    expect(fromBehind('hatchback', 0.66, 1.08).part).toBe('taillight');
+    expect(fromBehind('hatchback', 0.64, 0.84).part).toBe('taillight');
   });
 
   test.each(['crossover', 'hatchback'] as const)('%s：車色是日常的顏色，沒有鮮豔的跑車色', (model) => {
