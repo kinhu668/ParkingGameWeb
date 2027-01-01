@@ -98,6 +98,7 @@ export const DOWNTOWN: SitePlan = {
     { kind: 'newsBoxes', x: 72, z: -21.4, headingDeg: 180 },
     { kind: 'bikeRack', x: -83, z: -22.4, headingDeg: 180 },
   ],
+  treeKind: 'upright',
   trees: [
     { x: 46, z: 22.4, crown: 9.6, height: 15, pit: true },
     { x: 68, z: 22.4, crown: 9.6, height: 14.4, pit: true },

@@ -140,6 +140,7 @@ export const PLAZA: SitePlan = {
   },
   bollards: [],
   furniture: [],
+  treeKind: 'upright',
   trees: [
     { x: -22, z: 40, crown: 14, height: 19 },
     { x: 19, z: 31.5, crown: 7.4, height: 10.6 },

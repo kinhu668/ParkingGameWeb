@@ -1,10 +1,10 @@
 // 有葉子的樹與灌木：許多小片，每片貼一小枝葉子的貼圖（alpha test），法線照樹冠的球面給，整棵的明暗才平順。
-// 樹冠與灌木的單位幾何都大致是半徑 1 的球；位置、大小與淡出由擺的人給（lotProps.ts、sitePlanting.ts）。
+// 樹冠與灌木的單位幾何都大致是半徑 1 的球；位置、大小與淡出由擺的人給（lotProps.ts、sitePlanting.ts）；
+// 停車場裡與街邊整棵的樹在 lotTrees.ts，共用這裡的葉片、材質與影子。
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  CylinderGeometry,
   DataTexture,
   DoubleSide,
   EqualDepth,
@@ -25,25 +25,82 @@ import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 
 const TEXTURE_PX = 256;
-/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率；slim 是寬度的倍率（松針很細）。 */
+/**
+ * 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率；slim 是寬度的倍率（松針很細）。
+ * 給了 twigs 就不是散開的一叢，而是一枝：細枝從下緣中間往上長，兩旁分出這麼多根側枝，葉子沿著枝長。
+ */
 export interface LeafStyle {
   readonly count: number;
   readonly halfLengths: readonly [number, number];
   readonly reach: number;
   readonly sheen: number;
   readonly slim?: number;
+  readonly twigs?: number;
 }
 const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 0.36, sheen: 1 };
 /** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。反光要收：法線是樹冠的、不是葉片的，縫裡背對鏡頭的葉子會整片映著天空。 */
 export const FINE_LEAVES: LeafStyle = { count: 130, halfLengths: [0.036, 0.054], reach: 0.44, sheen: 0.25 };
 const LEAF_SEED = 0x1eaf;
-const CROWN_SEED = 0x7ee5;
 const SHRUB_SEED = 0x5b4b;
 /** 樹的葉色；灌木的葉色（深綠為主，間雜一點橄欖）。 */
 export const TREE_COLORS = [0x66803a, 0x74883e, 0x5b7634, 0x808f45];
 export const SHRUB_COLORS = [0x3d5528, 0x4a602c, 0x5a6b32, 0x355026];
 /** 葉片透明度的門檻：貼圖每一層 mipmap 都調到「過門檻的面積」與最大那一層相同，遠處的樹才不會變稀。 */
 const ALPHA_CUTOFF = 0.5;
+
+/** 貼圖上的一片葉子（或一小段細枝）：中心、長軸的方向、半長、半寬、深淺。 */
+interface PaintedLeaf {
+  readonly centerX: number;
+  readonly centerY: number;
+  readonly turn: number;
+  readonly length: number;
+  readonly width: number;
+  readonly tone: number;
+}
+
+/** 從小枝的中心往外散開的一叢；先畫外圈再畫裡面的，疊起來有層次。 */
+function leafTuft(style: LeafStyle, rng: Rng): PaintedLeaf[] {
+  return Array.from({ length: style.count }, (_, leaf) => {
+    const reach = style.reach * Math.sqrt(1 - leaf / style.count);
+    const around = leaf * 2.39996 + rng() * 0.6;
+    const turn = around + (rng() * 2 - 1) * 0.9;
+    const length = style.halfLengths[0] + (style.halfLengths[1] - style.halfLengths[0]) * rng();
+    const width = length * (0.42 + 0.14 * rng()) * (style.slim ?? 1);
+    return { centerX: 0.5 + Math.cos(around) * reach, centerY: 0.5 + Math.sin(around) * reach, turn, length, width, tone: 165 + 80 * rng() };
+  });
+}
+
+/** 一枝：細枝先畫，葉子蓋在上面；葉子左右輪流，往枝梢的方向斜。 */
+function leafSprig(style: LeafStyle, twigs: number, rng: Rng): PaintedLeaf[] {
+  const stems = [{ x: 0.5, y: 0.02, turn: Math.PI / 2 + 0.16 * (rng() - 0.5), long: 0.84 }];
+  for (let twig = 0; twig < twigs; twig += 1) {
+    const t = 0.1 + (0.66 * (twig + 0.8 * (rng() - 0.5))) / twigs;
+    const side = twig % 2 === 0 ? 1 : -1;
+    stems.push({ x: 0.5, y: 0.02 + 0.84 * t, turn: Math.PI / 2 + side * (0.5 + 0.7 * rng()), long: style.reach * (1.2 - 0.6 * t) * (0.65 + 0.5 * rng()) });
+  }
+  const leaves: PaintedLeaf[] = stems.map(({ x, y, turn, long }) => ({
+    centerX: x + (Math.cos(turn) * long) / 2, centerY: y + (Math.sin(turn) * long) / 2, turn, length: long / 2, width: 0.007, tone: 95,
+  }));
+  const total = stems.reduce((sum, { long }) => sum + long, 0);
+  for (const { x, y, turn, long } of stems) {
+    const count = Math.round((style.count * long) / total);
+    for (let leaf = 0; leaf < count; leaf += 1) {
+      const at = long * (0.14 + (0.86 * (leaf + 0.5)) / count);
+      const side = leaf % 2 === 0 ? 1 : -1;
+      const length = style.halfLengths[0] + (style.halfLengths[1] - style.halfLengths[0]) * rng();
+      const toward = turn + side * (0.3 + 1.1 * rng());
+      leaves.push({
+        centerX: x + Math.cos(turn) * at + Math.cos(toward) * length * 0.95,
+        centerY: y + Math.sin(turn) * at + Math.sin(toward) * length * 0.95,
+        turn: toward,
+        length,
+        width: length * (0.36 + 0.14 * rng()) * (style.slim ?? 1),
+        tone: 160 + 85 * rng(),
+      });
+    }
+  }
+  return leaves;
+}
 
 /** 葉子貼圖最大的一層（RGBA）：顏色是灰階的明暗（底色由頂點顏色給），A 是葉子的形狀。 */
 export function leafTexels(sizePx: number, style = BROAD_LEAVES): Uint8Array {
@@ -52,16 +109,7 @@ export function leafTexels(sizePx: number, style = BROAD_LEAVES): Uint8Array {
   for (let offset = 0; offset < data.length; offset += 4) {
     data.set([190, 190, 190, 0], offset);
   }
-  for (let leaf = 0; leaf < style.count; leaf += 1) {
-    // 從小枝的中心往外長；先畫外圈再畫裡面的，疊起來有層次。
-    const reach = style.reach * Math.sqrt(1 - leaf / style.count);
-    const around = leaf * 2.39996 + rng() * 0.6;
-    const centerX = 0.5 + Math.cos(around) * reach;
-    const centerY = 0.5 + Math.sin(around) * reach;
-    const turn = around + (rng() * 2 - 1) * 0.9;
-    const length = style.halfLengths[0] + (style.halfLengths[1] - style.halfLengths[0]) * rng();
-    const width = length * (0.42 + 0.14 * rng()) * (style.slim ?? 1);
-    const tone = 165 + 80 * rng();
+  for (const { centerX, centerY, turn, length, width, tone } of style.twigs === undefined ? leafTuft(style, rng) : leafSprig(style, style.twigs, rng)) {
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
     const from = (center: number): number => Math.max(0, Math.floor((center - length) * sizePx));
@@ -408,14 +456,6 @@ export function cardGeometry(cards: readonly LeafCard[]): BufferGeometry {
   return geometry;
 }
 
-/** 樹冠的單位幾何。 */
-export function createTreeCrown(detail: VehicleDetail): BufferGeometry {
-  return createLeafCluster(
-    createRng(CROWN_SEED),
-    detail === 'high' ? { cards: 1000, cardSize: 0.27, clumps: 16 } : { cards: 180, cardSize: 0.52, clumps: 10 },
-  );
-}
-
 /** 灌木裡面墊著的大葉片：葉面之間的縫看進去是暗一點的葉子，不是黑的洞。 */
 function createShrubCore(rng: Rng): BufferGeometry {
   return cardGeometry(
@@ -461,35 +501,4 @@ export function shrub(
     }
   }
   return geometry.scale(radius, radius * (0.85 + 0.35 * rng()), radius).translate(x, y, z);
-}
-
-/**
- * 有枝條的樹幹（單位：高 1、桿身半徑 1）：三段彎曲的主幹，上面叉出幾根往樹冠裡伸的枝。
- * 高度是整棵樹的一半，枝條所以伸到 1 以上。
- * @param girth 主幹與枝條的粗細乘上這個倍率；伸展的範圍不變
- */
-export function createBranchedTrunk(girth = 1): BufferGeometry {
-  const limb = (from: Vector3, to: Vector3, bottom: number, top: number): BufferGeometry => {
-    const direction = to.clone().sub(from);
-    const geometry = new CylinderGeometry(top * girth, bottom * girth, 1, 7, 1, true).translate(0, 0.5, 0);
-    // 高度方向的單位比橫向大很多：不能轉圓柱，改用剪切把軸心移到兩端之間。
-    const positions = geometry.getAttribute('position');
-    for (let index = 0; index < positions.count; index += 1) {
-      const t = positions.getY(index);
-      positions.setXYZ(
-        index,
-        positions.getX(index) + from.x + direction.x * t,
-        from.y + direction.y * t,
-        positions.getZ(index) + from.z + direction.z * t,
-      );
-    }
-    return geometry;
-  };
-  const points = [new Vector3(0, 0, 0), new Vector3(0.25, 0.12, 0.1), new Vector3(-0.3, 0.5, 0.3), new Vector3(0.2, 1, -0.2)];
-  const radii = [1.5, 0.95, 0.8, 0.62];
-  const parts = points.slice(1).map((point, index) => limb(points[index] ?? point, point, radii[index] ?? 1, radii[index + 1] ?? 1));
-  for (const [turn, start, reach, height] of [[0.4, 0.62, 4.6, 1.3], [2.3, 0.74, 5, 1.42], [3.9, 0.86, 4.2, 1.5], [5.3, 0.95, 3.4, 1.62], [1.3, 1, 1.6, 1.7]] as const) {
-    parts.push(limb(new Vector3(0, start, 0), new Vector3(Math.cos(turn) * reach, height, Math.sin(turn) * reach), 0.5, 0.16));
-  }
-  return mergeGeometries(parts);
 }

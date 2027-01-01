@@ -6,13 +6,15 @@ import { tinge } from './backyardHouses';
 import { plant } from './backyards';
 import { DEEP, extruded, facet, moved, pairs, type House } from './bayHouseKit';
 import { parkedBike } from './bayHouseThings';
-import { createBranchedTrunk, createLeafCluster } from './foliage';
 import { glowing } from './interiorKit';
 import { tinted } from './lotProps';
 import { circle, relief } from './northKit';
 import { bar, block, lerp, only, polygons, rod, shade, type Point } from './partShapes';
 import { post, rail, slab, spread, thin, type Spot } from './plazaStores';
 import { panel, stain, tube } from './storefrontKit';
+import { growTree } from './treeGrowth';
+import { crownGeometry } from './treeLeaves';
+import { woodGeometry } from './treeWood';
 
 // ── 高低 ─────────────────────────────────────────────────────────────────
 
@@ -221,14 +223,14 @@ function climbing({ parts, detail, rng }: House, vine: Vine): void {
   }
 }
 
-/** 小樹：樹幹的位置與高度、樹冠的中心與大小、葉子的顏色。 */
-const TREES: readonly (readonly [at: Point, tall: number, crown: Point, reach: Point, leaf: number])[] = [
-  [[3, soil(-17.6) - 0.2, -17.6], 8.6, [4.3, 18.2, -17.4], [4.3, 3.7, 4.4], 0x7a9440],
-  [[16.9, soil(-8.2) - 0.2, -8.2], 8, [15.4, 14.4, -8.8], [4.2, 3.4, 4.1], 0x66803a],
+/** 小樹：樹腳的位置、樹冠的中心與大小、葉子的顏色。 */
+const TREES: readonly (readonly [at: Point, crown: Point, reach: Point, leaf: number])[] = [
+  [[3, soil(-17.6) - 0.2, -17.6], [4.3, 18.2, -17.4], [4.3, 3.7, 4.4], 0x7a9440],
+  [[16.9, soil(-8.2) - 0.2, -8.2], [15.4, 14.4, -8.8], [4.2, 3.4, 4.1], 0x66803a],
   // 頂上三棵連成一片，把視線關起來。
-  [[4, TOP, -43.6], 8, [4.2, 22, -43.6], [4.6, 5, 2.6], 0x74883e],
-  [[11.4, TOP, -44.4], 9, [10.8, 25, -43.8], [5.2, 5.4, 2.6], 0x66803a],
-  [[17, TOP, -43.6], 8, [16.8, 21.8, -43.6], [4, 4.8, 2.6], 0x5b7634],
+  [[4, TOP, -43.6], [4.2, 22, -43.6], [4.6, 5, 2.6], 0x74883e],
+  [[11.4, TOP, -44.4], [10.8, 25, -43.8], [5.2, 5.4, 2.6], 0x66803a],
+  [[17, TOP, -43.6], [16.8, 21.8, -43.6], [4, 4.8, 2.6], 0x5b7634],
 ];
 
 function planting(house: House): void {
@@ -268,13 +270,18 @@ function planting(house: House): void {
     parts.matte.push(tube(0.62, 0.42, 0.85, x, 3.35, -0.52, 0xb0694a, detail === 'low' ? 7 : 14), tube(0.68, 0.68, 0.16, x, 4.12, -0.52, 0xbd7655, detail === 'low' ? 7 : 14));
     blades(house, [x, 4.15, -0.52], { ...AGAVE, count: 13, reach: 1.15, wide: 0.17 });
   }
-  for (const [at, tall, crown, reach, leaf] of TREES) {
+  TREES.forEach(([[x, y, z], crown, reach, leaf], index) => {
     const { r, g, b } = new Color(leaf);
-    parts.matte.push(tinted(createBranchedTrunk().scale(0.24, tall * 0.8, 0.24).translate(...at), 0x6d5a47));
     const near = crown[2] > -30;
-    const leaves = createLeafCluster(rng, detail === 'low' ? { cards: near ? 115 : 70, cardSize: 0.62, clumps: 9 } : { cards: near ? 460 : 280, cardSize: near ? 0.33 : 0.42, clumps: 12 });
-    parts.leaves.push(tinge(leaves, () => [r, g, b]).scale(...reach).translate(...crown));
-  }
+    const height = crown[1] + reach[1] - y;
+    const tree = growTree(0x6a7d + index, 'round', { radius: reach[0], height, base: 1 - (2 * reach[1]) / height, girth: 0.24 });
+    const wood = tinted(woodGeometry(tree.boughs, { sides: near ? [7, 4, 3, 0] : [5, 3, 0, 0], stride: 2 }), 0x6d5a47);
+    const leaves = crownGeometry(index, 'round', tree, detail === 'low' ? { cards: near ? 115 : 70, cardSize: 0.5 } : { cards: near ? 460 : 280, cardSize: near ? 0.3 : 0.38 });
+    // 樹冠不在樹腳的正上方：整棵往那邊斜過去；南北向壓扁，不伸進房子裡。
+    const lean = new Matrix4().set(1, (crown[0] - x) / height, 0, x, 0, 1, 0, y, 0, (crown[2] - z) / height, reach[2] / reach[0], z, 0, 0, 0, 1);
+    parts.matte.push(wood.applyMatrix4(lean));
+    parts.leaves.push(tinge(leaves, () => [r, g, b]).applyMatrix4(lean));
+  });
 }
 
 // ── 頂上 ─────────────────────────────────────────────────────────────────

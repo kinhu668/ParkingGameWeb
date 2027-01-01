@@ -56,6 +56,7 @@ export const DINING_STREET: SitePlan = {
     ...SOUTH_METERS_X.map((x) => ({ kind: 'meter' as const, x, z: 20.6, headingDeg: 180 })),
     ...NORTH_METERS_X.map((x) => ({ kind: 'meter' as const, x, z: -20.6, headingDeg: 0 })),
   ],
+  treeKind: 'upright',
   trees: [
     { x: -46, z: 23, crown: 12, height: 17, pit: true },
     { x: 54, z: 23, crown: 12, height: 17.6, pit: true },

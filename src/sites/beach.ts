@@ -100,6 +100,7 @@ export const BEACH: SitePlan = {
     { kind: 'litterBin', x: 38, z: 28.6, headingDeg: 180 },
     { kind: 'bikeRack', x: 74, z: 29.6, headingDeg: 180 },
   ],
+  treeKind: 'oak',
   trees: [{ x: 72, z: -12, crown: 7, height: 11 }],
   lamps: [
     // 起點後面 60 ft 不立：倒車出來時跟車鏡頭在那上面。

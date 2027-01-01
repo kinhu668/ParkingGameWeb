@@ -56,6 +56,7 @@ export const BAY_HILL: SitePlan = {
     { kind: 'hydrant', x: 88, z: 21, headingDeg: 0 },
     ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 270, drops }) as const),
   ],
+  treeKind: 'oak',
   trees: [
     { x: 69, z: 23, crown: 12.4, height: 16, pit: true },
     { x: 16, z: -23, crown: 12.8, height: 16.6, pit: true },

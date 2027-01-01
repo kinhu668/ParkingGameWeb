@@ -76,6 +76,7 @@ export const CLUB_SIDE: SitePlan = {
   monument: null,
   bollards: [],
   furniture: [],
+  treeKind: 'upright',
   trees: [
     { x: 50.5, z: 27, crown: 12, height: 18 },
     { x: 51, z: 58, crown: 14, height: 20 },

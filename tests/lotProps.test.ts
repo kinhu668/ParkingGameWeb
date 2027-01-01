@@ -381,7 +381,8 @@ describe('擺設的網格', () => {
         expect(mesh, mesh.name).toBeInstanceOf(InstancedMesh);
       }
       expect(mesh.name).not.toBe('');
-      counts.set(mesh.name, mesh instanceof InstancedMesh ? mesh.count : 0);
+      // 樹有幾個樣子，各一個網格：同名的加起來。
+      counts.set(mesh.name, (counts.get(mesh.name) ?? 0) + (mesh instanceof InstancedMesh ? mesh.count : 0));
     }
     // 背景車每一款各自一組網格：各款加起來是全部的車。
     const carsIn = (part: string): number =>
@@ -399,7 +400,7 @@ describe('擺設的網格', () => {
     expect(counts.get('buildingWindows')).toBe(layout.windows.length);
     expect(counts.get('fence')).toBe(layout.fencePosts.length + layout.fenceRails.length);
     expect(counts.get('treeTrunks')).toBe(layout.trees.length);
-    expect(counts.get('foliage')).toBe(layout.trees.length * 2);
+    expect(counts.get('foliage')).toBe(layout.trees.length);
     expect(counts.get('shrubs')).toBe(layout.bushes.length);
     expect(counts.get('stallLines')).toBe(layout.stallLines.length);
     expect(counts.get('wheelStops')).toBe(layout.wheelStops.length);
@@ -408,7 +409,8 @@ describe('擺設的網格', () => {
     // 背景車每一款最多三個（烤漆、第二車色、其餘併成一個）：五款都在場最多 15 個，轎車時代是 7 個。
     const carMeshes = meshes.filter((mesh) => mesh.name.startsWith('parkedCars:')).length;
     expect(carMeshes).toBeLessThanOrEqual(3 * CAR_MODEL_IDS.length + 1);
-    expect(meshes.length - carMeshes).toBeLessThanOrEqual(20);
+    // 樹最多三個樣子，每個樣子的木頭與葉子各一個。
+    expect(meshes.length - carMeshes).toBeLessThanOrEqual(24);
     expect(meshes.filter((mesh) => !(mesh instanceof InstancedMesh)).length).toBeLessThanOrEqual(1);
   });
 

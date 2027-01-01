@@ -111,6 +111,7 @@ export const PUBLIC_GARAGE: SitePlan = {
     { kind: 'newsBoxes', x: 45, z: CURB_Z - 2.6, headingDeg: 180 },
     { kind: 'bikeRack', x: -60, z: CURB_Z - 3, headingDeg: 180 },
   ],
+  treeKind: 'upright',
   trees: [
     { x: 58, z: CURB_Z - 3.4, crown: 9.6, height: 15 },
     { x: -40, z: CURB_Z - 3.4, crown: 9.4, height: 14.6 },

@@ -61,6 +61,7 @@ export const BRICK_GARAGE: SitePlan = {
     { kind: 'hydrant', x: 10, z: 82, headingDeg: 180 },
     { kind: 'litterBin', x: 22, z: 81.6, headingDeg: 180 },
   ],
+  treeKind: 'upright',
   trees: [
     { x: 2, z: 82.5, crown: 9, height: 15 },
     { x: -64, z: 82.5, crown: 9, height: 14 },

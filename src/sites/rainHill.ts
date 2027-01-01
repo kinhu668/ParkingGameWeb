@@ -60,6 +60,7 @@ export const RAIN_HILL: SitePlan = {
     ...POLES.map(({ x, drops = [] }) => ({ kind: 'utilityPole', x, z: -21.4, headingDeg: 270, drops }) as const),
   ],
   // 公園的大樹，種在比人行道高 5 ft 的草地上（樹高從人行道算起）。
+  treeKind: 'oak',
   trees: [
     { x: 22, z: 40, crown: 30, height: 38 },
     { x: -47, z: 40, crown: 32, height: 41 },

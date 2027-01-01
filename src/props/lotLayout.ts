@@ -17,6 +17,7 @@ import {
 import { carModelDimsM, carModelMix, type CarModelId } from '../vehicle/carModels';
 import { VEHICLE_CONFIG_SI } from '../vehicle/vehicleConfig';
 import { curbInnerBounds, wheelStopFootprint, type LocalRect } from './lotEdges';
+import type { TreeKind } from './treeGrowth';
 
 /** 擺設的類別。 */
 export const PROP_CATEGORIES = [
@@ -78,6 +79,8 @@ export type LotLayout = Readonly<
   readonly parkedCars: readonly ParkedCar[];
   /** 日本的場地：車牌上的地名。 */
   readonly japan?: string | undefined;
+  /** 種哪一種樹；不給 = 圓冠的。 */
+  readonly treeKind?: TreeKind | undefined;
 };
 
 /**

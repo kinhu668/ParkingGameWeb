@@ -1,20 +1,20 @@
 // 有葉子的樹與灌木：貼圖可重現、遠處不變稀，樹冠大致填滿單位球。
-import { Box3, type BufferAttribute, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, type BufferAttribute, type BufferGeometry, EqualDepth, Group, InstancedMesh, LessEqualDepth, Matrix4, type MeshBasicMaterial, type MeshStandardMaterial, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { createRng } from '../src/core/rng';
 import {
-  createBranchedTrunk,
   createLeafCluster,
   createLeafMaterial,
   createShrub,
   createShrubCluster,
-  createTreeCrown,
   finishLeaves,
   leanCrownShadow,
   leafMipmaps,
 } from '../src/props/foliage';
 import { occluderBox, registerOccluders } from '../src/props/occluders';
 import { createSiteLayout, createSiteProps } from '../src/props/siteLayout';
+import { growTree } from '../src/props/treeGrowth';
+import { crownGeometry } from '../src/props/treeLeaves';
 import { AMBIENT_OCCLUSION_MATERIAL } from '../src/render/ambientOcclusionFlag';
 import { createOcclusionFade } from '../src/render/occlusionFade';
 import { qualitySettings } from '../src/render/quality';
@@ -34,13 +34,9 @@ test('葉子貼圖每次都一樣；縮小之後過門檻的面積不變（遠�
   }
 });
 
-test.each(['low', 'high'] as const)('%s：樹冠大致填滿半徑 1 的球，三角形在上限以內', (detail) => {
-  const crown = createTreeCrown(detail);
-  crown.computeBoundingSphere();
-  expect(crown.boundingSphere?.radius).toBeGreaterThan(0.85);
-  expect(crown.boundingSphere?.radius).toBeLessThan(1.35);
-  expect((crown.index?.count ?? 0) / 3).toBeLessThanOrEqual(detail === 'low' ? 360 : 2000);
-});
+/** 低細節的一棵樹的葉子。 */
+const lowCrown = (): BufferGeometry =>
+  crownGeometry(1, 'round', growTree(1, 'round', { radius: 7, height: 19, base: 0.29, girth: 0.26 }), { cards: 260, cardSize: 0.46 });
 
 test('同一個種子長出同一叢，換種子就不同', () => {
   const at = (seed: number) =>
@@ -85,16 +81,7 @@ test('高細節的灌木裡面墊著一層葉片：從哪個方向往縫裡看�
   }
 });
 
-test('樹幹：高 1，主幹在桿身半徑附近，枝條往樹冠裡伸', () => {
-  const at = createBranchedTrunk(0.5).getAttribute('position');
-  const points = Array.from({ length: at.count }, (_, index) => new Vector3().fromBufferAttribute(at, index));
-  expect(Math.min(...points.map(({ y }) => y))).toBeCloseTo(0, 6);
-  expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(1.3);
-  const low = points.filter(({ y }) => y < 0.6).map(({ x, z }) => Math.hypot(x, z));
-  expect(Math.max(...low)).toBeLessThan(1);
-});
-
-test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮擋淡出裡；環境光遮蔽那一遍用自己會挖洞的材質', () => {
+test('每一關的樹：幾個樣子，每個樣子的樹幹與葉子各一份，一棵一份，登記在遮擋淡出裡；環境光遮蔽那一遍用自己會挖洞的材質', () => {
   const plan = SITE_LEVELS.find(({ id }) => id === 'w2_l03')?.plan;
   if (plan === undefined) {
     throw new Error('沒有 w2_l03');
@@ -107,18 +94,17 @@ test('每一關的樹：一根樹幹配兩團有葉子的樹冠，登記在遮�
   if (!(foliage instanceof InstancedMesh) || !(trunks instanceof InstancedMesh)) {
     throw new Error('沒有樹');
   }
-  expect(trunks.count).toBe(layout.trees.length);
-  expect(foliage.count).toBe(2 * trunks.count);
+  expect(foliage.count).toBe(trunks.count);
   expect((foliage.material as MeshStandardMaterial).alphaTest).toBeGreaterThan(0);
   const occlusion = foliage.userData[AMBIENT_OCCLUSION_MATERIAL] as MeshBasicMaterial;
   expect(occlusion.alphaTest).toBe((foliage.material as MeshStandardMaterial).alphaTest);
   expect(occlusion.map).toBe((foliage.material as MeshStandardMaterial).map);
   expect(occlusion.allowOverride).toBe(false);
-  expect(createOcclusionFade(environment).count).toBeGreaterThanOrEqual(trunks.count);
+  expect(createOcclusionFade(environment).count).toBeGreaterThanOrEqual(layout.trees.length);
 });
 
 test('低細節的樹影只畫一半的葉片，畫完就還原；每一團葉子都還有影子', () => {
-  const crowns = new InstancedMesh(createTreeCrown('low'), createLeafMaterial(), 1);
+  const crowns = new InstancedMesh(lowCrown(), createLeafMaterial(), 1);
   const { geometry } = crowns;
   const all = geometry.index?.count ?? 0;
   leanCrownShadow(crowns);
@@ -141,7 +127,7 @@ test('低細節的樹影只畫一半的葉片，畫完就還原；每一團葉�
 
 test('分兩遍畫的葉子：先寫深度再上色，兩遍共用實例的矩陣；淡掉的那一棵改用自己寫深度的替身', () => {
   const leaves = createLeafMaterial(undefined, true);
-  const crowns = new InstancedMesh(createTreeCrown('low'), leaves, 1);
+  const crowns = new InstancedMesh(lowCrown(), leaves, 1);
   crowns.setMatrixAt(0, new Matrix4().makeTranslation(0, 1, 5));
   finishLeaves(crowns);
   const pass = crowns.children[0] as InstancedMesh;

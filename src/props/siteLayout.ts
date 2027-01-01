@@ -35,6 +35,7 @@ export function createSiteLayout(plan: SitePlan, props: PropsQualitySettings): L
       ...placed(tree, { x: ftToM(tree.crown), y: ftToM(tree.height), z: ftToM(tree.crown) }, index * 73, (index * 0.618) % 1),
       limbed: tree.pit === true,
     })),
+    treeKind: plan.treeKind,
     japan: plan.japan,
     lamps,
     pillars: [],

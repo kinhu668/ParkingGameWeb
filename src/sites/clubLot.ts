@@ -233,6 +233,7 @@ export const CLUB_LOT: SitePlan = {
   },
   bollards: [-9, -3, 3, 9].map((x) => ({ x, z: -95 })),
   furniture: [],
+  treeKind: 'upright',
   trees: [
     { x: 4, z: 66, crown: 16, height: 21 },
     { x: 79, z: 34, crown: 10, height: 17 },

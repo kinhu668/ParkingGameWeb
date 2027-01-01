@@ -107,6 +107,7 @@ export const NURSERY: SitePlan = {
   },
   bollards: [],
   furniture: [],
+  treeKind: 'oak',
   trees: [
     { x: -40, z: 10, crown: 14, height: 19 },
     { x: -48, z: -46, crown: 15, height: 22 },

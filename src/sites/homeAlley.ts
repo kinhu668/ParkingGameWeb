@@ -50,6 +50,7 @@ export const HOME_ALLEY: SitePlan = {
   monument: null,
   bollards: [],
   furniture: [],
+  treeKind: 'oak',
   trees: [
     // 街邊人行道上的兩棵，種在路緣後面的樹穴裡：樹穴每個畫質都有，所以排最前面。
     { x: -47, z: 97, crown: 7, height: 14 },

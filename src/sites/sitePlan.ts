@@ -7,6 +7,7 @@ import type { CurbPoint } from './curbPath';
 import type { SignStyleId } from '../props/signs';
 import type { SiteBuildingId } from '../props/siteBuildings';
 import type { FurnitureKind } from '../props/streetFurniture';
+import type { TreeKind } from '../props/treeGrowth';
 import type { LightOpening } from '../render/lightBake';
 import type { ResultShot } from '../render/resultCamera';
 import type { HemispherePreset } from '../render/weatherPresets';
@@ -343,6 +344,8 @@ export interface SitePlan {
   readonly bollards: readonly PointFt[];
   readonly furniture: readonly FurnitureItem[];
   readonly trees: readonly SiteTree[];
+  /** 這一關的樹（近的、外圍的）是哪一種；不給 = 停車場的圓冠樹。 */
+  readonly treeKind?: TreeKind;
   readonly lamps: readonly SiteLamp[];
   readonly cars: readonly SiteCar[];
   readonly hedges: readonly HedgePlan[];

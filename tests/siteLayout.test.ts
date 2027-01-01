@@ -9,7 +9,7 @@ import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
 import { SITE_LEVELS } from './siteLevels';
 
 describe.each(SITE_LEVELS)('$id 的擺設', ({ plan }) => {
-  test.each(['low', 'ultra'] as const)('%s：建得出網格，three 沒有印出錯誤；燈、監視器、樹各是一個 InstancedMesh', (quality) => {
+  test.each(['low', 'ultra'] as const)('%s：建得出網格，three 沒有印出錯誤；燈、監視器、樹都是 InstancedMesh，數目對', (quality) => {
     const { props } = QUALITY_PRESETS[quality];
     const layout = createSiteLayout(plan, props);
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -17,8 +17,9 @@ describe.each(SITE_LEVELS)('$id 的擺設', ({ plan }) => {
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     for (const [name, count] of [['lampPosts', layout.lamps.length], ['cameras', layout.cameras.length], ['treeTrunks', layout.trees.length]] as const) {
-      const mesh = group.getObjectByName(name);
-      expect(mesh instanceof InstancedMesh ? mesh.count : 0, name).toBe(count);
+      // 樹有幾個樣子，各一個網格：同名的加起來。
+      const meshes = group.getObjectsByProperty('name', name);
+      expect(meshes.reduce((sum, mesh) => sum + (mesh instanceof InstancedMesh ? mesh.count : 0), 0), name).toBe(count);
     }
     for (const camera of layout.cameras) {
       expect(layout.lamps.find(({ x, z }) => x === camera.x && z === camera.z)?.headingRad).toBe(camera.headingRad);

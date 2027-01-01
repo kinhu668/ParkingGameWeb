@@ -5,7 +5,6 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
   Vector3,
   type BufferGeometry,
@@ -15,10 +14,12 @@ import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
-import { LOT_PROPS_CONFIG as LOT } from '../render/renderConfig';
 import type { HedgePlan, PointFt, SitePlan, TreeLinePlan } from '../sites/sitePlan';
-import { FINE_LEAVES, SHRUB_COLORS, TREE_COLORS, createBranchedTrunk, createLeafCluster, createLeafMaterial, createShrub, finishLeaves } from './foliage';
+import { FINE_LEAVES, SHRUB_COLORS, TREE_COLORS, createLeafMaterial, createShrub, finishLeaves } from './foliage';
 import { medianHedges } from './siteStreet';
+import { growGrove, growTree, type TreeKind, type TreeSize } from './treeGrowth';
+import { KIND_COLORS, SPRIGS, crownGeometry, type CrownFinish } from './treeLeaves';
+import { createTreeBark, woodGeometry, type WoodFinish } from './treeWood';
 
 const PLANTING_SEED = 0x5eed;
 const CROWN_SEED = 0x7ee6;
@@ -58,7 +59,7 @@ function hedge(rng: Rng, { line: [x0, z0, x1, z1], step, size }: HedgePlan, keep
 }
 
 /** 基地外圍的一排遠樹。 */
-function treeLine(rng: Rng, { line: [x0, z0, x1, z1], count, width, height }: TreeLinePlan): Plant[] {
+function treeLine(rng: Rng, kind: TreeKind, { line: [x0, z0, x1, z1], count, width, height }: TreeLinePlan): Plant[] {
   return Array.from({ length: count }, (_, index) => {
     const t = (index + 0.5) / count;
     const scale = 0.8 + 0.45 * rng();
@@ -67,7 +68,7 @@ function treeLine(rng: Rng, { line: [x0, z0, x1, z1], count, width, height }: Tr
       z: z0 + (z1 - z0) * t + (rng() - 0.5) * 7,
       width: width * scale,
       height: height * scale,
-      color: new Color(TREE_COLORS[Math.floor(rng() * TREE_COLORS.length)] ?? 0x4f6b30).lerp(FAR_GREEN, 0.45),
+      color: new Color(KIND_COLORS[kind][Math.floor(rng() * KIND_COLORS[kind].length)] ?? 0x4f6b30).lerp(FAR_GREEN, 0.3),
     };
   });
 }
@@ -116,6 +117,23 @@ function standing(plant: Plant, turn: number, centerY: number, halfHeight: numbe
   );
 }
 
+/** 遠樹照這個尺寸（英尺）長，每一棵再縮放。 */
+const FAR_TREE: TreeSize = { radius: 12, height: 32, base: 0.24, girth: 0.55 };
+const FAR_FINISH: Readonly<Record<VehicleDetail, { readonly crown: CrownFinish; readonly wood: WoodFinish; readonly grove: CrownFinish }>> = {
+  high: { crown: { cards: 620, cardSize: 0.3 }, wood: { sides: [6, 4, 3, 0], stride: 2 }, grove: { cards: 300, cardSize: 0.36 } },
+  low: { crown: { cards: 200, cardSize: 0.5 }, wood: { sides: [5, 3, 0, 0], stride: 3 }, grove: { cards: 90, cardSize: 0.6 } },
+};
+
+/** 一棵遠樹：腳在地上，照寬與高縮放。 */
+function farTreeMatrix({ x, z, width, height }: Plant, turn: number): Matrix4 {
+  const wide = width / 2 / FAR_TREE.radius;
+  return new Matrix4().compose(
+    new Vector3(ftToM(x), 0, ftToM(z)),
+    new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn),
+    new Vector3(wide, height / FAR_TREE.height, wide).multiplyScalar(ftToM(1)),
+  );
+}
+
 /**
  * 灌木與遠樹（停車場裡的樹在擺設佈局裡，lotProps.ts）。
  * @param keepClear 花圃裡的樹與燈桿：旁邊不種灌木
@@ -126,45 +144,26 @@ export function createSitePlanting(plan: SitePlan, detail: VehicleDetail, keepCl
   group.name = 'sitePlanting';
   const rng = createRng(PLANTING_SEED);
   // 店名矮牌占一整條，底下也不種。
-  const { monument } = plan;
+  const { monument, treeKind = 'round' } = plan;
   const clear = [...(monument === null ? [] : [-4, -2, 0, 2, 4].map((dx) => ({ x: monument.x + dx, z: monument.z }))), ...keepClear];
   const bushes = [...plan.hedges, ...(plan.street === null ? [] : medianHedges(plan.street))]
     .flatMap((row) => hedge(rng, row, clear))
     .filter((_, index) => detail === 'high' || index % 2 === 0);
-  const trees = plan.treeLines.flatMap((line) => treeLine(rng, line));
+  const trees = plan.treeLines.flatMap((line) => treeLine(rng, treeKind, line));
   const woods = farWoods(rng, plan);
 
   const bush = instances(createShrub(detail), leaves, bushes, 'shrubs', (plant, turn) => standing(plant, turn, 0.42, 0.6, 0.4));
-  const crowns = instances(
-    createLeafCluster(createRng(CROWN_SEED), detail === 'high' ? { cards: 620, cardSize: 0.27, clumps: 14 } : { cards: 210, cardSize: 0.44, clumps: 10 }),
-    leaves,
-    trees,
-    'backdropCrowns',
-    (plant, turn) => standing(plant, turn, 0.62, 0.42, 0),
-  );
-  const horizon = instances(
-    createLeafCluster(createRng(WOODS_SEED), detail === 'high' ? { cards: 300, cardSize: 0.36, clumps: 14 } : { cards: 90, cardSize: 0.6, clumps: 8 }),
-    leaves,
-    woods,
-    'farWoods',
-    (plant, turn) => standing(plant, turn, 0.46, 0.56, 0),
-  );
+  const finish = FAR_FINISH[detail];
+  // 外圍的樹跟這一關近處的同一種，只長一個樣子，各自轉向與縮放。
+  const tree = growTree(CROWN_SEED, treeKind, FAR_TREE);
+  const sprigs = createLeafMaterial(SPRIGS[treeKind], detail === 'low');
+  const crowns = instances(crownGeometry(CROWN_SEED, treeKind, tree, finish.crown), sprigs, trees, 'backdropCrowns', farTreeMatrix);
+  const horizon = instances(crownGeometry(WOODS_SEED, 'round', growGrove(WOODS_SEED), finish.grove), leaves, woods, 'farWoods', (plant, turn) => standing(plant, turn, 0, 1, 0));
   for (const [mesh, plants] of [[bush, bushes], [crowns, trees], [horizon, woods]] as const) {
     plants.forEach((plant, index) => mesh.setColorAt(index, plant.color));
     finishLeaves(mesh);
   }
-  const trunks = instances(
-    createBranchedTrunk(),
-    new MeshStandardMaterial({ color: LOT.trunkColor, roughness: 0.95 }),
-    trees,
-    'backdropTrunks',
-    (plant, turn) =>
-      new Matrix4().compose(
-        new Vector3(ftToM(plant.x), 0, ftToM(plant.z)),
-        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn),
-        new Vector3(ftToM(0.6), ftToM(plant.height * 0.5), ftToM(0.6)),
-      ),
-  );
+  const trunks = instances(woodGeometry(tree.boughs, finish.wood), createTreeBark(treeKind, 'low'), trees, 'backdropTrunks', farTreeMatrix);
   // 遠樹都在陰影貼圖的範圍外。
   crowns.castShadow = false;
   horizon.castShadow = false;

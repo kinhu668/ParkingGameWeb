@@ -220,6 +220,7 @@ export const MAIN_STREET: SitePlan = {
     acrossItem({ kind: 'bench', x: 21, z: -42.2, headingDeg: 180 }),
     acrossItem({ kind: 'bikeRack', x: 55, z: -36, headingDeg: 180 }),
   ],
+  treeKind: 'upright',
   trees: NORTH_TREES.flatMap((tree) => [tree, across(tree)]),
   lamps: [...NORTH_LAMPS, ...NORTH_LAMPS.map((lamp) => ({ ...across(lamp), headingDeg: 0 }))],
   cars: [

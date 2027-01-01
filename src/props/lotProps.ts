@@ -29,7 +29,6 @@ import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import type { ParkingSpot } from '../level/parkingJudge';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
-import { DRAW_ORDER } from '../render/drawOrder';
 import { SKIP_GROUND_REFLECTION } from '../render/groundReflectionFlag';
 import {
   DEFAULT_SHAFT_SETUP,
@@ -44,16 +43,13 @@ import type { Seat } from '../render/terrainView';
 import {
   FINE_LEAVES,
   SHRUB_COLORS,
-  TREE_COLORS,
-  createBranchedTrunk,
   createLeafMaterial,
   createShrub,
-  createTreeCrown,
   finishLeaves,
-  leanCrownShadow,
 } from './foliage';
 import { createSpotFrame, createWheelStopGeometry, createWheelStopMaterial } from './lotEdges';
 import type { LotLayout, PropPlacement } from './lotLayout';
+import { addLotTrees } from './lotTrees';
 import { occluderBox, registerOccluders, type OccluderPart } from './occluders';
 import { createParkedCars } from './parkedCars';
 import { createCappedShadowDepthMaterial } from './shadowReach';
@@ -477,84 +473,11 @@ function addLamps(
   }
 }
 
-/** 停車場與街邊的樹種下去沒幾年：樹幹比一般的樹細一半（直徑 6–10 吋）。 */
-const YOUNG_GIRTH = 0.5;
-/** 比這還高的是長了很多年的大樹：樹幹粗得多，樹冠寬、好幾團。 */
-const GROWN_HEIGHT_M = ftToM(32);
-const GROWN_TRUNK = 2.6;
-
-/** 樹冠的一團葉子：從樹幹往哪一邊（弧度）、多遠（樹冠半徑的比例）、中心多高、半高（樹高的比例）、半徑（樹冠半徑的比例）。 */
-interface CrownClump {
-  readonly turn: number;
-  readonly out: number;
-  readonly y: number;
-  readonly tall: number;
-  readonly wide: number;
-}
-/** 主樹冠在上半部；第二團小一點、偏一邊、高一點，樹形才不是一顆球。 */
-const YOUNG_CROWN: readonly CrownClump[] = [
-  { turn: 0, out: 0, y: 0.62, tall: 0.36, wide: 1 },
-  { turn: 0, out: 0.45, y: 0.74, tall: 0.24, wide: 0.62 },
-];
-/** 人行道上的樹：下面修掉，15 ft 高的樹底下還有 7 ft。 */
-const LIMBED_CROWN: readonly CrownClump[] = [
-  { turn: 0, out: 0, y: 0.73, tall: 0.25, wide: 1 },
-  { turn: 0, out: 0.4, y: 0.8, tall: 0.19, wide: 0.62 },
-];
-const GROWN_CROWN: readonly CrownClump[] = [
-  { turn: 0, out: 0.08, y: 0.7, tall: 0.25, wide: 0.7 },
-  { turn: 0.5, out: 0.52, y: 0.55, tall: 0.19, wide: 0.56 },
-  { turn: 2.6, out: 0.54, y: 0.6, tall: 0.18, wide: 0.52 },
-  { turn: 4.4, out: 0.5, y: 0.5, tall: 0.17, wide: 0.54 },
-  { turn: 5.4, out: 0.3, y: 0.83, tall: 0.16, wide: 0.42 },
-];
-
-/** 樹：有枝的樹幹＋幾團樹冠；灌木是貼地的一叢。葉子共用一個材質。 */
-function addPlants(
-  group: Group,
-  trees: readonly PropPlacement[],
-  bushes: readonly PropPlacement[],
-  detail: VehicleDetail,
-): void {
-  const grown = (tree: PropPlacement): boolean => tree.sizeY > GROWN_HEIGHT_M;
-  const trunkRadiusM = (tree: PropPlacement): number => ftToM(0.55) * (grown(tree) ? GROWN_TRUNK : 1);
-  const trunks = instanced(
-    createBranchedTrunk(YOUNG_GIRTH),
-    // 樹不在材質庫裡：樹幹照舊是單色。
-    new MeshStandardMaterial({ color: LOT.trunkColor, roughness: 0.95 }),
-    trees.map((tree) => ({
-      ...atPlacement(tree),
-      scaleX: trunkRadiusM(tree),
-      scaleY: tree.sizeY * 0.5,
-      scaleZ: trunkRadiusM(tree),
-    })),
-    { name: 'treeTrunks', castShadow: true },
-  );
-
-  const crownsOf = trees.map((tree) =>
-    (grown(tree) ? GROWN_CROWN : tree.limbed === true ? LIMBED_CROWN : YOUNG_CROWN).map(({ turn, out, y, tall, wide }, index): InstanceTransform => {
-      const radiusM = tree.sizeX / 2;
-      const ahead = forward(tree.headingRad + turn);
-      return {
-        x: tree.x + ahead.x * radiusM * out,
-        y: tree.sizeY * y,
-        z: tree.z + ahead.z * radiusM * out,
-        rotationY: headingToRotationY(tree.headingRad) + index,
-        scaleX: radiusM * wide,
-        scaleY: tree.sizeY * tall,
-        scaleZ: radiusM * wide * (index === 0 ? 0.85 + 0.15 * tree.variant : 1),
-      };
-    }),
-  );
-  const crowns = crownsOf.flat();
-  const leaves = createLeafMaterial(FINE_LEAVES, detail === 'low');
-  const foliage = instanced(createTreeCrown(detail), leaves, crowns, {
-    name: 'foliage',
-    colors: crownsOf.flatMap((clumps, tree) => clumps.map(() => new Color(TREE_COLORS[tree % TREE_COLORS.length]))),
-  });
+/** 灌木：貼地的一叢，很矮，擋到鏡頭也不淡。 */
+function addBushes(group: Group, bushes: readonly PropPlacement[], detail: VehicleDetail): void {
   const shrubs = instanced(
     createShrub(detail),
-    leaves,
+    createLeafMaterial(FINE_LEAVES, detail === 'low'),
     bushes.map((bush) => ({
       ...atPlacement(bush),
       y: bush.sizeY * 0.4,
@@ -564,42 +487,10 @@ function addPlants(
     })),
     { name: 'shrubs', colors: bushes.map((bush) => pick(SHRUB_COLORS, bush.variant, secondary(bush.variant))) },
   );
-  if (trunks !== undefined) {
-    trunks.renderOrder = DRAW_ORDER.trees;
-    group.add(trunks);
+  if (shrubs !== undefined) {
+    finishLeaves(shrubs);
+    group.add(shrubs);
   }
-  for (const mesh of [foliage, shrubs]) {
-    if (mesh !== undefined) {
-      finishLeaves(mesh);
-      group.add(mesh);
-    }
-  }
-  if (foliage !== undefined && detail === 'low') {
-    leanCrownShadow(foliage);
-  }
-  // 擋到跟車鏡頭時整棵一起淡：樹幹一塊、樹冠一塊（樹冠是橢球，方塊取小一點，角落的空氣不算）。灌木很矮，不淡。
-  let nextCrown = 0;
-  registerOccluders(
-    group,
-    trees.map((tree, index) => ({
-      boxes: [
-        occluderBox(
-          { x: tree.x, y: tree.sizeY * 0.25, z: tree.z },
-          { x: 2 * trunkRadiusM(tree), y: tree.sizeY * 0.5, z: 2 * trunkRadiusM(tree) },
-        ),
-        occluderBox(
-          { x: tree.x, y: tree.sizeY * 0.64, z: tree.z },
-          { x: tree.sizeX * 0.8, y: tree.sizeY * 0.6, z: tree.sizeX * 0.8 },
-        ),
-      ],
-      parts: [
-        ...instanceParts([trunks], index),
-        ...(crownsOf[index] ?? []).flatMap(() => instanceParts([foliage], nextCrown++)),
-      ],
-      // 樹：鏡頭穿過樹冠時只淡，不為它讓位。
-      passable: true,
-    })),
-  );
 }
 
 /** 交通錐：黑色底座、橘色錐身、中間一圈白色反光帶，合成一個幾何（頂點顏色）。 */
@@ -918,7 +809,8 @@ export function createLotProps(
     ),
   );
 
-  addPlants(frame, layout.trees, layout.bushes, props.meshDetail);
+  addLotTrees(frame, layout.trees, layout.treeKind ?? 'round', props.meshDetail);
+  addBushes(frame, layout.bushes, props.meshDetail);
 
   add(
     instanced(box, surface('wornPaint', LOT.stallLineColor, 0.85), layout.stallLines.map(boxAt), {
