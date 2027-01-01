@@ -66,10 +66,10 @@ export function sharkFin(bucket: Bucket, fine: boolean, baseYM: (zM: number) => 
   loft(bucket, rows, ([x, , z]) => [x, 0.2, 0.2 * (z - zM - 0.6 * lengthM)]);
 }
 
-/** 保險桿、門檻下緣到車底之間的一道黑牆：往內斜到底板下面，底板的邊是折線也不漏光。 */
-export function hem(bucket: Bucket, line: SurfaceLine): void {
+/** 保險桿、門檻下緣到車底之間的一道黑牆：往內斜 reachM 到底板下面，底板的邊是折線也不漏光。 */
+export function hem(bucket: Bucket, line: SurfaceLine, reachM = 0.035): void {
   const row = (byM: number, yM?: number): Point[] => line.map(({ x, y, z, nx, nz }) => [Math.max(x - nx * byM, 0), yM ?? y + 0.01, z - nz * byM]);
-  loft(bucket, [row(0.004), row(0.035, FLOOR_Y_M - 0.002)], ([x, , z]) => [x, 0, Math.sign(z)]);
+  loft(bucket, [row(0.004), row(reachM, FLOOR_Y_M - 0.002)], ([x, , z]) => [x, 0, Math.sign(z)]);
 }
 
 /** 輪拱內襯與車底：從底下、從輪子旁邊都看不穿。outerXM 是鈑金在 (z, 高度) 的半寬。 */

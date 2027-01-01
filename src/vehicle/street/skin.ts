@@ -66,9 +66,8 @@ export class StreetSkin extends Skin {
     return points.map((p) => chart.flat(...p) as FlatKnot);
   }
 
-  /** 輪拱的邊：從輪心 [z, y] 算起，角度 0 朝車尾、π / 2 朝上。 */
-  arch(chart: Chart, [hubZ, hubY]: FlatKnot, radiusM: number, from: number, to: number): SurfaceLine {
-    const count = 8;
+  /** 輪拱的邊：從輪心 [z, y] 算起，角度 0 朝車尾、π / 2 朝上；count 是至少分幾段（短的一截不必分那麼多）。 */
+  arch(chart: Chart, [hubZ, hubY]: FlatKnot, radiusM: number, from: number, to: number, count = 8): SurfaceLine {
     return this.trace(chart, Array.from({ length: count + 1 }, (_, i): SurfacePoint => {
       const angle = from + ((to - from) * i) / count;
       return this.spot(chart, hubZ + radiusM * Math.cos(angle), hubY + radiusM * Math.sin(angle));
