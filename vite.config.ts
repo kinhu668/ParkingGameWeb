@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
-    // The heavy geometry tests (opening cameras, one-sweep scans) take 2-8 s each on a busy machine; the default 5 s turns them red at random.
-    testTimeout: 30_000,
+    // Tests that build whole scenes in every quality take 10 s or more, and over 30 s while the machine is also drawing; a shorter limit turns them red at random.
+    testTimeout: 60_000,
   },
 });
