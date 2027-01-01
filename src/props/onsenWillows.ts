@@ -198,7 +198,8 @@ export function createWillows(name: string, options: BuildingOptions): Group {
   registerOccluders(
     group,
     ROW.map(([x, z], index) => ({
-      boxes: ([[0, 8.5, 1.3], [8.5, 20.5, 13]] as const).map(([from, to, wide]) =>
+      // 樹冠是圓的（半徑 6.5 ft）：方塊只量枝條密的中間，旁邊疏疏的幾根擋不住車，不必把整棵淡掉。
+      boxes: ([[0, 8.5, 1.3], [8.5, 20.5, 6.5]] as const).map(([from, to, wide]) =>
         occluderBox({ x: ftToM(x), y: ftToM((from + to) / 2), z: ftToM(z) }, { x: ftToM(wide), y: ftToM(to - from), z: ftToM(wide) }),
       ),
       parts: parts[index] ?? [],
