@@ -16,6 +16,7 @@ const LEAVE_MS = 450;
 /** 要等場景好了才做得到的事。 */
 export interface TitleActions {
   start(): void;
+  tutorial(): void;
   openSettings(): void;
   toggleMute(): void;
 }
@@ -32,12 +33,14 @@ export interface TitleScreen {
 /**
  * @param level 按「開始」要進的關
  * @param totals 到目前為止的成績；一關都沒過就是新玩家
+ * @param openTutorial 按「新手教學」要換頁的話怎麼做；undefined = 背景就是教學的場地，場景好了直接開始
  * @param openLevels 按「選擇關卡」要做的事（不必等場景）
  */
 export function createTitleScreen(
   level: LevelDefinition,
   totals: ProgressTotals,
   muted: boolean,
+  openTutorial: (() => void) | undefined,
   openLevels: () => void,
 ): TitleScreen {
   const ui = createUiBuilder();
@@ -85,6 +88,14 @@ export function createTitleScreen(
   start.addEventListener('click', () => {
     request('start');
   });
+  const tutorial = ui.plainButton('title-tutorial', 'panel-button title-tutorial', menu);
+  tutorial.addEventListener('click', () => {
+    if (openTutorial === undefined) {
+      request('tutorial');
+    } else {
+      openTutorial();
+    }
+  });
   const more = ui.element('div', 'title-more', menu);
   ui.button('title-levels', 'panel-button', more, 'title.levels', openLevels);
   ui.button('title-settings', 'panel-button', more, 'settings.title', () => {
@@ -121,6 +132,7 @@ export function createTitleScreen(
     const loading = waitingFor === 'start';
     start.setAttribute('aria-busy', String(loading));
     startLabel.textContent = t(loading ? 'title.loading' : returning ? 'title.continue' : 'title.start');
+    tutorial.textContent = t(waitingFor === 'tutorial' ? 'title.loading' : 'title.tutorial');
     const name = isTranslationKey(level.nameKey) ? t(level.nameKey) : level.id;
     startLevel.textContent = `${levelNumber(level) ?? ''} ${name}`;
   }

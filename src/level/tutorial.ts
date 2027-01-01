@@ -1,6 +1,6 @@
 // 新手教學的十步與「做到了沒」（docs/web-title-plan.md §4）。純邏輯，不 import three、不碰 DOM；怎麼畫在 ui/tutorialOverlay.ts。
 // 前四步認識畫面，按「下一步」；接下來動手開開看，做到了停一下再自動往下；最後停一次車。
-import type { GameCameraView } from '../core/cameraView';
+import { DEFAULT_GAME_CAMERA_VIEW, type GameCameraView } from '../core/cameraView';
 import { forward } from '../core/heading';
 import { degToRad, ftToM, mphToMps } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
@@ -29,6 +29,8 @@ export type TutorialSection = 'look' | 'drive' | 'park';
 /** 往前開、倒車各要開多遠（英尺）。 */
 const GAS_FT = 6;
 const REVERSE_FT = 4;
+/** 停車那一步：停在離車位中心這麼近（英尺）卻沒有停妥，就是停歪了；開到遠處再重新算。 */
+const NEAR_SPOT_FT = { stopped: 12, left: 20 };
 /** 慢到這樣算停下來。 */
 const STOPPED_MPH = 0.3;
 /** 前輪轉過這麼多度，才算往那一邊打過。 */
@@ -36,7 +38,7 @@ const STEERED_DEG = 12;
 /** 做到了，打勾停這麼久再往下一步。 */
 const DONE_SECONDS = 1;
 
-/** 這一步做到哪裡。倒車那一步有三個階段：換到 R、往後退、換回 D；其他步只有階段 0。 */
+/** 這一步做到哪裡。倒車那一步有三個階段：換到 R、往後退、換回 D；停車那一步停歪了是階段 1；其他步只有階段 0。 */
 export interface TutorialState {
   /** 第幾步（0 起算）；等於步數就是全部做完。 */
   readonly step: number;
@@ -46,8 +48,8 @@ export interface TutorialState {
   /** 往左、往右打過沒有。 */
   readonly left: boolean;
   readonly right: boolean;
-  /** 這一步開始時的鏡頭；還沒看過是 null。 */
-  readonly view: GameCameraView | null;
+  /** 這一步開始時的鏡頭。 */
+  readonly view: GameCameraView;
   /** 做到了之後過了幾秒；還沒做到是 null。 */
   readonly doneS: number | null;
 }
@@ -61,14 +63,18 @@ export interface TutorialFrame {
   readonly braking: boolean;
   readonly gear: Gear;
   readonly view: GameCameraView;
+  /** 離車位中心多遠（公尺）。 */
+  readonly spotM: number;
+  /** 正停在格子裡、數那一秒。 */
+  readonly holding: boolean;
   /** 已經停好（session.parked）。 */
   readonly parked: boolean;
 }
 
-export const TUTORIAL_START: TutorialState = atStep(0);
+export const TUTORIAL_START: TutorialState = atStep(0, DEFAULT_GAME_CAMERA_VIEW);
 
-function atStep(step: number): TutorialState {
-  return { step, phase: 0, travelM: 0, left: false, right: false, view: null, doneS: null };
+function atStep(step: number, view: GameCameraView): TutorialState {
+  return { step, phase: 0, travelM: 0, left: false, right: false, view, doneS: null };
 }
 
 /** 現在是哪一步；全部做完是 undefined。 */
@@ -89,12 +95,12 @@ export function tutorialDrives(state: TutorialState): boolean {
 
 /** 認識畫面的步：按了「下一步」。 */
 export function tutorialNext(state: TutorialState): TutorialState {
-  return tutorialDrives(state) || tutorialStep(state) === undefined ? state : atStep(state.step + 1);
+  return tutorialDrives(state) || tutorialStep(state) === undefined ? state : atStep(state.step + 1, state.view);
 }
 
-/** 重來：車回到起點，只重做這一步。 */
+/** 重來：車回到起點，只重做這一步；全部做完了就再停一次。 */
 export function tutorialRetry(state: TutorialState): TutorialState {
-  return atStep(state.step);
+  return atStep(Math.min(state.step, TUTORIAL_STEPS.length - 1), state.view);
 }
 
 /** 每一幀：看這一步做到了沒。 */
@@ -104,7 +110,7 @@ export function stepTutorial(state: TutorialState, frame: TutorialFrame): Tutori
   }
   if (state.doneS !== null) {
     const doneS = state.doneS + frame.dtS;
-    return doneS >= DONE_SECONDS ? atStep(state.step + 1) : { ...state, doneS };
+    return doneS >= DONE_SECONDS ? atStep(state.step + 1, frame.view) : { ...state, doneS };
   }
   const done: TutorialState = { ...state, doneS: 0 };
   const { vehicle, before } = frame;
@@ -133,9 +139,17 @@ export function stepTutorial(state: TutorialState, frame: TutorialFrame): Tutori
       return { ...state, travelM, phase: travelM >= ftToM(REVERSE_FT) ? 2 : 1 };
     }
     case 'camera':
-      return state.view === null || state.view === frame.view ? { ...state, view: frame.view } : done;
+      return state.view === frame.view ? state : done;
     case 'park':
-      return frame.parked ? done : state;
+      if (frame.parked) {
+        return done;
+      }
+      if (state.phase === 1) {
+        return frame.holding || frame.spotM > ftToM(NEAR_SPOT_FT.left) ? { ...state, phase: 0 } : state;
+      }
+      return !frame.holding && vehicle.speedMps === 0 && frame.spotM < ftToM(NEAR_SPOT_FT.stopped)
+        ? { ...state, phase: 1 }
+        : state;
     default:
       return state;
   }

@@ -32,7 +32,7 @@ function lesson(id: (typeof TUTORIAL_STEPS)[number]) {
   let state: TutorialState = { ...TUTORIAL_START, step: TUTORIAL_STEPS.indexOf(id) };
   let session: Session = startSession({ ...LAYOUT, practice: id === 'park' ? 'park' : 'drive' });
   return {
-    run(seconds: number, input: DriveInput, gear: Gear = 'forward', view: 'chase_near' | 'top' = 'chase_near'): TutorialState {
+    run(seconds: number, input: DriveInput, gear: Gear = 'forward', view: 'chase_far' | 'top' = 'chase_far'): TutorialState {
       for (let step = 0; step < seconds * PHYSICS_HZ; step += 1) {
         const before = session.vehicle;
         session = stepSession(session, input);
@@ -43,6 +43,8 @@ function lesson(id: (typeof TUTORIAL_STEPS)[number]) {
           braking: input.brake === true,
           gear,
           view,
+          spotM: Math.hypot(session.vehicle.x - LAYOUT.spot.x, session.vehicle.z - LAYOUT.spot.z),
+          holding: session.heldSteps > 0,
           parked: session.parked,
         });
       }
@@ -110,8 +112,13 @@ test('倒車：換到 R、往後退、換回 D，三段都要；退到一半換�
 
 test('鏡頭：換成別的才算；從別的鏡頭開始也一樣', () => {
   const run = lesson('camera');
-  expect(run.run(1, IDLE, 'forward', 'top').doneS).toBeNull();
-  expect(tutorialStep(run.run(1.2, IDLE, 'forward', 'chase_near'))).toBe('park');
+  expect(run.run(1, IDLE).doneS).toBeNull();
+  expect(tutorialStep(run.run(1.2, IDLE, 'forward', 'top'))).toBe('park');
+
+  const other = lesson('steer');
+  other.run(1, { throttle: 0, steer: -1 }, 'forward', 'top');
+  const state: TutorialState = { ...other.run(3, { throttle: 0, steer: 1 }, 'forward', 'top'), step: TUTORIAL_STEPS.indexOf('camera') };
+  expect(state.view).toBe('top');
 });
 
 test('重來：車回到起點，只重做這一步', () => {
@@ -119,6 +126,21 @@ test('重來：車回到起點，只重做這一步', () => {
   run.run(3, { throttle: -1, steer: 0 }, 'reverse');
   run.retry();
   expect(run.run(0.1, IDLE)).toMatchObject({ step: TUTORIAL_STEPS.indexOf('reverse'), phase: 0, travelM: 0 });
+});
+
+test('停車：停歪了會說，退出去或擺正了就不說', () => {
+  const at: TutorialState = { ...TUTORIAL_START, step: TUTORIAL_STEPS.indexOf('park') };
+  const still = startSession(LAYOUT).vehicle;
+  const frame = { dtS: FIXED_STEP_SECONDS, before: still, vehicle: still, braking: true, gear: 'forward', view: 'chase_far', spotM: 1, holding: false, parked: false } as const;
+  expect(stepTutorial(at, { ...frame, spotM: 15 }).phase).toBe(0);
+  expect(stepTutorial(at, { ...frame, vehicle: { ...still, speedMps: 1 } }).phase).toBe(0);
+  expect(stepTutorial(at, { ...frame, holding: true }).phase).toBe(0);
+  const crooked = stepTutorial(at, frame);
+  expect(crooked.phase).toBe(1);
+  expect(stepTutorial(crooked, { ...frame, spotM: 5, vehicle: { ...still, speedMps: 1 } }).phase).toBe(1);
+  expect(stepTutorial(crooked, { ...frame, spotM: 8 }).phase).toBe(0);
+  expect(stepTutorial(crooked, { ...frame, holding: true }).phase).toBe(0);
+  expect(stepTutorial(crooked, { ...frame, parked: true }).doneS).toBe(0);
 });
 
 describe('練習模式', () => {

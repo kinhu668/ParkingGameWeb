@@ -5,6 +5,7 @@
 // 所有文字都走翻譯鍵；語言切換時就地更新，不重新載入頁面。
 import type { GameCameraView } from '../core/cameraView';
 import type { ControlAction, ControlBindings } from '../core/controls';
+import type { TouchControlId } from '../core/touchLayout';
 import { onLocaleChange, t, type TranslationKey } from '../core/i18n';
 import { spotBehindHint } from '../core/spotHint';
 import {
@@ -63,16 +64,18 @@ const CAMERA_VIEW_LABELS: Readonly<Record<GameCameraView, TranslationKey>> = {
  * 一列有兩個動作（左右轉）時各列主要鍵；只有一個動作時列出它全部的鍵。
  */
 const CONTROL_ROWS: readonly {
+  /** 螢幕操作層上同一件事的控制項（新手教學框這一列用）。 */
+  readonly control: TouchControlId;
   readonly actions: readonly ControlAction[];
   readonly label: TranslationKey;
 }[] = [
-  { actions: ['throttle'], label: 'hud.controlThrottle' },
-  { actions: ['steerLeft', 'steerRight'], label: 'hud.controlSteer' },
-  { actions: ['brake'], label: 'hud.controlBrake' },
-  { actions: ['gearToggle'], label: 'hud.controlGear' },
-  { actions: ['restart'], label: 'hud.controlRestart' },
-  { actions: ['toggleCamera'], label: 'hud.controlCamera' },
-  { actions: ['pause'], label: 'hud.controlPause' },
+  { control: 'gas', actions: ['throttle'], label: 'hud.controlThrottle' },
+  { control: 'wheel', actions: ['steerLeft', 'steerRight'], label: 'hud.controlSteer' },
+  { control: 'brake', actions: ['brake'], label: 'hud.controlBrake' },
+  { control: 'gear', actions: ['gearToggle'], label: 'hud.controlGear' },
+  { control: 'restart', actions: ['restart'], label: 'hud.controlRestart' },
+  { control: 'camera', actions: ['toggleCamera'], label: 'hud.controlCamera' },
+  { control: 'pause', actions: ['pause'], label: 'hud.controlPause' },
 ];
 
 /** 操作說明某一列要畫的鍵帽：哪個動作的哪個鍵。 */
@@ -430,6 +433,7 @@ export function createHud(
   const controlsList = element('dl', 'hud-controls-list', controlsPanel);
   const controlRows = CONTROL_ROWS.map((row) => {
     const caps = element('dt', 'hud-controls-keys', controlsList);
+    caps.dataset.control = row.control;
     translatedElement('dd', 'hud-controls-action', controlsList, row.label);
     return { caps, actions: row.actions };
   });

@@ -4,6 +4,7 @@ import { detectLocale } from '../src/core/i18n';
 import {
   CAMERA_PRESETS,
   isTitleSearch,
+  isTutorialSearch,
   navigationSearch,
   parseIntroOffParam,
   parseLevelParam,
@@ -12,6 +13,7 @@ import {
   parseUrlMode,
   parseWorldParam,
   titleSearch,
+  tutorialSearch,
   worldSearch,
 } from '../src/core/urlParams';
 import { parseLensFxParam } from '../src/render/quality';
@@ -319,5 +321,21 @@ describe('parseLensFxParam（?fx= 對景深、動態模糊、鏡頭光暈的意�
     expect(parseLensFxParam('?fx=')).toBeUndefined();
     expect(parseLensFxParam('?fx=ON')).toBeUndefined();
     expect(parseLensFxParam('?quality=high')).toBeUndefined();
+  });
+});
+
+describe('?tutorial：新手教學', () => {
+  test('有出現就算；指定了關卡的話照關卡的', () => {
+    expect(isTutorialSearch('?tutorial')).toBe(true);
+    expect(isTutorialSearch('?lang=en&tutorial=1')).toBe(true);
+    expect(isTutorialSearch('?level=w1_l02&tutorial')).toBe(false);
+    expect(isTutorialSearch('?lang=en')).toBe(false);
+  });
+
+  test('從標題進教學留著其他參數；離開教學或進關就拿掉', () => {
+    expect(tutorialSearch('?quality=low&lang=en', 'zh-TW')).toBe('?quality=low&lang=zh-TW&tutorial=1');
+    expect(tutorialSearch('?tutorial', 'en')).toBe('?tutorial=1');
+    expect(titleSearch('?quality=low&tutorial=1', 'en')).toBe('?quality=low');
+    expect(navigationSearch('?quality=low&tutorial=1', 'w1_l01', 'en')).toBe('?level=w1_l01&quality=low');
   });
 });

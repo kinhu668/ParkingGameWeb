@@ -114,7 +114,8 @@ function challengeChecks(session: Session, context: ResultContext): readonly Cha
 
 /** 由一局的現況算出結算內容；還沒結束（ready、driving）回傳 null。 */
 export function resultReadout(session: Session, context: ResultContext): ResultReadout | null {
-  if (session.status !== 'parked' && session.status !== 'failed') {
+  // 新手教學沒有成績：停好了由說明卡接手。
+  if (session.layout.practice !== undefined || (session.status !== 'parked' && session.status !== 'failed')) {
     return null;
   }
   const rules = session.layout.rules ?? UNLIMITED_RULES;
