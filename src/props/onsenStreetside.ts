@@ -9,7 +9,7 @@ import { createLeafMaterial, createLeafOcclusionMaterial } from './foliage';
 import { solid } from './furnitureShapes';
 import { createGasLamps } from './gasLamp';
 import { createSigns, fillBox, flat, write, type SignPainter } from './japanSigns';
-import { gardens, LANTERN_LIGHT, NEEDLES, PINE_BLOCKS, ropePines, YARD_LAMP } from './onsenGarden';
+import { gardens, hedge, HEDGE_BLOCK, LANTERN_LIGHT, NEEDLES, PINE_BLOCKS, ropePines, YARD_LAMP } from './onsenGarden';
 import { guests } from './onsenGuests';
 import { BOXVAN, carSnow, cornerHeap, createPlowedSnow, KEIWAGON, plowed, type Bank } from './onsenSnowbanks';
 import { createGranite, type Mason } from './onsenStone';
@@ -17,7 +17,7 @@ import { createWillows } from './onsenWillows';
 import { rod } from './partShapes';
 import type { Spot } from './plazaStores';
 import { snowCap, snowy } from './snowKit';
-import { assembleBuilding, createParts, resurface, type BuildingOptions, type Parts } from './storefrontKit';
+import { assembleBuilding, createParts, resurface, type BuildingBlock, type BuildingOptions, type Parts } from './storefrontKit';
 
 /** 樹籬裡的那盞燈：燈的中心多高。 */
 const LAMP_Y = mToFt(3.3);
@@ -93,6 +93,8 @@ export function createOnsenStreetside(options: BuildingOptions): Group {
     ...carSnow(mason, KEIWAGON, [61.68, 17.717], 180, 0.4),
   );
   gardens(parts, mason, options);
+  const fence = createParts();
+  hedge(fence, mason);
   board(parts, mason, options);
   guests(parts, options);
   const pines = createParts();
@@ -100,13 +102,17 @@ export function createOnsenStreetside(options: BuildingOptions): Group {
 
   const group = snowy(assembleBuilding('onsenStreetside', parts, { ...options, blocks: [] }), detail);
   resurface(resurface(group, 'stone', createGranite(detail)), 'trim', createPlowedSnow(detail));
-  const thin = snowy(assembleBuilding('onsenStreetside', pines, { ...options, blocks: PINE_BLOCKS, thin: true }), detail);
+  /** 擋住車的時候整組淡掉的。 */
+  const thin = (pieces: Parts, blocks: readonly BuildingBlock[]): Group =>
+    snowy(assembleBuilding('onsenStreetside', pieces, { ...options, blocks, thin: true }), detail);
+  const trees = thin(pines, PINE_BLOCKS);
   const needles = createLeafMaterial(NEEDLES);
-  const foliage = resurface(thin, 'leaves', needles).getObjectByName('onsenStreetside:leaves') as Mesh;
+  const foliage = resurface(trees, 'leaves', needles).getObjectByName('onsenStreetside:leaves') as Mesh;
   foliage.userData[AMBIENT_OCCLUSION_MATERIAL] = createLeafOcclusionMaterial(needles);
   const { x, y, z, size } = BOARD;
   group.add(
-    thin,
+    trees,
+    thin(fence, [HEDGE_BLOCK]),
     createWillows('onsenStreetside', options),
     createGasLamps('onsenStreetside', [YARD_LAMP], LAMP_Y, options),
     ...createSigns('onsenStreetside', [{ size, shape: flat(size, [x, y, z], 180), paint: paintBoard, glow: 0.4 }], options),

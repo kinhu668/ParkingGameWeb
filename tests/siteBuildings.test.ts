@@ -34,7 +34,8 @@ vi.mock('../src/level/environmentSigns', async (importOriginal) => {
   return { ...original, signText: vi.fn(original.signText) };
 });
 
-const MAX_DRAW_CALLS = 17;
+/** 每一組會自己變透明的東西要分開畫：前庭的松樹與樹籬各一組，加起來最多。 */
+const MAX_DRAW_CALLS = 20;
 /** 浮點數的誤差（英尺）。 */
 const SLACK_FT = 0.001;
 

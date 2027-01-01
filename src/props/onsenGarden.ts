@@ -310,9 +310,18 @@ function camellias(parts: Parts, mason: Mason): void {
   }
 }
 
-/** 庭園的牆、雪、燈籠、石頭與杜鵑，竹籬與山茶。 */
+/** 停車格後面的竹籬、山茶與上面的雪：倒車的時候在鏡頭與車子中間，整組淡掉。 */
+export function hedge(parts: Parts, mason: Mason): void {
+  bambooFence(parts, mason);
+  camellias(parts, mason);
+  const cap: Point[] = Array.from({ length: 13 }, (_, index) => [lerp(FENCE.x0, FENCE.x1, index / 12), FENCE.top + 0.02, FENCE.z + 0.12]);
+  parts.gravel.push(underLamp(snowCap(mason, cap, 0.44, 0.3)));
+}
+export const HEDGE_BLOCK = { x0: FENCE.x0, x1: FENCE.x1, back: FENCE.z, front: FENCE.back, top: 4.2 } as const;
+
+/** 庭園的牆、雪、燈籠、石頭與杜鵑。 */
 export function gardens(parts: Parts, mason: Mason, options: BuildingOptions): void {
-  const { low, rng } = mason;
+  const { low } = mason;
   const { west, north, east, south, top } = GARDEN;
   parts.stone.push(...lowWall([west, south - 0.42], [east, south - 0.42], 0.84, top, mason));
   parts.gravel.push(snowCap(mason, [[west + 0.2, top - 0.02, south - 0.42], [64, top - 0.02, south - 0.42]], 0.94, 0.42));
@@ -322,8 +331,4 @@ export function gardens(parts: Parts, mason: Mason, options: BuildingOptions): v
   }, SNOW, false));
   snowLantern(parts, mason, options);
   mounds(parts, mason);
-  bambooFence(parts, mason);
-  camellias(parts, mason);
-  const cap: Point[] = Array.from({ length: 13 }, (_, index) => [lerp(FENCE.x0, FENCE.x1, index / 12), FENCE.top + 0.02, FENCE.z + 0.12]);
-  parts.gravel.push(underLamp(snowCap({ low, rng }, cap, 0.44, 0.3)));
 }
