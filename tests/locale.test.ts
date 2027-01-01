@@ -66,7 +66,7 @@ const PLANNED_KEYS = [
   'hud.controlGear',
   'hud.controlThrottle',
   'hud.controlsEdit',
-  'pause.controls',
+  'settings.controls',
   'controls.title',
   'controls.hint',
   'controls.action.throttle',
