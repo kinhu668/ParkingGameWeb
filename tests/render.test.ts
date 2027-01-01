@@ -14,6 +14,7 @@ import { describe, expect, test } from 'vitest';
 import { forward } from '../src/core/heading';
 import { degToRad, ftToM, mToFt } from '../src/core/units';
 import { parkingSpotFromFt } from '../src/level/parkingJudge';
+import { SITE_BUILDING_IDS, loadSiteBuildings } from '../src/props/siteBuildings';
 import { createSpotArrow, createSpotMarkings, patchPaintShader } from '../src/props/spotMarkings';
 import { createFollowCamera, createPresetCamera, smoothingFactor } from '../src/render/followCamera';
 import {
@@ -41,6 +42,9 @@ import {
 } from '../src/vehicle/carMesh';
 import { PLAYER_CARS } from '../src/vehicle/playerCars';
 import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
+
+// 每一棟房子的程式在遊戲裡是玩到那一關才下載；測試先全部載好。
+await loadSiteBuildings(SITE_BUILDING_IDS);
 
 const DIGITS = 9;
 
