@@ -1,11 +1,11 @@
 // 高架匝道上的燈柱與指示牌（restRamps.ts）。單位是公尺；招牌要的是英尺，貼上去的時候再換。
-// 綠底的是高速公路的牌子：掛在樑外面、朝著停車場的那一塊給離開的車看，其餘的架在匝道上給匝道上的車看，所以有的看到背面。
+// 綠底的是高速公路的牌子，架在匝道上給匝道上的車看，所以有的看到背面；離開停車場的車看的那一塊在 restLotPosts.ts。
 import { Euler, Matrix4, Vector3, type BufferGeometry } from 'three';
 import { mToFt } from '../core/units';
 import type { VehicleDetail } from '../render/quality';
 import { glowing } from './interiorKit';
 import { fillBox, flat, write, type Pen, type SignFace, type SignPainter } from './japanSigns';
-import { bar, block, only, rod } from './partShapes';
+import { block, only, rod } from './partShapes';
 import { placeAt, solid, type RampParts } from './restRampKit';
 import { LAMP, lampAt, scaled } from './restRampLight';
 import { RAMPS, type Ramp } from './restRampLines';
@@ -67,14 +67,6 @@ function arrow(pen: Pen, x: number, y: number, size: number, turn: number): void
   pen.fill();
   pen.restore();
 }
-/** 往高速公路：給停車場的車看的。 */
-const TO_EXPRESSWAY: SignPainter = (pen, w, h) => {
-  plate(pen, GREEN, w, h);
-  write(pen, '東湾高速', [0.06 * w, 0.1 * h, 0.56 * w, 0.36 * h], { color: WHITE });
-  write(pen, '東湾 IC', [0.06 * w, 0.54 * h, 0.44 * w, 0.32 * h], { color: WHITE });
-  write(pen, '1 km', [0.54 * w, 0.58 * h, 0.2 * w, 0.26 * h], { color: WHITE });
-  arrow(pen, 0.86 * w, 0.14 * h, 0.7 * h, 0);
-};
 const EXIT: SignPainter = (pen, w, h) => {
   plate(pen, GREEN, w, h);
   fillBox(pen, WHITE, 0.05 * w, 0.12 * h, 0.23 * w, 0.32 * h);
@@ -111,21 +103,6 @@ function face({ size: [wide, high], paint, place }: Hung): SignFace {
   return { size, shape: flat(size, [0, 0, 0]).rotateY(turn.y).translate(mToFt(at.x), mToFt(at.y), mToFt(at.z)), paint, glow: 0.62, px: 20 };
 }
 
-/** 掛在最低那條的樑外面，正對著停車場。 */
-function hangingSign(parts: RampParts, faces: SignFace[]): void {
-  const { near } = RAMPS;
-  const size = [6.2, 2.7] as const;
-  // 零件的 +z 轉到橋的外面：牌子跟護欄平行，離開 0.7 公尺。
-  const place = placeAt(near, 286.5, near.half + 0.7).multiply(new Matrix4().makeRotationY(Math.PI / 2)).multiply(new Matrix4().makeTranslation(0, 1.55, 0));
-  const frame = [-2.3, 0, 2.3].flatMap((x) => [
-    only(block(x - 0.07, x + 0.07, -1.75, 1.35, -0.3, -0.16, DARK), 'left', 'right', 'up', 'down', 'back'),
-    bar([x, -1.65, -0.2], [x, -1.65, -0.75], 0.12, DARK),
-    bar([x, -0.45, -0.2], [x, -0.45, -0.75], 0.12, DARK),
-  ]);
-  parts.under.push(...[...board(...size), ...frame].map((piece) => solid(piece).applyMatrix4(place)));
-  faces.push(face({ size, paint: TO_EXPRESSWAY, place }));
-}
-
 /** 架在匝道上的牌子：左邊護欄外一根柱子，橫桿伸到路上面。車從後面（+z）來，所以正面朝後。 */
 function gantry(parts: RampParts, faces: SignFace[], ramp: Ramp, s: number, size: Hung['size'], paint: SignPainter): void {
   const place = placeAt(ramp, s);
@@ -145,7 +122,6 @@ function gantry(parts: RampParts, faces: SignFace[], ramp: Ramp, s: number, size
 /** 燈柱、牌子的架子放進 parts，牌面放進 faces。 */
 export function lampsAndSigns(parts: RampParts, faces: SignFace[], detail: VehicleDetail): void {
   lamps(parts, detail);
-  hangingSign(parts, faces);
   gantry(parts, faces, RAMPS.near, 232, [4.6, 2.3], EXIT);
   gantry(parts, faces, RAMPS.near, 412, [4.6, 2.3], EXIT);
   gantry(parts, faces, RAMPS.middle, 436, [5.2, 2.4], AHEAD);

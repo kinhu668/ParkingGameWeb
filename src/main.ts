@@ -646,7 +646,8 @@ function runGame(
     // 第一幀就淡完，才不會先看到屋頂、再看它消失。開場的空拍要看清楚車位旁邊停著什麼車，車不淡。
     gameScene.fadeOccluders(
       camera.position,
-      subject,
+      // 停車塔的車位在屋裡，開場看穿路邊的東西也看不到它：只看有沒有擋住車，鳥居才不會閃一下。
+      site?.lowView === undefined ? subject : pose,
       fromOutside && (introShot === null || 'passable'),
       firstFrame ? Infinity : frameSeconds,
       !fromOutside && view === 'top',
