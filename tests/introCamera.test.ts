@@ -153,6 +153,14 @@ describe.each(LEVELS)('$id', (level) => {
       expect(blockers.filter((box) => mToFt(blockerTopM(box)) > 8 && segmentHitsBox(eye, ground, box))).toEqual([]);
     });
 
+    test('標示只有看得到車位的時候才出現，不會貼在前面的樓房上', () => {
+      const pin = new Vector3(layout.spot.x, INTRO_FLIGHT_CONFIG.pinHeightM, layout.spot.z);
+      const tall = blockers.filter((box) => blockerTopM(box) > INTRO_FLIGHT_CONFIG.goAroundTopM);
+      expect(
+        shots.filter(({ camera, spotScreen }) => spotScreen !== null && tall.some((box) => segmentHitsBox(onFlat(camera.position), pin, box))),
+      ).toEqual([]);
+    });
+
     test('一路不穿過東西，不會太快，五秒上下就到（有自己第一眼的關多一秒）', () => {
       expect(steps.map(({ hit }) => hit).filter((hit) => hit !== undefined)).toEqual([]);
       expect(

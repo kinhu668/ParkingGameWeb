@@ -185,6 +185,8 @@ export function createReverseAssist(
       style.width = `${rect.width}px`;
       style.height = `${rect.height}px`;
     }
+    // 停車塔的字幕燈貼在倒車鏡頭的下面（style.css）。
+    root.style.setProperty('--assist-bottom', `${next.rear.y + next.rear.height}px`);
     layout = next;
     return next;
   }

@@ -6,6 +6,7 @@ import { degToRad, radToDeg } from '../core/units';
 import { routeForLevel } from '../level/levelRoutes';
 import type { LevelDefinition } from '../level/levelSchema';
 import { sitePlanOf } from '../sites';
+import { blockerTopM, clearFraction } from './cameraBlockers';
 import { droneGround, planIntroFlight, type DroneRig } from './introFlight';
 import type { SightBox } from './occlusionFade';
 import { INTRO_FLIGHT_CONFIG as CONFIG } from './renderConfig';
@@ -16,7 +17,7 @@ export interface IntroShot {
   readonly camera: PerspectiveCamera;
   /** 鏡頭看著的地方，當成那裡停了一台車：對焦與「擋住視線的東西淡掉」都照它算。 */
   readonly focus: GroundVector & { readonly headingRad: number };
-  /** 車位上方在畫面上的位置（−1…1，右、上為正）；不在畫面裡是 null。 */
+  /** 車位上方在畫面上的位置（−1…1，右、上為正）；不在畫面裡、或被樓房擋住是 null。 */
   readonly spotScreen: { readonly x: number; readonly y: number } | null;
   /** 併進遊戲鏡頭多少了（0–1）：開場的字跟著淡掉。 */
   readonly landed: number;
@@ -72,6 +73,12 @@ export function createIntroCamera(
   const camera = new PerspectiveCamera(CONFIG.fovDeg, arrival.aspect, arrival.near, arrival.far);
   const spotTop = new Vector3(spot.x, groundYM(spot) + CONFIG.pinHeightM, spot.z);
   const onScreen = new Vector3();
+  const tall = blockers.filter((box) => blockerTopM(box) > CONFIG.goAroundTopM);
+
+  /** 車位在樓房後面：標示會貼在別人的店面上。擋塊是平地上的，鏡頭也換算回平地。 */
+  function behindBuilding({ x, y, z }: Vector3): boolean {
+    return clearFraction({ x, y: y - groundYM({ x, z }), z }, { x: spot.x, y: CONFIG.pinHeightM, z: spot.z }, tall, 0) < 1;
+  }
   let elapsed = 0;
 
   return {
@@ -103,7 +110,7 @@ export function createIntroCamera(
       return {
         camera,
         focus: { x: rig.x, z: rig.z, headingRad: rig.yawRad },
-        spotScreen: z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 ? { x, y } : null,
+        spotScreen: z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 && !behindBuilding(camera.position) ? { x, y } : null,
         landed,
       };
     },

@@ -106,7 +106,7 @@ export function createIntroOverlay(
         root.style.pointerEvents = 'none';
         window.removeEventListener('keydown', onKeyDown);
       }
-      pin.hidden = spotScreen === null;
+      pin.style.opacity = spotScreen === null ? '0' : '1';
       if (spotScreen !== null) {
         pin.style.left = `${(spotScreen.x + 1) * 50}%`;
         pin.style.top = `${(1 - spotScreen.y) * 50}%`;

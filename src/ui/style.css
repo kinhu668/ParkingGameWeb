@@ -1088,6 +1088,9 @@ body {
   white-space: nowrap;
   text-shadow: none;
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+  /* 看得到車位才淡入（introOverlay.ts）。 */
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 .intro-pin::after {
@@ -1099,10 +1102,6 @@ body {
   border-top-color: #ffc45c;
   border-bottom-width: 0;
   transform: translateX(-50%);
-}
-
-.intro-pin[hidden] {
-  display: none;
 }
 
 .intro-skip {
@@ -1908,10 +1907,14 @@ body {
   bottom: calc(var(--touch-clear-bottom, 80px) + 48px);
 }
 
-/* 停車塔的字幕燈：往前開的時候車尾在下面，不能擋，改到上面車位方向指標的位置（這時候不用再指方向）。倒車時上面是倒車輔助的小畫面，留在下面。 */
+/* 停車塔的字幕燈：下面是車尾，不能擋。倒車的時候貼在倒車鏡頭的下面；往前開的時候改到上面車位方向指標的位置（這時候不用再指方向）。 */
+#hud[data-touch='on'] .hud-tower {
+  top: calc(var(--assist-bottom) + 6px);
+  bottom: auto;
+}
+
 #hud[data-touch='on']:has(#hud-gear[data-gear='forward']) .hud-tower {
   top: calc(max(var(--ui-gap), env(safe-area-inset-top)) + 76px);
-  bottom: auto;
 }
 
 #hud[data-touch='on']:has(#hud-gear[data-gear='forward']) .hud-tower:not([hidden]) ~ .hud-target-pointer {
