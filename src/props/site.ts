@@ -43,7 +43,8 @@ export function createSite(
 ): Object3D[] {
   const keepClear = poles.map(({ x, z }) => ({ x: mToFt(x), z: mToFt(z) }));
   // 車庫裡面的燈白天也亮著。
-  const options = { detail, lampsLit: lampsOn || plan.light?.indoor !== undefined };
+  const indoor = plan.light?.indoor;
+  const options = { detail, lampsLit: lampsOn || (indoor !== undefined && indoor.streetByDay !== true) };
   const split = terrain?.split;
   const slope = split === undefined ? terrain : undefined;
   const furniture = (onTheRoad: boolean): Object3D[] => {

@@ -295,8 +295,9 @@ export interface LightPlan {
    * area 就是一棟房子的裡面：外面照天氣原本的光，從開口換過去；燈白天也亮著。
    * 不給 = 天黑時的街：area 以外沒有燈光；黃昏與雨天還有天光，燈光加在上面。
    * reflectionAt：站在裡面另外拍一張四周，白天裡外映出來的東西差很多；不給 = 全部用同一張。
+   * streetByDay：只是街上的一棟，其他房子的燈照天氣，不跟著白天也亮。
    */
-  readonly indoor?: { readonly openings: readonly LightOpening[]; readonly reflectionAt?: PointFt };
+  readonly indoor?: { readonly openings: readonly LightOpening[]; readonly reflectionAt?: PointFt; readonly streetByDay?: true };
 }
 
 /**

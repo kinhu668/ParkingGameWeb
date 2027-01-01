@@ -39,7 +39,7 @@ const MAX_DRAW_CALLS = 17;
 const SLACK_FT = 0.001;
 
 /** 日本世界的招牌（src/props/japanSigns.ts）：影子由後面的板子投，自己發光的不受影。 */
-const SIGN_KINDS: readonly string[] = ['signs', 'glow', 'screens', 'neon'];
+const SIGN_KINDS: readonly string[] = ['signs', 'glow', 'screens', 'neon', 'textSign', 'signal'];
 
 interface Rules {
   readonly environment: LevelEnvironment;
@@ -63,9 +63,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'onsenInn', 'onsenEast',
-  'parkingTower', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline',
-  'restRamps', 'restSkyline',
+  'onsenInn', 'onsenEast', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline', 'restRamps', 'restSkyline',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -273,6 +271,12 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   coinLot: {
     environment: 'city_street', left: -19.5, right: 21.2, back: -27.1, top: 18, bottom: -0.65,
     signs: [], triangles: { low: 7000, high: 26_000 }, reach: null, front: 32.1,
+  },
+  parkingTower: {
+    // 路邊的燈箱掛在南邊的鄰居上；兩側的小門補滿跟鄰居之間的縫。字幕燈自己的原點在中心。
+    environment: 'city_street', left: -15.75, right: 13.2, back: -12.3, top: 100.2, bottom: -1.2,
+    // 會動的另外算：門與它的玻璃、紅綠燈、鐵板、字幕燈。
+    signs: [], triangles: { low: 12_000, high: 55_000 }, cars: 5, reach: null, front: 31,
   },
   umbrellaPeople: { environment: 'city_street', left: 17.5, right: 87.9, back: -64.3, top: 7.1, signs: [], triangles: { low: 8500, high: 32_000 }, reach: null, front: 60.1 },
   neonStreetside: { environment: 'city_street', left: 23.6, right: 82.2, back: -74.1, top: 27.7, signs: [], triangles: { low: 4000, high: 14_000 }, reach: null, front: 200.1 },

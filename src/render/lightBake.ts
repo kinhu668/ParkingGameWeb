@@ -55,6 +55,8 @@ export interface LightOpening {
   readonly out: readonly [x: number, z: number];
   /** 白天從這裡照進來的天光：開口從多高到多高，光多強（同 LightPanel）。 */
   readonly sky?: { readonly base: number; readonly top: number; readonly strength: number };
+  /** 牆多厚（英尺）。給了就只有門的正前方照得到裡面的光：站在門旁邊看不到裡面，那裡的地面照外面的光。不給 = 開口四周一樣淡掉。 */
+  readonly wallFt?: number;
 }
 
 export interface LightBakeInput {

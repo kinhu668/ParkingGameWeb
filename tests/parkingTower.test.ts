@@ -81,6 +81,7 @@ describe('門與鐵板', () => {
     const { door, pallet, tower } = build();
     expect(tower?.run(false, 1)).toBe(0);
     expect(door.position.y).toBe(DOOR_UP_M);
+    expect(tower?.doorOpen()).toBe(1);
     for (let frame = 0; frame < 60 * 12; frame += 1) {
       const lift = tower?.run(true, 1 / 60) ?? -1;
       expect(lift).toBe(pallet.position.y);
@@ -88,6 +89,7 @@ describe('門與鐵板', () => {
     }
     // 車底過了門的上緣。
     expect(pallet.position.y).toBeGreaterThan(DOOR_UP_M + 0.5);
+    expect(tower?.doorOpen()).toBe(0);
     expect(tower?.run(false, 0)).toBe(0);
     expect(door.position.y).toBe(DOOR_UP_M);
   });

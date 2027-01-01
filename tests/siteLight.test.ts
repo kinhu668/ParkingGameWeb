@@ -28,11 +28,11 @@ import { SITE_BUILDING_IDS, lightOf, loadSiteBuildings } from '../src/props/site
 import { createSiteGround } from '../src/props/siteGround';
 import { blocksOf, createWallLampCones, litObject, siteLightInput, standingObjects } from '../src/props/siteLamps';
 import { createSiteLayout } from '../src/props/siteLayout';
-import { bakeLight, layOutLight, type BakedLight } from '../src/render/lightBake';
+import { bakeLight, layOutLight, type BakedLight, type LightOpening } from '../src/render/lightBake';
 import { DEFAULT_SHAFT_SETUP } from '../src/render/lightShaft';
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { LOT_PROPS_CONFIG, QUALITY_PRESETS } from '../src/render/renderConfig';
-import { installSiteLight } from '../src/render/siteLight';
+import { installSiteLight, type SiteLight } from '../src/render/siteLight';
 import { sitePlanOf } from '../src/sites';
 import type { CarLights } from '../src/vehicle/carMesh';
 import { clearAheadM } from '../src/vehicle/headlightReach';
@@ -315,5 +315,33 @@ describe('著色器', () => {
     handles.set(captured, { __webglTexture: 'captured' });
     light.showIndoors({ properties: { get: (texture: unknown) => handles.get(texture) } } as unknown as WebGLRenderer, captured);
     expect(handles.get(own)?.__webglTexture).toBe('captured');
+  });
+
+  it('厚牆上的門：光只照到門的正前方，門關下來就收掉；沒有說牆多厚的開口跟原本一樣', () => {
+    const through = (opening: Partial<LightOpening>): SiteLight =>
+      installSiteLight(
+        bakeLight({
+          lights: [],
+          blocks: [],
+          rooms: [],
+          area: [-20, -30, 20, 30],
+          height: 10,
+          indoor: [{ line: [-6, 30, 6, 30], out: [0, 1], ...opening }],
+          cellFt: 2,
+          floorTexelFt: 1,
+        }),
+        DRY,
+      );
+    through({});
+    expect(ShaderChunk.lights_pars_begin).not.toContain('siteCar[ 10 ]');
+    const light = through({ wallFt: 1 });
+    expect(ShaderChunk.lights_pars_begin).toContain('siteCar[ 10 ]');
+    const door = (): number => (light.uniforms.siteCar?.value as Float32Array)[10] ?? NaN;
+    expect(door()).toBe(1);
+    light.setDoor(0);
+    expect(door()).toBeGreaterThan(0);
+    expect(door()).toBeLessThan(0.2);
+    light.setDoor(1);
+    expect(door()).toBe(1);
   });
 });

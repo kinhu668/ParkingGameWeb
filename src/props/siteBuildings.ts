@@ -90,7 +90,7 @@ const BUILDERS = {
   onsenStreetside: { baseFt: 0, load: () => import('./onsenStreetside').then((m) => ({ create: m.createOnsenStreetside, light: { lights: m.ONSEN_STREETSIDE_LIGHTS, solids: [] } })) },
   onsenEast: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createOnsenEast })) },
   onsenHills: { baseFt: 0, load: () => import('./onsenHills').then((m) => ({ create: m.createOnsenHills })) },
-  parkingTower: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createParkingTower })) },
+  parkingTower: { baseFt: 0, load: () => import('./parkingTower').then((m) => ({ create: m.createParkingTower, light: { lights: m.PARKING_TOWER_LIGHTS, solids: m.PARKING_TOWER_SOLIDS } })) },
   towerWest: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerWest })) },
   towerEast: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerEast })) },
   towerStreetside: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerStreetside })) },

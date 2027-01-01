@@ -40,6 +40,8 @@ const EDGE_FT = 15;
 /** 房子裡面：牆的內側算裡面（往外多算這麼多）；開口外面多遠之內從裡面的光換成外面的。 */
 const WALL_FT = 0.3;
 const OPENING_FT = 9;
+/** 門關上以後，從門上的窗還透出來多少。 */
+const SHUT_DOOR = 0.12;
 /** 玩家的車不在烘好的光裡：腳下另外壓暗，從車身邊緣的裡面淡到外面（英尺），最暗留多少。 */
 const CAR_SHADE_FT = [-1.6, 0.7] as const;
 const CAR_SHADE_FLOOR = 0.12;
@@ -59,6 +61,29 @@ const LIT_SHADERS = [ShaderLib.physical, ShaderLib.lambert];
 const vec = (values: readonly number[]): string => `vec${String(values.length)}( ${values.map(glslFloat).join(', ')} )`;
 const facesOf = ({ low, cells, cellFt, firstRow }: LightGrid): string =>
   `siteFaces( from, normal, ray, ${vec(low)}, ${vec(cells)}, ${glslFloat(cellFt)}, ${glslFloat(firstRow)}, onFloor, floorLight )`;
+
+/** 一個開口：外面的這一點有多少光是裡面來的。 */
+function spillGlsl({ line, out, wallFt }: LightOpening): string {
+  const nearest = `clamp( at.xz, ${vec(line.slice(0, 2))}, ${vec(line.slice(2))} )`;
+  const fade = `( 1.0 - smoothstep( 0.0, ${glslFloat(OPENING_FT)}, distance( at.xz, ${nearest} ) ) ) * ( 1.0 - max( dot( normal.xz, ${vec(out)} ), 0.0 ) )`;
+  // 往外多少、往旁邊多少：離牆越遠，光往兩邊散得越開；門關下來就跟著收掉。
+  const [ahead, aside] = [[out[0], out[1]], [out[1], out[0]]].map((way) => `dot( at.xz - ${nearest}, ${vec(way)} )`);
+  const beam = wallFt === undefined ? '' : ` * ( 1.0 - smoothstep( 0.0, 0.15 + 0.5 * max( ${ahead ?? ''} - ${glslFloat(wallFt)}, 0.0 ), abs( ${aside ?? ''} ) ) ) * siteCar[ 10 ]`;
+  return `	share = max( share, ${fade}${beam} );`;
+}
+
+/** 厚牆上的門，外面的地：地面圖裡門的兩旁是牆（黑的），往旁邊散開的光查門口那一段。 */
+function doorstepGlsl({ line: [x0, z0, x1, z1], out: [outX, outZ], wallFt }: LightOpening, texelFt: number): string {
+  if (wallFt === undefined) {
+    return '';
+  }
+  const [insetX, insetZ] = [(Math.abs(outZ) * texelFt) / 2, (Math.abs(outX) * texelFt) / 2];
+  const step = `clamp( floorAt, ${vec([x0 + insetX, z0 + insetZ])}, ${vec([x1 - insetX, z1 - insetZ])} )`;
+  return `	if ( dot( at.xz - ${vec([x0, z0])}, ${vec([outX, outZ])} ) > 0.0 ) {
+		floorAt = mix( ${step}, floorAt, ${vec([Math.abs(outX), Math.abs(outZ)])} );
+	}
+`;
+}
 
 /**
  * 房子裡面：這一點有多少光是算好的。開口外面只換地面與旁邊的東西，朝外的牆面不換。
@@ -84,12 +109,7 @@ float siteInside( vec3 at, vec3 normal ) {
 		return 1.0;
 	}
 	float share = 0.0;
-${openings
-  .map(
-    ({ line, out }) =>
-      `	share = max( share, ( 1.0 - smoothstep( 0.0, ${glslFloat(OPENING_FT)}, distance( at.xz, clamp( at.xz, ${vec(line.slice(0, 2))}, ${vec(line.slice(2))} ) ) ) ) * ( 1.0 - max( dot( normal.xz, ${vec(out)} ), 0.0 ) ) );`,
-  )
-  .join('\n')}
+${openings.map(spillGlsl).join('\n')}
 	return share * step( at.y, ${glslFloat(high[1] ?? 0)} );
 }
 `;
@@ -105,7 +125,7 @@ function lookupGlsl({ texels, grids: [site, ...rooms], floor, floorTexelFt, indo
   return /* glsl */ `
 uniform highp sampler3D siteCells;
 uniform sampler2D siteFloor;
-uniform float siteCar[ 10 ];
+uniform float siteCar[ 11 ];
 ${indoor === undefined ? '' : indoorGlsl(site, indoor, indoorMapAt)}
 vec3 siteTexel( vec3 cell, float row ) {
 	return textureLod( siteCells, vec3( cell.x, row + cell.y, cell.z ) / ${vec(texels.size)}, 0.0 ).rgb;
@@ -141,7 +161,7 @@ mat2x3 siteRearLight( vec3 at, vec3 normal, vec3 ray ) {
 mat2x3 siteLight( vec3 at, vec3 normal, vec3 ray ) {
 	// 房間的牆比地面圖的一格還薄：貼著牆的地面往自己那一側挪半格再查，光才不會漏到牆的另一邊。
 	vec2 floorAt = at.xz;
-	vec2 off;
+${(indoor ?? []).map((opening) => doorstepGlsl(opening, floorTexelFt)).join('')}	vec2 off;
 	vec2 beyond;
 	float gap;
 ${rooms
@@ -284,6 +304,8 @@ export interface SiteLight {
   setRearLamps(lights: CarLights): void;
   /** 玩家的車在哪裡、站在多高的地面上（世界座標，公尺；大小也是公尺）：腳下的地面跟著暗，車尾的光跟著走。每幀呼叫。 */
   moveCar(pose: { readonly x: number; readonly z: number; readonly headingRad: number }, groundM: number, widthM: number, lengthM: number): void;
+  /** 有門的房間（LightOpening.wallFt）：門開著多少，0 是關上、1 是全開。門口外面地上的光跟著收起來。 */
+  setDoor(open: number): void;
 }
 
 export interface SiteLightOptions {
@@ -313,8 +335,9 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, dayli
     lookupGlsl(baked, indoorMapAt);
   ShaderChunk.lights_fragment_maps = STOCK_CHUNKS.lights_fragment_maps + USE_LIGHT;
   // 每個材質各拿一份 uniform，但貼圖與這個陣列是共用的：改一次，全部的材質都跟著變。
-  const car = new Float32Array(10);
+  const car = new Float32Array(11);
   car.set(REAR_LAMPS.tail, 6);
+  car[10] = 1;
   const { texels, floor } = baked;
   const cells = toTexture(new Data3DTexture(new Uint16Array(texels.data.length), ...texels.size));
   const ground = toTexture(new DataTexture(new Uint16Array(floor.data.length), floor.size[0], floor.size[1]));
@@ -371,6 +394,9 @@ export function installSiteLight(baked: BakedLight | undefined, { raining, dayli
     moveCar({ x, z, headingRad }, groundM, widthM, lengthM) {
       car.set([mToFt(x), mToFt(z), Math.cos(headingRad), Math.sin(headingRad), mToFt(widthM) / 2, mToFt(lengthM) / 2]);
       car[9] = mToFt(groundM);
+    },
+    setDoor(open) {
+      car[10] = SHUT_DOOR + (1 - SHUT_DOOR) * open;
     },
   };
 }

@@ -250,6 +250,6 @@ export const BUILDING_OUTLINES_FT: Readonly<Partial<Record<SiteBuildingId, Build
   // 門旁邊的操作盤、空地角上的紅綠燈柱子；鐵板兩側的擋邊。
   parkingTower: {
     solid: [block(6.97, 13.44, 2.46, 1.15), post(-11.98, 25.66, 0.98)],
-    stops: [-3.5, 3.5].map((x) => block(x, -0.49, 0.31, 16.08)),
+    stops: [...[-3.5, 3.5].map((x) => block(x, -0.49, 0.31, 16.08)), block(0, -8.65, 7.09, 0.25)],
   },
 };

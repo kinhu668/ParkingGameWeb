@@ -70,6 +70,19 @@ export const TOWER_ALLEY: SitePlan = {
     landscape: { carX: 0.2, carY: 0, fovDeg: 40 },
     portrait: { carX: 0, carY: 0.28, fovDeg: 58 },
   },
+  // 只有塔的門廳：牆板在牆的裡面 15 公分，範圍要蓋到它；上緣藏在外牆第一條水切的後面。
+  // 南北剛好 20.5 ft：光的圖一格半呎，多出來的一格會落在牆裡，牆腳就黑了。
+  light: {
+    area: [TOWER_BACK - 0.45, -10.25, mToFt(3.62), 10.25],
+    height: mToFt(7.465),
+    brightness: 1.7,
+    reflectionAt: { x: 36, z: 12 },
+    indoor: {
+      openings: [{ line: [mToFt(3.62), mToFt(-1.3), mToFt(3.62), mToFt(1.3)], out: [1, 0], sky: { base: 0, top: mToFt(1.85), strength: 2 }, wallFt: mToFt(0.3) }],
+      reflectionAt: { x: 1, z: 0 },
+      streetByDay: true,
+    },
+  },
   openHorizon: 'all',
   hazeScale: 2.5,
   lowView: [TOWER_BACK, -TOWER_SIDE, 4, TOWER_SIDE],

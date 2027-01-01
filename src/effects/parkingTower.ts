@@ -66,6 +66,8 @@ export interface ParkingTower {
   guide(vehicle: VehiclePlacement, spot: ParkingSpot): void;
   /** 每個畫面幀呼叫。parked：這一局是不是已經停妥（重來就回到開著門）。回傳鐵板和車現在離地多高（公尺）。 */
   run(parked: boolean, frameSeconds: number): number;
+  /** 門開著多少：0 是關上、1 是全開。門口地上的光跟著它（render/siteLight.ts 的 setDoor）。 */
+  doorOpen(): number;
 }
 
 /** 這一關沒有停車塔就是 undefined。 */
@@ -96,5 +98,6 @@ export function createParkingTower(root: Object3D): ParkingTower | undefined {
       pallet.position.y = RISE_M * rising * rising * (3 - 2 * rising);
       return pallet.position.y;
     },
+    doorOpen: () => door.position.y / DOOR_UP_M,
   };
 }

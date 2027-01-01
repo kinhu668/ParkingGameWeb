@@ -1046,6 +1046,7 @@ export function createGameScene(
       raiseLockPlate(parked, frameSeconds);
       if (tower !== undefined) {
         car.root.position.y = tower.run(parked, frameSeconds);
+        siteLight?.setDoor(tower.doorOpen());
       }
       // 過關鏡頭從外面往回看，只看得到牌子空白的背面：過關就收起來。
       if (exitSign !== undefined) {

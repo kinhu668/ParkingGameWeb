@@ -92,30 +92,6 @@ export const createOnsenEast = draft('onsenEast', (
 ).map(([z0, z1, high], index) => [11.75, 21.75, -2.6, high + 2.4, z0, z1, WOODS[index % 4]]));
 
 // ── 5-6（塔與西側的店：正面朝東，自己的 x 往北；東側：正面朝西，自己的 x 往南） ──
-const IVORY = 0xe0dbcc;
-/** 門楣從這裡往上才擋跟車鏡頭：鏡頭從門口看進去，視線離門楣不到一般要留的距離（公尺）。 */
-const LINTEL = 2.35;
-export const createParkingTower = draft(
-  'parkingTower',
-  [
-    [-3.285, -3.05, 0, 28, -3.66, 3.92, IVORY],
-    [3.05, 3.285, 0, 28, -3.66, 3.92, IVORY],
-    [-3.05, 3.05, 0, 28, -3.66, -3.3, IVORY],
-    [-3.05, -1.3, 0, 1.85, 3.62, 3.92, IVORY],
-    [1.3, 3.05, 0, 1.85, 3.62, 3.92, IVORY],
-    [-3.05, 3.05, LINTEL, 28, 3.62, 3.92, IVORY],
-    [-3.285, 3.285, 28, 28.2, -3.66, 3.92, 0x9a9a92],
-  ],
-  [
-    [-3.05, 3.05, 1.85, LINTEL, 3.62, 3.92, IVORY],
-    [-2.1, 2.1, 2.95, 3.12, 3.92, 5.42, 0x1f6a8a],
-    [1.75, 2.5, 0, 1.65, 3.92, 4.27, 0xc3c8ca],
-    pole(-3.65, 7.82, 0.3, 2.3, 0xf0c020),
-    [-1.08, 1.08, 0.01, 0.03, -2.675, 2.675, 0xa7afb2],
-    ...[-1, 1].map((side): Box => [side * 1.067 - 0.047, side * 1.067 + 0.047, 0.01, 0.13, -2.6, 2.3, 0xf0c020]),
-  ],
-);
-
 const TOWNS = [0xcbb99f, 0xd8d4ca, 0xa3adb2, 0xc98f6e, 0xe2ddd0, 0xb4bbb0] as const;
 export const createTowerWest = draft(
   'towerWest',
