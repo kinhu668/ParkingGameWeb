@@ -17,6 +17,8 @@ export interface StreetWheel {
   /** 輪輻的正面與側面（深色的側面就是車削面的鋁圈）。 */
   readonly face: Look;
   readonly flank: Look;
+  /** 寬的輪輻中間一道深色的凹槽，佔輪輻多寬（0 到 1）；不給就沒有。 */
+  readonly groove?: number;
 }
 
 /** 輪圈的邊比胎壁最鼓的地方凹進去多少；輪轂的半徑（輪圈半徑的比例）。 */
@@ -95,7 +97,7 @@ function rim(wheel: StreetWheel, detail: VehicleDetail): PartMesh {
 }
 
 /** 一根輪輻：正面微凹、兩側斜邊，再往裡折成側面。 */
-function addSpoke(mesh: PartMesh, { spokeHalfM: [atHub, atRim], face, flank }: StreetWheel, front: number, hub: number, seat: number, angle: number, high: boolean): void {
+function addSpoke(mesh: PartMesh, { spokeHalfM: [atHub, atRim], face, flank, groove }: StreetWheel, front: number, hub: number, seat: number, angle: number, high: boolean): void {
   const stations = high ? [0, 0.3, 0.68, 1] : [0, 1];
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   /** 從 [離中線, 深度] 排出一條一條的面。 */
@@ -108,7 +110,14 @@ function addSpoke(mesh: PartMesh, { spokeHalfM: [atHub, atRim], face, flank }: S
       return columns(half).map(([aside, back]): Point3 => [x - back, r * cos - aside * sin, r * sin + aside * cos]);
     }), surface, { outward, open });
   };
-  strip((half) => (high ? [[-half, 0.006], [-0.72 * half, 0], [0, 0.0018], [0.72 * half, 0], [half, 0.006]] : [[-half, 0.002], [half, 0.002]]), face, 1, [1, 0, 0]);
+  if (high && groove !== undefined) {
+    for (const side of [-1, 1]) {
+      strip((half) => [[side * half, 0.006], [side * (groove + 0.8 * (1 - groove)) * half, 0], [side * groove * half, 0.001]], face, 1, [1, 0, 0]);
+    }
+    strip((half) => [[-groove * half, 0.001], [-0.75 * groove * half, 0.013], [0.75 * groove * half, 0.013], [groove * half, 0.001]], flank, 0.7, [1, 0, 0]);
+  } else {
+    strip((half) => (high ? [[-half, 0.006], [-0.72 * half, 0], [0, 0.0018], [0.72 * half, 0], [half, 0.006]] : [[-half, 0.002], [half, 0.002]]), face, 1, [1, 0, 0]);
+  }
   if (high) {
     for (const side of [-1, 1]) {
       strip((half) => [[side * half, 0.006], [side * 0.8 * half, 0.034]], flank, 0.6, [0, -side * sin, side * cos]);

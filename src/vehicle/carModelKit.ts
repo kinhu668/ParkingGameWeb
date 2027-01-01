@@ -265,34 +265,6 @@ export function createWingBlade(
   return createLoft([ring(-halfSpanM), ring(halfSpanM)]).translate(0, topYM - sectionTopM, 0);
 }
 
-/**
- * 掀背車的車頂尾翼：車頂往後延伸的一片，遮住尾門玻璃的上緣，俯視兩端往前收。
- * @param size halfWidthM：半寬；rootZM：從車頂的哪一站長出來；tipZM：後緣中線處的 z；sweepM：後緣兩端往前收多少
- * @returns blade：翼片（烤漆）；lamp：後緣中間的第三煞車燈
- */
-export function createRoofSpoiler(
-  shell: CarShell,
-  size: { readonly halfWidthM: number; readonly rootZM: number; readonly tipZM: number; readonly sweepM: number },
-): { blade: BufferGeometry; lamp: BufferGeometry } {
-  const { halfWidthM, rootZM, tipZM, sweepM } = size;
-  return {
-    blade: createLoft(
-      [-1, -0.82, -0.45, 0, 0.45, 0.82, 1].map((across): Point3[] => {
-        const [xM, yM, zM] = shell.topPoint(rootZM, across * halfWidthM);
-        const backZM = tipZM - sweepM * across ** 2;
-        return [
-          [xM, yM - 0.03, zM - 0.04],
-          [xM, yM + 0.003, zM],
-          [xM, yM - 0.014, backZM],
-          [xM, yM - 0.034, backZM - 0.005],
-          [xM, yM - 0.075, backZM - 0.12],
-        ];
-      }),
-    ),
-    lamp: box([0.3, 0.013, 0.01], [0, shell.topYM(rootZM, 0) - 0.024, tipZM]),
-  };
-}
-
 /** 車頂後段的鯊魚鰭天線：底座的中心在車頂上的 root，鰭頂的高度是 topYM。 */
 export function createSharkFin([, rootYM, zM]: Point3, topYM: number): BufferGeometry {
   return createLoft([

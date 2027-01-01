@@ -29,7 +29,7 @@ const playerIdOf = (model: CarModelId): PlayerCarId => model.replace('show_', ''
 const OPEN_SHOW_MODELS: readonly CarModelId[] = ['show_softtop', 'show_keiroadster'];
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan' && !SHOW_MODELS.includes(model));
 /** 照新做法做的路邊車（src/vehicle/street/）：燈、輪圈、板縫都是真的，面數多。 */
-const STREET_MODELS: readonly CarModelId[] = ['midsize', 'hatchback', 'minivan', 'suv', 'pickup'];
+const STREET_MODELS: readonly CarModelId[] = ['midsize', 'hatchback', 'minivan', 'suv', 'pickup', 'crossover'];
 /** 外框對車款表的容許誤差。 */
 const ENVELOPE_TOLERANCE_M = 0.002;
 
@@ -349,11 +349,13 @@ describe('日常的兩款：跨界休旅車與小掀背', () => {
     }
   });
 
-  test('跨界休旅車最高的是車頂行李架，不是車頂', () => {
-    const { body } = createCarModelParts('crossover', 'high');
-    const topOf = (part: CarModelPart): number => boundsOf(body.get(part) ?? expect.fail(part)).max.y;
-    expect(topOf('chrome')).toBeCloseTo(carModelDimsM('crossover').heightM, 3);
-    expect(topOf('paint')).toBeLessThan(topOf('chrome') - 0.015);
+  test.each(DETAILS)('%s：跨界休旅車的車頂行李架貼著車頂：桿頂比正下方的車頂高約 4 公分', (detail) => {
+    const { body } = createCarModelParts('crossover', detail);
+    const ray = new Raycaster(new Vector3(0.535, 5, 0.3), new Vector3(0, -1, 0));
+    const topOf = (part: CarModelPart): number => ray.intersectObject(new Mesh(body.get(part) ?? expect.fail(part)))[0]?.point.y ?? expect.fail(part);
+    const proudM = topOf('chrome') - topOf('paint');
+    expect(proudM).toBeGreaterThan(0.03);
+    expect(proudM).toBeLessThan(0.05);
   });
 
   test('小掀背的尾門往前斜，尾燈在尾門玻璃的下面兩側', () => {
