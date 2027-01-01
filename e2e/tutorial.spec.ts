@@ -2,7 +2,7 @@
 // 畫面定住由測試推進（driving.ts 的 installSteppedFrames），機器多慢都走同一條路。
 import type { Page } from '@playwright/test';
 import type { TutorialStepId } from '../src/level/tutorial';
-import { driveRoute, installSteppedFrames, setFrozen, stepFrame, STEPPED_FRAME_MS, W1_L01_HEAD_IN } from './driving';
+import { driveRoute, installSteppedFrames, setFrozen, stepFrame, STEPPED_FRAME_MS, W1_L01_HEAD_IN, type RouteLeg } from './driving';
 import { expect, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
 
 const FRAMES_PER_S = 15;
@@ -67,6 +67,30 @@ async function practise(page: Page, onStep: (name: string) => Promise<void> = as
   await onStep('park');
 }
 
+/** 照路線開。教學不計時，路線要的時鐘由測試數幀。 */
+async function driveUntimed(page: Page, legs: readonly RouteLeg[], until?: () => Promise<boolean>): Promise<void> {
+  let driven = 0;
+  let done = false;
+  await driveRoute(
+    page,
+    legs,
+    async (target) => {
+      driven += 1;
+      const snapshot = await stepFrame(target, STEPPED_FRAME_MS);
+      done = until !== undefined && (await until());
+      return { ...snapshot, elapsedS: driven / FRAMES_PER_S };
+    },
+    (snapshot) => done || snapshot.parked,
+  );
+}
+
+/** 轉彎沒轉完就開進格子：車停在裡面，歪十幾度。 */
+const CROOKED: readonly RouteLeg[] = [
+  { kind: 'straight', axis: 'z', stopAtFt: -2 },
+  { kind: 'arc', steer: 'left', untilHeadingDeg: 284 },
+  { kind: 'straight', axis: 'x', stopAtFt: -19 },
+];
+
 async function openTutorial(page: Page, lang: string): Promise<void> {
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   await page.goto(`/?tutorial&lang=${lang}&quality=low`);
@@ -100,12 +124,7 @@ test('從標題進去：十步做完、停好，再開始第一關；沒有成�
 
   // 重來：車回起點，還在第十步。照示範的路線停進去。
   await page.keyboard.press('KeyT');
-  // 教學不計時，路線要的時鐘由測試數幀。
-  let driven = 0;
-  await driveRoute(page, W1_L01_HEAD_IN, async (target) => {
-    driven += 1;
-    return { ...(await stepFrame(target, STEPPED_FRAME_MS)), elapsedS: driven / FRAMES_PER_S };
-  });
+  await driveUntimed(page, W1_L01_HEAD_IN);
   await holdUntil(page, [], 'finished');
   await page.setViewportSize({ width: 1280, height: 720 });
   await frames(page, 1);
@@ -182,6 +201,18 @@ test('老玩家的標題背景是別的關：按新手教學換頁到第一關�
   expect(await page.evaluate(() => window.localStorage.getItem('parkinggame.currentLevel'))).toBe('w1_l03');
 });
 
+test('進了教學再重新整理，上一頁還是回得到標題', async ({ page }) => {
+  await page.goto('/?lang=zh-TW&quality=low');
+  await page.locator('#title[data-ready]').waitFor();
+  await page.locator('#title-tutorial').click();
+  await page.locator('#tutorial').waitFor();
+  await page.reload();
+  await page.locator('#tutorial').waitFor();
+  await page.goBack();
+  await page.locator('#title[data-ready]').waitFor();
+  await expect(page.locator('#tutorial')).toHaveCount(0);
+});
+
 /** 每一步：卡片在畫面裡、不壓到黃框、也不壓到還看得到的鈕與小窗；字放得下、鈕點得到。 */
 async function checkCard(page: Page, name: string, sizes: readonly { width: number; height: number }[], lang: string): Promise<void> {
   for (const size of sizes) {
@@ -234,6 +265,13 @@ async function checkCard(page: Page, name: string, sizes: readonly { width: numb
   await page.setViewportSize({ width: 320, height: 480 });
 }
 
+const PHONES = [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+];
+
 for (const lang of ['zh-TW', 'en']) {
   test(`電腦（${lang}）：每一步的卡片都不擋到說明的東西`, async ({ page }) => {
     await openTutorial(page, lang);
@@ -246,19 +284,21 @@ for (const lang of ['zh-TW', 'en']) {
     test('每一步的卡片都不擋到說明的東西，寫的是按鈕在哪裡', async ({ page }) => {
       await openTutorial(page, lang);
       await practise(page, async (name) => {
-        await checkCard(
-          page,
-          name,
-          [
-            { width: 390, height: 844 },
-            { width: 360, height: 640 },
-            { width: 844, height: 390 },
-            { width: 667, height: 375 },
-          ],
-          lang,
-        );
+        await checkCard(page, name, PHONES, lang);
         await expect(page.locator('.tutorial-card .hud-key')).toHaveCount(0);
       });
+
+      // 停歪了：說怎麼修，也看得到歪幾度。
+      await page.keyboard.press('KeyT');
+      const title = page.locator('.tutorial-title');
+      const before = await title.textContent();
+      await driveUntimed(page, CROOKED, async () => (await title.textContent()) !== before);
+      await expect(title).toContainText(lang === 'en' ? 'shift to R' : '換 R');
+      await expect(page.locator('.tutorial-count')).toHaveText(/ 1\d\.\d°$/);
+      await checkCard(page, 'park', PHONES, lang);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await frames(page, 2);
+      await page.screenshot({ path: `${OUTPUT_DIR}/tutorial-crooked-${lang}.png` });
     });
   });
 }

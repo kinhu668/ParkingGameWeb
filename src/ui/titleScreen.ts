@@ -13,7 +13,7 @@ const LEVEL_STARS = 3;
 /** 按了開始，標題多久淡完（style.css 的 .title 也是這個時間）。 */
 const LEAVE_MS = 450;
 
-/** 要等場景好了才做得到的事。 */
+/** 要等場景好了才做得到的事；太早按的記著，靜音鈕上的字先換。 */
 export interface TitleActions {
   start(): void;
   tutorial(): void;
@@ -50,17 +50,21 @@ export function createTitleScreen(
   ui.element('div', 'title-shade', root);
 
   let actions: TitleActions | undefined;
-  let waitingFor: keyof TitleActions | undefined;
+  let waitingFor: 'start' | 'tutorial' | 'openSettings' | undefined;
+  let waitingMute = false;
   let leaving = false;
   let shownMuted = muted;
   const returning = totals.cleared > 0;
 
-  function request(action: keyof TitleActions): void {
+  function request(action: NonNullable<typeof waitingFor>): void {
     if (leaving) {
       return;
     }
     if (actions === undefined) {
-      waitingFor = action;
+      // 已經按了開始，再按設定也照樣開始。
+      if (action !== 'openSettings' || waitingFor === undefined) {
+        waitingFor = action;
+      }
       renderTexts();
     } else {
       actions[action]();
@@ -71,7 +75,13 @@ export function createTitleScreen(
   ui.languageButton('title-language', 'hud-panel hud-button', corner);
   const mute = ui.plainButton('title-mute', 'hud-panel hud-button', corner);
   mute.addEventListener('click', () => {
-    request('toggleMute');
+    if (actions === undefined) {
+      waitingMute = !waitingMute;
+      shownMuted = !shownMuted;
+      renderMute();
+    } else if (!leaving) {
+      actions.toggleMute();
+    }
   });
 
   const head = ui.element('header', 'title-head', root);
@@ -154,6 +164,9 @@ export function createTitleScreen(
       const action = waitingFor;
       waitingFor = undefined;
       renderTexts();
+      if (waitingMute) {
+        next.toggleMute();
+      }
       if (action !== undefined) {
         next[action]();
       }

@@ -32,15 +32,21 @@ interface Lesson {
   readonly controls?: readonly TouchControlId[];
 }
 
-const REVERSE_LESSONS: readonly Lesson[] = [
+const reverseLessons = (assist: boolean): readonly Lesson[] => [
   { title: 'tutorial.shiftKeys', touchTitle: 'tutorial.shiftTouch', controls: ['gear'] },
-  { title: 'tutorial.backKeys', touchTitle: 'tutorial.backTouch', detail: 'tutorial.backDetail', controls: ['gas'] },
+  {
+    title: 'tutorial.backKeys',
+    touchTitle: 'tutorial.backTouch',
+    detail: assist ? 'tutorial.backDetail' : 'tutorial.backDetailPlain',
+    controls: ['gas'],
+  },
   { title: 'tutorial.forwardKeys', touchTitle: 'tutorial.forwardTouch', controls: ['gear'] },
 ];
 
 const FINISHED: Lesson = { title: 'tutorial.finish', detail: 'tutorial.finishDetail' };
 
-function lessonOf(state: TutorialState): Lesson {
+/** @param assist 倒車輔助開著：畫面上有後視鏡和倒車鏡頭 */
+function lessonOf(state: TutorialState, assist: boolean): Lesson {
   switch (tutorialStep(state)) {
     case 'stats':
       return {
@@ -76,7 +82,7 @@ function lessonOf(state: TutorialState): Lesson {
     case 'steer':
       return { title: 'tutorial.steerKeys', touchTitle: 'tutorial.steerTouch', controls: ['wheel'] };
     case 'reverse':
-      return REVERSE_LESSONS[state.phase] ?? FINISHED;
+      return reverseLessons(assist)[state.phase] ?? FINISHED;
     case 'camera':
       return {
         title: 'tutorial.cameraKeys',
@@ -86,7 +92,7 @@ function lessonOf(state: TutorialState): Lesson {
       };
     case 'park':
       return state.phase === 1
-        ? { title: 'tutorial.parkFix', detail: 'tutorial.parkFixDetail' }
+        ? { title: 'tutorial.parkFix', touchTitle: 'tutorial.parkFixTouch', detail: 'tutorial.parkFixDetail' }
         : { title: 'tutorial.park', detail: 'tutorial.parkDetail' };
     case undefined:
       return FINISHED;
@@ -103,16 +109,21 @@ export interface TutorialOverlay {
   /**
    * 每一幀：卡片跟著進度換，黃框跟著它框住的東西走。
    * @param bumped 這一步撞到過
+   * @param angle 現在的角度誤差：停車那一步寫在卡片上（手機的卡片蓋著行車資訊）
    * @param covered 暫停或設定頁開著：收起來
    */
-  update(state: TutorialState, bumped: boolean, covered: boolean): void;
+  update(state: TutorialState, bumped: boolean, angle: string, covered: boolean): void;
   remove(): void;
 }
 
-/** @param bindings 現在的按鍵（玩家可能改過，教到一半也可能改） */
+/**
+ * @param bindings 現在的按鍵（玩家可能改過，教到一半也可能改）
+ * @param assist 倒車輔助現在開著沒有
+ */
 export function createTutorialOverlay(
   hud: HTMLElement,
   bindings: () => ControlBindings,
+  assist: () => boolean,
   actions: TutorialActions,
 ): TutorialOverlay {
   const keyboard = keyboardHintsEnabled(window.matchMedia('(pointer: coarse)').matches);
@@ -184,7 +195,7 @@ export function createTutorialOverlay(
   function draw(state: TutorialState, bumped: boolean): void {
     const step = tutorialStep(state);
     const part = step === undefined ? undefined : tutorialSection(step);
-    const lesson = lessonOf(state);
+    const lesson = lessonOf(state, assist());
     finished = step === undefined;
     hud.dataset.tutorial = part ?? 'finished';
     root.dataset.step = step ?? 'finished';
@@ -253,7 +264,7 @@ export function createTutorialOverlay(
   }
 
   return {
-    update(state, bumped, covered) {
+    update(state, bumped, angle, covered) {
       if (covered !== root.hidden) {
         root.hidden = covered;
       }
@@ -270,6 +281,12 @@ export function createTutorialOverlay(
       ) {
         drawn = { state, bumped, bindings: now };
         draw(state, bumped);
+      }
+      if (tutorialStep(state) === 'park') {
+        const text = `${t('hud.angle')} ${angle}`;
+        if (text !== count.textContent) {
+          count.textContent = text;
+        }
       }
       placeFrames();
     },

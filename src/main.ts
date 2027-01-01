@@ -88,6 +88,7 @@ import {
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
+import { angleErrorRad } from './level/parkingJudge';
 import {
   bestChallenges,
   bestPoints,
@@ -118,6 +119,7 @@ import {
   tutorialDrives,
   tutorialNext,
   tutorialRetry,
+  tutorialShifts,
   tutorialStep,
   type TutorialState,
 } from './level/tutorial';
@@ -151,6 +153,7 @@ import { shearCamera } from './render/terrainView';
 import { DEFAULT_TITLE_SHOT, createTitleCamera } from './render/titleCamera';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
 import { sitePlanOf } from './sites';
+import { formatAngleDeg } from './ui/format';
 import { createHud } from './ui/hud';
 import { createIntroOverlay, type IntroOverlay } from './ui/introOverlay';
 import { createLevelSelect, worldTabs } from './ui/levelSelect';
@@ -417,24 +420,27 @@ function runGame(
   pipeline.fit(gameCamera.camera);
   gameCamera.snapTo(layout.startState);
 
-  /** 換鏡頭：記住選擇，HUD 顯示名稱。設定頁、切換鏡頭鍵與螢幕上的「鏡頭」鍵都走這裡。教學裡試按的不記。 */
-  function changeCamera(view: GameCameraView): void {
+  /** 換鏡頭，HUD 顯示名稱。 */
+  function showCamera(view: GameCameraView): void {
     if (intro !== undefined) {
       endIntro();
     }
     gameCamera.setView(view);
-    if (tutorial === undefined) {
-      storeView(storage, view);
-    }
     hud.showCameraView(view);
   }
 
-  /** 換到循環順序的下一個鏡頭。 */
+  /** 換鏡頭並記住選擇。 */
+  function changeCamera(view: GameCameraView): void {
+    showCamera(view);
+    storeView(storage, view);
+  }
+
+  /** 換到循環順序的下一個鏡頭（切換鏡頭鍵與螢幕上的「鏡頭」鍵）；教學裡試按的不記。 */
   function cycleCamera(): void {
     if (intro !== undefined) {
       endIntro();
     }
-    changeCamera(nextGameCameraView(gameCamera.view()));
+    (tutorial === undefined ? changeCamera : showCamera)(nextGameCameraView(gameCamera.view()));
   }
 
   // 螢幕操作層（方向盤、剎車、油門、切換檔位、暫停、重來、鏡頭）：預設顯示，手機用手指、桌面用滑鼠；`?touch=off` 才隱藏。
@@ -532,18 +538,13 @@ function runGame(
 
   /** 新手教學：做到哪一步、說明卡、這一步撞到過沒有。 */
   let tutorial: { state: TutorialState; readonly overlay: TutorialOverlay; bumped: boolean } | undefined;
-  /** 教學從預設的跟車鏡頭開始；試過別的之後，停車那一步也回到它，新手才看得到車和車位。 */
-  const showTutorialView = (): void => {
-    gameCamera.setView(DEFAULT_GAME_CAMERA_VIEW);
-    hud.showCameraView(DEFAULT_GAME_CAMERA_VIEW);
-  };
   const beginTutorial = (): void => {
     session = startSession({ ...layout, practice: 'drive' });
-    showTutorialView();
+    showCamera(DEFAULT_GAME_CAMERA_VIEW);
     tutorial = {
       state: TUTORIAL_START,
       bumped: false,
-      overlay: createTutorialOverlay(hudRoot, () => bindings, {
+      overlay: createTutorialOverlay(hudRoot, () => bindings, () => assistOn && reverseAssist !== undefined, {
         next: () => {
           if (tutorial !== undefined) {
             tutorial.state = tutorialNext(tutorial.state);
@@ -553,6 +554,10 @@ function runGame(
           openPage(titleSearch(window.location.search, getLocale()));
         },
         startLevel: () => {
+          if (qualityChanged()) {
+            openPage(levelSearch(level.id));
+            return;
+          }
           tutorial?.overlay.remove();
           tutorial = undefined;
           session = startSession(layout);
@@ -706,12 +711,10 @@ function runGame(
     }
 
     // 檔位：重來先回到 D 檔；切換檔位（鍵盤或觸控層）按一下就在 D↔R 之間換，不必先停車。暫停中或這一局已經結束時不換檔。
-    // 教學還在認識畫面的時候，車不能開也不能換檔。
-    const looking = tutorial !== undefined && !tutorialDrives(tutorial.state);
     gear = gearForFrame(gear, {
       restarted,
       toggles: input.consumeGearToggles() + touch.consumeGearToggles(),
-      canShift: running && !paused && !looking,
+      canShift: running && !paused && (tutorial === undefined || tutorialShifts(tutorial.state)),
     });
 
     // 切換鏡頭（鍵盤；螢幕上的「鏡頭」鍵在按下去的當下就切了）。過關鏡頭時不切：看不到換成哪一個。
@@ -726,6 +729,8 @@ function runGame(
     const loop = advanceFixedLoop(accumulatorSeconds, simSeconds);
     accumulatorSeconds = loop.accumulatorSeconds;
     // 鍵盤與觸控層的踏板合在一起，再套上檔位：油門往目前檔位的方向推（D 向前、R 向後），剎車只剎車。
+    // 教學還在認識畫面的時候，車不能開。
+    const looking = tutorial !== undefined && !tutorialDrives(tutorial.state);
     const pedals = held || onTitle || looking ? NO_PEDAL_INPUT : mergePedalInputs(input.pedalInput(), touch.pedalInput());
     const driveInput = driveInputForGear(pedals, gear);
     /** 這一幀計入的碰撞（警報與悶響用）。 */
@@ -768,7 +773,8 @@ function runGame(
       tutorial.bumped ||= hits.length > 0;
       if (tutorialStep(tutorial.state) === 'park' && session.layout.practice === 'drive') {
         session = { ...session, layout: { ...session.layout, practice: 'park' } };
-        showTutorialView();
+        // 試過別的鏡頭之後回到預設的，新手才看得到車和車位。
+        showCamera(DEFAULT_GAME_CAMERA_VIEW);
       }
     }
     // 警報、聲音與被撞的車的晃動吃的是模擬時間（跑了幾步），所以暫停時停在當下，分頁切回來也不會一次跳很多。
@@ -920,7 +926,12 @@ function runGame(
     }
     hud.update(session, gear, targetView(gameCamera, session.layout.spot));
     if (tutorial !== undefined) {
-      tutorial.overlay.update(tutorial.state, tutorial.bumped, paused || hud.menuOpen());
+      tutorial.overlay.update(
+        tutorial.state,
+        tutorial.bumped,
+        formatAngleDeg(angleErrorRad(session.vehicle, layout.spot)),
+        paused || hud.menuOpen(),
+      );
     }
     // 觸控層只在能開車的時候顯示：暫停、結算、按鍵設定開著時收起來，不擋面板上的按鈕。
     touch.update(
@@ -1040,10 +1051,6 @@ function runTitle(target: HTMLCanvasElement): void {
       navigateToSelect(level.world);
     },
   );
-  // 按了開始之後網址才變成那一關：上一頁、下一頁都要重新打開那個網址的畫面。
-  window.addEventListener('popstate', () => {
-    window.location.reload();
-  });
   dropLoadingText();
   // 蓋場景會占住整個分頁：等標題真的畫上螢幕了才開始。
   requestAnimationFrame(() => {
@@ -1230,6 +1237,10 @@ switch (mode.kind) {
     });
     break;
   case 'game':
+    // 從標題或教學開始一關時只換網址、不換頁：上一頁、下一頁都要重新打開那個網址的畫面。
+    window.addEventListener('popstate', () => {
+      window.location.reload();
+    });
     if (isTutorialSearch(window.location.search)) {
       startWithLevel((level) => {
         runGame(pageRenderContext(canvas, level), level, undefined, true);

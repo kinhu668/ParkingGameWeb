@@ -117,8 +117,11 @@ test('鏡頭：換成別的才算；從別的鏡頭開始也一樣', () => {
 
   const other = lesson('steer');
   other.run(1, { throttle: 0, steer: -1 }, 'forward', 'top');
-  const state: TutorialState = { ...other.run(3, { throttle: 0, steer: 1 }, 'forward', 'top'), step: TUTORIAL_STEPS.indexOf('camera') };
-  expect(state.view).toBe('top');
+  other.run(3, { throttle: 0, steer: 1 }, 'forward', 'top');
+  other.run(2, { throttle: -1, steer: 0 }, 'reverse', 'top');
+  expect(tutorialStep(other.run(1.2, IDLE, 'forward', 'top'))).toBe('camera');
+  expect(other.run(1, IDLE, 'forward', 'top').doneS).toBeNull();
+  expect(tutorialStep(other.run(1.2, IDLE, 'forward', 'chase_far'))).toBe('park');
 });
 
 test('重來：車回到起點，只重做這一步', () => {

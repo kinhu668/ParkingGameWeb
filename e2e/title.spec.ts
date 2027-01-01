@@ -73,10 +73,16 @@ test('老玩家：繼續上次的關，看得到成績；場景還沒好就按 E
   await expect(page.locator('#title-cleared')).toHaveText('2 / 29');
   await page.keyboard.press('Enter');
   await expect(page.locator('#title-start')).toHaveAttribute('aria-busy', 'true');
+  // 等的時候再按靜音、設定：靜音馬上有反應，開始也沒有被蓋掉。
+  await page.locator('#title-mute').click();
+  await expect(page.locator('#title-mute')).toHaveText('Unmute');
+  await page.locator('#title-settings').click();
+  await expect(page.locator('#title-start')).toHaveAttribute('aria-busy', 'true');
   release();
   await expect(page.locator('#title')).toHaveCount(0, { timeout: 20_000 });
   await expect(page).toHaveURL(/level=w1_l03/);
   await expect(page.locator('#intro')).toBeVisible();
+  await expect(page.locator('#hud-mute')).toHaveAttribute('data-muted', 'true');
 });
 
 test('設定從標題打開；改畫質，關掉設定就換上新的；語言和靜音也記得', async ({ page }) => {
@@ -124,7 +130,7 @@ for (const [name, width, height] of [['直立的手機', 375, 667], ['橫的手�
           return { button: item.tagName === 'BUTTON', left, top, right, bottom, cut: item.scrollWidth > item.clientWidth + 1 };
         }),
       );
-      expect(boxes).toHaveLength(7);
+      expect(boxes).toHaveLength(8);
       boxes.forEach((box, index) => {
         expect(box.left).toBeGreaterThanOrEqual(0);
         expect(box.top).toBeGreaterThanOrEqual(0);

@@ -1836,6 +1836,11 @@ html:lang(en) .title-latin {
   width: 300px;
 }
 
+/* 螢幕操作層關著：左下角是操作說明，再往右一點。 */
+#hud[data-touch='off']:is([data-tutorial='drive'], [data-tutorial='park']) .tutorial-card {
+  left: 290px;
+}
+
 #hud:is([data-tutorial='drive'], [data-tutorial='park']) .tutorial-title {
   font-size: 18px;
 }

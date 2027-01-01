@@ -93,6 +93,11 @@ export function tutorialDrives(state: TutorialState): boolean {
   return step !== undefined && tutorialSection(step) !== 'look';
 }
 
+/** 教到倒車才能換檔：不小心先換到 R，「往前開」就變成往後退了。 */
+export function tutorialShifts(state: TutorialState): boolean {
+  return state.step >= TUTORIAL_STEPS.indexOf('reverse');
+}
+
 /** 認識畫面的步：按了「下一步」。 */
 export function tutorialNext(state: TutorialState): TutorialState {
   return tutorialDrives(state) || tutorialStep(state) === undefined ? state : atStep(state.step + 1, state.view);
