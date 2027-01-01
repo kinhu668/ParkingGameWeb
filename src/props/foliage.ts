@@ -25,12 +25,13 @@ import { DRAW_ORDER } from '../render/drawOrder';
 import type { VehicleDetail } from '../render/quality';
 
 const TEXTURE_PX = 256;
-/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率。 */
+/** 一小枝葉子：幾片、每片的半長（最短到最長）與散開的半徑，都是佔整張貼圖的比例；sheen 是反光的倍率；slim 是寬度的倍率（松針很細）。 */
 export interface LeafStyle {
   readonly count: number;
   readonly halfLengths: readonly [number, number];
   readonly reach: number;
   readonly sheen: number;
+  readonly slim?: number;
 }
 const BROAD_LEAVES: LeafStyle = { count: 46, halfLengths: [0.085, 0.12], reach: 0.36, sheen: 1 };
 /** 小葉的行道樹與灌木：葉子細、彼此之間看得到空隙。反光要收：法線是樹冠的、不是葉片的，縫裡背對鏡頭的葉子會整片映著天空。 */
@@ -59,7 +60,7 @@ export function leafTexels(sizePx: number, style = BROAD_LEAVES): Uint8Array {
     const centerY = 0.5 + Math.sin(around) * reach;
     const turn = around + (rng() * 2 - 1) * 0.9;
     const length = style.halfLengths[0] + (style.halfLengths[1] - style.halfLengths[0]) * rng();
-    const width = length * (0.42 + 0.14 * rng());
+    const width = length * (0.42 + 0.14 * rng()) * (style.slim ?? 1);
     const tone = 165 + 80 * rng();
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);

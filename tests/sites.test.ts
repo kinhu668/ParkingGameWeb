@@ -657,7 +657,10 @@ describe.each(SITE_LEVELS)('$id', ({ level, plan }) => {
       const buildings = plan.buildings.map((building) => createSiteBuilding(building, { detail, lampsLit: false }));
       // 站在街上的電線桿、郵筒、販賣機：車會撞到它，不會開到它裡面。
       const posts = siteObstacles(plan, boundsFt).flatMap(({ limit, shapes = [] }) => (limit === true ? [] : shapes.filter(({ low }) => low === undefined)));
-      const inPost = (x: number, z: number): boolean => posts.some(({ points }) => distanceToShape({ x: ftToM(x), z: ftToM(z) }, points) < ftToM(0.1));
+      // 停著的車頂上的雪也一樣：先撞到那台車。
+      const parked = boxesOf(['parked_car']);
+      const inPost = (x: number, z: number): boolean =>
+        posts.some(({ points }) => distanceToShape({ x: ftToM(x), z: ftToM(z) }, points) < ftToM(0.1)) || parked.some(({ depth }) => depth(x, z) > 0);
       const furniture = createStreetFurniture(plan.furniture, { detail, lampsLit: false }, (item) => furnitureFootFt(plan, item));
       for (const root of [createSiteSigns(plan), furniture, ...buildings]) {
         for (const points of [verticesOf(root), edgePointsOf(root, space)]) {

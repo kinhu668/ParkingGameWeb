@@ -13,7 +13,7 @@ const { clamp, smoothstep } = MathUtils;
 
 /** 上身的衣服。 */
 export interface Top {
-  readonly cut: 'suit' | 'coat' | 'trench' | 'parka';
+  readonly cut: 'suit' | 'coat' | 'trench' | 'parka' | 'hanten';
   readonly color: number;
   /** 下襬的高度、寬鬆的程度（0–1）、下襬往外張多少。 */
   readonly hem: number;
@@ -269,7 +269,9 @@ function arms(person: Person, low: boolean): { readonly sleeves: BufferGeometry[
   const sleeves = ([[holds, hold], [far, free]] as const).map(([side, wrist]) => {
     const shoulder = new Vector3(side * (broad + 0.01), 4.4, -0.035);
     const path = bent([[side * broad * 0.6, 4.5, -0.035], shoulder.toArray(), elbowOf(shoulder, wrist, side).toArray(), wrist.toArray()], 0.3, low ? 1 : 2);
-    const radius = (index: number, spoke: number): number => size * (lerp(0.178, 0.122, index / (path.length - 1)) + (low ? 0 : 0.013 * Math.sin(index * 2.3 + spoke * 1.9)));
+    // 半纏的袖子是一片直直的布：越往手腕越寬。
+    const cuff = top.cut === 'hanten' ? 0.25 : 0.122;
+    const radius = (index: number, spoke: number): number => size * (lerp(0.178, cuff, index / (path.length - 1)) + (low ? 0 : 0.013 * Math.sin(index * 2.3 + spoke * 1.9)));
     const spokes = low ? 4 : near === true ? 9 : 7;
     return tinge(skin(ringsAlong(path, radius, spokes), top.color), (_x, y, _z, index) =>
       (0.84 + 0.16 * smoothstep(y, 3.3, 4.4)) * (low ? 1 : 1 + 0.12 * Math.sin(Math.floor(index / spokes) * 2.3 + (index % spokes) * 1.9)));
@@ -303,7 +305,7 @@ function torsoRows(woman: boolean, { hem, loose, flare }: Top): Row[] {
   ];
 }
 
-/** 上衣：領口裡的襯衫、翻領、門襟、口袋；風衣有腰帶，連帽外套有帽子。 */
+/** 上衣：領口裡的襯衫、翻領、門襟、口袋；風衣有腰帶，連帽外套有帽子；半纏（浴衣外面的短棉襖）敞開著，深色的領子一路到下襬。 */
 function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, seed: number): BufferGeometry[] {
   const { cut, color, hem, under, tie, loose } = top;
   const body = surfaceOf(torsoRows(woman, top), 2.4);
@@ -316,9 +318,9 @@ function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, see
   };
   const pieces = [wrap(body, levels(hem, 4.8, low ? 4 : hem < 2 ? 13 : 10), sides, color, low ? undefined : fold, 'capped')];
   // 領口開到哪裡；v 往上，越高開得越寬。
-  const neck = { suit: 3.92, coat: 4.22, trench: 4.16, parka: 4.5 }[cut];
-  const open = (v: number): number => lerp(0.03, 0.5, v);
-  const [dark, collar] = [shade(color, 0.62), shade(color, 1.1)];
+  const neck = { suit: 3.92, coat: 4.22, trench: 4.16, parka: 4.5, hanten: hem + 0.06 }[cut];
+  const open = (v: number): number => (cut === 'hanten' ? lerp(0.24, 0.42, v) : lerp(0.03, 0.5, v));
+  const [dark, collar] = [shade(color, 0.62), cut === 'hanten' ? 0x1d1f26 : shade(color, 1.1)];
   if (cut !== 'parka') {
     pieces.push(patch(body, [neck, 4.76], (v) => [-open(v), open(v)], 0.022, under, { columns: 2, rows: low ? 1 : 3 }));
     if (tie !== undefined) {
@@ -326,11 +328,19 @@ function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, see
     }
     for (const side of [-1, 1]) {
       const wing = (v: number): readonly [number, number] => {
-        const [inner, outer] = [open(v), open(v) + 0.05 + (tied ? 0.42 : 0.3) * smoothstep(v, 0, 0.8)];
+        const [inner, outer] = [open(v), open(v) + (cut === 'hanten' ? 0.2 : 0.05 + (tied ? 0.42 : 0.3) * smoothstep(v, 0, 0.8))];
         return side > 0 ? [inner, outer] : [-outer, -inner];
       };
       pieces.push(patch(body, [neck, 4.7], wing, 0.05, collar, { rows: low ? 1 : 4 }));
     }
+  }
+  if (cut === 'hanten') {
+    // 背後染著一個白圈（旅館的記號），下襬一道淺色的邊。
+    pieces.push(cloth(low ? 10 : 20, 1, (u, v) => {
+      const [turn, reach] = [u * HALF_TURN * 2, lerp(0.17, 0.25, v)];
+      const across = (reach * Math.sin(turn)) / 0.56;
+      return body(HALF_TURN - Math.sign(across) * Math.asin(Math.abs(across) ** 1.2), 3.82 + reach * Math.cos(turn), 0.05);
+    }, 0xcfc8b8), patch(body, [hem + 0.12, hem + 0.27], () => [0.001, HALF_TURN * 2 + 0.001], 0.035, 0xa9a493, { columns: sides }));
   }
   const band = surfaceOf([[4.6, 0.26, 0.23, 0.255, 0, -0.03], [4.74, 0.222, 0.212, 0.222, 0, -0.022], [4.9, 0.268, 0.25, 0.26, 0, -0.02]], 2);
   const lift = cut === 'suit' ? 4.78 : 4.87;
@@ -341,7 +351,7 @@ function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, see
 
   // 門襟、鈕扣與口袋。
   pieces.push(patch(body, [hem + 0.02, neck], () => [-0.022, 0.022], 0.024, dark, { rows: 6 }));
-  const buttons = { suit: [3.86, 3.5], coat: [4.12, 3.62, 3.12, 2.62], trench: [3.95, 3.66, 3.22, 2.9], parka: [] }[cut];
+  const buttons = { suit: [3.86, 3.5], coat: [4.12, 3.62, 3.12, 2.62], trench: [3.95, 3.66, 3.22, 2.9], parka: [], hanten: [] }[cut];
   for (const y of buttons) {
     for (const angle of tied ? [-0.3, 0.3] : [0.07]) {
       pieces.push(patch(body, [y - 0.03, y + 0.03], () => [angle - 0.06, angle + 0.06], 0.045, shade(color, 0.42)));

@@ -35,6 +35,7 @@ import { GARAGE_ENVIRONMENT, type LevelEnvironment, type LevelGoal, type LevelMa
 import type { ParkingSpot } from '../level/parkingJudge';
 import type { Terrain } from '../level/terrain';
 import { addPetalLitter } from '../materials/petalLitter';
+import { addSnowToGround } from '../materials/snowCover';
 import {
   configureSurfaceLibrary,
   prepareSurfaceLibrary,
@@ -682,6 +683,9 @@ export function createGameScene(
   if (ground !== undefined) {
     if (site?.petals !== undefined) {
       addPetalLitter(ground.material as Material, site.petals.along.map(ftToM), quality.props.meshDetail);
+    }
+    if (site?.snow !== undefined) {
+      addSnowToGround(ground.material as Material, site.snow, quality.props.meshDetail, rippleTime);
     }
     onGround.add(ground);
   }

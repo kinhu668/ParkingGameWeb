@@ -20,6 +20,20 @@ export interface PointFt {
 export type Point3Ft = readonly [x: number, up: number, z: number];
 /** 與座標軸平行的矩形：西、北、東、南。 */
 export type RectFt = readonly [x0: number, z0: number, x1: number, z1: number];
+
+/** 雪地（materials/snowCover.ts）：沒寫到的地方都是厚厚的雪。 */
+export interface SnowPlan {
+  /** 剷開來走車的那條路，與路中間灑地下水融雪的管子：中心的 x、南北兩端。 */
+  readonly road: RectFt;
+  readonly pipe: { readonly x: number; readonly north: number; readonly south: number };
+  /** 過河的橋（中線在 z = 0）：東西兩端與橋面的半寬。 */
+  readonly bridge: { readonly x0: number; readonly x1: number; readonly half: number };
+  /** 掃過的前庭，與剛掃乾淨、等著車來停的那一格。 */
+  readonly yard: RectFt;
+  readonly swept: RectFt;
+  /** 車子轉彎壓出來的輪跡：四分之一個圓，toward 是從圓心往哪一角。 */
+  readonly turns: readonly { readonly at: readonly [x: number, z: number]; readonly radius: number; readonly toward: readonly [x: 1 | -1, z: 1 | -1] }[];
+}
 /** 一條線的兩端。 */
 export type LineFt = readonly [x0: number, z0: number, x1: number, z1: number];
 
@@ -396,4 +410,6 @@ export interface SitePlan {
     readonly riseFt: number;
     readonly strength: number;
   }[];
+  /** 積雪的地面；不給 = 沒有雪。 */
+  readonly snow?: SnowPlan;
 }

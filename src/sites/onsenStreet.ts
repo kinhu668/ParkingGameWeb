@@ -61,6 +61,20 @@ export const ONSEN_STREET: SitePlan = {
   hazeScale: 1.6,
   light: { area: [-46, -72, 92, 127], height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
   river: { x0: 0, x1: ONSEN_BANK, dropFt: 7 },
+  snow: {
+    road: [-4.7, -7.4, -0.25, 90].map(mToFt) as [number, number, number, number],
+    pipe: { x: mToFt(-2.675), north: mToFt(-6), south: mToFt(62) },
+    bridge: { x0: 0, x1: ONSEN_BANK, half: mToFt(1.65) },
+    yard: [11.65, -7.4, 22.6, 8.5].map(mToFt) as [number, number, number, number],
+    swept: [STALLS[1] ?? 0, LINE, STALLS[2] ?? 0, BACK],
+    turns: [
+      // 街 → 橋；橋 → 前庭的北邊；倒進中間與最外面的車格。
+      { at: [6.3, 9], radius: 9, toward: [-1, -1] },
+      { at: [17.2, -4.9], radius: 5.1, toward: [1, 1] },
+      { at: [21.45, 2.4], radius: 5.2, toward: [-1, -1] },
+      { at: [19.6, 1.2], radius: 6.4, toward: [-1, -1] },
+    ].map(({ at: [x, z], radius, toward }) => ({ at: [mToFt(x ?? 0), mToFt(z ?? 0)], radius: mToFt(radius), toward: toward as [1 | -1, 1 | -1] })),
+  },
   steam: [
     // 溫泉水流進河裡；足湯的池子。
     { rect: [3, -150, ONSEN_BANK - 3, 150], heightFt: -7, puffs: 44, sizeFt: 9, riseFt: 9, strength: 0.2 },

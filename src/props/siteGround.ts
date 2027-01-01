@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { degToRad, ftToM, mToFt } from '../core/units';
 import { addPavers } from '../materials/pavers';
 import { addPetalLitter } from '../materials/petalLitter';
+import { addSnowOver } from '../materials/snowCover';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { SurfaceId } from '../materials/surfaces';
 import { DRAW_ORDER } from '../render/drawOrder';
@@ -291,6 +292,9 @@ export function createSiteGround(plan: SitePlan, detail: VehicleDetail, environm
   if (plan.petals !== undefined) {
     const along = plan.petals.along.map(ftToM);
     [pavement, lines].forEach((material) => addPetalLitter(material, along, detail));
+  }
+  if (plan.snow !== undefined) {
+    addSnowOver(lines, plan.snow, 0.7);
   }
   if (paint !== undefined) {
     paint.userData[SKIP_GROUND_REFLECTION] = true;

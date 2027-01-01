@@ -44,13 +44,6 @@ const draft = (name: string, houses: readonly Box[], thin: readonly Thing[] = []
 };
 const pole = (x: number, z: number, diameter: number, height: number, color = 0x7d8285, base = 0): BufferGeometry =>
   cylinder(mToFt(diameter) / 2, mToFt(diameter) / 2, mToFt(height), mToFt(x), mToFt(base), mToFt(z), color, 16);
-/** 斜的矮牆：從 a 到 b。 */
-const slant = ([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number], thick: number, height: number, color: number): BufferGeometry => {
-  const long = Math.hypot(bx - ax, bz - az);
-  return block(-mToFt(thick) / 2, mToFt(thick) / 2, 0, mToFt(height), -mToFt(long) / 2, mToFt(long) / 2, color)
-    .rotateY(Math.atan2(bx - ax, bz - az))
-    .translate(mToFt((ax + bx) / 2), 0, mToFt((az + bz) / 2));
-};
 /** 一間接一間的房子：沿著自己的 x，從 from 開始。 */
 const row = (from: number, houses: readonly (readonly [wide: number, high: number])[], depth: number, colors: readonly number[]): Box[] => {
   let at = from;
@@ -74,7 +67,7 @@ const solid = (x0: number, x1: number, back: number, front: number, top: number)
 };
 
 // ── 5-5（店：正面朝東，自己的 x 往北；旅館：正面朝西，自己的 x 往南） ──
-const [SNOW, STONE, WOOD] = [0xe6ecf4, 0x74777a, 0x4a2f1e] as const;
+const [STONE, WOOD] = [0x74777a, 0x4a2f1e] as const;
 const WOODS = [0x7a5a3e, 0xcfc6b4, 0x6b4a32, 0xd6cfc0] as const;
 
 export const createOnsenInn = draft(
@@ -94,54 +87,9 @@ export const ONSEN_INN_LIGHTS: readonly LightPanel[] = [
 ];
 export const ONSEN_INN_SOLIDS: readonly BuildingBlock[] = [solid(-12, 12, -6, 0, 9.6)];
 
-/** 瓦斯燈：石橋的四個角，與西岸的欄杆上一盞一盞的。 */
-const BRIDGE_LAMPS = [[-0.12, 3.5], [-0.12, -3.5], [11.52, 2.95], [11.52, -2.95]] as const;
-const BANK_LAMPS = [31, 21.5, 12, -7.5, -17, -26.5, -36] as const;
-export const createOnsenBridge = draft('onsenBridge', [], [
-  [0, 11.4, -0.5, 0, -1.95, 1.95, 0x62656a],
-  ...[-1, 1].flatMap((side): Thing[] => [
-    [1.4, 10.5, 0, 0.95, side === 1 ? 1.65 : -1.95, side === 1 ? 1.95 : -1.65, STONE],
-    slant([1.5, side * 1.8], [-0.12, side * 3.5], 0.3, 0.95, STONE),
-    slant([10.4, side * 1.8], [11.52, side * 2.95], 0.3, 0.95, STONE),
-    [-0.25, 0, 0, 0.95, side === 1 ? 3.45 : -70, side === 1 ? 70 : -3.45, STONE],
-    [11.4, 11.65, 0, 0.95, side === 1 ? 2.9 : -12, side === 1 ? 12 : -2.9, STONE],
-  ]),
-  [-0.3, 0, -2.6, 0, -70, 70, 0x565a5c],
-  [11.4, 11.7, -2.6, 0, -70, 70, 0x565a5c],
-  ...BRIDGE_LAMPS.map(([x, z]) => pole(x, z, 0.12, 1.9, 0x14161a, 0.95)),
-  ...BANK_LAMPS.map((z) => pole(-0.12, z, 0.12, 2.6, 0x14161a, 0.95)),
-]);
-export const ONSEN_BRIDGE_LIGHTS: readonly LightPanel[] = [
-  ...BANK_LAMPS.filter((z) => z > -14).map((z) => lit([-0.12, 3.3, z], [0.36, 0.36], 1.5)),
-  ...BRIDGE_LAMPS.map(([x, z]) => lit([x, 2.85, z], [0.36, 0.36], 1.15)),
-];
-
-export const createOnsenStreetside = draft('onsenStreetside', [], [
-  [-5.2, -4.5, 0, 0.62, 5.6, 62, SNOW],
-  [-0.85, -0.25, 0, 0.55, 5.8, 62, SNOW],
-  [-5.2, -0.25, 0, 0.8, -8.5, -7.4, SNOW],
-  [-5.2, -3.6, 0, 0.5, -62, -8.5, SNOW],
-  [-1.7, -0.25, 0, 0.5, -62, -8.5, SNOW],
-  [19.2, 22.6, 0, 1.3, -7.4, -4.8, SNOW],
-  [20, 22.6, 0, 1.1, 3.8, 8.5, SNOW],
-  [11.65, 22.6, 0, 0.6, -12, -7.4, SNOW],
-  [11.65, 22.6, 0, 1.2, 8.5, 12, SNOW],
-  ...[16.6, 26.5, -12, -21.5, -33].map((z) => pole(-0.5, z, 0.32, 3.6, 0x2b2320)),
-  pole(17.5, 9.05, 0.12, 3.44, 0x14161a),
-]);
-/** 車格後面的樹籬裡有一盞瓦斯燈：倒車的時候看得到格子。 */
-export const ONSEN_STREETSIDE_LIGHTS: readonly LightPanel[] = [lit([17.5, 3.3, 9.05], [0.36, 0.36], 4)];
-
 export const createOnsenEast = draft('onsenEast', (
   [[-61, -44, 9], [-43, -27.6, 11.9], [-27, -12.4, 9], [13, 27, 9], [29.4, 45, 11.9], [46.4, 62.4, 9]] as const
 ).map(([z0, z1, high], index) => [11.75, 21.75, -2.6, high + 2.4, z0, z1, WOODS[index % 4]]));
-
-export const createOnsenHills = draft('onsenHills', [[-15, 0.5, 0, 14, -73, -64, WOOD]], [
-  [-120, 140, 0, 34, -150, -130, 0x5b6c92],
-  [-60, 60, 34, 52, -150, -130, 0xa8b8d8],
-  [110, 130, 0, 30, -130, 110, 0x5b6c92],
-  [-130, -110, 0, 26, -130, 110, 0x5b6c92],
-]);
 
 // ── 5-6（塔與西側的店：正面朝東，自己的 x 往北；東側：正面朝西，自己的 x 往南） ──
 const IVORY = 0xe0dbcc;

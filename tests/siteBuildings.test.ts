@@ -63,7 +63,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'onsenInn', 'onsenBridge', 'onsenStreetside', 'onsenEast', 'onsenHills',
+  'onsenInn', 'onsenEast',
   'parkingTower', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline',
   'restRamps', 'restSkyline',
 ] as const satisfies readonly SiteBuildingId[];
@@ -642,6 +642,12 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   restStop: { environment: 'open_lot', left: -82.1, right: 69, back: -39.9, front: 14.2, top: 26.2, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
   // 停車場的燈桿、牌子與看車的人：左邊是指示牌的腳，右邊、前面是最外面兩根燈桿。
   restLot: { environment: 'open_lot', left: -82.1, right: 80, back: -94.9, front: 103, top: 39.6, signs: [], triangles: { low: 12_000, high: 50_000 }, reach: null },
+  // 雪代橋與河的兩岸：護岸往下到河底，往南北接到遠處。
+  onsenBridge: { environment: 'city_street', left: -1.5, right: 38.7, back: -229.8, front: 229.8, top: 12.6, bottom: -8.8, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
+  // 兩邊的雪堆一直堆到看不見的地方；最高的是撐著松樹的那根柱子與柳樹。
+  onsenStreetside: { environment: 'city_street', left: -17.2, right: 74.8, back: -203.1, front: 203.1, top: 18.9, bottom: -0.4, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
+  // 街底的旅館、河的兩頭、一圈山。
+  onsenHills: { environment: 'city_street', left: -622, right: 660, back: -706, front: 696, top: 242, bottom: -9, signs: [], triangles: { low: 5_000, high: 18_000 }, reach: null },
 };
 
 interface Corner {
