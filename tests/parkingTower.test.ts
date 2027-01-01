@@ -2,11 +2,11 @@
 import { Group } from 'three';
 import { describe, expect, test } from 'vitest';
 import { degToRad } from '../src/core/units';
-import { createParkingTower, DOOR_UP_M, TOWER_PARTS } from '../src/effects/parkingTower';
+import { createParkingTower, DOOR_UP_M, TOWER_PARTS, wordOffset } from '../src/effects/parkingTower';
 import { vehicleOnRouteAt } from '../src/level/levelRoutes';
 import { LEVELS } from '../src/level/levelCatalog';
 import { startSession } from '../src/level/session';
-import { towerWord, type TowerWord } from '../src/level/towerSign';
+import { TOWER_WORDS, towerWord, type TowerWord } from '../src/level/towerSign';
 import { createParkingTower as createTowerModel } from '../src/props/parkingTower';
 import { sitePlanOf } from '../src/sites';
 import { towerReadout } from '../src/ui/hud';
@@ -56,6 +56,15 @@ describe('字幕燈', () => {
     }
     // 車頭進門的時候還沒擺正，提醒一次。
     expect(said).toEqual([null, 'forward', 'left', 'forward', 'stop']);
+  });
+
+  test('後牆的燈：五句話由上到下畫在一張圖上，每一句對到自己的那一排；還沒話說的時候是前進', () => {
+    // 貼圖座標的 0 在圖的下緣：一排的上緣離圖的上緣幾排。
+    const rowOf = (word: TowerWord | null): number => (1 - wordOffset(word)) * TOWER_WORDS.length - 1;
+    TOWER_WORDS.forEach((shown, row) => {
+      expect(rowOf(shown)).toBeCloseTo(row, 9);
+    });
+    expect(wordOffset(null)).toBe(wordOffset('forward'));
   });
 
   test('畫面上：開到塔前面才說出意思；只有這一關有', () => {

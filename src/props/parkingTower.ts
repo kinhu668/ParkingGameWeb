@@ -27,9 +27,16 @@ const frontWall = (inside: number, low: number): Box[] => [
   [DOOR.half, inside, 0, low, ROOM.front, FRONT],
   [-inside, inside, low, TOP, ROOM.front, FRONT],
 ];
-/** 擋鏡頭的：門洞上面留到 LINTEL，鏡頭才跟得進門。 */
+/** 擋鏡頭的：門洞上面留到 LINTEL，鏡頭才跟得進門。門兩邊的牆往裡面加厚一點：太薄的不算（minFootprintM2）。 */
 const WALLS = (
-  [[-OUT, -ROOM.half, 0, TOP, REAR, FRONT], [ROOM.half, OUT, 0, TOP, REAR, FRONT], [-ROOM.half, ROOM.half, 0, TOP, REAR, ROOM.back], ...frontWall(ROOM.half, LINTEL)] as Box[]
+  [
+    [-OUT, -ROOM.half, 0, TOP, REAR, FRONT],
+    [ROOM.half, OUT, 0, TOP, REAR, FRONT],
+    [-ROOM.half, ROOM.half, 0, TOP, REAR, ROOM.back],
+    [-OUT, -DOOR.half, 0, TOP, FRONT - 0.48, FRONT],
+    [DOOR.half, OUT, 0, TOP, FRONT - 0.48, FRONT],
+    [-ROOM.half, ROOM.half, LINTEL, TOP, ROOM.front, FRONT],
+  ] as Box[]
 ).map(inFeet);
 
 /** 擋光的：牆板真的位置（柱子後面），門洞就是真的那麼高。 */

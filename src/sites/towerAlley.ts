@@ -94,7 +94,7 @@ export const TOWER_ALLEY: SitePlan = {
   },
   openHorizon: 'all',
   hazeScale: 2.5,
-  lowView: [TOWER_BACK, -TOWER_SIDE, 4, TOWER_SIDE],
+  lowView: [TOWER_BACK, -TOWER_SIDE, 10, TOWER_SIDE],
   towerSign: true,
   shade: { sky: 0.7, fill: { skyColor: 0xe2eaf2, groundColor: 0xa89c8a, intensity: 3.6 } },
   firstLook: { eye: [36, 13, 112], lookAt: [35, 12, 0], fovDeg: 42 },

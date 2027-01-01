@@ -24,6 +24,9 @@ const [DOTS_X, DOTS_Y, DOT_PX] = [74, 32, 6] as const;
 /** 亮著的燈在算圖裡有多亮。 */
 const GLOW = 2;
 
+/** 這句話在圖上的哪裡（貼圖座標，由下往上）；還沒話說的時候先寫「前進」。 */
+export const wordOffset = (word: TowerWord | null): number => 1 - (TOWER_WORDS.indexOf(word ?? 'forward') + 1) / TOWER_WORDS.length;
+
 /** 五句話由上到下畫成一張圖：先用小畫布寫字，再一格一格換成圓圓的燈。 */
 function paintWords(): CanvasTexture | null {
   if (typeof document === 'undefined') {
@@ -89,7 +92,7 @@ export function createParkingTower(root: Object3D, car: Object3D): ParkingTower 
     guide(vehicle, spot) {
       shown = towerWord(vehicle, spot, shown);
       if (map !== null) {
-        map.offset.y = 1 - (TOWER_WORDS.indexOf(shown ?? 'forward') + 1) / TOWER_WORDS.length;
+        map.offset.y = wordOffset(shown);
       }
     },
     run(parked, frameSeconds) {

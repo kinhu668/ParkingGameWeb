@@ -26,7 +26,7 @@ import { LOT_PROPS_CONFIG, OCCLUSION_FADE_CONFIG, QUALITY_PRESETS } from '../src
 import { GROCERY } from '../src/sites/grocery';
 import type { VehiclePose } from '../src/vehicle/bicycleModel';
 import { CAR_MODEL_IDS } from '../src/vehicle/carModels';
-import { buildLevelWorld, roofMeshes } from './levelWorld';
+import { blockedBetween, buildLevelWorld, fadingMeshes, roofMeshes, solidMeshes } from './levelWorld';
 
 const FRAME_SECONDS = 1 / 60;
 /** 車在原點、車頭朝北（−Z）；鏡頭在車後方（+Z）。 */
@@ -715,5 +715,33 @@ describe('車開得到它底下的屋頂', () => {
       const above = { x: spot.x, y: 20, z: spot.z };
       expect(clearFraction({ x: pose.x, y: 1, z: pose.z }, above, blockers, 0.1), id).toBe(1);
     }
+  });
+
+  test('5-6 的停車塔：從正上方看，門廳上面的整支塔都看穿，鐵板上沒有別的東西擋著', () => {
+    const level = levelById('w5_l06');
+    if (level === undefined) {
+      throw new Error('找不到 w5_l06');
+    }
+    const { spot } = level.layout;
+    const world = buildLevelWorld(level, QUALITY_PRESETS.medium);
+    const roofs = roofMeshes(world);
+    const fade = createOcclusionFade(world, true);
+    settle(fade, { x: spot.x, y: 40, z: spot.z }, false, true);
+    expect([...roofs].map((roof) => [roof.name, drawnMaterial(roof as Mesh).opacity]).filter(([, opacity]) => opacity !== 0)).toEqual([]);
+    const left = solidMeshes(world).filter((mesh) => !roofs.has(mesh));
+    for (const [x, z] of [[0, 0], [2, 0.8], [2, -0.8], [-2, 0.8], [-2, -0.8]] as const) {
+      const on = new Vector3(spot.x + x, 1, spot.z + z);
+      expect(blockedBetween(on.clone().setY(40), on, solidMeshes(world))).toMatch(/^parkingTower/);
+      expect(blockedBetween(on.clone().setY(40), on, left)).toBeUndefined();
+    }
+  });
+
+  test('5-5 的樹籬與兩棵松樹：擋到車會淡掉，不會把鏡頭推開', () => {
+    const level = levelById('w5_l05');
+    if (level === undefined) {
+      throw new Error('找不到 w5_l05');
+    }
+    const fading = [...fadingMeshes(buildLevelWorld(level, QUALITY_PRESETS.medium))].map(({ name }) => name);
+    expect(fading.filter((name) => name === 'onsenStreetside:leaves')).toHaveLength(2);
   });
 });

@@ -86,12 +86,15 @@ export function person(x: number, z: number, { coat, hair = 0x2a1d16, seat, away
   return parts;
 }
 
-/** 店裡的人（見 person）；簡化的那一種頭頂是尖的，把髮際那一圈往上提、收小一點，才是圓的頭。 */
+/** 店裡的人（見 person）；簡化的那一種頭頂是尖的：髮際那一圈往上提、收小一點，最上面的一圈放大，才是圓的頭。 */
 export function figure(x: number, z: number, look: Figure, detail: VehicleDetail): BufferGeometry[] {
   const parts = person(x, z, look, detail);
   const head = detail === 'low' ? parts[1]?.getAttribute('position') : undefined;
-  for (let index = 3; head !== undefined && index < head.count; index += 5) {
-    head.setXYZ(index, x + (head.getX(index) - x) * 0.86, head.getY(index) + 0.17, z + (head.getZ(index) - z) * 0.86);
+  for (let index = 3; head !== undefined && index < head.count; index += 1) {
+    if (index % 5 > 2) {
+      const [wider, up] = index % 5 === 3 ? [0.93, 0.14] : [8, 0];
+      head.setXYZ(index, x + (head.getX(index) - x) * wider, head.getY(index) + up, z + (head.getZ(index) - z) * wider);
+    }
   }
   return parts;
 }
