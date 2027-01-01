@@ -253,7 +253,8 @@ const CARS_FT: Readonly<Record<PlayerCarId, PlayerCarFt>> = {
       [2.19, -6.63], [1.36, -6.85], [0.36, -7.03],
     ],
     eyeFt: [-1.15, 3.42, -1.35],
-    hoodEyeFt: [0, 3.5, 3.2],
+    // 靠擋風玻璃，升起來的燈罩才不會擋住車頭兩角。
+    hoodEyeFt: [0, 3.8, 2.7],
     lampOffsetFt: 1.88,
     lampHeightFt: 2.5,
     paints: ['yellow', 'red', 'white'],
