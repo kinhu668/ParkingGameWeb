@@ -380,7 +380,10 @@ test('停車塔的馬達：門與鐵板動的時候才有聲音，中間停一�
   const { gain, rampS } = VOICE_SETTINGS.towerMotor;
   const part = (from: number, to: number) => [[0, from], [gain, from + rampS], [gain, to - rampS], [0, to]].map(([value = 0, at = 0]) => [value, Number(at.toFixed(3))]);
   expect(times).toEqual([...part(waitS, waitS + doorS), ...part(waitS + doorS + pauseS, waitS + doorS + pauseS + riseS)]);
+  // 鐵板到了就真的停掉，不在結算畫面後面空轉；中途重來提早停。
+  const upAt = shutAt + pauseS + riseS;
+  expect(saw?.stops).toEqual([upAt]);
   context.currentTime += 1;
   voice.stop(0.1);
-  expect(saw?.stops).toEqual([context.currentTime + 0.1]);
+  expect(saw?.stops).toEqual([upAt, context.currentTime + 0.1]);
 });

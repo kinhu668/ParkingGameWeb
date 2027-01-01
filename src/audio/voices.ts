@@ -237,12 +237,14 @@ export function playBeep(context: BaseAudioContext, output: AudioNode, durationS
 /**
  * 持續聲音共用的外殼：一個出口增益（淡入、開關、淡出都在這裡），build 接好音源並回傳要啟動的振盪器。
  * 開關與淡出用 setTargetAtTime，從當下的音量接過去，不會跳。
+ * @param endS 自己會結束的聲音：到這個時間就停；不給 = 一直響到 stop
  */
 function sustain(
   context: BaseAudioContext,
   output: AudioNode,
   level: number,
   build: (out: GainNode) => readonly OscillatorNode[],
+  endS?: number,
 ): SustainedVoice {
   const edgeS = VOICE_SETTINGS.edgeS;
   const now = context.currentTime;
@@ -256,6 +258,9 @@ function sustain(
   const oscillators = build(out);
   for (const oscillator of oscillators) {
     oscillator.start(now);
+    if (endS !== undefined) {
+      oscillator.stop(endS);
+    }
   }
   return {
     gate: (on) => {
@@ -304,6 +309,7 @@ export function startTowerMotor(context: BaseAudioContext, output: AudioNode): S
   const doorS = context.currentTime + TOWER_TIMES.waitS;
   const shutS = doorS + TOWER_TIMES.doorS;
   const liftS = shutS + TOWER_TIMES.pauseS;
+  const upS = liftS + TOWER_TIMES.riseS;
   return sustain(context, output, 1, (out) => {
     slidingSine(context, out, motor.clunkHz, motor.clunkGain, shutS, motor.clunkS);
     const lowpass = context.createBiquadFilter();
@@ -311,7 +317,7 @@ export function startTowerMotor(context: BaseAudioContext, output: AudioNode): S
     lowpass.frequency.value = motor.lowpassHz;
     const level = context.createGain();
     level.gain.value = 0;
-    for (const [fromS, toS] of [[doorS, shutS], [liftS, liftS + TOWER_TIMES.riseS]] as const) {
+    for (const [fromS, toS] of [[doorS, shutS], [liftS, upS]] as const) {
       level.gain.setValueAtTime(0, fromS);
       level.gain.linearRampToValueAtTime(motor.gain, fromS + motor.rampS);
       level.gain.setValueAtTime(motor.gain, toS - motor.rampS);
@@ -334,7 +340,7 @@ export function startTowerMotor(context: BaseAudioContext, output: AudioNode): S
     rattle.connect(level);
     level.connect(out);
     return [saw, gears];
-  });
+  }, upS);
 }
 
 /** 車輛警報（喇叭型）：開始時是響的，之後由 gate 跟著燈號開關。detuneCents 讓每台車的音高不同。 */
