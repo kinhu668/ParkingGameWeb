@@ -29,6 +29,8 @@ export const ONSEN_STREETSIDE_LIGHTS: readonly LightPanel[] = [
 
 /** 店門口（南北的位置）：蒸饅頭的、牛乳布丁、射的的攤子兩個口、蕎麥麵。 */
 const DOORS = [99.7, 76.7, 61.6, 49.4, 31.4] as const;
+/** 徒步街上的：土產店、賣酒的。 */
+const WALK_DOORS = [-28.9, -54.1] as const;
 /** 車子起步的地方再往南，看不到細的凹凸。 */
 const [SOUTH, FAR] = [120, 203] as const;
 const BANKS: readonly Bank[] = [
@@ -40,7 +42,7 @@ const BANKS: readonly Bank[] = [
   // 擋住徒步街的一條。
   { from: [-17.06, -24.28], to: [-0.82, -24.28], wide: 2.3, high: 2.75, free: true, step: 0.8 },
   // 徒步街的兩邊，中間踩出一條路。
-  { from: [-11.8, -26.4], to: [-11.8, -203], wide: 5.3, high: 1.7, step: 4.4 },
+  { from: [-11.8, -26.4], to: [-11.8, -203], wide: 5.3, high: 1.7, dips: WALK_DOORS.map((z): Spot => [-26.4 - z, 1.7]), step: 4.4 },
   { from: [-5.58, -203], to: [-5.58, -26.4], wide: 4.78, high: 1.65, step: 4.4 },
 ];
 
