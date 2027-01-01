@@ -12,6 +12,8 @@ export const ROAD_LINE_FT = 0.49;
 const DASH_FT = 16.4;
 /** 斑馬線一條 45 公分、空 45 公分。 */
 const ZEBRA_FT = 1.48;
+/** 側溝的水泥蓋一塊 60 公分。 */
+export const LID_FT = 1.97;
 /** 離基地這麼遠的路緣不畫接縫。 */
 const NEAR_FT = 160;
 

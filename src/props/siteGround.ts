@@ -16,7 +16,7 @@ import { sectionOf, type CornerFill, type CurbRun, type PointFt, type RectFt, ty
 import { backdropBuilding, backdropLights } from './backdropBuildings';
 import { CURB_PAINTS, curbProfile, fillOutline, insetLine, sweepProfile } from './curbs';
 import { CURB_HEIGHT_FT, traceCurb, type CurbSample } from '../sites/curbPath';
-import { gutterLidParts, tactileParts, wheelStopParts } from './japanStreet';
+import { gutterLidParts, manholeParts, tactileParts, wheelStopParts } from './japanStreet';
 import { CONCRETE, CONCRETE_GUTTER, FLOW_LINE, PAINT_COLORS, SLAB_LIFT_FT, paintArrow, paintLine, paintStripe, pave } from './paving';
 import { box, cylinder, lerp } from './partShapes';
 import { createBlockParts } from './siteBlocks';
@@ -198,15 +198,19 @@ function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly Poi
     parts.push(cylinder(0.3, 0.3, top - foot, x, foot, z, BOLLARD_YELLOW, 16), cylinder(0.05, 0.3, 0.16, x, top, z, BOLLARD_YELLOW, 16));
   }
   // 格柵：深色的井口，上面一排鐵條。
-  for (const { x, z, depth = 3 } of plan.inlets) {
-    parts.push(box(3, 0.004, depth, x, SLAB_LIFT_FT, z, 0x0c0d0e));
+  for (const { x, z, depth = 3, southward } of plan.inlets) {
+    /** 沿著溝 long、橫過溝 wide；離中心沿著溝 along、橫過溝 across。 */
+    const iron = (long: number, high: number, wide: number, along: number, across: number, color = 0x4a4d50): BufferGeometry =>
+      southward === true ? box(wide, high, long, x + across, SLAB_LIFT_FT, z + along, color) : box(long, high, wide, x + along, SLAB_LIFT_FT, z + across, color);
+    parts.push(iron(3, 0.004, depth, 0, 0, 0x0c0d0e));
     for (let index = 0; index <= 10; index += 1) {
-      parts.push(box(0.1, 0.02, depth, x - 1.45 + index * 0.29, SLAB_LIFT_FT, z, 0x4a4d50));
+      parts.push(iron(0.1, 0.02, depth, -1.45 + index * 0.29, 0));
     }
     for (const side of [-1, 0, 1]) {
-      parts.push(box(3, 0.021, 0.12, x, SLAB_LIFT_FT, z + side * (depth / 2 - 0.05), 0x4a4d50));
+      parts.push(iron(3, 0.021, 0.12, 0, side * (depth / 2 - 0.05)));
     }
   }
+  parts.push(...manholeParts(plan));
   // 警示磚：3 ft 深，整個坡道寬；近看有一顆顆的圓突。
   for (const tile of plan.warningTiles) {
     const [x0, z0, x1, z1] = tile;

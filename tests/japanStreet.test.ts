@@ -5,7 +5,7 @@ import { DEFAULT_SEED } from '../src/core/gameConfig';
 import { mToFt } from '../src/core/units';
 import { WHEEL_STOP_FT } from '../src/level/obstacleOutlines';
 import { createGround } from '../src/props/ground';
-import { gutterLidParts, tactileParts, wheelStopParts } from '../src/props/japanStreet';
+import { gutterLidParts, manholeParts, tactileParts, wheelStopParts } from '../src/props/japanStreet';
 import { createRiver } from '../src/props/river';
 import { createSiteGround } from '../src/props/siteGround';
 import { QUALITY_PRESETS } from '../src/render/renderConfig';
@@ -131,14 +131,23 @@ describe('車輪擋', () => {
 });
 
 test('側溝蓋：60 公分一塊，輪子壓得過去', () => {
-  const [walls, ditch, ...lids] = gutterLidParts({ ...EMPTY, gutterLids: [{ z: 9.34, x0: -10, x1: 10 }] });
-  expect(lids.length).toBe(10);
-  const edges = lids.map((lid) => range(cornersOf(lid).map(({ x }) => x)));
-  expect((edges[1]?.[0] ?? NaN) - (edges[0]?.[0] ?? NaN)).toBeCloseTo(1.97, 6);
-  expect((edges[1]?.[0] ?? NaN) - (edges[0]?.[1] ?? NaN)).toBeCloseTo(0.09, 6);
-  for (const part of [walls, ditch, ...lids]) {
-    expect(range(cornersOf(part as BufferGeometry).map(({ y }) => y))[1]).toBeLessThan(0.05);
+  for (const [line, axis] of [[[-10, 9.34, 10, 9.34], 'x'], [[9.34, -10, 9.34, 10], 'z']] as const) {
+    const [walls, ditch, ...lids] = gutterLidParts({ ...EMPTY, gutterLids: [{ line }] });
+    expect(lids.length).toBe(10);
+    const edges = lids.map((lid) => range(cornersOf(lid).map((corner) => corner[axis])));
+    expect((edges[1]?.[0] ?? NaN) - (edges[0]?.[0] ?? NaN)).toBeCloseTo(1.97, 6);
+    expect((edges[1]?.[0] ?? NaN) - (edges[0]?.[1] ?? NaN)).toBeCloseTo(0.09, 6);
+    for (const part of [walls, ditch, ...lids]) {
+      expect(range(cornersOf(part as BufferGeometry).map(({ y }) => y))[1]).toBeLessThan(0.05);
+    }
   }
+});
+
+test('人孔蓋：直徑 60 公分，比路面高不到 1 公分', () => {
+  const parts = manholeParts({ ...EMPTY, manholes: [{ x: 5, z: 7 }] });
+  const corners = parts.flatMap((part) => cornersOf(part));
+  expect(Math.max(...corners.map(({ x, z }) => Math.hypot(x - 5, z - 7)))).toBeLessThan(1.2);
+  expect(range(corners.map(({ y }) => y))[1]).toBeLessThan(0.033);
 });
 
 test('導盲磚：凸起的長條順著長的那一邊；低畫質只有黃色的磚', () => {

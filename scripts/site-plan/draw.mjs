@@ -382,12 +382,15 @@ function draw(level, plan) {
       ];
     }),
     ...plan.gutters.map(({ line: ends, width: across = 3 }) => line(ends, COLOR.gutter, across)),
-    ...plan.inlets.map(({ x, z }) => rect([x - 1.5, z - 1.5, x + 1.5, z + 1.5], 'fill="#2c2c2c"')),
+    ...plan.inlets.map(({ x, z, depth = 3, southward }) => {
+      const [halfX, halfZ] = southward ? [depth / 2, 1.5] : [1.5, depth / 2];
+      return rect([x - halfX, z - halfZ, x + halfX, z + halfZ], 'fill="#2c2c2c"');
+    }),
     ...[...plan.beds, ...plan.planters].map((bed) => `<path d="${path(traceCurb(bed, { closed: true }))}Z" fill="${COLOR.bed}" stroke="${COLOR.curb}" stroke-width="0.4"/>`),
     // 往兩側斜的坡道只畫坡底那一塊：斜的那兩段就是人行道本身。
     ...plan.ramps.map(({ x, z, half }) => rect([x - half, z - RAMP_RUN_FT, x + half, z], `fill="${COLOR.concrete}" stroke="${COLOR.joint}" stroke-width="0.3"`)),
     ...[...plan.warningTiles, ...(plan.tactile ?? [])].map((area) => rect(area, `fill="${COLOR.yellow}"`)),
-    ...(plan.gutterLids ?? []).map(({ z, x0, x1 }) => line([x0, z, x1, z], COLOR.gutter, 1.3)),
+    ...(plan.gutterLids ?? []).map(({ line: along, wide = 1.35 }) => line(along, COLOR.gutter, wide)),
     ...plan.stripes.map((stripe) => line(stripe.line, COLOR[stripe.color], stripe.width)),
     ...(plan.curvedLines ?? []).map(({ points, width: across, color }) => `<path d="${path(points)}" fill="none" stroke="${COLOR[color]}" stroke-width="${across}"/>`),
     ...(plan.wheelStops ?? []).map(({ x, z, headingDeg }) => box(x, z, WHEEL_STOP_FT.length, WHEEL_STOP_FT.depth, headingDeg, COLOR.concrete)),

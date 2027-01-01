@@ -327,11 +327,11 @@ export interface SitePlan {
   /** 坡道底的黃色警示磚。 */
   readonly warningTiles: readonly RectFt[];
   readonly cornerFills: readonly CornerFill[];
-  /** 走道中間的水泥 V 溝，與集水井的格柵（V 溝中間的 3 ft 見方；街邊的貼著路緣，depth 比較淺）。 */
+  /** 走道中間的水泥 V 溝，與集水井的格柵（V 溝中間的 3 ft 見方；街邊的貼著路緣，depth 比較淺；southward = 溝是南北向的）。 */
   readonly gutters: readonly GutterPlan[];
   /** 斜坡上的街下雨時，沿著路緣往下流的水（從上游畫到下游）。 */
   readonly runoff?: readonly GutterPlan[];
-  readonly inlets: readonly (PointFt & { readonly depth?: number })[];
+  readonly inlets: readonly (PointFt & { readonly depth?: number; readonly southward?: true })[];
   readonly stripes: readonly StripePlan[];
   readonly curvedLines?: readonly CurvedLinePlan[];
   /** 目標車位的線已經畫在 stripes、curvedLines 裡，不再另外畫一圈。 */
@@ -394,8 +394,10 @@ export interface SitePlan {
   readonly towerSign?: true;
   /** 車輪擋：輪胎碰到就停住，不算碰撞。headingDeg 是車朝它開過去（或倒過去）的方向。這三樣都在 props/japanStreet.ts。 */
   readonly wheelStops?: readonly (PointFt & { readonly headingDeg: number })[];
-  /** 老街兩邊的側溝：一塊一塊 60 公分的水泥蓋，東西向的一排。 */
-  readonly gutterLids?: readonly { readonly z: number; readonly x0: number; readonly x1: number }[];
+  /** 沒有人行道的街，兩邊的側溝：沿著中線一塊一塊 60 公分的水泥蓋，由西往東或由北往南；wide 是蓋子的寬。 */
+  readonly gutterLids?: readonly { readonly line: LineFt; readonly wide?: number }[];
+  /** 路中間下水道的圓形人孔蓋。 */
+  readonly manholes?: readonly PointFt[];
   /** 導盲磚：一條黃色的磚，凸起的長條順著長的那一邊。 */
   readonly tactile?: readonly RectFt[];
   /** 南北向的河：地面在兩岸（x）之間挖空，水面比路面低 dropFt（props/river.ts）。 */

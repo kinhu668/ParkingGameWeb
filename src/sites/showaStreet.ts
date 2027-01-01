@@ -58,8 +58,8 @@ export const SHOWA_STREET: SitePlan = {
   light: { area: [-120, -34, 130, 34], height: 30, brightness: 0.5, reflectionAt: { x: 10, z: 0 } },
   firstLook: { eye: [100, 9, 2.5], lookAt: [-60, 15, -1], fovDeg: 25 },
   gutterLids: [
-    { z: DRAIN, x0: -420, x1: 420 },
-    { z: -DRAIN, x0: -420, x1: -GRATES },
-    { z: -DRAIN, x0: GRATES, x1: 420 },
+    { line: [-420, DRAIN, 420, DRAIN] },
+    { line: [-420, -DRAIN, -GRATES, -DRAIN] },
+    { line: [GRATES, -DRAIN, 420, -DRAIN] },
   ],
 };

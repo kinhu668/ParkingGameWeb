@@ -2,19 +2,24 @@
 // 直直開到鐵板上，門關起來，鐵板把車送上去；取車的時候塔裡的轉盤把車轉過來，車頭朝外開出去。停在這裡的是附近上班的人。
 // 塔照真的「大型車」那一型（docs/web-japan-2-plan.md §4）；原點是鐵板的中心。尺寸是公尺換過來的。
 import { mToFt } from '../core/units';
-import { ROAD_LINE_FT } from './japanPieces';
+import { LID_FT, ROAD_LINE_FT } from './japanPieces';
 import { stripe } from './pieces';
-import type { SitePlan, WalkPlan } from './sitePlan';
+import type { SitePlan } from './sitePlan';
 
 /** 塔：正面的牆（門在這裡）、後牆與側牆的裡面。 */
 export const [TOWER_DOOR, TOWER_BACK, TOWER_SIDE] = [3.92, -3.3, 3.05].map(mToFt) as [number, number, number];
 /** 路的西緣、東緣；空地南北各多寬。 */
 export const [LANE_W, LANE_E, NOTCH] = [8.12, 13.62, 4].map(mToFt) as [number, number, number];
-/** 路邊的水泥側溝蓋多寬（一塊兩公尺長）；白線離路緣多遠。 */
-const [LID, LID_LONG, LINE_IN] = [0.32, 2, 0.75].map(mToFt) as [number, number, number];
+/** 側溝連溝壁多寬；白線離路緣多遠。 */
+const [DITCH, LINE_IN] = [0.4, 0.75].map(mToFt) as [number, number];
 
-const CONCRETE_LID = 0x9b9a93;
-const lids = (x: number, from: number, to: number): WalkPlan => ({ rect: [x, from, x + LID, to], jointZ: LID_LONG, color: CONCRETE_LID, flush: true });
+// 兩邊的側溝：15 塊水泥蓋（9 公尺），再一塊 3 ft 長的鐵格子蓋讓水流進去。塔前面車子壓過去的那一段全是鐵格子。
+const [RUN, GRATE, MOUTH] = [15 * LID_FT, 3, 13.5];
+const [WEST_X, EAST_X] = [LANE_W + DITCH / 2, LANE_E - DITCH / 2];
+const lids = (x: number, z: number) => ({ line: [x, z, x, z + RUN], wide: DITCH - 0.24 }) as const;
+const grate = (x: number, z: number) => ({ x, z, depth: DITCH, southward: true }) as const;
+const WEST_RUNS = Array.from({ length: 6 }, (_, index) => MOUTH + index * (RUN + GRATE));
+const EAST_RUNS = Array.from({ length: 13 }, (_, index) => -209 + index * (RUN + GRATE));
 
 export const TOWER_ALLEY: SitePlan = {
   street: null,
@@ -25,14 +30,18 @@ export const TOWER_ALLEY: SitePlan = {
   planters: [],
   walks: [
     { rect: [TOWER_DOOR, -NOTCH, LANE_W, NOTCH], jointX: 6.9, jointZ: 8.75, color: 0xb0ada4, flush: true },
-    lids(LANE_W, -240, 240),
-    lids(LANE_E - LID, -240, 240),
   ],
   ramps: [],
   warningTiles: [],
   cornerFills: [],
   gutters: [],
-  inlets: [],
+  inlets: [
+    ...Array.from({ length: 9 }, (_, index) => grate(WEST_X, -MOUTH + GRATE * (index + 0.5))),
+    ...WEST_RUNS.flatMap((z) => [1, -1].map((side) => grate(WEST_X, side * (z + RUN + GRATE / 2)))),
+    ...EAST_RUNS.map((z) => grate(EAST_X, z + RUN + GRATE / 2)),
+  ],
+  gutterLids: [...WEST_RUNS.flatMap((z) => [lids(WEST_X, z), lids(WEST_X, -z - RUN)]), ...EAST_RUNS.map((z) => lids(EAST_X, z))],
+  manholes: [{ x: 36.4, z: 27 }, { x: 36.4, z: -72 }],
   stripes: [
     stripe([LANE_W + LINE_IN, -200, LANE_W + LINE_IN, -NOTCH], 'white', ROAD_LINE_FT),
     stripe([LANE_W + LINE_IN, NOTCH, LANE_W + LINE_IN, 240], 'white', ROAD_LINE_FT),
