@@ -1326,9 +1326,6 @@ export const LOT_PROPS_CONFIG = {
   /** 太陽方位左右這個角度內不放會擋住太陽的建築（建築不投影，擋住太陽場地卻還亮著會穿幫）。 */
   buildingSunGapDeg: 15,
 
-  /** 樹幹。葉色在 props/foliage.ts。 */
-  trunkColor: 0x4a3a2c,
-
   /** 假車位的標線（沒有磨損著色器，顏色比目標車位的漆暗一點）。 */
   stallLineColor: 0xbdbbb0,
   stallLineHeightM: ftToM(0.02),

@@ -49,9 +49,13 @@ function plates(text: string, spots: readonly [front: PlateSpot, rear: PlateSpot
   return spots.map(({ yM, zM }, end) => createPlate(text, yM, zM, end === 0 ? -1 : 1));
 }
 
-export function streetCarParts(body: Buckets<HeroPart>, wheel: CarModelWheel, spots: readonly [front: PlateSpot, rear: PlateSpot]): CarModelParts {
+export function streetCarParts(body: Buckets<HeroPart>, wheel: CarModelWheel, spots: readonly [front: PlateSpot, rear: PlateSpot], japan = false): CarModelParts {
   plates('', spots).forEach(({ plate }, end) => {
     body.of('plate').add(plate);
+    // 日本的牌子窄一點、高一點（japanPlates.ts），不用這個框。
+    if (japan) {
+      return;
+    }
     // 牌子後面的黑底框，四邊各露出 6 公釐：白車上才看得出牌子的邊。
     plate.computeBoundingBox();
     const { min, max } = plate.boundingBox!;

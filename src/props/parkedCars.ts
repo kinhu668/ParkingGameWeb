@@ -248,8 +248,8 @@ function createRestMaterial(rightHandDrive: boolean): MeshStandardMaterial {
 /**
  * 建立全部停放的車。回傳的群組用車位本地座標，要加進車位的座標框裡。
  * 每一款有車的車款各自最多三個 InstancedMesh（`parkedCars:<車款>:paint`、`:accent`、`:rest`；敞篷的展示車多一片 `:windscreen`；
- * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；烤漆投影，載著東西的車整台都投。
- * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。
+ * userData.cars 是各實例在 cars 裡的索引），加上一個裝全部車牌號碼的網格；烤漆投影，有 cargo 的車整台都投。
+ * @param detail low：車殼、輪胎、輪圈的面數都比 high 少。
  * @param seat 斜坡關：每台車坐到坡面上（擋住鏡頭的範圍仍然照平地登記）；不給 = 平地
  * @param firstPlate 從第幾個車牌號碼開始用：同一關分兩批建的車，號碼才不會一樣
  * @param japan 日本的關：車牌上的地名；牌子換成日本的（vehicle/japanPlates.ts），方向盤在右邊
@@ -310,7 +310,7 @@ export function createParkedCars(
     if (members.length === 0) {
       continue;
     }
-    const parts = createCarModelParts(model, detail);
+    const parts = createCarModelParts(model, detail, japan !== undefined);
     const onShow = model.startsWith('show_');
     const matrices = members.map((index) => carMatrices[index] ?? new Matrix4());
     // 每台車一個固定的亂數（黃金比例，前後台差得開）：車有多髒、座椅的顏色。展示車加 1：洗得乾乾淨淨、黑色的座椅。
@@ -350,7 +350,7 @@ export function createParkedCars(
     // 車身各分區的幾何也留在 rest 網格上：警報燈的疊加層（effects/vehicleBeacons.ts）用裡面的燈組，不必把整款車再建一次。
     const body = add('rest', rest, onShow ? showMaterial : CAB_MODELS.has(model) ? cabMaterial : restMaterial);
     body.userData.body = parts.body;
-    // 車斗、樹苗、車頂的板子不是烤漆，也要有影子。
+    // 車斗、樹苗、車頂的板子，還有路邊車的亮黑飾板，不是烤漆，也要有影子。
     body.castShadow = parts.body.has('cargo');
     const windscreen = parts.body.get('windscreen');
     if (windscreen !== undefined) {

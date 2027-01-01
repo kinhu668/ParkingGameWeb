@@ -21,7 +21,7 @@ import { daylight } from './street/windows';
 const TRACK_HALF_M = 0.724;
 const AXLES_M = [-AXLE_M, AXLE_M] as const;
 
-export function createHatchbackParts(detail: VehicleDetail): CarModelParts {
+export function createHatchbackParts(detail: VehicleDetail, japan = false): CarModelParts {
   const { widthM, heightM } = carModelDimsM('hatchback');
   const skin = new StreetSkin(hatchbackField, detail);
   const lamps = StreetSkin.forLamps(hatchbackField, detail);
@@ -41,9 +41,10 @@ export function createHatchbackParts(detail: VehicleDetail): CarModelParts {
     underbody(body.of('dark'), { axlesZM: AXLES_M, hubYM: WHEEL.radiusM, archM: ARCH_M, innerXM: 0.54, endsZM: [-2.0, 2.02] }, (z, y) => skin.spot(SIDE_VIEW, z, y).x - 0.012, fine ? 14 : 7);
   });
   buildHatchbackQuarters(skin, lines, body);
-  const on = topPoints(skin);
-  sharkFin(body.of('paint'), fine, (z) => on(0, z)[1], 1, 0.16, heightM);
-  // 左駕的雨刷：軸在左邊，刷片往右倒。後擋一支，軸在玻璃下緣的中間。
+  const top = topPoints(skin);
+  sharkFin(body.of('paint'), fine, (z) => top(0, z)[1], 1, 0.16, heightM);
+  // 左駕的雨刷：軸在左邊，刷片往右倒；日本的右駕車左右相反。後擋一支，軸在玻璃下緣的中間。
+  const on: typeof top = (x, z) => top(japan ? -x : x, z);
   const wipers = [
     { arm: [on(-0.55, -1.03), on(-0.4, -1.03), on(-0.2, -1.045)], blade: [on(-0.48, -0.995), on(0.1, -1.062)], up: [0, 0.85, -0.53] },
     { arm: [on(0.03, -1.115), on(0.2, -1.085), on(0.34, -1.045)], blade: [on(0.1, -1.062), on(0.55, -0.965)], up: [0, 0.85, -0.53] },
@@ -53,5 +54,5 @@ export function createHatchbackParts(detail: VehicleDetail): CarModelParts {
     wiper(body.of('trim'), arm, blade, up, fine);
   }
   const wheel = streetWheel({ ...WHEEL, spokes: 10, pairing: 0.44, spokeHalfM: [0.0165, 0.025], face: ALLOY, flank: ALLOY_FLANK }, TRACK_HALF_M, AXLES_M, detail);
-  return streetCarParts(body, wheel, [{ yM: 0.425, zM: -2.092 }, { yM: 0.46, zM: 2.094 }]);
+  return streetCarParts(body, wheel, [{ yM: 0.425, zM: -2.092 }, { yM: 0.46, zM: 2.094 }], japan);
 }

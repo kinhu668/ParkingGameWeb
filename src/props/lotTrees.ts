@@ -30,14 +30,14 @@ interface Finish {
   readonly young: CrownFinish;
   readonly grown: CrownFinish;
 }
-export const TREE_FINISH: Readonly<Record<VehicleDetail, Finish>> = {
+const TREE_FINISH: Readonly<Record<VehicleDetail, Finish>> = {
   high: { shapes: 3, wood: { sides: [12, 7, 5, 3], stride: 1 }, young: { cards: 1750, cardSize: 0.21 }, grown: { cards: 5200, cardSize: 0.14 } },
   low: { shapes: 2, wood: { sides: [6, 3, 3, 0], stride: 3 }, young: { cards: 260, cardSize: 0.46 }, grown: { cards: 620, cardSize: 0.33 } },
 };
 
 const isGrown = (tree: PropPlacement): boolean => tree.sizeY > GROWN_HEIGHT_M;
 
-/** 每一棵長成哪個樣子：挑同樣子的離它最遠的那一個，相鄰的兩棵才不會一樣。 */
+/** 每一棵長成哪個樣子：挑同樣子的離它最遠的那一個。高畫質相鄰的兩棵不會一樣；低畫質只有兩個樣子，偶爾會，靠轉向、大小與顏色分開。 */
 export function shapesOf(trees: readonly { readonly x: number; readonly z: number }[], shapes: number): number[] {
   const picked: number[] = [];
   trees.forEach(({ x, z }) => {
@@ -49,7 +49,7 @@ export function shapesOf(trees: readonly { readonly x: number; readonly z: numbe
   return picked;
 }
 
-/** 這一關的樹的標準尺寸（英尺）：形狀照它長，每一棵再縮放。最寬的那一棵，樹幹剛好是設定的粗細。 */
+/** 這一關的樹的標準尺寸（英尺）：形狀照它長，每一棵再縮放。最寬的那一棵，樹幹剛好是設定的粗細。只要有人行道上的樹，整條街都一樣修到那麼高。 */
 function commonSize(trees: readonly PropPlacement[]): TreeSize {
   const mean = (of: (tree: PropPlacement) => number): number => trees.reduce((sum, tree) => sum + of(tree), 0) / trees.length / ftToM(1);
   const radius = mean(({ sizeX }) => sizeX / 2);

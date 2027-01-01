@@ -41,7 +41,7 @@ import { VEHICLE_CONFIG_SI } from './vehicleConfig';
 
 /**
  * 停放車輛的材質分區。paint、accent 的顏色每台車各自決定（accent：條紋之類的第二個車色，沒有就不給）；
- * glass 不透明（看不進車艙）；windscreen 是敞篷的展示車透明的擋風玻璃；upholstery 是敞篷車看得到的座椅與內裝；cargo 是車上載的東西，顏色在自己的頂點上（color 屬性）。
+ * glass 不透明（看不進車艙）；windscreen 是敞篷的展示車透明的擋風玻璃；upholstery 是敞篷車看得到的座椅與內裝；cargo 是車上載的東西、路邊車的亮黑與板縫，顏色在自己的頂點上（color 屬性）。
  * 展示車的零件連粗糙度與金屬度也在自己的頂點上（gloss 屬性，showCars.ts）。
  */
 export const CAR_MODEL_PARTS = [
@@ -114,7 +114,7 @@ function createSedanParts(detail: VehicleDetail): CarModelParts {
   };
 }
 
-const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelParts>> = {
+const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail, japan: boolean) => CarModelParts>> = {
   sedan: createSedanParts,
   rally: createRallyParts,
   widebody: createWidebodyParts,
@@ -149,8 +149,9 @@ const BUILDERS: Readonly<Record<CarModelId, (detail: VehicleDetail) => CarModelP
 
 /**
  * 建立一款車的停放用幾何。每次呼叫都是新的幾何。
- * @param detail low：輪圈只是一片輪蓋、輪胎 12 段；high：有輪輻的輪圈、輪胎 36 段。車殼的面數也比 high 少。
+ * @param detail low：車殼、輪胎、輪圈的面數都比 high 少。
+ * @param japan 停在日本的路邊車：雨刷照右駕，沒有美國車牌的框。
  */
-export function createCarModelParts(model: CarModelId, detail: VehicleDetail): CarModelParts {
-  return BUILDERS[model](detail);
+export function createCarModelParts(model: CarModelId, detail: VehicleDetail, japan = false): CarModelParts {
+  return BUILDERS[model](detail, japan);
 }

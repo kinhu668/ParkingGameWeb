@@ -22,6 +22,21 @@ const sizeOf = (geometry: BufferGeometry): number[] => {
 };
 
 describe('日本的車牌', () => {
+  test.each(['midsize', 'hatchback'] as const)('停在日本的 %s：沒有美國車牌的框，雨刷左右相反，其他一樣', (model) => {
+    const [here, there] = [true, false].map((japan) => createCarModelParts(model, 'high', japan).body);
+    const count = (body: typeof here, part: 'trim' | 'paint'): number => body!.get(part)!.getIndex()!.count;
+    expect(count(there, 'trim') - count(here, 'trim')).toBe(2 * 6);
+    expect(count(here, 'paint')).toBe(count(there, 'paint'));
+    /** 雨刷：飾條裡車頂以下、前擋前面那一帶，左右的重心。 */
+    const lean = (body: typeof here): number => {
+      const at = body!.get('trim')!.getAttribute('position');
+      const wipers = Array.from({ length: at.count }, (_, i) => [at.getX(i), at.getY(i), at.getZ(i)] as const).filter(([x, y, z]) => Math.abs(x) < 0.66 && y > 0.85 && z < -0.8);
+      return wipers.reduce((sum, [x]) => sum + x, 0) / wipers.length;
+    };
+    expect(Math.abs(lean(there))).toBeGreaterThan(0.01);
+    expect(lean(here)).toBeCloseTo(-lean(there), 2);
+  });
+
   test('輕型車黃牌、計程車與貨運綠牌、其他白牌', () => {
     const kinds = parkedPlates(['keiwagon', 'keitruck', 'jptaxi', 'boxtruck', 'midsize'], 0, '東都').map(({ kind }) => kind);
     expect(kinds).toEqual(['kei', 'kei', 'business', 'business', 'private']);
@@ -89,7 +104,8 @@ describe('日本的車牌', () => {
     expect(platesOf(there).geometry.getAttribute('uv')).toBeUndefined();
     const bodyVertices = (cars: ReturnType<typeof createParkedCars>): number =>
       (cars.getObjectByName('parkedCars:midsize:rest') as Mesh).geometry.getAttribute('position').count;
-    expect(bodyVertices(there) - bodyVertices(here)).toBe(48);
+    // 兩塊牌面，加上美國車牌的兩個框。
+    expect(bodyVertices(there) - bodyVertices(here)).toBe(48 + 8);
   });
 
   test('展示車的牌子：前後各一塊，朝外，貼圖不是反的；掛的牌和主角車同一種', () => {
