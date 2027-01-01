@@ -86,7 +86,7 @@ test('沒給 level：一般遊戲是關卡選擇；?cam、?bench 是原型關（
   const html = page.locator('html');
 
   // 一般遊戲沒給 level：關卡選擇畫面，沒有決議出關卡，也沒有遊戲狀態與 HUD。
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await expect(page.locator('#level-select')).toBeVisible();
   await expect(html).not.toHaveAttribute('data-level');
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);

@@ -303,7 +303,7 @@ test('背景音樂：夜晚與雷雨播夜晚的那一首，關卡選擇畫面�
 
   // 關卡選擇畫面：一樣第一個手勢才下載。
   requested.length = 0;
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await expect(page.locator('.level-card').first()).toBeVisible();
   await page.waitForTimeout(1000);
   expect(requested).toEqual([]);

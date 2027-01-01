@@ -96,11 +96,11 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   test.slow();
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   // 清空 localStorage 再開首頁。
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await page.evaluate(() => {
     window.localStorage.clear();
   });
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   expect(await readSave(page)).toBeNull();
 
   // 首頁是關卡選擇：第 1 關可以點、沒有星；下一關鎖著不能點。
@@ -337,7 +337,7 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
   test.slow();
   await installSteppedFrames(page, STEPPED_FRAME_MS);
   // 空的存檔直接開還沒解鎖的關：進得去。
-  await page.goto('/?lang=en');
+  await page.goto('/?world=&lang=en');
   const lockedId = await levelIdOf(cards(page).nth(1));
   await expect(cards(page).nth(1)).toBeDisabled();
   await page.goto(`/?level=${lockedId}&lang=en`);
@@ -352,7 +352,7 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
   await expect(page.locator('.select-title')).toHaveText('Select a Level');
 
   // ?unlock=all：每一關都可以點；存檔沒有被寫入。
-  await page.goto('/?lang=en&unlock=all');
+  await page.goto('/?world=&lang=en&unlock=all');
   for (const card of await cards(page).all()) {
     await expect(card).toHaveAttribute('data-state', 'unlocked');
     await expect(card).toBeEnabled();
@@ -370,7 +370,7 @@ test('HUD 的關卡選擇按鈕回首頁；?unlock=all 全部可點但不寫存�
   expect(await readSave(page)).toBeNull();
 
   // 拿掉 unlock=all：又鎖回去。
-  await page.goto('/?lang=en');
+  await page.goto('/?world=&lang=en');
   await expect(cards(page).nth(1)).toHaveAttribute('data-state', 'locked');
 });
 
@@ -379,7 +379,7 @@ test('語言按鈕的選擇寫進存檔：重新整理、進關都沿用；?lang
   const html = page.locator('html');
 
   // 無頭瀏覽器的語言是英文；網址沒有 ?lang=。
-  await page.goto('/');
+  await page.goto('/?world=');
   await expect(html).toHaveAttribute('lang', 'en');
   await expect(page.locator('.select-title')).toHaveText('Select a Level');
   expect(await readSave(page)).toBeNull();
@@ -408,7 +408,7 @@ test('語言按鈕的選擇寫進存檔：重新整理、進關都沿用；?lang
   await expect(page.locator('#hud-level-select')).toHaveText('關卡選擇');
 
   // ?lang= 優先於存檔，而且只是這一次：不會改掉存檔。
-  await page.goto('/?lang=en');
+  await page.goto('/?world=&lang=en');
   await expect(html).toHaveAttribute('lang', 'en');
   expect((await readSave(page))?.settings.locale).toBe('zh-TW');
 });
@@ -423,7 +423,7 @@ test('關卡選擇標出目前的關卡：第一次來沒有；進關再回來�
   await installSteppedFrames(page, STEPPED_FRAME_MS);
 
   // 第一次來：沒有任何一張標成目前。
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await expect(page.locator('#level-select')).toBeVisible();
   await expect(cards(page)).toHaveCount(CARD_COUNT);
   await expect(current).toHaveCount(0);

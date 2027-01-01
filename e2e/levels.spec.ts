@@ -79,7 +79,7 @@ test('?cam&level&t 可重現：同一個網址重開，截圖逐位元組相同�
 });
 
 test('關卡選擇：每一關一張卡，編號照順序；兩種語言都有名稱', async ({ page }) => {
-  await page.goto('/?lang=en&unlock=all');
+  await page.goto('/?world=&lang=en&unlock=all');
   const cards = page.locator('.level-card');
   await expect(cards).toHaveCount(WORLD_1_IDS.length);
   await expect(page.locator('.level-card-number')).toHaveText(WORLD_1_IDS.map((_, index) => String(index + 1)));
@@ -97,7 +97,7 @@ test('關卡選擇：每一關一張卡，編號照順序；兩種語言都有�
   await page.screenshot({ path: `${OUTPUT_DIR}/levels-select-en.png` });
 
   // 沒有 unlock=all、沒有存檔：第 1 關可點，其餘是鎖頭。
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await expect(page.locator('.level-card[data-state="unlocked"]')).toHaveCount(1);
   await expect(page.locator('.level-card[data-state="locked"]')).toHaveCount(WORLD_1_IDS.length - 1);
   await expect(page.locator('.level-card-lock')).toHaveCount(WORLD_1_IDS.length - 1);

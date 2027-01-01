@@ -48,10 +48,10 @@ async function expectWorldShown(page: Page, world: number): Promise<void> {
 }
 
 /**
- * 等網址上的 world 參數是 expected（null = 沒有這個參數）。
+ * 等網址上的 world 參數是 expected。
  * 切分頁是用 history.replaceState 改網址，Playwright 這一頭晚一點才知道，所以用輪詢。
  */
-async function expectWorldParam(page: Page, expected: string | null): Promise<void> {
+async function expectWorldParam(page: Page, expected: string): Promise<void> {
   await expect.poll(() => new URL(page.url()).searchParams.get('world')).toBe(expected);
 }
 
@@ -150,7 +150,7 @@ async function expectTabsLaidOut(page: Page, viewportWidth: number): Promise<rea
 }
 
 test('五個世界分頁：點與鍵盤都能切換，卡片區、網址與語言跟著換', async ({ page }) => {
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   await expect(page.locator('#level-select')).toBeVisible();
 
   // 一排五個分頁，依序；第一次來顯示第 1 世界，網址沒有被改。
@@ -159,7 +159,7 @@ test('五個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
   await expect(page.locator('.select-tab-name')).toHaveText([...WORLD_NAMES['zh-TW']]);
   await expect(page.locator('.select-tab-number-text')).toHaveText(WORLDS.map((world) => `第 ${world} 世界`));
   await expectWorldShown(page, 1);
-  await expectWorldParam(page, null);
+  await expectWorldParam(page, '');
 
   // 空的存檔：第 1 世界開著（沒有鎖頭、卡片上方沒有那一行），第 1 關可以點；第 2、3、4 世界鎖著，第 5 世界不用星星。
   await expect(tab(page, 1)).toHaveAttribute('data-locked', 'false');
@@ -238,10 +238,12 @@ test('五個世界分頁：點與鍵盤都能切換，卡片區、網址與語�
 });
 
 test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 Tab 進卡片，Enter 進關', async ({ page }) => {
-  await page.goto('/?lang=en');
+  await page.goto('/?world=&lang=en');
   await expect(page.locator('#level-select')).toBeVisible();
 
-  // 焦點順序：語言按鈕 → 選到的分頁 → 第 1 張卡。
+  // 焦點順序：標題畫面 → 語言按鈕 → 選到的分頁 → 第 1 張卡。
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#select-title')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#select-language')).toBeFocused();
   await page.keyboard.press('Tab');
@@ -249,7 +251,7 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
   // 組合鍵不是給分頁的：Alt＋→（瀏覽器的下一頁）不會切世界。
   await page.keyboard.press('Alt+ArrowRight');
   await expectWorldShown(page, 1);
-  await expectWorldParam(page, null);
+  await expectWorldParam(page, '');
   await page.keyboard.press('Tab');
   await expect(page.locator('.level-card[data-level="w1_l01"]')).toBeFocused();
 
@@ -286,9 +288,9 @@ test('只用鍵盤：Tab 走到選到的分頁（整排只停一次），再按 
 
 test('第 4 世界的關回到選關畫面：開在第 4 個分頁，那張卡標成目前（網址沒有 world）', async ({ page }) => {
   test.slow();
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   // 第 1 世界 6 顆星：第 4 世界解鎖，第 1 關能點，第 2 關要等第 1 關拿到星。
-  await openWithStars(page, [3, 3], '/?lang=zh-TW');
+  await openWithStars(page, [3, 3], '/?world=&lang=zh-TW');
   await tab(page, 4).click();
   await expectWorldShown(page, 4);
   const first = page.locator('.level-card[data-level="w4_l01"]');
@@ -299,7 +301,7 @@ test('第 4 世界的關回到選關畫面：開在第 4 個分頁，那張卡�
 
   // 直接開第 4 世界的關（網址沒有 world）再按 HUD 的「關卡選擇」回來。
   await visitLevelAndReturn(page, '/?level=w4_l01&lang=zh-TW', 'w4_l01');
-  await expectWorldParam(page, null);
+  await expectWorldParam(page, '4');
   await expectWorldShown(page, 4);
   const current = page.locator('.level-card[data-current="true"]');
   await expect(current).toHaveCount(1);
@@ -316,7 +318,7 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 6 顆、�
   page,
 }) => {
   test.slow();
-  await page.goto('/?lang=en');
+  await page.goto('/?world=&lang=en');
 
   // 每一列：第 1 世界前幾關的星數 → 第 2、3、4 世界各還差幾顆（0 = 解鎖）。
   const cases: readonly { readonly stars: readonly number[]; readonly missing: Readonly<Record<number, number>> }[] = [
@@ -327,7 +329,7 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 6 顆、�
   ];
   for (const { stars, missing } of cases) {
     const total = stars.reduce((sum, count) => sum + count, 0);
-    await openWithStars(page, stars, '/?lang=en');
+    await openWithStars(page, stars, '/?world=&lang=en');
 
     // 第 1 世界照舊：存檔的星數都在，下一關解鎖，再下一關（有的話）鎖著並寫著原因。
     await expectWorldShown(page, 1);
@@ -377,7 +379,7 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 6 顆、�
   await expect(worldNote(page)).toHaveText('再拿 1 顆星解鎖');
 
   // ?unlock=all：空的存檔也每個世界都開著；切分頁後 unlock=all 還在網址上；存檔沒有被寫入。
-  await openWithStars(page, [], '/?lang=en&unlock=all');
+  await openWithStars(page, [], '/?world=&lang=en&unlock=all');
   for (const world of WORLDS) {
     await expect(tab(page, world)).toHaveAttribute('data-locked', 'false');
   }
@@ -393,9 +395,9 @@ test('世界解鎖看之前所有世界累計的星數：第 4 世界 6 顆、�
 
 test('第 3 世界的關回到選關畫面：開在第 3 個分頁，卡片照關卡順序，那張卡標成目前', async ({ page }) => {
   test.slow();
-  await page.goto('/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
   // 第 1 世界 14 顆星：第 3 世界解鎖，第 1 關能點，第 2 關要等第 1 關拿到星。
-  await openWithStars(page, [3, 3, 3, 3, 2], '/?lang=zh-TW');
+  await openWithStars(page, [3, 3, 3, 3, 2], '/?world=&lang=zh-TW');
   await tab(page, 3).click();
   await expectWorldShown(page, 3);
   await expect(tab(page, 3)).toHaveAccessibleName('第 3 世界 立體停車場');
@@ -407,7 +409,7 @@ test('第 3 世界的關回到選關畫面：開在第 3 個分頁，卡片照�
 
   // 直接開第 3 世界的關（網址沒有 world）再按 HUD 的「關卡選擇」回來。
   await visitLevelAndReturn(page, '/?level=w3_l01&lang=zh-TW', 'w3_l01');
-  await expectWorldParam(page, null);
+  await expectWorldParam(page, '3');
   await expectWorldShown(page, 3);
   const current = page.locator('.level-card[data-current="true"]');
   await expect(current).toHaveCount(1);
@@ -443,7 +445,7 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
 
   // 剛才看的是第 2 世界；直接開第 1 世界的關（網址沒有 world）再回來：開在那一關的世界，那張卡標成目前。
   await visitLevelAndReturn(page, '/?level=w1_l03&lang=en', 'w1_l03');
-  await expectWorldParam(page, null);
+  await expectWorldParam(page, '1');
   await expectWorldShown(page, 1);
   await expect(current).toHaveCount(1);
   await expect(current).toHaveAttribute('data-level', 'w1_l03');
@@ -470,8 +472,8 @@ test('?world=N 開在那一頁，無效的值當作沒給；重新整理留在�
 });
 
 test('桌機（1280×720，zh-TW）：五個分頁排一列；第 1 世界有星數與「目前」標籤', async ({ page }) => {
-  await page.goto('/?lang=zh-TW');
-  await openWithStars(page, [2, 1, 1], '/?lang=zh-TW');
+  await page.goto('/?world=&lang=zh-TW');
+  await openWithStars(page, [2, 1, 1], '/?world=&lang=zh-TW');
   await visitLevelAndReturn(page, '/?level=w1_l04&lang=zh-TW', 'w1_l04');
   await expectWorldShown(page, 1);
 
@@ -496,8 +498,8 @@ test.describe('手機直式（412×892）', () => {
   test('分頁一排兩個、最後一個占滿一排：都在畫面裡、不重疊、沒碰到語言按鈕與「目前」標籤；手指點分頁會切換', async ({
     page,
   }) => {
-    await page.goto('/?lang=en');
-    await openWithStars(page, [2, 1, 1], '/?lang=en');
+    await page.goto('/?world=&lang=en');
+    await openWithStars(page, [2, 1, 1], '/?world=&lang=en');
     // 第 2 關在右上角那一格，離分頁列最近。
     await visitLevelAndReturn(page, '/?level=w1_l02&lang=en', 'w1_l02');
     await expectWorldShown(page, 1);
