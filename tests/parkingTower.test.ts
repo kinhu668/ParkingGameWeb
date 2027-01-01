@@ -1,5 +1,5 @@
 // 機械停車塔（5-6）：字幕燈照車的位置說對的話；停妥以後門先關、鐵板再升，重來就回到開著門。
-import { Group, Mesh } from 'three';
+import { Group } from 'three';
 import { describe, expect, test } from 'vitest';
 import { degToRad } from '../src/core/units';
 import { createParkingTower, DOOR_UP_M, TOWER_PARTS } from '../src/effects/parkingTower';
@@ -7,6 +7,7 @@ import { vehicleOnRouteAt } from '../src/level/levelRoutes';
 import { LEVELS } from '../src/level/levelCatalog';
 import { startSession } from '../src/level/session';
 import { towerWord, type TowerWord } from '../src/level/towerSign';
+import { createParkingTower as createTowerModel } from '../src/props/parkingTower';
 import { sitePlanOf } from '../src/sites';
 import { towerReadout } from '../src/ui/hud';
 
@@ -66,35 +67,32 @@ describe('字幕燈', () => {
 });
 
 describe('門與鐵板', () => {
-  const build = () => {
-    const root = new Group();
-    const [door, pallet, sign] = [TOWER_PARTS.door, TOWER_PARTS.pallet, TOWER_PARTS.sign].map((name) => {
-      const part = new Mesh();
-      part.name = name;
-      root.add(part);
-      return part;
-    }) as [Mesh, Mesh, Mesh];
-    return { door, pallet, sign, tower: createParkingTower(root) };
-  };
-
-  test('門關到底以後鐵板才動，車跟鐵板一樣高；重來馬上回到開著門', () => {
-    const { door, pallet, tower } = build();
-    expect(tower?.run(false, 1)).toBe(0);
-    expect(door.position.y).toBe(DOOR_UP_M);
-    expect(tower?.doorOpen()).toBe(1);
+  test.each(['low', 'high'] as const)('%s：門關到底以後鐵板才動，車跟鐵板一樣高；重來馬上回到開著門', (detail) => {
+    const model = createTowerModel({ detail, lampsLit: false });
+    const car = new Group();
+    const tower = createParkingTower(model, car);
+    const [door, pallet] = [TOWER_PARTS.door, TOWER_PARTS.pallet].map((name) => model.getObjectByName(name));
+    if (tower === undefined || door === undefined || pallet === undefined) {
+      throw new Error('模型裡找不到會動的零件');
+    }
+    const heights = (): readonly number[] => [door.position.y, pallet.position.y, car.position.y];
+    tower.run(false, 1);
+    expect(heights()).toEqual([DOOR_UP_M, 0, 0]);
+    expect(tower.doorOpen()).toBe(1);
     for (let frame = 0; frame < 60 * 12; frame += 1) {
-      const lift = tower?.run(true, 1 / 60) ?? -1;
-      expect(lift).toBe(pallet.position.y);
-      expect(lift === 0 || door.position.y === 0).toBe(true);
+      tower.run(true, 1 / 60);
+      const [shut, lift, carLift] = heights();
+      expect(carLift).toBe(lift);
+      expect(lift === 0 || shut === 0).toBe(true);
     }
     // 車底過了門的上緣。
-    expect(pallet.position.y).toBeGreaterThan(DOOR_UP_M + 0.5);
-    expect(tower?.doorOpen()).toBe(0);
-    expect(tower?.run(false, 0)).toBe(0);
-    expect(door.position.y).toBe(DOOR_UP_M);
+    expect(car.position.y).toBeGreaterThan(DOOR_UP_M + 0.5);
+    expect(tower.doorOpen()).toBe(0);
+    tower.run(false, 0);
+    expect(heights()).toEqual([DOOR_UP_M, 0, 0]);
   });
 
   test('沒有停車塔的關沒有這些東西', () => {
-    expect(createParkingTower(new Group())).toBeUndefined();
+    expect(createParkingTower(new Group(), new Group())).toBeUndefined();
   });
 });

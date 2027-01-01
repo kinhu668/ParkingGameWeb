@@ -828,7 +828,6 @@ export function createGameScene(
   // 它是玩法標記，`?fx=off` 也顯示，只是不脈動。加在遮擋半透明收集擺設之前也沒關係：它沒有登記。
   const glow = createSpotGlow(spot, ambientFx, preset.spotGlow, glowHeightM(carOf(start).hoodEyeM));
   const raiseLockPlate = createLockPlate(onGround);
-  const tower = createParkingTower(onGround);
   const exitSign = targetDeck.getObjectByName('exit-sign');
   targetDeck.add(glow.root, glow.veil);
 
@@ -848,6 +847,7 @@ export function createGameScene(
   if (preset.rain > 0 && !quality.ground.wetness) {
     addCarShade(scene, car.root);
   }
+  const tower = createParkingTower(onGround, car.root);
   // 頭燈照地：掛在車底下，跟著車走、跟著車頭轉。只有遊戲場景的車有，展示台的沒有。
   // 晴天與雨後的白天不開大燈，車頭前方沒有光。
   const headlights = createCarHeadlights(
@@ -1045,7 +1045,7 @@ export function createGameScene(
       glow.show(parked, frameSeconds);
       raiseLockPlate(parked, frameSeconds);
       if (tower !== undefined) {
-        car.root.position.y = tower.run(parked, frameSeconds);
+        tower.run(parked, frameSeconds);
         siteLight?.setDoor(tower.doorOpen());
       }
       // 過關鏡頭從外面往回看，只看得到牌子空白的背面：過關就收起來。

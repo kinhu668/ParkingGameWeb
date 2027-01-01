@@ -3,6 +3,7 @@
 // 靜態的零件做好以後用 inMetres() 放大成套件的英尺；會動的零件（parkingTowerMoving.ts）直接就是公尺。
 import { CanvasTexture, SRGBColorSpace, Vector3, type BufferGeometry } from 'three';
 import { mToFt } from '../core/units';
+import { DOOR_UP_M } from '../effects/parkingTower';
 import { SIDES, runs } from './cityGarageKit';
 import { createBuild, type Build } from './neonKit';
 import { block, only, polygons, shade } from './partShapes';
@@ -13,7 +14,7 @@ export const SHAFT = { half: 3.285, back: -3.66, front: 3.92, top: 28 } as const
 /** 裡面的房間：車碰得到的那一圈。柱子、導軌與牆板都在這一圈後面。 */
 export const ROOM = { half: 3.05, back: -3.3, front: 3.62 } as const;
 /** 門洞的半寬與高；門洞上面到 LINTEL 為止的那一條擋住鏡頭時會淡掉。 */
-export const DOOR = { half: 1.3, top: 1.85 } as const;
+export const DOOR = { half: 1.3, top: DOOR_UP_M } as const;
 export const LINTEL = 2.35;
 /** 會淡掉的那一條有多寬（一半）：剛好蓋住門框。 */
 export const LINTEL_HALF = 1.5;

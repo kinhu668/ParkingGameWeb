@@ -1,5 +1,5 @@
 // 機械停車塔會動的東西：後牆的字幕燈跟著車說話；停妥以後門先關上，鐵板再帶著車升上去。
-// 純視覺，不進碰撞。模型在 src/props/parkingTower.ts，這裡照名字找會動的零件。
+// 純視覺，不進碰撞。模型在 src/props/parkingTower.ts，零件的名字與門的高度從這裡拿，這裡再照名字找會動的零件。
 import { CanvasTexture, Mesh, MeshBasicMaterial, SRGBColorSpace, type Object3D } from 'three';
 import { TOWER_TIMES } from '../core/gameConfig';
 import type { ParkingSpot } from '../level/parkingJudge';
@@ -64,14 +64,17 @@ function paintWords(): CanvasTexture | null {
 export interface ParkingTower {
   /** 字幕燈照車的位置換一句話。 */
   guide(vehicle: VehiclePlacement, spot: ParkingSpot): void;
-  /** 每個畫面幀呼叫。parked：這一局是不是已經停妥（重來就回到開著門）。回傳鐵板和車現在離地多高（公尺）。 */
-  run(parked: boolean, frameSeconds: number): number;
+  /** 每個畫面幀呼叫。parked：這一局是不是已經停妥（重來就回到開著門）。 */
+  run(parked: boolean, frameSeconds: number): void;
   /** 門開著多少：0 是關上、1 是全開。門口地上的光跟著它（render/siteLight.ts 的 setDoor）。 */
   doorOpen(): number;
 }
 
-/** 這一關沒有停車塔就是 undefined。 */
-export function createParkingTower(root: Object3D): ParkingTower | undefined {
+/**
+ * 這一關沒有停車塔就是 undefined。
+ * @param car 停妥以後跟著鐵板一起升上去的車
+ */
+export function createParkingTower(root: Object3D, car: Object3D): ParkingTower | undefined {
   const [door, pallet, sign] = [TOWER_PARTS.door, TOWER_PARTS.pallet, TOWER_PARTS.sign].map((name) => root.getObjectByName(name));
   if (door === undefined || pallet === undefined || !(sign instanceof Mesh)) {
     return undefined;
@@ -96,7 +99,7 @@ export function createParkingTower(root: Object3D): ParkingTower | undefined {
       door.position.y = DOOR_UP_M * (1 - along(waitS, doorS));
       const rising = along(waitS + doorS + pauseS, riseS);
       pallet.position.y = RISE_M * rising * rising * (3 - 2 * rising);
-      return pallet.position.y;
+      car.position.y = pallet.position.y;
     },
     doorOpen: () => door.position.y / DOOR_UP_M,
   };

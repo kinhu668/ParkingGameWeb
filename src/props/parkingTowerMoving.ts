@@ -3,6 +3,7 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/rng';
+import { TOWER_PARTS } from '../effects/parkingTower';
 import { PATTERNS, extend, replaceOnce } from '../materials/shaderPatch';
 import { createSurfaceMaterial } from '../materials/surfaceMaterial';
 import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
@@ -104,7 +105,7 @@ export function createPallet(low: boolean): Mesh {
     mergeGeometries(parts),
     createSurfaceMaterial('galvanized', { space: 'local', color: 0xffffff, roughness: 0.58, metalness: 0.25, tileM: 0.7, parameters: { vertexColors: true } }),
   );
-  mesh.name = 'parkingTower:pallet';
+  mesh.name = TOWER_PARTS.pallet;
   [mesh.castShadow, mesh.receiveShadow] = [true, true];
   return mesh;
 }
@@ -174,7 +175,7 @@ export function createDoor(): Mesh {
     mergeGeometries([...leaf(), ...leaf().map((piece) => piece.rotateY(Math.PI)), edges, rubber]),
     createSurfaceMaterial('plastic', { space: 'local', color: 0xffffff, roughness: 0.6, normalScale: 0.3, parameters: { vertexColors: true, shadowSide: DoubleSide } }),
   );
-  mesh.name = 'parkingTower:door';
+  mesh.name = TOWER_PARTS.door;
   mesh.position.set(0, top, LEAF_Z);
   [mesh.castShadow, mesh.receiveShadow] = [true, true];
   const glass = new Mesh(mergeGeometries(PANES.map(([x0, x1, y0, y1]) => panel(x0, x1, y0, y1, 0, 0xffffff))), createWireGlass());
@@ -214,7 +215,7 @@ export function createTextSign(): Mesh {
     write(pen, '前進', [width * 0.24, height * 0.1, width * 0.52, height * 0.8], { color: '#3cff86' });
   });
   const mesh = new Mesh(new PlaneGeometry(1.64, 0.72), new MeshBasicMaterial({ map, color: 0xffffff }));
-  mesh.name = 'parkingTower:textSign';
+  mesh.name = TOWER_PARTS.sign;
   mesh.position.set(0, 1.98, ROOM.back - 0.012);
   return mesh;
 }
