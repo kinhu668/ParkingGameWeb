@@ -198,7 +198,7 @@ test('第 1 世界重做前的存檔（沒有 levelsRevision）：那 10 關的�
 }) => {
   test.slow();
   // 重做之前存的：第 1、2 關三星。
-  await openWithSave(page, '/?lang=zh-TW', {
+  await openWithSave(page, '/?world=&lang=zh-TW', {
     version: 1,
     levels: {
       w1_l01: { stars: 3, bestTimeS: 4.2, challenges: ['time', 'head_in'] },
