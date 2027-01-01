@@ -97,7 +97,7 @@ export function shoji(shop: ShowaShop, [x0, x1, y0, y1]: Opening, z: number, glo
 }
 
 /** 氣窗：柱子之間、拉窗上面的一條，直的細格子後面透著同一間房的光。 */
-export function ranma(shop: ShowaShop, [x0, x1, y0, y1]: Opening, z: number, glow: Glow, plain = false): void {
+function ranma(shop: ShowaShop, [x0, x1, y0, y1]: Opening, z: number, glow: Glow, plain = false): void {
   const { parts, low, rng } = shop;
   const count = plain ? 2 : Math.round((x1 - x0) / (low ? 1.4 : 0.42));
   const half = low ? 0.09 : 0.045;
@@ -169,7 +169,7 @@ export function silhouette(shop: ShowaShop, figure: Figure, [x, y, z]: Point, fl
 // ── 拉開的那一扇後面的客房 ───────────────────────────────────────────────
 
 /** 一間榻榻米的房間：從街上抬頭看，看到的是天花板的竿緣、紙燈、砂壁與掛軸。 */
-export function guestRoom(shop: ShowaShop, [x0, x1, y0, y1]: Opening, front: number, seed: number): void {
+function guestRoom(shop: ShowaShop, [x0, x1, y0, y1]: Opening, front: number, seed: number): void {
   const room = emptyRoom(shop.options, seed);
   const { solid, lights, low, power } = room;
   const [back, middle] = [front - 8, (x0 + x1) / 2];

@@ -16,7 +16,7 @@ import { balcony, windowBand, type Balcony, type Band } from './onsenWindows';
 
 /** 塗了好幾層、煙燻過的木頭；椽子頭上防雨的白漆；奶油色與土黃色的灰泥。 */
 export const DARK = 0x3d2b1f;
-export const TIP = 0xd6d0c0;
+const TIP = 0xd6d0c0;
 export const CREAM = 0xcdc2a8;
 export const OCHRE = 0xb99f70;
 
