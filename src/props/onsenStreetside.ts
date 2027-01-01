@@ -32,20 +32,26 @@ const DOORS = [76.7, 61.6, 49.4, 31.4] as const;
 const BUNS_DOOR = 99.7;
 /** 徒步街上的：土產店、賣酒的。 */
 const WALK_DOORS = [-28.9, -54.1] as const;
-/** 車子起步的地方再往南，看不到細的凹凸。 */
-const [SOUTH, FAR] = [96, 203] as const;
+/** 車子起步的地方再往南，看不到細的凹凸；前後兩段的頭尾都收到地上，要疊一截中間才不會缺一個口。 */
+const [SOUTH, FAR, OVERLAP] = [96, 203, 3.2] as const;
 const BANKS: readonly Bank[] = [
   // 街的西邊靠著店，東邊靠著河的欄杆。
   { from: [-14.76, SOUTH], to: [-14.76, 18.37], wide: 2.3, high: 2.05, dips: DOORS.map((z): Spot => [SOUTH - z, 1.7]), step: 0.5 },
-  { from: [-14.76, FAR], to: [-14.76, SOUTH - 0.6], wide: 2.3, high: 1.9, dips: [[FAR - BUNS_DOOR, 1.7]], step: 2.6 },
+  { from: [-14.76, FAR], to: [-14.76, SOUTH - OVERLAP], wide: 2.3, high: 1.9, dips: [[FAR - BUNS_DOOR, 1.7]], step: 2.6 },
   { from: [-2.79, 19.03], to: [-2.79, SOUTH], wide: 1.99, high: 1.85, step: 0.5 },
-  { from: [-2.79, SOUTH - 0.6], to: [-2.79, FAR], wide: 1.99, high: 1.75, step: 2.6 },
+  { from: [-2.79, SOUTH - OVERLAP], to: [-2.79, FAR], wide: 1.99, high: 1.75, step: 2.6 },
   // 擋住徒步街的一條。
   { from: [-17.06, -24.28], to: [-0.82, -24.28], wide: 2.3, high: 2.75, free: true, step: 0.5 },
   // 徒步街的兩邊，中間踩出一條路。
   { from: [-11.8, -26.4], to: [-11.8, -203], wide: 5.3, high: 1.7, dips: WALK_DOORS.map((z): Spot => [-26.4 - z, 1.7]), step: 4.4 },
   { from: [-5.58, -203], to: [-5.58, -26.4], wide: 4.78, high: 1.65, step: 4.4 },
 ];
+
+/** 停了一整天、車頂積著雪的兩台車：位置與方向跟 src/levels/w5_l05.json 的 parked_car 一樣。 */
+export const SNOWY_CARS = [
+  { model: 'boxvan', shell: BOXVAN, at: [45.013, 19.193], heading: 0, thick: 0.42 },
+  { model: 'keiwagon', shell: KEIWAGON, at: [61.68, 17.717], heading: 180, thick: 0.4 },
+] as const;
 
 /** 牌子：中心、大小；兩個馬椅站在雪堆後面。比雪堆高一點就好，不擋跟車的鏡頭。 */
 const BOARD = { x: mToFt(-2.7), y: 3.52, z: -28.45, size: [11.8, 1.66] } as const;
@@ -88,10 +94,7 @@ export function createOnsenStreetside(options: BuildingOptions): Group {
     cornerHeap(mason, { box: [62.99, -24.28, 74.15, -15.75], open: 'south', high: 4.5, back: [3.6, 1.5] }),
     cornerHeap(mason, { box: [65.62, 12.47, 74.15, 27.95], open: 'north', high: 3.6, back: [0.6, 2.9] }),
   );
-  parts.gravel.push(
-    ...carSnow(mason, BOXVAN, [45.013, 19.193], 0, 0.42),
-    ...carSnow(mason, KEIWAGON, [61.68, 17.717], 180, 0.4),
-  );
+  parts.gravel.push(...SNOWY_CARS.flatMap(({ shell, at, heading, thick }) => carSnow(mason, shell, at, heading, thick)));
   gardens(parts, mason, options);
   const fence = createParts();
   hedge(fence, mason);

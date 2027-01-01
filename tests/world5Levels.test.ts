@@ -5,11 +5,12 @@ import { PHYSICS_HZ } from '../src/core/gameConfig';
 import { degToRad } from '../src/core/units';
 import { runRoute } from '../src/level/autoDriver';
 import { challengeTimeS, sessionChallenges } from '../src/level/challenges';
-import { nextLevelId, worldLevels } from '../src/level/levelCatalog';
+import { levelById, nextLevelId, worldLevels } from '../src/level/levelCatalog';
 import { routeForLevel } from '../src/level/levelRoutes';
 import { parseLevel } from '../src/level/levelSchema';
 import { stepsToSeconds } from '../src/level/scoring';
 import type { Session } from '../src/level/session';
+import { SNOWY_CARS } from '../src/props/onsenStreetside';
 import { cleanSweeps } from './sweeps';
 
 const RAW_FILES: Record<string, unknown> = import.meta.glob('../src/levels/w5_*.json', { import: 'default', eager: true });
@@ -101,6 +102,13 @@ describe.each(CASES)('%s 的官方路線', (id, level) => {
   test('20 Hz 決策（低幀率）仍然過關', () => {
     expect(drive(3).status).toBe('parked');
   });
+});
+
+test('5-5：車頂積著雪的兩台車，就是關卡裡停著的那兩台', () => {
+  const parked = levelById('w5_l05')?.obstaclesFt.filter(({ type }) => type === 'parked_car') ?? [];
+  expect(parked.map(({ model, centerXFt, centerZFt, headingDeg }) => [model, centerXFt, centerZFt, headingDeg])).toEqual(
+    SNOWY_CARS.map(({ model, at, heading }) => [model, ...at, heading]),
+  );
 });
 
 describe('一把停不進去：只往一個方向開（直線、或直走再轉一個弧再回正），每一種都會撞到東西或停不正', () => {

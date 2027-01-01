@@ -88,8 +88,9 @@ function gifts(shop: ShowaShop): void {
         parcelStack(shop, room, [x + 0.05, x + wide - 0.09], [y, y + 0.54 + 0.27 * ((index + 2 * row) % 2)], [front - 0.95, front - 0.08], row * 3 + index);
       }
       const tag = [0.86, 0.36] as const;
-      for (const x of low ? [-92.5] : [-94.3, -90.8]) {
-        faces.push({ size: tag, shape: flat(tag, [x, y - 0.2, front + 0.02]), paint: priceTag(['十個入', '二十個入', '詰め合せ', '黒糖'][row] ?? '', ['八百円', '千六百円', '千二百円', '九百円'][row] ?? ''), glow: 0.82, px: 56 });
+      // 一片玻璃後面一張；最底下一排提高，才不會被窗台遮住。
+      for (const x of low ? [-92.55] : [-94.96, -92.55, -90.14]) {
+        faces.push({ size: tag, shape: flat(tag, [x, row === 0 ? y + 0.04 : y - 0.2, front + 0.02]), paint: priceTag(['十個入', '二十個入', '詰め合せ', '黒糖'][row] ?? '', ['八百円', '千六百円', '千二百円', '九百円'][row] ?? ''), glow: 0.82, px: 56 });
       }
     }
     room.lights.push(glowing(sheet(x0, x1, y1 + 0.02, y1 + 0.1, -0.5, 0), [1.6 * room.power, 1.2 * room.power, 0.7 * room.power]));

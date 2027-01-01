@@ -7,7 +7,7 @@ import { createRng } from '../core/rng';
 import { ftToM } from '../core/units';
 import { addSnowOver } from '../materials/snowCover';
 import type { LightPanel } from '../render/lightBake';
-import { ONSEN_BANK, ONSEN_STREET } from '../sites/onsenStreet';
+import { ONSEN_BANK, ONSEN_LIT, ONSEN_STREET } from '../sites/onsenStreet';
 import { tinge } from './backyardHouses';
 import { noise, ramp } from './beachProfile';
 import { cloth, eased, solid } from './furnitureShapes';
@@ -50,8 +50,8 @@ const POST_LAMP = 5.68;
 
 const WARM = 0xffd6a2;
 export const ONSEN_BRIDGE_LIGHTS: readonly LightPanel[] = [
-  // 更北邊的兩盞在算光的範圍（關卡的 light.area）外面，只看得到燈亮著。
-  ...BANK_LAMPS.filter((z) => z > -72).map(
+  // 更北邊的兩盞在算光的範圍外面，只看得到燈亮著。
+  ...BANK_LAMPS.filter((z) => z > ONSEN_LIT[1]).map(
     (z): LightPanel => ({ at: [STREET.x, STREET.top + 0.17 + STREET.lamp, z], facing: 'all', size: [1.18, 1.18], color: WARM, strength: 1.5 }),
   ),
   ...POSTS.flatMap(([x, z]) => [z, -z].map((at): LightPanel => ({ at: [x, POST.top + POST_LAMP, at], facing: 'all', size: [1.18, 1.18], color: WARM, strength: 1.15 }))),

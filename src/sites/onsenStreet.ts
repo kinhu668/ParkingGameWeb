@@ -3,10 +3,12 @@
 // 尺寸是公尺換過來的（docs/web-japan-2-plan.md §2）。
 import { mToFt } from '../core/units';
 import { stripe } from './pieces';
-import type { SitePlan } from './sitePlan';
+import type { RectFt, SitePlan } from './sitePlan';
 
 /** 西岸的店面、旅館的正面；河的兩岸。 */
 export const [ONSEN_SHOPS, ONSEN_INN, ONSEN_BANK] = [-5.2, 22.6, 11.4].map(mToFt) as [number, number, number];
+/** 算光的範圍：再過去的店與燈自己亮著。 */
+export const ONSEN_LIT: RectFt = [-46, -72, 92, 127];
 /** 三個車格的線（2.5 公尺一格）、車格的前緣與後緣。 */
 const STALLS = [12.5, 15, 17.5, 20].map(mToFt);
 const [LINE, BACK] = [3.4, 8.37].map(mToFt) as [number, number];
@@ -59,7 +61,7 @@ export const ONSEN_STREET: SitePlan = {
   },
   openHorizon: 'all',
   hazeScale: 1.6,
-  light: { area: [-46, -72, 92, 127], height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
+  light: { area: ONSEN_LIT, height: 34, brightness: 1.5, reflectionAt: { x: 56, z: 3.3 } },
   river: { x0: 0, x1: ONSEN_BANK, dropFt: 7 },
   snow: {
     road: [-4.7, -7.4, -0.25, 90].map(mToFt) as [number, number, number, number],

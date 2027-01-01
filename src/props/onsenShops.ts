@@ -5,6 +5,7 @@ import { mToFt } from '../core/units';
 import { extend, glslFloat, replaceOnce } from '../materials/shaderPatch';
 import { createScenerySurface } from '../materials/surfaceMaterial';
 import type { LightPanel } from '../render/lightBake';
+import { ONSEN_LIT } from '../sites/onsenStreet';
 import { BUNS } from './onsenBuns';
 import { FAR_NORTH, FAR_SOUTH } from './onsenFar';
 import { createFootbathWater, FOOTBATH } from './onsenFootbath';
@@ -56,8 +57,8 @@ function alongStreet(material: MeshStandardMaterial): void {
   });
 }
 
-/** 烘的燈光算到這裡為止（自己的 x；src/sites/onsenStreet.ts 的 light.area），最後 15 ft 淡掉。 */
-const [BAKED_SOUTH, BAKED_NORTH] = [-127, 72] as const;
+/** 烘的燈光算到這裡為止（自己的 x 是關卡的 −z），最後 15 ft 淡掉。 */
+const [BAKED_SOUTH, BAKED_NORTH] = [-ONSEN_LIT[3], -ONSEN_LIT[1]] as const;
 /** 再過去的店：庇下的一排小燈照著自己的門面，樓上的窗映在雪上；屋頂的後面沒有光。 */
 const BEYOND = /* glsl */ `
 #include <emissivemap_fragment>
