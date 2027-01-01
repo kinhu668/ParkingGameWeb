@@ -28,6 +28,11 @@ float raft( vec2 p ) {
 }
 #endif
 float ripple( vec2 p ) {
+	#ifndef RIVER_PETALS
+		// 晚上有燈的倒影，沒有花瓣蓋著：水紋轉個方向、扭歪，從上面看才不是一格一格的。
+		p += vec2( 0.9, - 0.6 ) * noise( p * 0.8 - vec2( 0.0, 0.5 * time ) );
+		p = mat2( 0.82, 0.57, - 0.57, 0.82 ) * p;
+	#endif
 	float height = noise( p * vec2( 1.9, 1.1 ) - vec2( 0.0, 0.8 * time ) );
 	#ifdef RIVER_HIGH
 		height += 0.45 * noise( p * vec2( 5.7, 3.9 ) + vec2( 0.35 * time, - 1.9 * time ) );
