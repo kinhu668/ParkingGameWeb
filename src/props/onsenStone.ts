@@ -1,12 +1,10 @@
 // 5-5 的石頭：橋、護欄與矮牆是一塊一塊砌的花崗岩（每塊自己的幾何，四邊斜進石縫）；河邊的護岸是粗石，整面用一張貼圖，凸出來的石頭上積著雪。
 // 單位是英尺。
-import {
-  BufferAttribute, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshStandardMaterial, RGBAFormat, RepeatWrapping,
-  SRGBColorSpace, Vector3, type BufferGeometry,
-} from 'three';
+import { BufferAttribute, Color, DoubleSide, Matrix4, MeshStandardMaterial, Vector3, type BufferGeometry } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { mToFt } from '../core/units';
 import { extend, glslFloat, PATTERNS, replaceOnce } from '../materials/shaderPatch';
+import { stoneWall } from '../materials/stoneWall';
 import type { VehicleDetail } from '../render/quality';
 import { ramp } from './beachProfile';
 import { profile } from './furnitureShapes';
@@ -257,32 +255,8 @@ function rubbleTexels([wide, tall]: readonly [number, number]): Uint8Array {
   return data;
 }
 
-function dataTexture(texels: Uint8Array, [wide, tall]: readonly [number, number]): DataTexture {
-  const texture = new DataTexture(texels, wide, tall, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  [texture.minFilter, texture.magFilter, texture.generateMipmaps, texture.anisotropy] = [LinearMipmapLinearFilter, LinearFilter, true, 8];
-  texture.needsUpdate = true;
-  return texture;
-}
-
-const materials = new Map<VehicleDetail, MeshStandardMaterial>();
-/** 護岸的粗石；凹凸只有 high 才算。 */
-export function rubbleMaterial(detail: VehicleDetail): MeshStandardMaterial {
-  const made = materials.get(detail);
-  if (made !== undefined) {
-    return made;
-  }
-  const size = TILE_PX[detail];
-  const texels = rubbleTexels(size);
-  const map = dataTexture(texels.map((value, index) => (index % 4 === 3 ? 255 : value)), size);
-  map.colorSpace = SRGBColorSpace;
-  const material = new MeshStandardMaterial({ map, roughness: 0.92, vertexColors: true, shadowSide: DoubleSide });
-  if (detail === 'high') {
-    [material.bumpMap, material.bumpScale] = [dataTexture(texels.map((_, index) => texels[index - (index % 4) + 3] ?? 0), size), 1.6];
-  }
-  materials.set(detail, material);
-  return material;
-}
+/** 護岸的粗石。 */
+export const rubbleMaterial = stoneWall(rubbleTexels, TILE_PX, { roughness: 0.92, bump: 1.6 });
 
 /** 一段護岸：頂端在地面，從 from 到 to（牆面朝右手邊）；深淺每一段差一點，重複的貼圖才看不出來。 */
 export function riverWall(from: Plan, to: Plan, rng: Rng): BufferGeometry {

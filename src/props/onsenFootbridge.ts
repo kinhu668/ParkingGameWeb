@@ -1,9 +1,9 @@
 // 5-5 南北兩座給人走的木橋：微微拱起來，紅褐色的橫樑、黑褐色的欄杆，橋面是踩實的雪，扶手上積著一條，四個角各一盞瓦斯燈。
 // 單位是英尺，座標是關卡的。
-import { Vector3, type BufferGeometry } from 'three';
+import { Vector3 } from 'three';
 import { cloth } from './furnitureShapes';
 import type { Mason } from './onsenStone';
-import { block, lerp, only, polygons, shade, type Point } from './partShapes';
+import { arched, block, lerp, only, shade, type Arch, type ArchFace, type Point } from './partShapes';
 import { PACKED_SNOW, snowCap } from './snowKit';
 import { tube, type Parts } from './storefrontKit';
 
@@ -25,36 +25,14 @@ export const FOOTBRIDGE_LAMPS: readonly Point[] = FOOTBRIDGES.flatMap((z) =>
   LAMP_POSTS.flatMap((x) => [-1, 1].map((side): Point => [x, footbridgeDeck(x) + POST_TOP, z + side * HALF])),
 );
 
-type Side = 'up' | 'down' | 'front' | 'back';
-/** 順著拱走的一條方料：在 z0–z1，底面離橋面 low、頂面離橋面 top。 */
-function arched(z0: number, z1: number, low: number, top: number, segments: number, color: () => number, sides: readonly Side[]): BufferGeometry {
-  const at = (index: number, lift: number, z: number): Vector3 => {
-    const x = lerp(WEST, EAST, index / segments);
-    return new Vector3(x, footbridgeDeck(x) + lift, z);
-  };
-  const [faces, colors]: [Vector3[][], number[]] = [[], []];
-  for (let a = 0; a < segments; a += 1) {
-    const b = a + 1;
-    const quads = {
-      up: [at(a, top, z1), at(b, top, z1), at(b, top, z0), at(a, top, z0)],
-      down: [at(a, low, z0), at(b, low, z0), at(b, low, z1), at(a, low, z1)],
-      front: [at(a, low, z1), at(b, low, z1), at(b, top, z1), at(a, top, z1)],
-      back: [at(b, low, z0), at(a, low, z0), at(a, top, z0), at(b, top, z0)],
-    };
-    for (const side of sides) {
-      faces.push(quads[side]);
-      colors.push(color());
-    }
-  }
-  return polygons(faces, colors);
-}
+const BRIDGE: Arch = { west: WEST, east: EAST, deckAt: footbridgeDeck };
 
 /** 一座橋：木料進 matte，雪進 gravel。 */
 export function footbridgeParts({ matte, gravel }: Parts, z: number, mason: Mason): void {
   const { low, rng } = mason;
   const segments = low ? 6 : 16;
   const wood = (color: number) => (): number => shade(color, 0.84 + 0.32 * rng());
-  matte.push(arched(z - HALF + 0.2, z + HALF - 0.2, -0.3, 0, segments, wood(shade(TIMBER, 0.7)), ['down']));
+  matte.push(arched(BRIDGE, [z - HALF + 0.2, z + HALF - 0.2], [-0.3, 0], segments, wood(shade(TIMBER, 0.7)), ['down']));
   // 踩實的雪：中間薄、兩邊厚。
   const [columns, rows] = [low ? 6 : 20, low ? 4 : 10];
   gravel.push(
@@ -66,11 +44,11 @@ export function footbridgeParts({ matte, gravel }: Parts, z: number, mason: Maso
   );
   for (const side of [-1, 1]) {
     const at = z + side * HALF;
-    const [outer, inner]: [Side, Side] = side > 0 ? ['front', 'back'] : ['back', 'front'];
+    const [outer, inner]: [ArchFace, ArchFace] = side > 0 ? ['front', 'back'] : ['back', 'front'];
     // 外側的橫樑比橋面低一截，露出來最紅的就是它。
-    matte.push(arched(at - 0.25, at + 0.25, -1.75, 0.3, segments, wood(GIRDER), [outer, inner, 'down', 'up']));
+    matte.push(arched(BRIDGE, [at - 0.25, at + 0.25], [-1.75, 0.3], segments, wood(GIRDER), [outer, inner, 'down', 'up']));
     for (const [bottom, top, half] of [[0.95, 1.15, 0.07], [1.75, 1.95, 0.07], [2.75, 3, 0.15]] as const) {
-      matte.push(arched(at - half, at + half, bottom, top, segments, wood(TIMBER), top === 3 ? ['front', 'back', 'down'] : ['front', 'back', 'up', 'down']));
+      matte.push(arched(BRIDGE, [at - half, at + half], [bottom, top], segments, wood(TIMBER), top === 3 ? ['front', 'back', 'down'] : ['front', 'back', 'up', 'down']));
     }
     const posts = low ? 6 : 12;
     for (let post = 0; post <= posts; post += 1) {

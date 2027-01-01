@@ -1,12 +1,11 @@
 // 飄下來的雪：鏡頭周圍一個方塊裡的雪片，釘在世界座標上（用方塊的邊長取餘數繞回來），車開動時雪不會跟著走。
-// 每一片在每一刻的位置只由時間決定，全部在頂點著色器裡算：一個 draw call，處理器不用做事。
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, type IUniform } from 'three';
+import type { IUniform, Mesh } from 'three';
 import { createRng } from '../core/rng';
 import { mToFt } from '../core/units';
 import { glslFloat } from '../materials/shaderPatch';
-import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { QualityLevel } from '../render/quality';
 import type { SiteLight } from '../render/siteLight';
+import { createFlecks } from './flecks';
 
 /** 方塊的邊長（公尺）。 */
 const BOX_M = 30;
@@ -54,18 +53,9 @@ void main() {
  * @param light 場地的燈光：燈下、車燈前面的雪比較亮；不給 = 整片一樣亮
  */
 export function createSnow(level: QualityLevel, seed: number, time: IUniform<number>, light: SiteLight | undefined): Mesh {
-  const rng = createRng(seed);
-  const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  geometry.setAttribute('flake', new InstancedBufferAttribute(Float32Array.from({ length: 4 * COUNT[level] }, rng), 4));
-  const mesh = new Mesh(
-    geometry,
-    new ShaderMaterial({ uniforms: { ...light?.uniforms, time }, vertexShader: vertexShader(light), fragmentShader: FRAGMENT_SHADER, transparent: true, depthWrite: false }),
-  );
-  mesh.name = 'snow';
-  // 位置都在著色器裡：幾何自己的包圍球沒有意義，算遮蔽的那一遍也畫不對。
-  mesh.frustumCulled = false;
-  mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
-  return mesh;
+  return createFlecks('snow', { flake: Float32Array.from({ length: 4 * COUNT[level] }, createRng(seed)) }, {
+    uniforms: { ...light?.uniforms, time },
+    vertexShader: vertexShader(light),
+    fragmentShader: FRAGMENT_SHADER,
+  });
 }

@@ -6,10 +6,10 @@ import { flat } from './japanSigns';
 import { signLamp, spread, type Room } from './nightSouthKit';
 import { bar, block, only } from './partShapes';
 import type { Spot } from './plazaStores';
-import { DARK, flank, gableFace, massOf, OCHRE, overhang, shell, snowPent, storey, type Body } from './onsenKit';
+import { DARK, displayWindow, flank, gableFace, massOf, OCHRE, overhang, shell, snowPent, storey, type Body } from './onsenKit';
 import { parcelStack, shelved, shopRoom, standing } from './onsenRooms';
 import { andon, carved, eaveLamp, paperLamp, SHADE_LIGHT, snowySign, wallGlow } from './onsenSigns';
-import { groundFrame, showWindow } from './showaHouseKit';
+import { groundFrame } from './showaHouseKit';
 import { clapboards, powerOf, signBoard, slidingDoors, type ShowaHouse, type ShowaShop } from './showaKit';
 import { enamelPlate, hung, norenPaint, priceTag, tallSign } from './showaSignKit';
 import { snowCap } from './snowKit';
@@ -118,9 +118,7 @@ function build(shop: ShowaShop): void {
   inside(shop);
   groundFrame(shop, [[X0, LEFT[0]], [LEFT[1], DOOR[0]], [DOOR[1], RIGHT[0]], [RIGHT[1], X1]], HEAD, DARK);
   for (const opening of [LEFT, RIGHT]) {
-    showWindow(shop, opening, 3, DARK);
-    clapboards(shop, [opening[0], opening[1], 0.4, opening[2]], -0.03, { color: 0x4a3524, battens: 0 });
-    parts.stone.push(only(block(opening[0], opening[1], 0, 0.4, -0.3, 0.02, 0x7c776c), 'front', 'up'));
+    displayWindow(shop, opening, 3);
   }
   slidingDoors(shop, [DOOR[0], DOOR[1], 0.14, 7.1], -0.2, { leaves: 4, kick: 1.5, grid: [2, 3], color: 0x4f3626, slid: { 1: -2.5, 2: 2.5 } });
   parts.stone.push(only(block(DOOR[0], DOOR[1], 0, 0.14, -0.9, 0.02, 0x86817a), 'front', 'up'));

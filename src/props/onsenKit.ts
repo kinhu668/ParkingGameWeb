@@ -8,6 +8,7 @@ import { cutout } from './nightNorthKit';
 import { quad, spread } from './nightSouthKit';
 import { block, only, polygons, shade } from './partShapes';
 import type { Spot } from './plazaStores';
+import { showWindow } from './showaHouseKit';
 import { clapboards, facing, mortar, planks, upright, type ShowaShop } from './showaKit';
 import { icicles, roofSnow, snowCap } from './snowKit';
 import { panel, type BuildingBlock, type Opening } from './storefrontKit';
@@ -323,6 +324,14 @@ export function ledge(shop: ShowaShop, [x0, x1]: Spot, y: number, out: number, s
   const { parts, rng } = shop;
   parts.wood.push(timber([x0, x1], [y - 0.14, y], [0, out], shade(DARK, 1.1), rng, 'front', 'down', 'left', 'right'));
   parts.gravel.push(snowCap(shop, [[x0 + 0.05, y, out * 0.52], [x1 - 0.05, y, out * 0.52]], out * 0.98, snow));
+}
+
+/** 店面的櫥窗：大玻璃，窗台下是橫的木板，最底下一排石頭。 */
+export function displayWindow(shop: ShowaShop, opening: Opening, panes: number): void {
+  const [x0, x1, sill] = opening;
+  showWindow(shop, opening, panes, DARK);
+  clapboards(shop, [x0, x1, 0.4, sill], -0.03, { color: 0x4a3524, battens: 0 });
+  shop.parts.stone.push(only(block(x0, x1, 0, 0.4, -0.3, 0.02, 0x7c776c), 'front', 'up'));
 }
 
 /** 兩間屋子中間的縫：裡面用板子封住，前面一根落水管、一根細的電線管。 */

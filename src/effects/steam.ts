@@ -1,13 +1,12 @@
 // 冬天晚上河面與溫泉上的熱氣：一團一團慢慢升、散開、淡掉。面向鏡頭的直立薄片，燈旁邊的比較亮。
-// 每一團在每一刻的樣子只由時間決定，全部在著色器裡算：一個 draw call，處理器不用做事。
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, type IUniform } from 'three';
+import type { IUniform, Mesh } from 'three';
 import { createRng } from '../core/rng';
 import { ftToM, mToFt } from '../core/units';
 import { glslFloat } from '../materials/shaderPatch';
-import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import type { QualityLevel } from '../render/quality';
 import type { SiteLight } from '../render/siteLight';
 import type { SitePlan } from '../sites/sitePlan';
+import { createFlecks } from './flecks';
 
 /** 各級畫質畫幾成。 */
 const SHARE: Record<QualityLevel, number> = { low: 0.3, medium: 0.5, high: 1, ultra: 1 };
@@ -72,18 +71,9 @@ export function createSteam(steam: NonNullable<SitePlan['steam']>, level: Qualit
       puff.push(rng(), between(7, 13), ftToM(riseFt) * between(0.7, 1.2), strength * between(0.6, 1));
     }
   }
-  const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  geometry.setAttribute('source', new InstancedBufferAttribute(new Float32Array(source), 4));
-  geometry.setAttribute('puff', new InstancedBufferAttribute(new Float32Array(puff), 4));
-  const mesh = new Mesh(
-    geometry,
-    new ShaderMaterial({ uniforms: { ...light?.uniforms, time }, vertexShader: vertexShader(light), fragmentShader: FRAGMENT_SHADER, transparent: true, depthWrite: false }),
-  );
-  mesh.name = 'steam';
-  // 位置都在著色器裡：幾何自己的包圍球沒有意義，算遮蔽的那一遍也畫不對。
-  mesh.frustumCulled = false;
-  mesh.userData[SKIP_AMBIENT_OCCLUSION] = true;
-  return mesh;
+  return createFlecks('steam', { source: new Float32Array(source), puff: new Float32Array(puff) }, {
+    uniforms: { ...light?.uniforms, time },
+    vertexShader: vertexShader(light),
+    fragmentShader: FRAGMENT_SHADER,
+  });
 }

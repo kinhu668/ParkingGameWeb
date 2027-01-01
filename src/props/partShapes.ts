@@ -196,6 +196,45 @@ export function polygons(
   return geometry;
 }
 
+/** 東西向的拱橋：兩端的 x，與橋面在哪裡多高。 */
+export interface Arch {
+  readonly west: number;
+  readonly east: number;
+  readonly deckAt: (x: number) => number;
+}
+
+export type ArchFace = 'up' | 'down' | 'front' | 'back';
+
+/** 順著拱走的一條方料：在 z0–z1，底面離橋面 low、頂面離橋面 top；只做 faces 那幾面，每一段每一面問一次顏色。 */
+export function arched(
+  { west, east, deckAt }: Arch,
+  [z0, z1]: readonly [number, number],
+  [low, top]: readonly [number, number],
+  segments: number,
+  color: () => number,
+  faces: readonly ArchFace[],
+): BufferGeometry {
+  const at = (index: number, lift: number, z: number): Vector3 => {
+    const x = west + ((east - west) * index) / segments;
+    return new Vector3(x, deckAt(x) + lift, z);
+  };
+  const [shapes, colors]: [Vector3[][], number[]] = [[], []];
+  for (let a = 0; a < segments; a += 1) {
+    const b = a + 1;
+    const sides = {
+      up: [at(a, top, z1), at(b, top, z1), at(b, top, z0), at(a, top, z0)],
+      down: [at(a, low, z0), at(b, low, z0), at(b, low, z1), at(a, low, z1)],
+      front: [at(a, low, z1), at(b, low, z1), at(b, top, z1), at(a, top, z1)],
+      back: [at(b, low, z0), at(a, low, z0), at(a, top, z0), at(b, top, z0)],
+    };
+    for (const face of faces) {
+      shapes.push(sides[face]);
+      colors.push(color());
+    }
+  }
+  return polygons(shapes, colors);
+}
+
 /** 朝上的一片地面，跟著南北向的折線起伏；points 是 z 與高度，從南往北。 */
 export function strip(x0: number, x1: number, points: readonly (readonly [z: number, y: number])[], color: number): BufferGeometry {
   return polygons(

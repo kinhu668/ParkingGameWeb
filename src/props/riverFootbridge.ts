@@ -1,10 +1,10 @@
 // 5-2 河上那座朱紅色的拱橋：木板橋面、兩側的橫樑、三道橫桿的欄杆，柱頭戴著黑色的寶珠；河裡兩排橋腳撐著。座標是關卡的英尺。
-import { LatheGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
+import { LatheGeometry, Vector2, type BufferGeometry } from 'three';
 import type { Rng } from '../core/rng';
 import type { VehicleDetail } from '../render/quality';
 import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { tinted } from './lotProps';
-import { bar, block, only, polygons, shade } from './partShapes';
+import { arched, bar, block, only, shade, type Arch } from './partShapes';
 import { FOOTBRIDGE, RIVER } from './riverWalls';
 import { tube, type Parts } from './storefrontKit';
 
@@ -15,29 +15,7 @@ const LACQUER = 0x25211e;
 const [WEST, EAST, RISE] = [13.3, 57.4, 2.7] as const;
 const deckAt = (x: number): number => CURB_HEIGHT_FT + 0.04 + RISE * Math.sin((Math.PI * (x - WEST)) / (EAST - WEST));
 
-type ArchFace = 'up' | 'down' | 'front' | 'back';
-/** 順著拱走的一條方料：在 z0–z1，頂面離橋面 top、底面離橋面 low。 */
-function arched(z0: number, z1: number, low: number, top: number, segments: number, color: (segment: number) => number, faces: readonly ArchFace[]): BufferGeometry {
-  const at = (index: number, lift: number, z: number): Vector3 => {
-    const x = WEST + ((EAST - WEST) * index) / segments;
-    return new Vector3(x, deckAt(x) + lift, z);
-  };
-  const [shapes, colors]: [Vector3[][], number[]] = [[], []];
-  for (let segment = 0; segment < segments; segment += 1) {
-    const [a, b] = [segment, segment + 1];
-    const sides = {
-      up: [at(a, top, z1), at(b, top, z1), at(b, top, z0), at(a, top, z0)],
-      down: [at(a, low, z0), at(b, low, z0), at(b, low, z1), at(a, low, z1)],
-      front: [at(a, low, z1), at(b, low, z1), at(b, top, z1), at(a, top, z1)],
-      back: [at(b, low, z0), at(a, low, z0), at(a, top, z0), at(b, top, z0)],
-    };
-    for (const face of faces) {
-      shapes.push(sides[face]);
-      colors.push(color(segment));
-    }
-  }
-  return polygons(shapes, colors);
-}
+const BRIDGE: Arch = { west: WEST, east: EAST, deckAt };
 
 /** 柱頭的寶珠：頸子細、肚子圓、頂上一個尖。 */
 function finial(x: number, y: number, z: number, size: number, detail: VehicleDetail): BufferGeometry {
@@ -55,15 +33,15 @@ export function footbridgeParts(parts: Parts, detail: VehicleDetail, rng: Rng): 
   const red = (): number => shade(VERMILION, 0.92 + 0.14 * rng());
   // 橋面的木板深淺不一；底下是暗的。
   parts.matte.push(
-    arched(north + 0.4, south - 0.4, -0.2, 0, planks, () => shade(PLANK, 0.78 + 0.36 * rng()), ['up']),
-    arched(north + 0.4, south - 0.4, -0.7, -0.2, segments, () => shade(PLANK, 0.5), ['down']),
+    arched(BRIDGE, [north + 0.4, south - 0.4], [-0.2, 0], planks, () => shade(PLANK, 0.78 + 0.36 * rng()), ['up']),
+    arched(BRIDGE, [north + 0.4, south - 0.4], [-0.7, -0.2], segments, () => shade(PLANK, 0.5), ['down']),
   );
   for (const [z0, z1, outer, inner] of [[north, north + 0.55, 'back', 'front'], [south - 0.55, south, 'front', 'back']] as const) {
     const middle = (z0 + z1) / 2;
     // 側樑比橋面高一點，像門檻；上面三道橫桿。
-    parts.trim.push(arched(z0, z1, -1.5, 0.35, segments, red, [outer, 'up', 'down', inner]));
+    parts.trim.push(arched(BRIDGE, [z0, z1], [-1.5, 0.35], segments, red, [outer, 'up', 'down', inner]));
     for (const [low, top, half] of [[1.35, 1.6, 0.11], [2.3, 2.55, 0.11], [3.3, 3.65, 0.19]] as const) {
-      parts.trim.push(arched(middle - half, middle + half, low, top, segments, red, ['up', 'down', 'front', 'back']));
+      parts.trim.push(arched(BRIDGE, [middle - half, middle + half], [low, top], segments, red, ['up', 'down', 'front', 'back']));
     }
     for (let post = 0; post <= 8; post += 1) {
       const end = post === 0 || post === 8;

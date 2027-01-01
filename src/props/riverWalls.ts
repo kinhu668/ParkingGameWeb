@@ -1,10 +1,9 @@
 // 5-2 兩岸的護岸：一塊一塊砌起來的石牆、壓頂、墨綠色的欄杆，與對岸的人行道、單行道。座標是關卡的英尺。
 // 石牆是一張 38.4 ft 長的貼圖：每一塊石頭的大小深淺都不同，有洩水孔、水流下來的痕跡，水面上一道青苔。
-import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace,
-} from 'three';
+import { BufferAttribute, BufferGeometry, Color, Mesh } from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { ftToM } from '../core/units';
+import { stoneWall } from '../materials/stoneWall';
 import type { VehicleDetail } from '../render/quality';
 import { CURB_HEIGHT_FT } from '../sites/curbPath';
 import { block, lerp, mixed, only, shade } from './partShapes';
@@ -108,32 +107,8 @@ function masonryTexels([wide, tall]: readonly [number, number]): Uint8Array {
   return data;
 }
 
-function dataTexture(texels: Uint8Array, [wide, tall]: readonly [number, number]): DataTexture {
-  const texture = new DataTexture(texels, wide, tall, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  [texture.minFilter, texture.magFilter, texture.generateMipmaps, texture.anisotropy] = [LinearMipmapLinearFilter, LinearFilter, true, 8];
-  texture.needsUpdate = true;
-  return texture;
-}
-
-const materials = new Map<VehicleDetail, MeshStandardMaterial>();
-/** 石牆；凹凸只有 high 才算。 */
-function masonry(detail: VehicleDetail): MeshStandardMaterial {
-  const made = materials.get(detail);
-  if (made !== undefined) {
-    return made;
-  }
-  const size = TILE_PX[detail];
-  const texels = masonryTexels(size);
-  const map = dataTexture(texels.map((value, index) => (index % 4 === 3 ? 255 : value)), size);
-  map.colorSpace = SRGBColorSpace;
-  const material = new MeshStandardMaterial({ map, roughness: 0.95, vertexColors: true, shadowSide: DoubleSide });
-  if (detail === 'high') {
-    [material.bumpMap, material.bumpScale] = [dataTexture(texels.map((_, index) => texels[index - (index % 4) + 3] ?? 0), size), 1.4];
-  }
-  materials.set(detail, material);
-  return material;
-}
+/** 石牆。 */
+const masonry = stoneWall(masonryTexels, TILE_PX, { roughness: 0.95, bump: 1.4 });
 
 /** 看得到河的地方都有牆：兩岸各一道，南北兩頭河轉彎的地方正面一道。from、to 是頂邊的兩端，out 是朝水的方向；light 是水面與對岸反過來的光（背光的多一點）。 */
 const WALL_RUNS = [
