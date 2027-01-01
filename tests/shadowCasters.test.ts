@@ -115,14 +115,12 @@ describe('擺設會投影', () => {
     expect(named(group, 'parkedCars:sedan:paint').castShadow).toBe(true);
   });
 
-  test('每一關的每一種障礙物都投影', () => {
-    for (const level of LEVELS) {
-      createObstacleMeshes(level, 'low').traverse((child) => {
-        if (child instanceof InstancedMesh && child.name.startsWith('obstacle:')) {
-          expect(child.castShadow, `${level.id} ${child.name}`).toBe(true);
-        }
-      });
-    }
+  test.each(LEVELS.map((level) => [level.id, level] as const))('%s：每一種障礙物都投影', (_id, level) => {
+    createObstacleMeshes(level, 'low').traverse((child) => {
+      if (child instanceof InstancedMesh && child.name.startsWith('obstacle:')) {
+        expect(child.castShadow, child.name).toBe(true);
+      }
+    });
   });
 });
 
