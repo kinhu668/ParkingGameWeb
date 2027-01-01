@@ -93,9 +93,9 @@ interface Spot {
   readonly held?: readonly Held[];
 }
 
-/** 正在拍目標車格的那個人：遠距離跟車倒車的時候，他就在畫面的右下角，看得到背後與手機的畫面。 */
+/** 正在拍目標車格的那個人：停好的那個畫面裡，他就站在車子旁邊的後面，舉著手機。 */
 const HERO: Spot = {
-  at: [-32.05, 12.9], facing: 50,
+  at: [-32.05, 18.9], facing: 40,
   person: {
     tall: 5.75, woman: false, skin: FAIR, hair: 0x38281e, cut: 'crop', sway: 0.09, nod: -0.03, look: 0, near: true, lit: true,
     wear: { kind: 'hoodie', color: 0x46627e, under: 0xc9c6bc, print: { paint: nightDrive, size: [0.84, 0.62], y: 3.56 } },
@@ -280,7 +280,7 @@ export function lotCrowd(options: BuildingOptions): Build {
     build.parts.stains.push(contact(...at, true).translate(0, groundAt(at), 0));
   }
   placed(build, 58, [-32.35, MULCH, -12.6], tripod);
-  placed(build, 70, [-32.45, MULCH, 17.6], campChair);
+  placed(build, 70, [-32.45, MULCH, 12.8], campChair);
   for (const [x, z, color] of [[-33.3, 14.9, 0x2f4f86], [-33.36, 15.35, 0x8c2f28]] as const) {
     canAt(build, x, 0.5, z, color);
   }

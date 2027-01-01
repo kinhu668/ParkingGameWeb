@@ -10,6 +10,8 @@ import { dot, glowing, item, lightRoom, plain, type Rgb } from './interiorKit';
 import { flat, type SignPainter } from './japanSigns';
 import { dim, placed, type Build } from './neonKit';
 import { bar, block, only, rod, shade, type Point } from './partShapes';
+import { REST_RAMP, REST_SHOPS } from '../sites/restArea';
+import { walkHeight } from '../sites/walkRamps';
 import { BAYS, CANOPY, FLOOR, GLASS, SKIN, WALK } from './restStopKit';
 import { areaMap, everyone, FLAGS, frosted, guideTile, hydrantDoor, openAllDay, phoneSign, restroomWall, roadInfo, strip } from './restStopSigns';
 import { bench, glazing, panel, tube, wall, type Opening } from './storefrontKit';
@@ -228,19 +230,30 @@ function banner(build: Build, x: number, z: number, turn: number, paint: SignPai
   });
 }
 
-/** 點字磚：從路緣直直走到大門口、分岔到洗手間；轉彎與門口是點的，中間是線的。 */
+/** 點字磚：從洗手間前面降下來的路緣走上去，沿著牆分岔到三個門洞與大門口；起點、轉彎與門口是點的，中間是線的。 */
 function guidePath({ faces }: Build): void {
-  const y = WALK + 0.03;
   const [line, stop]: [BufferGeometry[], BufferGeometry[]] = [[], []];
+  /** 一塊磚貼著走道，斜坡上的跟著斜。 */
   const lay = (into: BufferGeometry[], x: number, z: number, along: boolean): void => {
-    into.push(flat([0.98, 0.98], [0, 0, 0], 180, -90).rotateY(along ? Math.PI / 2 : 0).translate(x, y, z));
+    const tile = flat([0.98, 0.98], [0, 0, 0], 180, -90).rotateY(along ? Math.PI / 2 : 0).translate(x, 0, z);
+    const corners = tile.getAttribute('position');
+    for (let corner = 0; corner < corners.count; corner += 1) {
+      corners.setY(corner, walkHeight([REST_RAMP], corners.getX(corner), REST_SHOPS + corners.getZ(corner)) + 0.03);
+    }
+    into.push(tile);
   };
-  const [door, turnZ] = [21.5, 9.5];
-  for (let z = 13.6; z > 4.6; z -= 1) {
-    lay(z > 12.7 || Math.abs(z - turnZ) < 0.55 || z < 5.1 ? stop : line, door, z, true);
+  const turnZ = 6.7;
+  /** 每一條岔路：在哪裡、從哪裡到哪裡（都離牆多遠）。 */
+  const branches = [[21.5, 4.7, turnZ], [46.5, 1.7, turnZ], [REST_RAMP.x, 1.7, 13.7], [60.5, 1.7, turnZ]] as const;
+  for (const [x, from, to] of branches) {
+    for (let z = from; z < to + 0.5; z += 1) {
+      lay([from, turnZ, to].some((end) => Math.abs(z - end) < 0.5) ? stop : line, x, z, true);
+    }
   }
-  for (let x = door + 1; x < 60.5; x += 1) {
-    lay(Math.abs(x - 46) < 0.55 || Math.abs(x - 53.3) < 0.55 || x > 59.6 ? stop : line, x, turnZ, false);
+  for (let x = 22.5; x < 60; x += 1) {
+    if (branches.every(([branch]) => branch !== x)) {
+      lay(line, x, turnZ, false);
+    }
   }
   for (const [shapes, dots] of [[line, false], [stop, true]] as const) {
     faces.push({ size: [1, 1], shape: mergeGeometries(shapes), paint: dots ? dotTile : lineTile, px: 44 });

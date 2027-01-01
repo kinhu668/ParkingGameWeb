@@ -11,9 +11,9 @@ const AMBER: Rgb = [1.1, 0.5, 0.08];
 /** 高燈照過來的：越靠近地面越暗。 */
 const MAST = (y: number): Uplight => [0.11 + 0.035 * y, 0.125 + 0.04 * y, 0.14 + 0.044 * y, 1e5];
 
-/** 側面的輪廓 [往前, 高]，左右各拉 half。 */
-const profile = (outline: readonly (readonly [ahead: number, y: number])[], half: number, color: number): BufferGeometry =>
-  prism(outline.map(([ahead, y]) => [ahead, -y] as const), -half, half, color).rotateX(Math.PI / 2).rotateY(Math.PI / 2);
+/** 側面的輪廓 [往前, 高]，左右從 x0 拉到 x1。 */
+const profile = (outline: readonly (readonly [ahead: number, y: number])[], x0: number, x1: number, color: number): BufferGeometry =>
+  prism(outline.map(([ahead, y]) => [ahead, -y] as const), x0, x1, color).rotateX(Math.PI / 2).rotateY(Math.PI / 2);
 /** 貼在車身左右兩側的一片。 */
 const sides = (outline: readonly (readonly [ahead: number, y: number])[], out: number, color: number): BufferGeometry =>
   polygons([-1, 1].map((side) => outline.map(([ahead, y]) => new Vector3(side * out, y, -ahead))), color, new Vector3(0, 1, 0));
@@ -27,8 +27,8 @@ function truck(cab: number, box: number, high: boolean): BufferGeometry[] {
     only(block(-1.24, 1.24, 1.02, 3.78, -3.5, 6, box), 'left', 'right', 'back', 'front'),
     sides([[-6.02, 1], [3.52, 1], [3.52, 1.18], [-6.02, 1.18]], 1.255, shade(box, 0.5)),
     sides([[-5.9, 1.95], [3.4, 1.95], [3.4, 2.3], [-5.9, 2.3]], 1.25, shade(cab, 0.85)),
-    profile([[3.7, 0.95], [6, 0.95], [6.03, 1.5], [5.78, 2.72], [5.45, 2.95], [3.7, 2.95]], 1.19, cab),
-    profile([[3.7, 2.95], [5.2, 2.95], [3.85, 3.62], [3.7, 3.62]], 1.05, shade(cab, 1.05)),
+    profile([[3.7, 0.95], [6, 0.95], [6.03, 1.5], [5.78, 2.72], [5.45, 2.95], [3.7, 2.95]], -1.19, 1.19, cab),
+    profile([[3.7, 2.95], [5.2, 2.95], [3.85, 3.62], [3.7, 3.62]], -1.05, 1.05, shade(cab, 1.05)),
     // 保險桿、水箱罩、頭燈、後照鏡、車門的窗。
     only(block(-1.2, 1.2, 0.4, 0.95, -6.08, -5.2, BUMPER), 'back', 'left', 'right'),
     front(-0.98, 0.98, 1.02, 1.5, 6.05, 0x1c1e20),
@@ -37,9 +37,13 @@ function truck(cab: number, box: number, high: boolean): BufferGeometry[] {
       only(block(side * 1.36 - 0.12, side * 1.36 + 0.12, 1.85, 2.5, -6.02, -5.9, TYRE), 'back', 'front', 'left', 'right'),
     ]),
     sides([[4.75, 1.72], [5.82, 1.68], [5.62, 2.55], [4.75, 2.55]], 1.2, GLASS),
-    // 車架、輪胎與輪圈。
+    // 車架、輪胎（後面兩軸是並排的兩條）與輪圈。
     only(block(-1.02, 1.02, 0.42, 1.02, -4.4, 5.7, TYRE), 'left', 'right', 'front'),
-    ...[4.85, 3.05, -2.9, -4.15].flatMap((ahead) => [sides(disc(ahead, 0.52, high ? 12 : 8), 1.215, TYRE), ...(high ? [sides(disc(ahead, 0.25, 8), 1.23, 0x7c8286)] : [])]),
+    ...([[4.85, 0.92], [3.05, 0.92], [-2.9, 0.62], [-4.15, 0.62]] as const).flatMap(([ahead, inner]) => [
+      profile(disc(ahead, 0.52, high ? 12 : 8), inner, 1.215, TYRE),
+      profile(disc(ahead, 0.52, high ? 12 : 8), -1.215, -inner, TYRE),
+      ...(high ? [sides(disc(ahead, 0.25, 8), 1.23, 0x7c8286)] : []),
+    ]),
   ];
 }
 /** 擋風玻璃；拉上的窗簾後面有的還開著小燈。 */
@@ -79,7 +83,7 @@ export function trucks(city: Skyline): void {
   for (const [[x, z], headingDeg, cab, box, behind] of PARKED.slice(0, few(detail, 6, PARKED.length))) {
     const place = new Matrix4().makeRotationY((-headingDeg * Math.PI) / 180).setPosition(x, 0, z);
     solid.push(...truck(cab, box, high).map((piece) => harboured(piece.applyMatrix4(place), HARBOUR.paint, MAST)));
-    const glass = windscreen({ open: GLASS, drawn: CURTAIN, awake: 0x573718 }[behind]).applyMatrix4(place);
+    const glass = windscreen({ open: GLASS, drawn: CURTAIN, awake: 0x3b2611 }[behind]).applyMatrix4(place);
     solid.push(harboured(glass, behind === 'awake' ? HARBOUR.light : HARBOUR.paint, MAST));
     for (const mark of MARKS) {
       lamp(city, new Vector3(...mark).applyMatrix4(place).toArray(), 0.06, AMBER);

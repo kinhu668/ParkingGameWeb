@@ -665,7 +665,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   },
   // 天邊的海灣、大橋、碼頭、工廠與城市：離中心 410 公尺以內，再遠鏡頭就看不到了。
   restSkyline: {
-    environment: 'open_lot', left: -1346, right: 1333, back: -1336, front: 1352, top: 319, bottom: -1.2, signs: [], triangles: { low: 5_000, high: 11_000 }, reach: null,
+    environment: 'open_lot', left: -1346, right: 1333, back: -1336, front: 1352, top: 319, bottom: -1.2, signs: [], triangles: { low: 6_000, high: 12_500 }, reach: null,
   },
 };
 
