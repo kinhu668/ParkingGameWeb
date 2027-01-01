@@ -862,23 +862,34 @@ function dropLoadingText(): void {
   document.querySelector('#loading')?.remove();
 }
 
-/** 要用的房子下載好了才開始。沒下載到（斷線、剛好換了新版）就說一聲，給一顆重新整理的按鈕。 */
+/** 房子下載了這麼久還沒到，就先說一聲。 */
+const DOWNLOAD_PATIENCE_MS = 20_000;
+
+/**
+ * 要用的房子下載好了才開始。沒下載到（斷線、剛好換了新版）或等太久，就說一聲，給一顆重新整理的按鈕；
+ * 只是慢的話照樣等，到了就開始。
+ */
 function startWithBuildings(ids: readonly SiteBuildingId[], start: () => void): void {
-  loadSiteBuildings(ids).then(
-    () => {
-      start();
-      dropLoadingText();
-    },
-    () => {
-      const notice = showChoicesNotice('download-notice', t('download.failed'), []);
-      const ui = createUiBuilder();
-      ui.button('notice-reload', 'hud-panel hud-button', notice, 'download.reload', () => {
-        window.location.reload();
-      });
-      ui.refreshTexts();
-      dropLoadingText();
-    },
-  );
+  let notice: HTMLElement | undefined;
+  const say = (): void => {
+    if (notice !== undefined) {
+      return;
+    }
+    notice = showChoicesNotice('download-notice', t('download.unfinished'), []);
+    const ui = createUiBuilder();
+    ui.button('notice-reload', 'hud-panel hud-button', notice, 'download.reload', () => {
+      window.location.reload();
+    });
+    ui.refreshTexts();
+    dropLoadingText();
+  };
+  const patience = window.setTimeout(say, DOWNLOAD_PATIENCE_MS);
+  loadSiteBuildings(ids).then(() => {
+    window.clearTimeout(patience);
+    notice?.remove();
+    start();
+    dropLoadingText();
+  }, say);
 }
 
 /**

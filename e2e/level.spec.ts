@@ -167,12 +167,41 @@ test('街景沒有下載到：畫面說一聲，按「重新整理」就能玩',
   await page.goto('/?level=w1_l01&lang=zh-TW&intro=off');
 
   const notice = page.locator('#download-notice');
-  await expect(notice).toContainText('遊戲沒有下載完');
+  await expect(notice).toContainText('遊戲還沒有下載完');
   await expect(page.locator('#loading')).toHaveCount(0);
   expect(await page.evaluate(() => window.__parkingGame === undefined)).toBe(true);
 
   await page.unrouteAll();
   await notice.locator('#notice-reload').click();
+  await page.waitForFunction(() => window.__parkingGame !== undefined);
+  await expect(notice).toHaveCount(0);
+});
+
+test('街景下載了 20 秒還沒到：畫面說一聲，到了就照樣開始', async ({ context }) => {
+  const page = await context.newPage();
+  await page.clock.install();
+  let arrive = (): void => undefined;
+  const asked = new Promise<void>((resolve) => {
+    void page.route('**/storefront-*.js', async (route) => {
+      resolve();
+      await new Promise<void>((answer) => {
+        arrive = answer;
+      });
+      await route.continue();
+    });
+  });
+  // 這一頁的 goto 不等「載入中」不見：這裡就是要看它還在的時候。
+  await page.goto('/?level=w1_l01&lang=zh-TW&intro=off', { waitUntil: 'commit' });
+  await asked;
+  await page.clock.fastForward(19_000);
+  const notice = page.locator('#download-notice');
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator('#loading')).toBeVisible();
+  await page.clock.fastForward(2_000);
+  await expect(notice).toContainText('遊戲還沒有下載完');
+  await expect(page.locator('#loading')).toHaveCount(0);
+
+  arrive();
   await page.waitForFunction(() => window.__parkingGame !== undefined);
   await expect(notice).toHaveCount(0);
 });

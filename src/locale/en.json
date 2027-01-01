@@ -157,7 +157,7 @@
   "level.w5_l06.name": "The Parking Tower",
   "level.w5_l07.name": "Midnight Car Meet",
   "level.unknown": "Unknown level. Available:",
-  "download.failed": "The game did not finish downloading. Check your connection, then reload.",
+  "download.unfinished": "The game has not finished downloading. Check your connection, or reload.",
   "download.reload": "Reload",
   "show.unknown": "Unknown showcase object. Available:",
   "bench.running": "Benchmark running…",
