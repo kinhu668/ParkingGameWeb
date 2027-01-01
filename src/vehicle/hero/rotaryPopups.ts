@@ -10,12 +10,12 @@ import { FRONT_VIEW, TOP_VIEW, type Field } from './surface';
 
 /** 轉軸（蓋子的後緣）與掀起來的角度。 */
 const HINGE: Point = [0.606, 0.697, -1.533];
-const RAISED_RAD = (55 * Math.PI) / 180;
+const RAISED_RAD = (38 * Math.PI) / 180;
 /** 燈座的正面：燈中心的前後位置、往外側退多少；燈的範圍，燈座的下緣（藏在引擎蓋的洞裡）。 */
-const FACE_Z_M = -1.768;
-const SWEEP = 0.16;
-const BEAM_X: FlatKnot = [0.48, 0.663];
-const BEAM_Y: FlatKnot = [0.668, 0.798];
+const FACE_Z_M = -1.8;
+const SWEEP = 0.25;
+const BEAM_X: FlatKnot = [0.474, 0.672];
+const BEAM_Y: FlatKnot = [0.586, 0.728];
 const POD_LOW_Y_M = 0.56;
 
 export function buildRotaryPopups(
@@ -94,16 +94,17 @@ function buildLampUnit(skin: Skin, body: Buckets<HeroPart>, a: Point, b: Point):
     [0, 0, 0.004, 0.004],
   );
   // 側壁很淺：蓋子往後斜下去，深一點就會從蓋子上穿出來。
-  housing(face, body.of('trim'), FRONT_VIEW, outline, face.rect(FRONT_VIEW, BEAM_X, BEAM_Y, 0.024), 0.006);
-  const beam = new Skin(dome(0.01, 0.006), skin.grain);
-  beam.border(body.of('chrome'), beam.rect(FRONT_VIEW, inset(BEAM_X, 0.002), inset(BEAM_Y, 0.002), 0.023), [
+  housing(face, body.of('trim'), FRONT_VIEW, outline, face.rect(FRONT_VIEW, BEAM_X, BEAM_Y, 0.028), 0.006);
+  // 玻璃的中間比燈座凸 3 公釐，四邊的框才夠淺，斜斜看過去不會從縫裡看穿。
+  const beam = new Skin(dome(-0.003, 0.006), skin.grain);
+  beam.border(body.of('chrome'), beam.rect(FRONT_VIEW, inset(BEAM_X, 0.002), inset(BEAM_Y, 0.002), 0.027), [
     [0.008, 0.004, -30],
     [0.005, 0.0005, 0],
     [0.002, 0.001, 40],
     [0, 0.004, 90],
     [0, 0.03, 90],
   ]);
-  const glass = beam.rect(FRONT_VIEW, inset(BEAM_X, 0.01), inset(BEAM_Y, 0.01), 0.016);
+  const glass = beam.rect(FRONT_VIEW, inset(BEAM_X, 0.01), inset(BEAM_Y, 0.01), 0.02);
   if (skin.fine) {
     bowl(body.of('headlight'), glass, 0.006, 0.05);
     beam.fill(body.of('lens'), FRONT_VIEW, glass, [], 0, 0.002);

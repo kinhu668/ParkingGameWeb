@@ -219,7 +219,7 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
         { at: [-0.1, 0.017], radius: 0.024, needle: 0.6, marks: 4, step: 0, red: 1 },
         { at: [-0.096, -0.035], radius: 0.024, needle: 0.5, marks: 4, step: 0, red: 1 },
         { at: [-0.02, 0], radius: 0.05, needle: 0.11, marks: 9, step: 1, red: 0.84 },
-        { at: [0.088, 0], radius: 0.05, needle: 0, marks: 10, step: 20, red: 1 },
+        { at: [0.088, 0], radius: 0.05, needle: 0, marks: 9, step: 20, red: 1 },
       ],
       bars: false, ...BLACK_FACE, ring: look(0x2a2b2e, 0.4, 0.4), glow: [0.14, 0.55],
     },

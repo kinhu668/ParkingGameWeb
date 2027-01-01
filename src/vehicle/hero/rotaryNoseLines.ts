@@ -26,8 +26,6 @@ export const rotaryBumperField: Field = (x, y, z) => {
 /** 正對著複合燈看：同時朝前、朝外、微微朝上。 */
 export const LAMP_VIEW = slantChart([0.435, 0.455, -1.535], [0.4, 0.05, -0.915], 0.4);
 
-export type RotaryNoseLines = ReturnType<typeof rotaryNoseLines>;
-
 /** cover 是連著車牌底座的保險桿。 */
 export function rotaryNoseLines(cover: Skin) {
   const line = (...knots: readonly FlatKnot[]) => cover.trace(FRONT_VIEW, knots);
