@@ -404,8 +404,9 @@ vFluteAxis = mat3( viewMatrix ) * mat3( carMatrix ) * ( abs( normal.x ) > 0.9 ? 
         'void main() {',
         `varying vec3 vGloss;\nvarying vec4 vCabin;\nvarying vec3 vCarRay;\nvarying vec3 vFluteAxis;\n${CABIN}\nvoid main() {\nfloat carThrough = 0.0;`,
       ],
-      ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vGloss.x;'],
-      ['#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vGloss.y;'],
+      // 細得不到一個像素的三角形（輪圈、煞車盤的邊），頂點上的值會推到範圍外面：不夾住就閃出一個一個亮點。
+      ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ndiffuseColor.rgb = clamp( diffuseColor.rgb, 0.0, 1.0 );\nroughnessFactor = clamp( vGloss.x, 0.05, 1.0 );'],
+      ['#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = clamp( vGloss.y, 0.0, 1.0 );'],
       [
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
