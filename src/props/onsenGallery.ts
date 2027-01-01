@@ -167,7 +167,8 @@ function range(shop: ShowaShop): void {
     }, true);
     solid.push(
       rod([-50.5, 4.62, -3], [-50.3, 4.75, -5.6], 0.08, 0.06, 0x2a2c30, low ? 4 : 7),
-      only(bar([-50.52, 4.5, -2.2], [-50.5, 4.62, -3.1], 0.22, 0x6e4426), 'front', 'left', 'right', 'up', 'down'),
+      // 槍托抵在肩膀前面。
+      only(bar([-50.52, 4.48, -2.8], [-50.48, 4.62, -3.7], 0.22, 0x6e4426), 'front', 'left', 'right', 'up', 'down'),
     );
     standing(room, -48.4, -2.3, Math.PI - 0.35, {
       top: 0xb4552f, trousers: 0x37415a, skin: 0xe0b089, hair: 0x2a1c14, longHair: true, tall: 0.68, nod: -0.1, hands: [[-0.4, 3.6, 0.7], [0.4, 3.6, 0.7]],
