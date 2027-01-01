@@ -344,10 +344,13 @@ float cabinGap( vec3 p, float rows, out float part ) {
   if ( rows > 0.5 ) {
     // 後座是一整張長椅，兩個頭枕；第三排與第二排一樣。
     float back = p.z - 0.84;
-    back -= 0.84 * step( 0.42, back ) * step( 1.5, rows );
+    // 兩排的交界：一步最多跨到那裡再多一點，才不會從第三排直接跳過第二排的頭枕。
+    float border = rows > 1.5 ? abs( back - 0.37 ) + 0.03 : 1e3;
+    back -= 0.84 * step( 0.37, back ) * step( 1.5, rows );
     float other;
     float bench = chairGap( max( abs( p.x ) - 0.38, 0.0 ), x, vec2( p.y - 0.02, back ), other );
     if ( bench < gap ) { gap = bench; part = other; }
+    gap = min( gap, border );
   }
   float wheel = wheelGap( p - vec3( driverSide * 0.37, 0.33, - 0.42 ) );
   if ( wheel < gap ) { gap = wheel; part = 2.0; }
