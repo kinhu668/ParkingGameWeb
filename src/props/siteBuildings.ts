@@ -93,12 +93,12 @@ const BUILDERS = {
   parkingTower: { baseFt: 0, load: () => import('./parkingTower').then((m) => ({ create: m.createParkingTower, light: { lights: m.PARKING_TOWER_LIGHTS, solids: m.PARKING_TOWER_SOLIDS } })) },
   towerWest: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerWest })) },
   towerEast: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerEast })) },
-  towerStreetside: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerStreetside })) },
-  towerSkyline: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerSkyline })) },
+  towerStreetside: { baseFt: 0, load: () => import('./towerStreetside').then((m) => ({ create: m.createTowerStreetside })) },
+  towerSkyline: { baseFt: 0, load: () => import('./towerSkyline').then((m) => ({ create: m.createTowerSkyline })) },
   restStop: { baseFt: 0, load: () => import('./restStop').then((m) => ({ create: m.createRestStop, light: { lights: m.REST_STOP_LIGHTS, solids: m.REST_STOP_SOLIDS } })) },
   restLot: { baseFt: 0, load: () => import('./restLot').then((m) => ({ create: m.createRestLot, light: { lights: m.REST_LOT_LIGHTS, solids: [] } })) },
-  restRamps: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestRamps })) },
-  restSkyline: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestSkyline })) },
+  restRamps: { baseFt: 0, load: () => import('./restRamps').then((m) => ({ create: m.createRestRamps })) },
+  restSkyline: { baseFt: 0, load: () => import('./restSkyline').then((m) => ({ create: m.createRestSkyline })) },
 } satisfies Record<string, Builder>;
 
 export type SiteBuildingId = keyof typeof BUILDERS;

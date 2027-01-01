@@ -63,7 +63,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline', 'restRamps', 'restSkyline',
+  'towerWest', 'towerEast',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -655,6 +655,20 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   onsenStreetside: { environment: 'city_street', left: -17.2, right: 74.8, back: -203.1, front: 203.1, top: 18.9, bottom: -0.4, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
   // 街底的旅館、河的兩頭、一圈山。
   onsenHills: { environment: 'city_street', left: -622, right: 660, back: -706, front: 696, top: 242, bottom: -9, signs: [], triangles: { low: 5_000, high: 18_000 }, reach: null },
+  // 四根桿子、兩頭之外各一根遠的、接到兩邊的線與深處的三個人。
+  towerStreetside: { environment: 'city_street', left: 26, right: 47, back: -209, front: 217.5, top: 36.4, signs: [], triangles: { low: 6_000, high: 22_000 }, reach: null },
+  // 房子後面的六棟大樓與巷子兩頭的大馬路；葉子有一點在地面下。
+  towerSkyline: {
+    environment: 'city_street', left: -246.5, right: 279.5, back: -294.5, front: 296, top: 170.5, bottom: -3.2, signs: [], triangles: { low: 6_000, high: 19_000 }, reach: null,
+  },
+  // 三條高架的匝道，兩頭一直拉到霧裡；地面在 y = 0，橋墩的基礎埋下去一點。
+  restRamps: {
+    environment: 'open_lot', left: -1338, right: 1231, back: -405, front: 1085.5, top: 128.5, bottom: -2.4, signs: [], triangles: { low: 10_000, high: 31_000 }, reach: null,
+  },
+  // 天邊的海灣、大橋、碼頭、工廠與城市：離中心 410 公尺以內，再遠鏡頭就看不到了。
+  restSkyline: {
+    environment: 'open_lot', left: -1346, right: 1333, back: -1336, front: 1352, top: 319, bottom: -1.2, signs: [], triangles: { low: 5_000, high: 11_000 }, reach: null,
+  },
 };
 
 interface Corner {

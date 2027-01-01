@@ -71,27 +71,3 @@ export const createTowerWest = draft(
   ],
 );
 export const createTowerEast = draft('towerEast', row(-62, [[7.6, 9], [7.32, 6.6], [6.7, 9.6], [7.92, 9.6], [7.01, 6.6], [7.62, 6.6], [7.32, 6.6], [6.7, 9.6], [7.92, 9.6], [7.01, 6.6], [7.62, 6.6], [7.32, 6.6], [6.7, 9.6], [7.92, 9.6], [7.01, 6.6], [7.62, 6.6]], 8, TOWNS));
-export const createTowerStreetside = draft('towerStreetside', [], [44, 20, -8, -34].map((z) => pole(13.84, z, 0.3, 11, 0xa9a79f)));
-export const createTowerSkyline = draft('towerSkyline', [
-  [-26, -8, 0, 34, -16, -1, 0x9fa9b0],
-  [-24, -8, 0, 26, 2, 19, 0xc2b7a6],
-  [-40, -12, 0, 46, -44, -20, 0x8a97a2],
-  [-34, -10, 0, 38, 24, 46, 0xb4b0a8],
-  [30, 52, 0, 40, -40, -14, 0xa3adb4],
-  [32, 54, 0, 31, 8, 30, 0xc4bcae],
-  [-70, 80, 0, 30, -86, -74, 0xa9b4bc],
-  [-70, 80, 0, 24, 78, 90, 0xb4b0a8],
-]);
-
-// ── 5-7（店：正面朝南；其餘直接用關卡的座標） ──
-const DECK = 0x9a9ea0;
-export const createRestRamps = draft('restRamps', [], [
-  [-90, 90, 11, 13.5, -54, -44, DECK],
-  [-96, 98, 18, 20.5, -84, -74, DECK],
-  ...[-75, -45, -15, 15, 45, 75].flatMap((x): Box[] => [[x - 1, x + 1, 0, 11, -50, -48, DECK], [x - 1, x + 1, 0, 18, -80, -78, DECK]]),
-]);
-export const createRestSkyline = draft('restSkyline', [], [
-  [-420, 420, 0, 22, -560, -550, 0x0d1424],
-  ...[78, 222].map((x): Box => [x - 2, x + 2, 0, 76, -334, -326, 0x5f7086]),
-  [-80, 380, 23, 25, -333, -327, 0x39465a],
-]);

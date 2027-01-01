@@ -1,7 +1,7 @@
-// 日本的電線桿：5-1 縣道旁整齊的一排、5-3 商店街線多得像蜘蛛網的一排共用。
+// 日本的電線桿：5-1 縣道旁整齊的一排、5-3 商店街線多得像蜘蛛網的一排、5-6 小巷裡嵌在牆縫中的一排共用。
 // 一頭大一頭小的水泥桿、左右交替的踏腳釘、黃黑護板、鍍鋅的橫擔、白瓷礙子、灰色的變壓器、通信的粗纜線與接續盒、路燈。
 // 桿子一根一個實例：擋在鏡頭與車之間的那一根自己淡掉；電線很細，不跟著淡。
-// 單位是英尺。桿子自己的座標：原點在桿腳、電線沿著 X、馬路在 +Z；馬路在北邊的那一排整根轉半圈。
+// 單位是英尺。桿子自己的座標：原點在桿腳、電線沿著 X、馬路在 +Z；馬路在北邊的那一排整根轉半圈，在西邊的轉四分之一圈。
 import { CylinderGeometry, Group, InstancedMesh, Matrix4, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ftToM } from '../core/units';
@@ -20,22 +20,21 @@ import { wire } from './wires';
 const [CONCRETE, STEEL, PORCELAIN, CAN] = [0xb9b4a7, 0x9da2a0, 0xe6e4dc, 0xb0b5b1] as const;
 const [YELLOW, BLACK, CABLE] = [0xdba514, 0x23221f, 0x2a2722] as const;
 /** 桿腳與桿頂的半徑。 */
-const [FOOT, HEAD] = [0.59, 0.325] as const;
+const GIRTH = [0.59, 0.325] as const;
 
 // ── 零件 ─────────────────────────────────────────────────────────────────
 
 type RadiusAt = (y: number) => number;
-const taper = (top: number): RadiusAt => (y) => FOOT + ((HEAD - FOOT) * y) / top;
+const taper = (top: number, [foot, head]: Spot = GIRTH): RadiusAt => (y) => foot + ((head - foot) * y) / top;
 
 /** 水泥桿：腳邊濺髒了，越往上越乾淨，橫擔底下又流了一點髒水；兩道模板的接縫。 */
-function shaft(top: number, low: boolean): BufferGeometry[] {
+function shaft(top: number, low: boolean, [foot, head]: Spot = GIRTH): BufferGeometry[] {
   const sides = low ? 9 : 20;
-  const radiusAt = taper(top);
   const tone = (y: number): number => 0.72 + 0.3 * Math.min(1, y / 5) - 0.14 * Math.max(0, (y - top + 11) / 11);
-  const trunk = new CylinderGeometry(HEAD, FOOT, top, sides, low ? 3 : 9, true).translate(0, top / 2, 0);
-  const cap = new SphereGeometry(HEAD, sides, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, top, 0);
+  const trunk = new CylinderGeometry(head, foot, top, sides, low ? 3 : 9, true).translate(0, top / 2, 0);
+  const cap = new SphereGeometry(head, sides, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, top, 0);
   const seams = low ? [] : [-1, 1].map((side) => {
-    const [a, b] = [radiusAt(0) + 0.012, HEAD + 0.012];
+    const [a, b] = [foot + 0.012, head + 0.012];
     const face = [[0.025, 0, a], [0.025, top, b], [-0.025, top, b], [-0.025, 0, a]].map(([x = 0, y = 0, z = 0]) => new Vector3(-x, y, z));
     return polygons([face], shade(CONCRETE, 0.78), new Vector3(0, top / 2, 0)).rotateY(side * 1.2 + (side > 0 ? 0 : Math.PI));
   });
@@ -69,13 +68,13 @@ function guard([from, to]: Spot, radiusAt: RadiusAt, low: boolean): BufferGeomet
   return [...stripes, ...(low ? [] : [band(from + 0.12), band(to - 0.12)])];
 }
 
-/** 踏腳釘：左右交替，每 45 公分一根，從一人高的地方開始。 */
-function steps([from, to]: Spot, radiusAt: RadiusAt, low: boolean): BufferGeometry[] {
+/** 踏腳釘：左右交替，每 45 公分一根，從一人高的地方開始；turn 是往馬路那一邊轉多少。 */
+function steps([from, to]: Spot, radiusAt: RadiusAt, low: boolean, turn = 0): BufferGeometry[] {
   const apart = low ? 2.4 : 0.74;
   return Array.from({ length: Math.floor((to - from) / apart) }, (_, index) => {
     const [side, y] = [index % 2 === 0 ? 1 : -1, from + index * apart];
     const root = radiusAt(y) - 0.03;
-    return only(bar([side * root, y, 0], [side * (root + 0.56), y + 0.02, 0], low ? 0.08 : 0.06, 0x868b8a), 'left', 'right', 'up', 'down', 'front');
+    return only(bar([side * root, y, 0], [side * (root + 0.56), y + 0.02, 0], low ? 0.08 : 0.06, 0x868b8a), 'left', 'right', 'up', 'down', 'front').rotateY(-side * turn);
   });
 }
 
@@ -258,7 +257,47 @@ const DENSE: PoleStyle = {
 /** 5-3 的街燈：燈罩的下緣多高、往街上伸多遠。 */
 const LAMP = { y: 15.4, out: 3.3 } as const;
 
-const POLE_STYLES = { tidy: TIDY, dense: DENSE } as const;
+/** 5-6：11 公尺的桿子站在兩棟房子的牆縫裡，屋頂以下的橫擔只能往巷子伸，線才閃得過伸出來的招牌。 */
+const LANE_GIRTH = [0.49, 0.31] as const;
+const LANE: PoleStyle = {
+  top: 36.1,
+  shape: (low, far) => {
+    const radiusAt = taper(36.1, LANE_GIRTH);
+    const post = [
+      ...shaft(36.1, low, LANE_GIRTH), ...guard([0.1, 4.92], radiusAt, low),
+      ...crossArm(34.5, [-1.3, 4.6], [2.4], low), ...[-1, 1.8, 4.3].map((z) => pin(0.45, 34.62, z, low)),
+      ...crossArm(26.6, [-0.42, 5.5], [2.6], low), ...[3.9, 4.55, 5.2].map((z) => spool(0.45, 26.72, z, low, 1.2)),
+      ...crossArm(21.6, [-0.42, 4.7], [2.2], low), ...(low ? [3.6] : [3.05, 3.6]).map((z) => spool(0.45, 21.72, z, low, 0.8)),
+    ];
+    // 遠處的用一片鐵件代表底下的吊架：纜線到最後一根才不是斷在半空中。
+    return far ? [...post, only(block(0.4, 0.5, 20.4, 21.5, 4, 4.6, STEEL), 'left', 'right')] : [
+      ...post, ...steps([6.4, 26], radiusAt, low, 0.9), ...plates(radiusAt(8), low),
+      // 三條通信的纜線掛在同一支橫擔底下，接續盒一前一後，多出來的線盤成兩圈。
+      ...[4.1, 4.5].map((z) => only(block(0.4, 0.5, 20.2, 21.5, z - 0.05, z + 0.05, STEEL), 'front', 'left', 'right', 'back')),
+      closure(1.2, 21.04, 4.1, 2, low), closure(-3.4, 20.28, 4.5, 1.7, low), ...coil(-1, 20.62, 4.1, 0.6, 0.045, low), ...coil(2.1, 20.08, 4.5, 0.46, 0.035, low),
+      // 灰色的接線箱、貼著桿子下來的管線與接地線的護管。
+      only(block(-0.4, 0.4, 16.9, 18.4, 0.3, 0.84, 0x959a95), 'front', 'left', 'right', 'up', 'down'),
+      only(block(-0.26, 0.26, 12.7, 13.7, 0.3, 0.66, 0x5d6264), 'front', 'left', 'right', 'up', 'down'),
+      pipe([[-0.2, 0.05, -0.55], [-0.12, 21, -0.42]], 0.08, 0x86837a, low ? 4 : 7, 'open'), pipe([[0.34, 0.1, -0.34], [0.26, 8.6, -0.3]], 0.05, 0xb3b1a6, low ? 3 : 5, 'open'),
+      pipe([[0.16, 13.7, 0.44], [0.14, 16.9, 0.42]], 0.045, CABLE, low ? 3 : 5, 'open'),
+    ];
+  },
+  cans: (low) => [
+    ...crossArm(32.6, [0.3, 3.4], [], low), ...transformer(0, 28.6, 1.58, '30', low), ...[1.2, 2.4].flatMap((z) => cutout(0.45, 31.8, z)),
+    ...(low ? [] : [
+      lead([[0.45, 35.1, 1.8], [0.45, 33.6, 1.5], [0.45, 32.5, 1.2]]), lead([[0.45, 35.1, 4.3], [0.45, 33.7, 3.2], [0.45, 32.5, 2.4]]),
+      lead([[0.45, 31.65, 1.2], [0.42, 31.8, 1.85], [0.32, 31.85, 1.58]]), lead([[0.45, 31.65, 2.4], [0, 31.4, 2.6], [-0.32, 31.85, 1.58]]),
+      ...[3.9, 4.55, 5.2].map((z, index) => lead([[-0.3 + 0.2 * index, 29, 2.3], [-0.1 + 0.2 * index, 28.2, 2.9], [0.45, 27.05, z]], 0.04)),
+    ]),
+  ],
+  lines: [
+    [21.34, 4.1, 0.09, 1.9], [20.6, 4.5, 0.07, 2.4], [26.98, 4.55, 0.045, 2], [35.16, 1.8, 0.036, 1.6], [35.16, 4.3, 0.036, 1.7],
+    [26.98, 3.9, 0.045, 1.8], [26.98, 5.2, 0.045, 2.2], [35.16, -1, 0.036, 1.5], [21.94, 3.6, 0.03, 1.6], [21.94, 3.05, 0.03, 1.9],
+  ],
+  few: [6, 5],
+};
+
+const POLE_STYLES = { tidy: TIDY, dense: DENSE, lane: LANE } as const;
 export type PoleStyleName = keyof typeof POLE_STYLES;
 
 // ── 一排桿子 ─────────────────────────────────────────────────────────────
@@ -277,14 +316,17 @@ export const isFullPole = ({ far, plain }: PolePlace): boolean => far !== true &
 
 export interface PoleRow {
   readonly style: PoleStyleName;
-  /** 由西到東；電線照這個順序一根接一根。 */
+  /** 由西到東，或由北到南；電線照這個順序一根接一根。 */
   readonly places: readonly PolePlace[];
   /** 馬路在桿子的哪一邊。 */
-  readonly road: 'north' | 'south';
+  readonly road: 'north' | 'south' | 'west';
 }
+/** 桿子要轉多少，馬路才在它的 +Z。 */
+const TURN = { south: 0, north: Math.PI, west: -Math.PI / 2 } as const;
 
 /** 桿子座標的一點在關卡的哪裡。 */
-export const onPole = ({ road }: Pick<PoleRow, 'road'>, { x, z }: PolePlace, [dx, y, out]: Point): Point => (road === 'south' ? [x + dx, y, z + out] : [x - dx, y, z - out]);
+export const onPole = ({ road }: Pick<PoleRow, 'road'>, { x, z }: PolePlace, [dx, y, out]: Point): Point =>
+  (road === 'south' ? [x + dx, y, z + out] : road === 'north' ? [x - dx, y, z - out] : [x - out, y, z + dx]);
 
 /** 一排電線桿：完整的、簡單的、變壓器各一個實例網格；簡單的離得遠，擋不到鏡頭。 */
 export function createPoles(name: string, row: PoleRow, detail: VehicleDetail): Group {
@@ -300,7 +342,7 @@ export function createPoles(name: string, row: PoleRow, detail: VehicleDetail): 
     const mesh = new InstancedMesh(mergeGeometries(pieces).scale(scale, scale, scale), material, at.length);
     mesh.name = `${name}:${kind}`;
     [mesh.castShadow, mesh.receiveShadow] = [true, true];
-    at.forEach(({ x, z }, index) => mesh.setMatrixAt(index, new Matrix4().makeRotationY(road === 'south' ? 0 : Math.PI).setPosition(ftToM(x), 0, ftToM(z))));
+    at.forEach(({ x, z }, index) => mesh.setMatrixAt(index, new Matrix4().makeRotationY(TURN[road]).setPosition(ftToM(x), 0, ftToM(z))));
     group.add(mesh);
     return mesh;
   };
