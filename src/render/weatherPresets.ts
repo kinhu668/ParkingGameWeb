@@ -515,7 +515,8 @@ export const WEATHER_PRESETS: Readonly<Record<WeatherId, WeatherPreset>> = {
   // 下雪的夜晚：低雲與地上的雪把燈光散開，暗處比雨夜亮、偏藍；融雪的水讓路面一直是濕的，但沒有雨滴的漣漪。
   snow_night: {
     sky: { ...RAIN_SKY, intensity: 0.03, environmentIntensity: 0.05, overcast: 0.95 },
-    sun: { color: 0x9db4e6, intensity: 0.34, azimuthDeg: 215, elevationDeg: 50 },
+    // 雪雲遮著月亮：很淡，影子看不出邊。
+    sun: { color: 0x9db4e6, intensity: 0.12, azimuthDeg: 215, elevationDeg: 50 },
     fog: { color: 0x27303f, nearM: ftToM(60), farM: ftToM(560), groundColor: 0x10141c },
     hemisphere: { skyColor: 0x5b6c94, groundColor: 0x2b3040, intensity: 0.5 },
     ground: { ...RAINY_GROUND, film: { reflectance: 0.045, grazing: 0.6, streak: 0.25, glints: 6, ripples: 0 } },

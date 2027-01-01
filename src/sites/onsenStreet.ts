@@ -64,7 +64,9 @@ export const ONSEN_STREET: SitePlan = {
   steam: [
     // 溫泉水流進河裡；足湯的池子。
     { rect: [3, -150, ONSEN_BANK - 3, 150], heightFt: -7, puffs: 44, sizeFt: 9, riseFt: 9, strength: 0.2 },
-    { rect: [-31, -13, -25, 13], heightFt: 1.3, puffs: 14, sizeFt: 3.2, riseFt: 6, strength: 0.34 },
+    { rect: [-28, -6, -24.7, 14.5], heightFt: 1.2, puffs: 14, sizeFt: 3.2, riseFt: 6, strength: 0.34 },
+    // 溫泉饅頭店的蒸籠。
+    { rect: [-18, 103.5, -16.6, 110], heightFt: 5, puffs: 6, sizeFt: 2, riseFt: 4, strength: 0.3 },
   ],
   firstLook: { eye: [-9, 13, 112], lookAt: [-1, 9, 0], fovDeg: 46 },
 };
