@@ -311,6 +311,15 @@ export interface HillPlan {
   readonly bridge?: true;
 }
 
+/** 標題畫面的鏡頭放在玩家車子的哪裡（render/titleCamera.ts）。 */
+export interface TitleShot {
+  /** 從車尾正後方繞過去幾度：正 = 往車的左邊繞，180 = 車頭正前方。 */
+  readonly turnDeg: number;
+  /** 離車的中心多遠、離地多高。 */
+  readonly backFt: number;
+  readonly heightFt: number;
+}
+
 /** 一關的基地。有先後的清單（車、樹、燈）最重要的排前面：低畫質只取前幾個。 */
 export interface SitePlan {
   /** 停車場旁邊的街；null = 街道本身就是能開的地方，人行道是 blocks。 */
@@ -363,6 +372,8 @@ export interface SitePlan {
   readonly shadow: LevelBoundsFt;
   /** 過關鏡頭。 */
   readonly resultShot: ResultShot;
+  /** 標題畫面的鏡頭；不給 = 車尾的左斜後方。 */
+  readonly titleShot?: TitleShot;
   /** 停妥的那一刻先看這裡，再切到過關鏡頭：投幣停車場的鎖板正從車底升起來。 */
   readonly parkedLook?: ResultShot;
   /** 白天只有閃雙黃燈的看得到。 */

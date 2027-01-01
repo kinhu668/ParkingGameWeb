@@ -101,6 +101,7 @@ export const BRICK_GARAGE: SitePlan = {
   ],
   shadow: { minXFt: -50, maxXFt: 45, minZFt: -69, maxZFt: 90 },
   // 站在走道上往北看：車停在皮卡與木柱中間，後面是磚牆與高窗。
+  titleShot: { turnDeg: -15, backFt: 19, heightFt: 4.2 },
   resultShot: {
     eyeFt: [1, 6.4, -33.5],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 42 },

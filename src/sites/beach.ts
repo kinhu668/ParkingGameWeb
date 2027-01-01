@@ -141,6 +141,7 @@ export const BEACH: SitePlan = {
   openHorizon: 'all',
   shadow: { minXFt: -96, maxXFt: 96, minZFt: -80, maxZFt: 70 },
   // 山腳下往回看：整排車、沙灘、救生員的塔和海。
+  titleShot: { turnDeg: -26, backFt: 21, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-68, 13, -41],
     landscape: { carX: 0.22, carY: -0.28, fovDeg: 40 },

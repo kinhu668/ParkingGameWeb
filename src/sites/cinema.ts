@@ -292,6 +292,7 @@ export const CINEMA: SitePlan = {
   ],
   shadow: { minXFt: -118, maxXFt: 132, minZFt: -40, maxZFt: 60 },
   // 站在走道上往樓下看：車停在兩根柱子中間，後面牆上是一排海報。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-51, 4.5, 6],
     landscape: { carX: 0.35, carY: -0.3, fovDeg: 42 },

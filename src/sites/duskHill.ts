@@ -154,6 +154,7 @@ export const DUSK_HILL: SitePlan = {
   ],
   shadow: { minXFt: -165, maxXFt: 165, minZFt: -49, maxZFt: 39 },
   // 站在人行道上往西南看：斜著的一整排車、對面的房子一戶比一戶低，右邊是快下山的太陽。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [6, 8.5, -43],
     landscape: { carX: 0.02, carY: -0.28, fovDeg: 58 },

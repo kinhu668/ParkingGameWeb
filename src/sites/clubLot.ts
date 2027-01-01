@@ -353,6 +353,7 @@ export const CLUB_LOT: SitePlan = {
   ],
   shadow: { minXFt: -58, maxXFt: 152, minZFt: -108, maxZFt: 113 },
   // 站在走道西側往東看：車停在回收架旁邊，左上是店的招牌，後面是加油站。再往南，回收架就擋在中間了。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-10.5, 10, -63],
     landscape: { carX: 0.38, carY: -0.46, fovDeg: 61 },

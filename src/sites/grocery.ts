@@ -154,6 +154,7 @@ export const GROCERY: SitePlan = {
   // 並排停在我後面的那一台。
   litCars: [{ x: 0, z: 32.2, lights: 'hazard' }],
   // 花圃裡，停車再開的牌子在鏡頭後面：整面店在車的後面。
+  titleShot: { turnDeg: -28, backFt: 21, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-76, 9, 64],
     landscape: { carX: 0.24, carY: -0.3, fovDeg: 46 },

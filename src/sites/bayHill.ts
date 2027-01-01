@@ -112,6 +112,7 @@ export const BAY_HILL: SitePlan = {
   raised: [...NORTH.raised, ...SOUTH.raised],
   shadow: { minXFt: -165, maxXFt: 165, minZFt: -37, maxZFt: 37 },
   // 站在對向車道上往坡底看：車停在兩根垃圾桶的這一頭，後面是海灣與大橋。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-6, 8, -2],
     landscape: { carX: 0.25, carY: -0.3, fovDeg: 46 },

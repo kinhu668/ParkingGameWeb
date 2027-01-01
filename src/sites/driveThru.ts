@@ -257,6 +257,7 @@ export const DRIVE_THRU: SitePlan = {
     reflectionAt: { x: 1, z: -10 },
   },
   // 限高桿外面往回看：霓虹燈下的店與點餐的車道。
+  titleShot: { turnDeg: -135, backFt: 22, heightFt: 5.2 },
   resultShot: {
     eyeFt: [-3, 6, 73.5],
     landscape: { carX: 0.3, carY: -0.26, fovDeg: 38 },

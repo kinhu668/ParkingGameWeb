@@ -147,6 +147,7 @@ export const NEON_STREET: SitePlan = {
     [ARC_E, CROSS, 136, ARC_Z],
   ],
   shadow: { minXFt: -24, maxXFt: 96, minZFt: -80, maxZFt: 100 },
+  titleShot: { turnDeg: 14, backFt: 21, heightFt: 4 },
   resultShot: {
     // 車尾後面、矮牆外面：四個圓尾燈，再過去是馬路對面整排的招牌。
     eyeFt: [-37, 9, 7.5],

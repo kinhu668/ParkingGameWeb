@@ -108,6 +108,7 @@ export const KONBINI: SitePlan = {
   ],
   raised: [],
   shadow: { minXFt: -100, maxXFt: 100, minZFt: -50, maxZFt: 84 },
+  titleShot: { turnDeg: -55, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [4, 14.5, 46],
     landscape: { carX: -0.09, carY: -0.5, fovDeg: 44 },

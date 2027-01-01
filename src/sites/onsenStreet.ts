@@ -53,6 +53,7 @@ export const ONSEN_STREET: SitePlan = {
   groundCover: [],
   raised: [],
   shadow: { minXFt: -40, maxXFt: 90, minZFt: -70, maxZFt: 100 },
+  titleShot: { turnDeg: -18, backFt: 20, heightFt: 5 },
   resultShot: {
     // 前庭的北邊：左邊是旅館的玄關，車頭朝著鏡頭，後面是河。
     eyeFt: [50, 6.2, -20],

@@ -121,6 +121,7 @@ export const RAIN_HILL: SitePlan = {
   raised: [...NORTH.raised, ...SOUTH.raised],
   shadow: { minXFt: -165, maxXFt: 165, minZFt: -34, maxZFt: 60 },
   // 站在上坡往下看：停好的車亮著大燈，後面是一路往下、映著燈光的濕路面。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [28, 8.5, -5],
     landscape: { carX: 0.12, carY: -0.3, fovDeg: 56 },

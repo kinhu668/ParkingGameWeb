@@ -46,6 +46,7 @@ export const SHOWA_STREET: SitePlan = {
   groundCover: [],
   raised: [],
   shadow: { minXFt: -90, maxXFt: 100, minZFt: -34, maxZFt: 34 },
+  titleShot: { turnDeg: -24, backFt: 20, heightFt: 4.2 },
   resultShot: {
     eyeFt: [3, 5.2, 8.6],
     landscape: { carX: 0.42, carY: -0.3, fovDeg: 54 },

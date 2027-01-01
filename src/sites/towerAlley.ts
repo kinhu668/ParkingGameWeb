@@ -73,6 +73,7 @@ export const TOWER_ALLEY: SitePlan = {
   groundCover: [],
   raised: [],
   shadow: { minXFt: -30, maxXFt: 60, minZFt: -60, maxZFt: 100 },
+  titleShot: { turnDeg: 0, backFt: 20, heightFt: 5 },
   resultShot: {
     // 路中間，正對著塔門。
     eyeFt: [37, 5, 3],

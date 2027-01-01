@@ -54,6 +54,7 @@ export const ROOFTOP: SitePlan = {
   raised: [],
   shadow: { minXFt: WEST - 1.5, maxXFt: EAST + 1.5, minZFt: NORTH - 1.5, maxZFt: SOUTH + 1.5 },
   // 站在走道南邊往北看：車停在皮卡與樓梯間中間，後面是城市。
+  titleShot: { turnDeg: -24, backFt: 21, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-2, 6.6, -21],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 44 },

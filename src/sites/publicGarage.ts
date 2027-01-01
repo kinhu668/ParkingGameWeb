@@ -144,6 +144,7 @@ export const PUBLIC_GARAGE: SitePlan = {
   ],
   shadow: { minXFt: -91, maxXFt: 90, minZFt: -69, maxZFt: 147 },
   // 站在走道上往西南看：車停在兩台車中間，後面是往樓上的坡道。
+  titleShot: { turnDeg: 148, backFt: 22, heightFt: 4.2 },
   resultShot: {
     eyeFt: [6, 6.4, -21.5],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 40 },

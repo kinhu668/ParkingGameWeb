@@ -46,6 +46,7 @@ export const BASEMENT: SitePlan = {
   raised: [],
   shadow: { minXFt: -29, maxXFt: 29, minZFt: -32, maxZFt: 66 },
   // 站在斜線區的角落，看剛停好的車與走道盡頭的電梯間。
+  titleShot: { turnDeg: 161, backFt: 20, heightFt: 4.2 },
   resultShot: {
     eyeFt: [-8, 4.6, -27],
     landscape: { carX: 0.3, carY: -0.18, fovDeg: 45 },

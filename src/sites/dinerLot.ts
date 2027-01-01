@@ -218,6 +218,7 @@ export const DINER_LOT: SitePlan = {
   ],
   shadow: { minXFt: -96, maxXFt: 64, minZFt: -62, maxZFt: 62 },
   // 從走道西南邊往東北看：車停在店門口，後面是亮著的櫥窗與屋頂上的霓虹招牌。
+  titleShot: { turnDeg: -18, backFt: 22, heightFt: 4.5 },
   resultShot: {
     eyeFt: [20, 8, 13],
     landscape: { carX: 0.32, carY: -0.4, fovDeg: 52 },

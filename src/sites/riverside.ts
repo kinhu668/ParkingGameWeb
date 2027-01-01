@@ -59,6 +59,7 @@ export const RIVERSIDE: SitePlan = {
   groundCover: [],
   raised: [],
   shadow: { minXFt: -40, maxXFt: 62, minZFt: -96, maxZFt: 100 },
+  titleShot: { turnDeg: 172, backFt: 20, heightFt: 4.2 },
   resultShot: {
     // 書店門口：車子後面是整排的櫻花與河。
     eyeFt: [-22.2, 5, 13.2],

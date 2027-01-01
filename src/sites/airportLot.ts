@@ -155,6 +155,7 @@ export const AIRPORT_LOT: SitePlan = {
     reflectionAt: { x: -12, z: 28 },
   },
   // 繳費亭的車道上往回看：圍籬外的飛機、路燈下的車與接駁車。
+  titleShot: { turnDeg: 0, backFt: 22, heightFt: 6 },
   resultShot: {
     eyeFt: [-93, 6, 26.5],
     landscape: { carX: 0.3, carY: -0.24, fovDeg: 38 },
