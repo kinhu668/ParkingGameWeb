@@ -1,7 +1,7 @@
-// 存檔：每關的最佳星數、最佳時間與曾經拿過的挑戰，加上設定（語言、音效）。
+// 存檔：每關的最佳星數、最佳時間、最高分與曾經拿過的挑戰，加上設定（語言、音效）。
 // 不碰 DOM：Storage 由呼叫端注入（瀏覽器是 localStorage，測試給同樣形狀的物件）。
 // 關卡重做過的話（levelsRevision 比現在舊），讀檔時把那幾關的舊紀錄清掉一次，其他的照留。
-// 壞資料（不是 JSON、形狀不對、版本不符）一律當作沒存檔（只有紀錄裡的 challenges 壞了是當作空的、設定裡的 audio 壞了是當作沒有）；storage 不能用時遊戲照常，只是不保存。
+// 壞資料（不是 JSON、形狀不對、版本不符）一律當作沒存檔（只有紀錄裡的 challenges 壞了是當作空的、points 壞了是當作沒有分數、設定裡的 audio 壞了是當作沒有）；storage 不能用時遊戲照常，只是不保存。
 // 「已解鎖」不存在這裡：它由各關星數推導（level/progress.ts），存檔只有一個事實來源。
 import { isLocale, type Locale } from './i18n';
 
@@ -40,11 +40,13 @@ const MAX_STARS = 3;
 /** 存下來的星數：過關才會有紀錄，所以至少 1 顆。 */
 export type SavedStars = 1 | 2 | 3;
 
-/** 一關的最佳紀錄。星數、時間與挑戰各自取最好的，不一定來自同一次過關。 */
+/** 一關的最佳紀錄。星數、時間、分數與挑戰各自取最好的，不一定來自同一次過關。 */
 export interface LevelRecord {
   readonly stars: SavedStars;
   /** 最佳成績時間（秒）。 */
   readonly bestTimeS: number;
+  /** 最高分。加計分之前存的紀錄沒有它：要重玩一次才有。 */
+  readonly points?: number;
   /**
    * 曾經拿過的挑戰 id（歷次過關的聯集，不重複）。加這個欄位之前存的紀錄沒有它，讀進來是空的。
    * 存的是字串：這一版不認得的 id 照樣留著（之後的版本可能有）。
@@ -111,7 +113,13 @@ function parseLevelRecord(raw: unknown): LevelRecord | undefined {
   if (typeof bestTimeS !== 'number' || !Number.isFinite(bestTimeS) || bestTimeS < 0) {
     return undefined;
   }
-  return { stars, bestTimeS, challenges: parseChallenges(raw.challenges) };
+  const { points } = raw;
+  return {
+    stars,
+    bestTimeS,
+    ...(typeof points === 'number' && Number.isInteger(points) && points >= 0 ? { points } : {}),
+    challenges: parseChallenges(raw.challenges),
+  };
 }
 
 /**

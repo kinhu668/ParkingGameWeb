@@ -1,4 +1,4 @@
-// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界每一關一張卡，每張有編號、名稱、星數、最佳時間；
+// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界每一關一張卡，每張有編號、名稱、星數、最高分、最佳時間；
 // 還沒解鎖的顯示鎖頭、不能點。點已解鎖的卡由呼叫端換網址進關。
 // 還沒解鎖的世界一樣可以打開分頁：卡片上方寫還差幾顆星，裡面的關都鎖著。
 import { isTranslationKey, onLocaleChange, t, type TranslationKey } from '../core/i18n';
@@ -7,7 +7,7 @@ import { WORLDS, worldLevels } from '../level/levelCatalog';
 import type { LevelDefinition } from '../level/levelSchema';
 import { isUnlocked, isWorldUnlocked, starsToUnlockWorld } from '../level/progress';
 import { createUiBuilder, type UiBuilder } from './dom';
-import { formatStars, formatTime } from './format';
+import { formatPoints, formatStars, formatTime } from './format';
 
 /** 一張卡的狀態：unlocked = 可以點；locked = 還不能點（前一關還沒過，或它的世界還沒解鎖）。 */
 export type LevelCardState = 'unlocked' | 'locked';
@@ -24,6 +24,8 @@ export interface LevelCardView {
   readonly stars: number;
   /** 最佳時間（秒）；沒過關是 undefined。 */
   readonly bestTimeS: number | undefined;
+  /** 最高分；沒過關、或是加計分之前過的關是 undefined。 */
+  readonly points: number | undefined;
   /** 這個分頁正在玩／剛離開的那一關（還鎖著也照標：可能是用 `?level=` 直接進去的）。 */
   readonly current: boolean;
 }
@@ -48,6 +50,7 @@ export function levelCards(
       nameKey: isTranslationKey(nameKey) ? nameKey : undefined,
       stars: record?.stars ?? 0,
       bestTimeS: record?.bestTimeS,
+      points: record?.points,
       current: id === currentLevelId,
     };
   });
@@ -154,10 +157,14 @@ function addCards(
     }
 
     ui.element('span', 'level-card-stars', button).textContent = formatStars(card.stars);
-    const time = ui.element('span', 'level-card-time', button);
-    ui.translatedElement('span', 'level-card-time-label', time, 'select.bestTime');
+    const points = ui.element('span', 'level-card-best', button);
+    ui.translatedElement('span', 'level-card-best-label', points, 'select.bestPoints');
+    ui.element('span', 'level-card-best-value level-card-points', points).textContent =
+      card.points === undefined ? '—' : formatPoints(card.points);
+    const time = ui.element('span', 'level-card-best', button);
+    ui.translatedElement('span', 'level-card-best-label', time, 'select.bestTime');
     // 沒過關的時間顯示成 –:––.–。
-    ui.element('span', 'level-card-time-value', time).textContent = formatTime(
+    ui.element('span', 'level-card-best-value level-card-time-value', time).textContent = formatTime(
       card.bestTimeS ?? Number.NaN,
     );
     button.addEventListener('click', () => {

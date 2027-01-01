@@ -20,6 +20,8 @@ export interface LevelResult {
   readonly stars: SavedStars;
   /** 成績時間（秒）。 */
   readonly timeS: number;
+  /** 總分（level/points.ts）。 */
+  readonly points: number;
   /** 這一次拿到的挑戰 id。 */
   readonly challenges: readonly string[];
 }
@@ -124,8 +126,13 @@ export function bestChallenges(save: SaveData, levelId: string): readonly string
   return levelRecord(save, levelId)?.challenges ?? [];
 }
 
+/** 這一關存下來的最高分；沒過關、或是加計分之前過的關是 undefined。 */
+export function bestPoints(save: SaveData, levelId: string): number | undefined {
+  return levelRecord(save, levelId)?.points;
+}
+
 /**
- * 把一次過關的成績併進存檔：星數取大、時間取小、挑戰取聯集（各自取最好的，不一定來自同一次）。
+ * 把一次過關的成績併進存檔：星數取大、時間取小、分數取大、挑戰取聯集（各自取最好的，不一定來自同一次）。
  * 回傳新的存檔，不改傳進來的那一份。
  */
 export function recordResult(save: SaveData, levelId: string, result: LevelResult): SaveData {
@@ -134,7 +141,8 @@ export function recordResult(save: SaveData, levelId: string, result: LevelResul
     previous !== undefined && previous.stars > result.stars ? previous.stars : result.stars;
   const bestTimeS =
     previous !== undefined ? Math.min(previous.bestTimeS, result.timeS) : result.timeS;
+  const points = Math.max(previous?.points ?? 0, result.points);
   // 聯集：先前拿過的照原本的順序，後面接這一次新拿到的。
   const challenges = [...new Set([...(previous?.challenges ?? []), ...result.challenges])];
-  return { ...save, levels: { ...save.levels, [levelId]: { stars, bestTimeS, challenges } } };
+  return { ...save, levels: { ...save.levels, [levelId]: { stars, bestTimeS, points, challenges } } };
 }

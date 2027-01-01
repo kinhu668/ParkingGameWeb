@@ -18,7 +18,7 @@ import {
   STEPPED_FRAME_MS,
   W1_L01_HEAD_IN,
 } from './driving';
-import { challengeIdsInState, expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
+import { challengeIdsInState, expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, shownPoints, test } from './fixtures';
 
 /** 第 1 關：車從 (4, 55) ft 朝北出發，直行後左轉進西側那一排的空位（e2e/driving.ts 的 W1_L01_HEAD_IN）。 */
 const FIRST_LEVEL_ID = 'w1_l01';
@@ -37,7 +37,7 @@ interface SavedData {
   readonly levelsRevision: number;
   readonly levels: Record<
     string,
-    { readonly stars: number; readonly bestTimeS: number; readonly challenges: readonly string[] }
+    { readonly stars: number; readonly bestTimeS: number; readonly points: number; readonly challenges: readonly string[] }
   >;
   readonly settings: { readonly locale?: string };
 }
@@ -158,6 +158,7 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   // 停妥當下就寫進存檔：只有這一關，星數、時間與挑戰就是這一次的成績。車頭朝車位底部開進去 = 車頭入庫。
   const earnedChallenges = await challengeIdsInState(page, 'earned');
   expect(earnedChallenges).toContain('head_in');
+  const earnedPoints = await shownPoints(page);
   const expectedSave: SavedData = {
     version: 1,
     levelsRevision: LEVELS_REVISION,
@@ -165,6 +166,7 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
       [FIRST_LEVEL_ID]: {
         stars: earnedStars,
         bestTimeS: parked.elapsedS,
+        points: earnedPoints,
         challenges: earnedChallenges,
       },
     },
@@ -173,7 +175,7 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
   expect(parked.elapsedS).toBeGreaterThan(0);
   expect(await readSave(page)).toEqual(expectedSave);
 
-  // 回關卡選擇：第 1 關顯示同樣的星數與時間，下一關解鎖。
+  // 回關卡選擇：第 1 關顯示同樣的星數、分數與時間，下一關解鎖。
   await page.locator('#result-select').click();
   await expect(select).toBeVisible();
   expect(new URL(page.url()).searchParams.has('level')).toBe(false);
@@ -183,6 +185,7 @@ test('驗收：選關 → 停好車 → 結算有星 → 回選單星數還在�
     await expect(firstCard.locator('.level-card-stars')).toHaveText(
       '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars),
     );
+    await expect(firstCard.locator('.level-card-points')).toHaveText(earnedPoints.toLocaleString('en-US'));
     await expect(firstCard.locator('.level-card-time-value')).toHaveText(/^\d+:\d{2}\.\d$/);
     await expect(nextCard).toHaveAttribute('data-level', nextLevelId);
     await expect(nextCard).toHaveAttribute('data-state', 'unlocked');
@@ -220,9 +223,12 @@ test('結算的「重來」留在頁內；按 Enter 直接進下一關並保留�
   await expect(status).toBeVisible();
   const firstSave = await readSave(page);
   const firstChallenges = await challengeIdsInState(page, 'earned');
+  const firstPoints = await shownPoints(page);
+  await expect(page.locator('#result-record')).toHaveText('新紀錄');
   expect(firstSave?.levels[FIRST_LEVEL_ID]).toEqual({
     stars: first.stars,
     bestTimeS: first.elapsedS,
+    points: firstPoints,
     challenges: firstChallenges,
   });
 
@@ -239,13 +245,20 @@ test('結算的「重來」留在頁內；按 Enter 直接進下一關並保留�
   expect(page.url()).toBe(urlBefore);
   expect(await readSave(page)).toEqual(firstSave);
 
-  // 再過一次：星數取大、時間取小、挑戰取聯集（先前拿過的在前面）。
+  // 再過一次：星數取大、時間取小、分數取大、挑戰取聯集（先前拿過的在前面）。
   const second = await parkFirstLevel(page);
   await expect(status).toBeVisible();
   const secondChallenges = await challengeIdsInState(page, 'earned');
+  const secondPoints = await shownPoints(page);
+  await expect(page.locator('#result-record')).toHaveText(
+    secondPoints > firstPoints
+      ? `新紀錄比之前多 ${(secondPoints - firstPoints).toLocaleString('en-US')} 分`
+      : `最高 ${firstPoints.toLocaleString('en-US')} 分`,
+  );
   expect((await readSave(page))?.levels[FIRST_LEVEL_ID]).toEqual({
     stars: Math.max(first.stars ?? 0, second.stars ?? 0),
     bestTimeS: Math.min(first.elapsedS, second.elapsedS),
+    points: Math.max(firstPoints, secondPoints),
     challenges: [...new Set([...firstChallenges, ...secondChallenges])],
   });
 

@@ -46,6 +46,11 @@ export function formatTime(seconds: number): string {
   return `${minutes}:${String(secondsPart).padStart(2, '0')}.${tenths}`;
 }
 
+/** 分數文字：每三位一個逗號，兩種語言都一樣（例如 `8,760`）。 */
+export function formatPoints(points: number): string {
+  return points.toLocaleString('en-US');
+}
+
 /** 星數文字：拿到的是實心、沒拿到的是空心，一共 3 顆（例如 2 星 = `★★☆`）。 */
 export function formatStars(stars: number): string {
   const total = 3;

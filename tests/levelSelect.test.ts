@@ -25,6 +25,7 @@ describe('關卡選擇的卡片', () => {
       nameKey: 'level.w1_l01.name',
       stars: 0,
       bestTimeS: undefined,
+      points: undefined,
       current: false,
     });
     for (const card of cards.slice(1)) {
@@ -33,9 +34,9 @@ describe('關卡選擇的卡片', () => {
   });
 
   test('第 1 關過關：卡片顯示星數與最佳時間，下一張解鎖', () => {
-    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 12.5, challenges: [] });
+    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 12.5, points: 5000, challenges: [] });
     const cards = levelCards(levels, save, false);
-    expect(cards[0]).toMatchObject({ id: 'w1_l01', state: 'unlocked', stars: 2, bestTimeS: 12.5 });
+    expect(cards[0]).toMatchObject({ id: 'w1_l01', state: 'unlocked', stars: 2, bestTimeS: 12.5, points: 5000 });
     expect(cards[1]).toMatchObject({ state: 'unlocked', stars: 0, bestTimeS: undefined });
     expect(cards.slice(2).every((card) => card.state === 'locked')).toBe(true);
   });
@@ -46,7 +47,7 @@ describe('關卡選擇的卡片', () => {
   });
 
   test('目前的關卡：只有那一張標成目前，解鎖狀態、星數、時間不受影響', () => {
-    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 12.5, challenges: [] });
+    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 12.5, points: 5000, challenges: [] });
     const plain = levelCards(levels, save, false);
     const marked = levelCards(levels, save, false, 'w1_l02');
     expect(marked.filter((card) => card.current).map((card) => card.id)).toEqual(['w1_l02']);
@@ -77,7 +78,7 @@ describe('世界分頁的內容', () => {
     return worldLevels(1)
       .slice(0, count)
       .reduce(
-        (save, level) => recordResult(save, level.id, { stars: 1, timeS: 30, challenges: [] }),
+        (save, level) => recordResult(save, level.id, { stars: 1, timeS: 30, points: 5000, challenges: [] }),
         EMPTY_SAVE,
       );
   }

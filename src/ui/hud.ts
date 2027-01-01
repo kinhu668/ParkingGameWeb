@@ -30,7 +30,7 @@ import { createPausePanel, muteLabelKey, type AudioAccess } from './pausePanel';
 import {
   createResultsPanel,
   resultReadout,
-  type ChallengeContext,
+  type ResultContext,
   type LevelActions,
 } from './results';
 
@@ -257,7 +257,7 @@ export function createHud(
   actions: LevelActions,
   resume: () => void,
   controls: ControlsAccess,
-  challenges: ChallengeContext,
+  challenges: ResultContext,
   audio: AudioAccess,
   layout: SessionLayout,
   towerSign = false,

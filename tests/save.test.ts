@@ -48,7 +48,7 @@ const SAMPLE: SaveData = {
   version: SAVE_VERSION,
   levelsRevision: LEVELS_REVISION,
   levels: {
-    w1_l01: { stars: 3, bestTimeS: 7.5, challenges: ['time', 'head_in'] },
+    w1_l01: { stars: 3, bestTimeS: 7.5, points: 9550, challenges: ['time', 'head_in'] },
     w1_l03: { stars: 1, bestTimeS: 41.25, challenges: [] },
   },
   settings: { locale: 'en' },
@@ -196,7 +196,7 @@ describe('parseSave：形狀不對就整份不要', () => {
     expect(loadSave(storage)).toEqual(before);
 
     updateSave(storage, (save) =>
-      recordResult(save, 'w4_l01', { stars: 3, timeS: 28, challenges: ['time', 'no_collisions', 'few_moves'] }),
+      recordResult(save, 'w4_l01', { stars: 3, timeS: 28, points: 5000, challenges: ['time', 'no_collisions', 'few_moves'] }),
     );
     const after = loadSave(storage);
     expect(after.version).toBe(1);
@@ -255,7 +255,7 @@ describe('updateSave / levelRecord / withLocale', () => {
   });
 
   test('levelRecord：有紀錄回傳紀錄；沒過關、或 id 剛好是物件內建屬性名 → undefined', () => {
-    expect(levelRecord(SAMPLE, 'w1_l01')).toEqual({ stars: 3, bestTimeS: 7.5, challenges: ['time', 'head_in'] });
+    expect(levelRecord(SAMPLE, 'w1_l01')).toEqual({ stars: 3, bestTimeS: 7.5, points: 9550, challenges: ['time', 'head_in'] });
     expect(levelRecord(SAMPLE, 'w1_l02')).toBeUndefined();
     expect(levelRecord(SAMPLE, 'toString')).toBeUndefined();
     expect(levelRecord(SAMPLE, 'constructor')).toBeUndefined();
@@ -460,4 +460,14 @@ describe('音效設定（settings.audio）', () => {
     expect(parseSave(withRawAudio({ volume: 30, muted: true }))?.settings.audio?.music).toBe(true);
     expect(DEFAULT_AUDIO.music).toBe(true);
   });
+});
+
+test.each([['字串', '9000'], ['負的', -10], ['不是整數', 12.5], ['null', null]])('分數是%s：當作沒有分數，紀錄的其他部分照留', (_, points) => {
+  const save = parseSave({
+    version: 1,
+    levelsRevision: LEVELS_REVISION,
+    levels: { w1_l01: { stars: 3, bestTimeS: 7.5, points, challenges: ['time'] } },
+    settings: {},
+  });
+  expect(save?.levels).toEqual({ w1_l01: { stars: 3, bestTimeS: 7.5, challenges: ['time'] } });
 });

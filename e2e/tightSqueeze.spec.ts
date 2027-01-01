@@ -51,10 +51,18 @@ test('w4_l06 開出去：HUD 是「開出去」沒有角度；過了出口線就
   await expect(page.locator('#result-collisions')).toHaveText(`0 / ${MAX_COLLISIONS}`);
   await expect(page.locator('#result-angle')).toBeHidden();
 
+  // 分數：各項相加就是總分；沒有置中那一列，把數與零碰撞滿分。
+  await expect(page.locator('#result-center')).toBeHidden();
+  await expect(page.locator('.result-row[data-item="moves"]')).toHaveAttribute('data-points', '1500');
+  await expect(page.locator('.result-row[data-item="hits"]')).toHaveAttribute('data-points', '1500');
+  const items = await page.locator('.result-row:visible').evaluateAll((rows) => rows.map((row) => Number(row.getAttribute('data-points'))));
+  expect(items).toHaveLength(4);
+  await expect(page.locator('#result-points')).toHaveAttribute('data-points', String(items.reduce((total, each) => total + each, 0)));
+
   // 把數那一行與挑戰：開出去的關只有三項，沒有車頭／倒車入庫、置中、安全出車。
   const moves = page.locator('#result-moves');
   await expect(moves).toBeVisible();
-  await expect(moves).toHaveText(`${TARGET_MOVES} 把／目標 ${TARGET_MOVES} 把`);
+  await expect(moves).toHaveText(`${TARGET_MOVES}（目標 ${TARGET_MOVES}）`);
   const row = page.locator('#result-challenges');
   const shown = await row
     .locator('[data-challenge]')

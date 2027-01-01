@@ -576,39 +576,104 @@ body {
   border-color: rgb(255 212 94 / 0.6);
 }
 
-/* 結算的數字：時間、碰撞、角度誤差，並排（開出去的關沒有角度，只有兩欄；欄數跟著內容，整排置中）。 */
+/* 總分與最高分。 */
+.result-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--ui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-score[hidden],
+.result-record[hidden] {
+  display: none;
+}
+
+.result-points {
+  color: var(--ui-text);
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.result-record {
+  min-height: 24px;
+  color: var(--ui-text-dim);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-new {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 9px;
+  border-radius: 7px;
+  background: #ffd45e;
+  color: #17130a;
+  font-weight: 700;
+}
+
+/* 每一項一列：名稱、這一局的數字、長條、幾分。失敗的一局沒有分數，只有前兩欄。 */
 .result-rows {
   display: grid;
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  grid-template-rows: auto auto;
-  justify-content: center;
-  gap: 2px 30px;
+  gap: 6px;
   margin: 14px 0 0;
+  text-align: left;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 5.2em 6.6em minmax(48px, 1fr) 3em;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.result-row[hidden] {
+  display: none;
+}
+
+.result-row dd {
+  margin: 0;
 }
 
 .result-label {
   color: var(--ui-text-dim);
-  font-size: 12px;
-  letter-spacing: 0.08em;
 }
 
-.result-value {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.result-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.18);
 }
 
-/* 把數（「5 把／目標 4 把」）：數字下面自己一行。 */
-.result-moves {
-  margin-top: 10px;
-  font-size: 17px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.result-bar-fill {
+  display: block;
+  height: 100%;
+  background: #ffd45e;
 }
 
-/* 過關鏡頭把車移到畫面右邊（有基地資料的關，data-results="side"）：結算面板靠左、文字靠左，挑戰一項一行；
+.result-earned {
+  font-weight: 700;
+  text-align: right;
+}
+
+.hud-status[data-status='failed'] .result-row {
+  grid-template-columns: auto auto;
+  justify-content: center;
+}
+
+.hud-status[data-status='failed'] :is(.result-bar, .result-earned) {
+  display: none;
+}
+
+/* 過關鏡頭把車移到畫面右邊（有基地資料的關，data-results="side"）：結算面板靠左、文字靠左；
    直式畫面放在下面。開車用的資訊都收起來。 */
 [data-results='side']:has(#hud-status:not([hidden])) :is(.hud-speed, .hud-stats, .hud-controls, .hud-camera) {
   display: none;
@@ -622,7 +687,7 @@ body {
 
 [data-results='side'] #hud-status .hud-status-panel {
   box-sizing: border-box;
-  width: clamp(240px, 15vw + 150px, 400px);
+  width: clamp(350px, 15vw + 190px, 430px);
   padding: 24px 28px 22px;
   text-align: left;
   animation: result-in 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -640,13 +705,17 @@ body {
 }
 
 [data-results='side'] #hud-status .result-challenges {
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 16px;
+  justify-content: start;
+  gap: 6px 14px;
+  margin-top: 14px;
 }
 
-[data-results='side'] #hud-status :is(.result-rows, .panel-actions) {
+[data-results='side'] #hud-status :is(.result-score, .panel-actions) {
   flex-wrap: wrap;
+  justify-content: start;
+}
+
+[data-results='side'] #hud-status[data-status='failed'] .result-row {
   justify-content: start;
 }
 
@@ -663,11 +732,6 @@ body {
 
   [data-results='side'] #hud-status .hud-status-panel {
     width: min(100%, 440px);
-  }
-
-  [data-results='side'] #hud-status .result-challenges {
-    flex-flow: row wrap;
-    justify-content: start;
   }
 }
 
@@ -694,13 +758,28 @@ body {
     display: none;
   }
 
-  [data-results='side'] #hud-status :is(.result-challenges, .result-rows, .result-moves, .panel-actions) {
+  [data-results='side'] #hud-status :is(.result-challenges, .result-score, .result-record, .result-rows, .panel-actions) {
     flex: 1 0 100%;
+  }
+
+  [data-results='side'] #hud-status :is(.result-challenges, .result-rows, .panel-actions) {
     margin-top: 10px;
   }
 
-  [data-results='side'] #hud-status .result-value {
-    font-size: 18px;
+  [data-results='side'] #hud-status .result-score {
+    margin-top: 2px;
+  }
+
+  [data-results='side'] #hud-status .result-points {
+    font-size: 40px;
+  }
+
+  [data-results='side'] #hud-status .result-rows {
+    gap: 2px;
+  }
+
+  [data-results='side'] #hud-status .result-challenge {
+    font-size: 14px;
   }
 
   [data-results='side'] #hud-status .panel-actions {
@@ -714,10 +793,47 @@ body {
   }
 }
 
-/* 橫拿的手機：高度只有三百多，挑戰排成兩欄、字與間距收小，三顆按鈕都要在畫面裡（沒有鍵盤，按鍵提示不顯示）。 */
+/* 矮的手機直拿：總分與紀錄同一行、每一列再收小，車才露得出來。 */
+@media (max-width: 480px) and (max-height: 700px) and (orientation: portrait) {
+  [data-results='side'] #hud-status :is(.result-score, .result-record) {
+    flex: 0 1 auto;
+    margin-top: 0;
+  }
+
+  [data-results='side'] #hud-status .result-points {
+    font-size: 30px;
+  }
+
+  [data-results='side'] #hud-status .result-record {
+    font-size: 12px;
+  }
+
+  [data-results='side'] #hud-status :is(.result-challenges, .result-rows, .panel-actions) {
+    margin-top: 6px;
+  }
+
+  [data-results='side'] #hud-status .result-rows {
+    gap: 0;
+  }
+
+  [data-results='side'] #hud-status :is(.result-row, .result-challenge) {
+    font-size: 13px;
+  }
+
+  [data-results='side'] #hud-status .result-challenges {
+    gap: 2px 12px;
+  }
+}
+
+/* 橫拿的手機：高度只有三百多，標題與星星同一行、總分與紀錄同一行，字與間距收小，三顆按鈕都要在畫面裡（沒有鍵盤，按鍵提示不顯示）。 */
 @media (max-height: 480px) and (orientation: landscape) {
   [data-results='side'] #hud-status .hud-status-panel {
-    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    width: 380px;
+    padding: 10px 18px;
   }
 
   [data-results='side'] #hud-status .hud-status-title {
@@ -733,31 +849,43 @@ body {
     display: none;
   }
 
-  [data-results='side'] #hud-status .result-challenges:not([hidden]) {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 4px 12px;
-    margin-top: 8px;
+  [data-results='side'] #hud-status :is(.result-challenges, .result-rows, .panel-actions) {
+    flex: 1 0 100%;
+    margin-top: 6px;
+  }
+
+  [data-results='side'] #hud-status .result-score {
+    margin-top: 0;
+  }
+
+  [data-results='side'] #hud-status .result-points {
+    font-size: 30px;
+  }
+
+  [data-results='side'] #hud-status .result-record {
+    min-height: 0;
+    font-size: 13px;
+  }
+
+  [data-results='side'] #hud-status .result-rows {
+    gap: 0;
+  }
+
+  [data-results='side'] #hud-status .result-row {
+    font-size: 13px;
+  }
+
+  [data-results='side'] #hud-status .result-challenges {
+    gap: 2px 12px;
   }
 
   [data-results='side'] #hud-status .result-challenge {
     font-size: 13px;
   }
 
-  [data-results='side'] #hud-status .result-rows {
-    gap: 0 16px;
-    margin-top: 8px;
-    white-space: nowrap;
-  }
-
-  [data-results='side'] #hud-status .result-value {
-    font-size: 17px;
-  }
-
   [data-results='side'] #hud-status .panel-actions {
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   [data-results='side'] #hud-status .panel-button {
@@ -1254,7 +1382,7 @@ body {
 .level-card {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto auto;
   justify-items: start;
   align-content: start;
   gap: 4px;
@@ -1325,14 +1453,14 @@ body {
   letter-spacing: 0.1em;
 }
 
-.level-card-time {
+.level-card-best {
   display: flex;
   gap: 8px;
   color: var(--ui-text-dim);
   font-size: 13px;
 }
 
-.level-card-time-value {
+.level-card-best-value {
   color: var(--ui-text);
   font-variant-numeric: tabular-nums;
 }

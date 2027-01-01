@@ -1,4 +1,4 @@
-// 過關挑戰的 e2e：結算畫面星星下面那一排打鉤，以及存檔裡「曾經拿過」的聯集。
+// 過關挑戰的 e2e：結算畫面每一項分數下面那一排打鉤，以及存檔裡「曾經拿過」的聯集。
 // 車頭入庫與倒車入庫都在 w1_l01：直行 → 右轉進車位，或開過車位再倒進去（e2e/driving.ts 的兩條鍵盤路線）。
 // 「安全出車」在 w1_l03：起點停在車位裡，整條路倒著開（倒車出庫 → 沿走道倒退 → 倒車入庫）。
 // 路邊平行停車（只有三項、反向不算停妥）由單元測試把關：用鍵盤閉迴路開不進去。
@@ -13,7 +13,7 @@ import {
   W1_L01_HEAD_IN,
   W1_L03_BACK_OUT_AND_IN,
 } from './driving';
-import { challengeIdsInState, expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, test } from './fixtures';
+import { challengeIdsInState, expect, LEVELS_REVISION, OUTPUT_DIR, SAVE_KEY, shownPoints, test } from './fixtures';
 
 /** 一般車位的五項挑戰，依顯示順序。 */
 const BAY_CHALLENGES = ['time', 'no_collisions', 'centered', 'head_in', 'back_in'];
@@ -82,7 +82,14 @@ test('w1_l01 車頭入庫：五項挑戰，車頭入庫打鉤、倒車入庫沒�
   expect(await readSave(page)).toEqual({
     version: 1,
     levelsRevision: LEVELS_REVISION,
-    levels: { w1_l01: { stars: Math.max(1, parked.stars ?? 0), bestTimeS: 3, challenges: earned } },
+    levels: {
+      w1_l01: {
+        stars: Math.max(1, parked.stars ?? 0),
+        bestTimeS: 3,
+        points: await shownPoints(page),
+        challenges: earned,
+      },
+    },
     settings: {},
   });
 
@@ -171,7 +178,14 @@ test('w1_l03 起點停在車位裡：多一項「安全出車」，倒車出庫�
   expect(await readSave(page)).toEqual({
     version: 1,
     levelsRevision: LEVELS_REVISION,
-    levels: { w1_l03: { stars: parked.stars, bestTimeS: parked.elapsedS, challenges: earned } },
+    levels: {
+      w1_l03: {
+        stars: parked.stars,
+        bestTimeS: parked.elapsedS,
+        points: await shownPoints(page),
+        challenges: earned,
+      },
+    },
     settings: {},
   });
 

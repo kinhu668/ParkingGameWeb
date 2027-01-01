@@ -73,8 +73,9 @@ import {
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
-import { bestChallenges, nextOpenLevelId, recordResult } from './level/progress';
+import { bestChallenges, bestPoints, nextOpenLevelId, recordResult } from './level/progress';
 import { bakedSurfaces } from './materials/surfaceLibrary';
+import { parMoves, sessionPoints, totalPoints } from './level/points';
 import { PROTOTYPE_LEVEL } from './level/prototypeLayout';
 import { rearClearanceFt } from './level/rearSensor';
 import { SITE_BUILDING_IDS, loadSiteBuildings, type SiteBuildingId } from './props/siteBuildings';
@@ -246,6 +247,7 @@ function runGame(
   const storage = browserStorage();
   /** 這一關「N 秒內」挑戰的 N（秒）。 */
   const levelChallengeTimeS = challengeTimeS(level.id);
+  const levelParMoves = parMoves(level);
   let bindings = loadBindings(storage);
   const input = attachKeyboardInput(window, () => bindings);
 
@@ -312,6 +314,8 @@ function runGame(
       // 原型關不存檔，只顯示這一局的打鉤。
       best: () =>
         level.world === PROTOTYPE_WORLD ? [] : bestChallenges(loadSave(storage), level.id),
+      parMoves: levelParMoves,
+      previousPoints: () => previousPoints,
     },
     {
       current: () => audioSettings,
@@ -401,6 +405,8 @@ function runGame(
   const resolution = adaptive ? createAdaptiveResolution(resolutionScale) : undefined;
   /** 已經寫進存檔的那一次成績；同一次停妥只寫一次，重來後再過關會是新的成績。 */
   let savedResult: SessionResult | null = null;
+  /** 剛過關的這一局之前的最高分。 */
+  let previousPoints: number | undefined;
 
   /** 每個障礙物被撞到的反應（與 `level.obstaclesFt` 同索引；基地的路緣、牌子不在裡面）。 */
   const reactions = alarmKinds(level.obstaclesFt);
@@ -590,17 +596,19 @@ function runGame(
     audio.setHeld(held);
     audio.run(sound.commands);
 
-    // 剛停妥：把成績併進存檔（星數取大、時間取小、挑戰取聯集）。原型關不存。
-    // 結算畫面的打鉤先看這一局、再看存檔，所以存檔在 hud.update 之前或之後寫，畫面都一樣。
+    // 剛停妥：把成績併進存檔（星數取大、時間取小、分數取大、挑戰取聯集）。原型關不存。
+    // 之前的最高分先記下來：結算畫面（下面的 hud.update）要說這一局比它多幾分。
     const { result } = session;
     if (result !== null && result !== savedResult) {
       savedResult = result;
       if (level.world !== PROTOTYPE_WORLD) {
         const challenges = sessionChallenges(session, levelChallengeTimeS);
+        previousPoints = bestPoints(loadSave(storage), level.id);
         updateSave(storage, (save) =>
           recordResult(save, level.id, {
             stars: result.stars,
             timeS: stepsToSeconds(result.timeSteps),
+            points: totalPoints(sessionPoints(session, levelChallengeTimeS, levelParMoves)),
             challenges,
           }),
         );

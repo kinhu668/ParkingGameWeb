@@ -4,7 +4,7 @@ import { obbFromFt } from '../src/level/collision';
 import { REQUIRED_HOLD_STEPS } from '../src/level/parkingJudge';
 import { PROTOTYPE_LAYOUT } from '../src/level/prototypeLayout';
 import { startSession, stepSession, type Session, type SessionLayout } from '../src/level/session';
-import { resultReadout, type ChallengeContext } from '../src/ui/results';
+import { resultReadout, type ResultContext } from '../src/ui/results';
 import type { DriveInput } from '../src/vehicle/bicycleModel';
 
 const IDLE: DriveInput = { throttle: 0, steer: 0 };
@@ -30,8 +30,8 @@ const IN_SPOT_LAYOUT: SessionLayout = {
   rules: { timeLimitSteps: 1200, targetSteps: 600, maxCollisions: 2 },
 };
 
-/** 「N 秒內」10 秒、存檔裡沒有拿過任何挑戰。 */
-const NO_BEST: ChallengeContext = { timeS: 10, best: () => [] };
+/** 「N 秒內」10 秒、1 把滿分、存檔裡沒有拿過任何挑戰也沒有分數。 */
+const NO_BEST: ResultContext = { timeS: 10, best: () => [], parMoves: 1, previousPoints: () => undefined };
 
 describe('resultReadout', () => {
   test('還沒結束（ready、driving）→ null', () => {
@@ -52,7 +52,17 @@ describe('resultReadout', () => {
       collisions: '0 / 2',
       angle: '0.0°',
       exit: false,
-      moves: null,
+      offCenter: 0,
+      moves: { count: 0, target: 1 },
+      points: [
+        { id: 'finish', earned: 2000, max: 2000 },
+        { id: 'time', earned: 3000, max: 3000 },
+        { id: 'straight', earned: 1500, max: 1500 },
+        { id: 'centered', earned: 1500, max: 1500 },
+        { id: 'moves', earned: 1000, max: 1000 },
+        { id: 'hits', earned: 1000, max: 1000 },
+      ],
+      previousPoints: undefined,
       // 原型關是一般車位：五項挑戰；車頭朝車位底部停在正中央，倒車入庫以外都拿到。
       challenges: [
         { id: 'time', state: 'earned' },
@@ -68,6 +78,7 @@ describe('resultReadout', () => {
   test('這一局沒拿到、存檔裡以前拿過的挑戰是 best；這一局拿到的不論存檔都是 earned；不認得的 id 不顯示', () => {
     const parked = run(startSession(IN_SPOT_LAYOUT), BRAKE, REQUIRED_HOLD_STEPS);
     const readout = resultReadout(parked, {
+      ...NO_BEST,
       timeS: 10,
       best: () => ['back_in', 'head_in', 'someday_new'],
     });
@@ -93,7 +104,7 @@ describe('resultReadout', () => {
     const parked = run(startSession(layout), BRAKE, REQUIRED_HOLD_STEPS);
     expect(parked.status).toBe('parked');
     // 判定的 1 秒就超過 0.5 秒的門檻。
-    const readout = resultReadout(parked, { timeS: 0.5, best: () => ['time'] });
+    const readout = resultReadout(parked, { ...NO_BEST, timeS: 0.5, best: () => ['time'] });
     expect(readout?.angle).toBe('0.0°');
     expect(readout?.stars).toBe(3);
     expect(readout?.challengeTimeS).toBe(0.5);
@@ -132,7 +143,15 @@ describe('resultReadout', () => {
       collisions: '0 / 2',
       angle: null,
       exit: true,
-      moves: null,
+      offCenter: null,
+      moves: { count: 0, target: 1 },
+      points: [
+        { id: 'finish', earned: 3000, max: 3000 },
+        { id: 'time', earned: 4000, max: 4000 },
+        { id: 'moves', earned: 1500, max: 1500 },
+        { id: 'hits', earned: 1500, max: 1500 },
+      ],
+      previousPoints: undefined,
       challenges: [
         { id: 'time', state: 'earned' },
         { id: 'no_collisions', state: 'earned' },
@@ -166,7 +185,7 @@ describe('resultReadout', () => {
     while (out.status !== 'parked' && out.elapsedSteps < 3000) {
       out = stepSession(out, THROTTLE);
     }
-    const cleared = resultReadout(out, { timeS: 60, best: () => [] });
+    const cleared = resultReadout(out, { ...NO_BEST, timeS: 60 });
     expect(cleared?.moves).toEqual({ count: 1, target: 1 });
     expect(cleared?.challenges).toEqual([
       { id: 'time', state: 'earned' },
@@ -179,7 +198,9 @@ describe('resultReadout', () => {
     while (twice.status !== 'parked' && twice.elapsedSteps < 3000) {
       twice = stepSession(twice, THROTTLE);
     }
-    const over = resultReadout(twice, { timeS: 60, best: () => ['few_moves'] });
+    const over = resultReadout(twice, { ...NO_BEST, timeS: 60, best: () => ['few_moves'], previousPoints: () => 9000 });
+    expect(over?.previousPoints).toBe(9000);
+    expect(over?.points.find(({ id }) => id === 'moves')).toEqual({ id: 'moves', earned: 1130, max: 1500 });
     expect(over?.moves).toEqual({ count: 2, target: 1 });
     expect(over?.challenges.at(-1)).toEqual({ id: 'few_moves', state: 'best' });
 
@@ -190,6 +211,7 @@ describe('resultReadout', () => {
     );
     expect(failed?.outcome).toBe('failed');
     expect(failed?.moves).toEqual({ count: 1, target: 1 });
+    expect(failed?.points).toEqual([]);
   });
 
   test('超時失敗：原因是 timeout，時間是到失敗那一步為止', () => {

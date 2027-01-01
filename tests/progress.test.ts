@@ -5,6 +5,7 @@ import { WORLDS, worldLevels } from '../src/level/levelCatalog';
 import {
   STARS_TO_UNLOCK_NEXT,
   bestChallenges,
+  bestPoints,
   bestStars,
   isUnlocked,
   isUnlockedIn,
@@ -67,7 +68,7 @@ describe('isUnlocked：目錄裡的關卡', () => {
   });
 
   test('第 1 關過關後，目錄裡的下一關解鎖', () => {
-    const save = recordResult(EMPTY_SAVE, first ?? '', { stars: 1, timeS: 55, challenges: [] });
+    const save = recordResult(EMPTY_SAVE, first ?? '', { stars: 1, timeS: 55, points: 5000, challenges: [] });
     expect(isUnlocked(second ?? '', save)).toBe(true);
   });
 
@@ -135,7 +136,7 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
   function world1Save(count: number, stars: 1 | 2 | 3): SaveData {
     return world1
       .slice(0, count)
-      .reduce((save, id) => recordResult(save, id, { stars, timeS: 30, challenges: [] }), EMPTY_SAVE);
+      .reduce((save, id) => recordResult(save, id, { stars, timeS: 30, points: 5000, challenges: [] }), EMPTY_SAVE);
   }
 
   test('空的存檔：第 1 世界開著；第 2、3、4 世界各差 7、14、6 顆', () => {
@@ -164,7 +165,7 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
     if (first === undefined || second === undefined || last === undefined) {
       expect.fail('世界裡的關不夠');
     }
-    const save = [last, second].reduce((earlier, id) => recordResult(earlier, id, { stars: 1, timeS: 30, challenges: [] }), EMPTY_SAVE);
+    const save = [last, second].reduce((earlier, id) => recordResult(earlier, id, { stars: 1, timeS: 30, points: 5000, challenges: [] }), EMPTY_SAVE);
     expect(isWorldUnlocked(2, save)).toBe(false);
     expect(world1.filter((id) => isUnlocked(id, save))).toEqual([world1[0], last]);
     expect(worldLevels(2).filter(({ id }) => isUnlocked(id, save)).map(({ id }) => id)).toEqual([second]);
@@ -182,26 +183,26 @@ describe('世界解鎖（真的目錄；跨世界累計在 tests/worldUnlock.tes
 
 describe('recordResult：星數取大、時間取小、挑戰取聯集', () => {
   test('第一次過關：照成績記下來', () => {
-    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 14.5, challenges: [] });
-    expect(save.levels).toEqual({ w1_l01: { stars: 2, bestTimeS: 14.5, challenges: [] } });
+    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 2, timeS: 14.5, points: 5000, challenges: [] });
+    expect(save.levels).toEqual({ w1_l01: { stars: 2, bestTimeS: 14.5, points: 5000, challenges: [] } });
     expect(bestStars(save, 'w1_l01')).toBe(2);
     expect(bestStars(save, 'w1_l03')).toBe(0);
   });
 
   test('比較差的成績不會蓋掉比較好的', () => {
-    const best = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 8, challenges: [] });
-    expect(recordResult(best, 'w1_l01', { stars: 1, timeS: 40, challenges: [] }).levels).toEqual(best.levels);
+    const best = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 8, points: 5000, challenges: [] });
+    expect(recordResult(best, 'w1_l01', { stars: 1, timeS: 40, points: 4000, challenges: [] }).levels).toEqual(best.levels);
   });
 
-  test('星數與時間各自取最好的：慢但 3 星 + 快但 1 星 → 3 星與快的時間', () => {
-    const slowClean = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 14, challenges: [] });
-    const fastMessy = recordResult(slowClean, 'w1_l01', { stars: 1, timeS: 9, challenges: [] });
-    expect(fastMessy.levels).toEqual({ w1_l01: { stars: 3, bestTimeS: 9, challenges: [] } });
+  test('星數、時間與分數各自取最好的：慢但 3 星 + 快但 1 星 → 3 星、快的時間、較高的分數', () => {
+    const slowClean = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 14, points: 9000, challenges: [] });
+    const fastMessy = recordResult(slowClean, 'w1_l01', { stars: 1, timeS: 9, points: 5000, challenges: [] });
+    expect(fastMessy.levels).toEqual({ w1_l01: { stars: 3, bestTimeS: 9, points: 9000, challenges: [] } });
     // 順序反過來結果相同。
     const reversed = recordResult(
-      recordResult(EMPTY_SAVE, 'w1_l01', { stars: 1, timeS: 9, challenges: [] }),
+      recordResult(EMPTY_SAVE, 'w1_l01', { stars: 1, timeS: 9, points: 5000, challenges: [] }),
       'w1_l01',
-      { stars: 3, timeS: 14, challenges: [] },
+      { stars: 3, timeS: 14, points: 9000, challenges: [] },
     );
     expect(reversed.levels).toEqual(fastMessy.levels);
   });
@@ -213,18 +214,18 @@ describe('recordResult：星數取大、時間取小、挑戰取聯集', () => {
       levels: { w1_l03: { stars: 2, bestTimeS: 20, challenges: [] } },
       settings: { locale: 'en' },
     };
-    const after = recordResult(before, 'w1_l01', { stars: 1, timeS: 30, challenges: [] });
+    const after = recordResult(before, 'w1_l01', { stars: 1, timeS: 30, points: 5000, challenges: [] });
     expect(before.levels).toEqual({ w1_l03: { stars: 2, bestTimeS: 20, challenges: [] } });
     expect(after).toEqual({
       version: 1,
       levelsRevision: LEVELS_REVISION,
-      levels: { w1_l03: { stars: 2, bestTimeS: 20, challenges: [] }, w1_l01: { stars: 1, bestTimeS: 30, challenges: [] } },
+      levels: { w1_l03: { stars: 2, bestTimeS: 20, challenges: [] }, w1_l01: { stars: 1, bestTimeS: 30, points: 5000, challenges: [] } },
       settings: { locale: 'en' },
     });
   });
 
   test('寫出去的存檔讀得回來（JSON 來回一趟）', () => {
-    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 326 / 60, challenges: [] });
+    const save = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 3, timeS: 326 / 60, points: 5000, challenges: [] });
     const items = new Map([[SAVE_STORAGE_KEY, JSON.stringify(save)]]);
     expect(loadSave({ getItem: (key) => items.get(key) ?? null, setItem: () => undefined })).toEqual(
       save,
@@ -237,6 +238,7 @@ describe('recordResult：挑戰是歷次過關的聯集', () => {
     const save = recordResult(EMPTY_SAVE, 'w1_l01', {
       stars: 3,
       timeS: 8,
+      points: 5000,
       challenges: ['time', 'no_collisions', 'head_in'],
     });
     expect(bestChallenges(save, 'w1_l01')).toEqual(['time', 'no_collisions', 'head_in']);
@@ -248,11 +250,13 @@ describe('recordResult：挑戰是歷次過關的聯集', () => {
     const headIn = recordResult(EMPTY_SAVE, 'w1_l01', {
       stars: 3,
       timeS: 8,
+      points: 5000,
       challenges: ['time', 'no_collisions', 'head_in'],
     });
     const backIn = recordResult(headIn, 'w1_l01', {
       stars: 1,
       timeS: 40,
+      points: 5000,
       challenges: ['back_in', 'no_collisions'],
     });
     expect(backIn.levels).toEqual({
@@ -260,11 +264,12 @@ describe('recordResult：挑戰是歷次過關的聯集', () => {
         // 星數與時間仍是比較好的那一次。
         stars: 3,
         bestTimeS: 8,
+        points: 5000,
         challenges: ['time', 'no_collisions', 'head_in', 'back_in'],
       },
     });
     // 什麼都沒拿到的一次不會清掉任何東西。
-    const nothing = recordResult(backIn, 'w1_l01', { stars: 1, timeS: 50, challenges: [] });
+    const nothing = recordResult(backIn, 'w1_l01', { stars: 1, timeS: 50, points: 5000, challenges: [] });
     expect(nothing.levels).toEqual(backIn.levels);
   });
 
@@ -278,20 +283,23 @@ describe('recordResult：挑戰是歷次過關的聯集', () => {
     expect(old).toBeDefined();
     const save = old ?? EMPTY_SAVE;
     expect(bestChallenges(save, 'w1_l01')).toEqual([]);
-    expect(recordResult(save, 'w1_l01', { stars: 1, timeS: 20, challenges: ['centered'] }).levels.w1_l01).toEqual({
+    // 加計分之前存的紀錄沒有分數，重玩一次才有。
+    expect(bestPoints(save, 'w1_l01')).toBeUndefined();
+    expect(recordResult(save, 'w1_l01', { stars: 1, timeS: 20, points: 5000, challenges: ['centered'] }).levels.w1_l01).toEqual({
       stars: 2,
       bestTimeS: 12,
+      points: 5000,
       challenges: ['centered'],
     });
     expect(
-      bestChallenges(recordResult(save, 'w1_l02', { stars: 1, timeS: 31, challenges: ['time'] }), 'w1_l02'),
+      bestChallenges(recordResult(save, 'w1_l02', { stars: 1, timeS: 31, points: 5000, challenges: ['time'] }), 'w1_l02'),
     ).toEqual(['someday_new', 'time']);
   });
 
   test('不改傳進來的存檔', () => {
-    const before = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 1, timeS: 9, challenges: ['time'] });
+    const before = recordResult(EMPTY_SAVE, 'w1_l01', { stars: 1, timeS: 9, points: 5000, challenges: ['time'] });
     const snapshot = JSON.stringify(before);
-    recordResult(before, 'w1_l01', { stars: 1, timeS: 9, challenges: ['centered'] });
+    recordResult(before, 'w1_l01', { stars: 1, timeS: 9, points: 5000, challenges: ['centered'] });
     expect(JSON.stringify(before)).toBe(snapshot);
   });
 });

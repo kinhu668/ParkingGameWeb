@@ -61,6 +61,11 @@ export async function challengeIdsInState(
     .evaluateAll((items) => items.map((item) => item.getAttribute('data-challenge') ?? ''));
 }
 
+/** 結算畫面上的總分。 */
+export async function shownPoints(page: Page): Promise<number> {
+  return Number(await page.locator('#result-points').getAttribute('data-points'));
+}
+
 /** 畫布縮小成這個大小來統計顏色；夠看出「有沒有畫東西」，又不必搬整張圖。 */
 export const PROBE_WIDTH = 160;
 export const PROBE_HEIGHT = 90;
