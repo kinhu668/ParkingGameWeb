@@ -203,10 +203,10 @@ export const quilt =
 // ── 一整架的貨 ───────────────────────────────────────────────────────────
 
 /** 把一件東西畫在層板上：左緣 x、層板的高度 base、上面有多少空間 room；回傳這件佔了多寬。 */
-type Item = (pen: Pen, x: number, base: number, room: number, rng: Rng, row: number) => number;
+export type Item = (pen: Pen, x: number, base: number, room: number, rng: Rng, row: number) => number;
 
 /** 一面架子：一層一層的板子，由左往右擺滿；每一層的上半在上面那塊板子的影子裡。 */
-const shelves =
+export const shelves =
   (rows: number, back: string, wood: string, seed: number, item: Item): SignPainter =>
   (pen, w, h) => {
     const rng = createRng(seed);
@@ -222,7 +222,7 @@ const shelves =
     }
   };
 /** 圓的東西：左右兩邊暗。 */
-const roundOff = (pen: Pen, x: number, y: number, w: number, h: number): void => {
+export const roundOff = (pen: Pen, x: number, y: number, w: number, h: number): void => {
   const light = pen.createLinearGradient(x, 0, x + w, 0);
   for (const [stop, tone] of [[0, 'rgba(0,0,0,.35)'], [0.35, 'rgba(255,255,255,.18)'], [1, 'rgba(0,0,0,.38)']] as const) {
     light.addColorStop(stop, tone);

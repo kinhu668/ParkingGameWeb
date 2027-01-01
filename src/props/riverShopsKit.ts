@@ -59,8 +59,8 @@ export function turned(shop: Shop, facingDeg: number, [x, y, z]: Point, make: (s
 
 export interface Window {
   readonly hole: Opening;
-  /** 玻璃後面看到的：窗簾、百葉、暗的房間（riverShopsPanes.ts）。 */
-  readonly pane: SignPainter;
+  /** 玻璃後面看到的：窗簾、百葉、暗的房間（riverShopsPanes.ts）。寬的窗給一排，平均分著畫，才不會把一張圖拉寬。 */
+  readonly pane: SignPainter | readonly SignPainter[];
   readonly leaves?: number;
 }
 const PANE: SignFace['size'] = [3.2, 4.2];
@@ -82,7 +82,11 @@ export function aluWindow({ parts, faces, low }: Shop, { hole: [x0, x1, y0, y1],
     strip(x - 0.1, x + 0.1, y0, y1, flush ? 0.15 : -0.04 - 0.08 * (leaf % 2), 'left', 'right');
   }
   parts.glass.push(panel(x0, x1, y0, y1, flush ? 0.11 : -0.18, 0xffffff));
-  faces.push({ size: PANE, shape: flat([x1 - x0, y1 - y0], [(x0 + x1) / 2, (y0 + y1) / 2, flush ? 0.06 : -0.3]), paint: pane, glow: 0.7, px: 28 });
+  const panes = typeof pane === 'function' ? [pane] : pane;
+  const each = (x1 - x0) / panes.length;
+  panes.forEach((paint, index) => {
+    faces.push({ size: PANE, shape: flat([each, y1 - y0], [x0 + each * (index + 0.5), (y0 + y1) / 2, flush ? 0.06 : -0.3]), paint, glow: 0.7, px: 28 });
+  });
 }
 
 /** 一層樓的牆與它的窗；窗台底下有雨水流過的痕跡。 */
