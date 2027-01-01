@@ -240,7 +240,11 @@ export function createSettingsPanel(
     setLocale,
   );
 
+  /** 收著的時候不讀設定：HUD 比鏡頭先建立，打開時才一定讀得到。 */
   function refresh(): void {
+    if (overlay.hidden) {
+      return;
+    }
     for (const render of renders) {
       render();
     }
@@ -248,10 +252,8 @@ export function createSettingsPanel(
 
   return {
     setVisible(visible): void {
-      if (visible) {
-        refresh();
-      }
       overlay.hidden = !visible;
+      refresh();
     },
     refresh,
   };
