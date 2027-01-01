@@ -10,7 +10,7 @@ import { SKIP_AMBIENT_OCCLUSION } from '../render/ambientOcclusionFlag';
 import { hazard } from './cityGarageKit';
 import { fillBox, write } from './japanSigns';
 import { block, only, polygons, shade } from './partShapes';
-import { DOOR, PAINT, PALLET, ROOM, SHAFT, SIGNAL, folded, framing, picture, rolled, slab } from './parkingTowerKit';
+import { DOOR, PAINT, PALLET, ROOM, SHAFT, SIGNAL, TEXT_SIGN, folded, framing, picture, rolled, slab } from './parkingTowerKit';
 import { entrySignal } from './parkingTowerSigns';
 import { flatNumber } from './signLetters';
 import { panel, wall, type Opening } from './storefrontKit';
@@ -216,6 +216,6 @@ export function createTextSign(): Mesh {
   });
   const mesh = new Mesh(new PlaneGeometry(1.64, 0.72), new MeshBasicMaterial({ map, color: 0xffffff }));
   mesh.name = TOWER_PARTS.sign;
-  mesh.position.set(0, 1.98, ROOM.back - 0.012);
+  mesh.position.set(0, (TEXT_SIGN.bottom + TEXT_SIGN.top) / 2, ROOM.back - 0.012);
   return mesh;
 }

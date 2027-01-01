@@ -7,7 +7,7 @@ import { glowing } from './interiorKit';
 import { flat } from './japanSigns';
 import { placed, type Build } from './neonKit';
 import { bar, block, cylinder, only, polygons, rod, shade, type BoxFace, type Point } from './partShapes';
-import { DOOR, LINTEL, LINTEL_HALF, MIRROR, PAINT, ROOM, framing } from './parkingTowerKit';
+import { DOOR, LINTEL, LINTEL_HALF, MIRROR, PAINT, ROOM, TEXT_SIGN, framing } from './parkingTowerKit';
 import { cabinetName, checks, emergencyExit, engineOff, handBrake, highVoltage, howTo, nobodyInside, stopButton } from './parkingTowerSigns';
 import { panel, tube, wall } from './storefrontKit';
 import { pipe } from './tubes';
@@ -144,16 +144,16 @@ const cornerCameras = (z: number): BufferGeometry[] =>
 function backWall({ parts, faces, low }: Build): void {
   const [frame, front] = [0x262b2e, ROOM.back];
   parts.trim.push(
-    wall([-WALL_X, WALL_X, 0, WALL_TOP], BACK, PAINT.wall, [[-0.63, 0.63, 0.5, 1.52]], 0.17),
+    wall([-WALL_X, WALL_X, 0, WALL_TOP], BACK, PAINT.wall, [[-0.63, 0.63, 0.5, TEXT_SIGN.bottom - 0.02]], 0.17),
     ...[-2.1, -1.02, 1.02, 2.1].map((x) => panel(x - 0.004, x + 0.004, 0, WALL_TOP, BACK + 0.003, 0x7d8585)),
-    ...framing([-0.665, 0.665, 0.465, 1.555], 0.045, BACK, front - 0.012, frame),
+    ...framing([-0.665, 0.665, 0.465, TEXT_SIGN.bottom + 0.015], 0.045, BACK, front - 0.012, frame),
     // 洞的兩側與底：黑的，鏡子斜斜地嵌在裡面。
-    ...[-1, 1].map((side) => only(block(side > 0 ? 0.62 : -0.63, side > 0 ? 0.63 : -0.62, 0.5, 1.52, -3.53, BACK, frame), side > 0 ? 'left' : 'right')),
+    ...[-1, 1].map((side) => only(block(side > 0 ? 0.62 : -0.63, side > 0 ? 0.63 : -0.62, 0.5, TEXT_SIGN.bottom - 0.02, -3.53, BACK, frame), side > 0 ? 'left' : 'right')),
     only(block(-0.63, 0.63, 0.5, 0.505, -3.53, BACK, frame), 'up'),
     // 支架的兩支方管、字幕燈的箱子：四周凸起來的框裡面是字幕。
-    ...[-0.8, 0.8].map((x) => only(block(x - 0.03, x + 0.03, 0, 1.54, BACK, front - 0.015, PAINT.steel), 'front', 'left', 'right')),
-    only(block(-0.9, 0.9, 1.54, 2.42, BACK, front - 0.018, 0x101314), ...SIDES),
-    ...framing([-0.9, 0.9, 1.54, 2.42], 0.072, front - 0.018, front, frame),
+    ...[-0.8, 0.8].map((x) => only(block(x - 0.03, x + 0.03, 0, TEXT_SIGN.bottom, BACK, front - 0.015, PAINT.steel), 'front', 'left', 'right')),
+    only(block(-0.9, 0.9, TEXT_SIGN.bottom, TEXT_SIGN.top, BACK, front - 0.018, 0x101314), ...SIDES),
+    ...framing([-0.9, 0.9, TEXT_SIGN.bottom, TEXT_SIGN.top], 0.072, front - 0.018, front, frame),
     hazard([-2.95, 2.95, 0.3, 0.41], front - 0.004, 0.22),
     only(block(-2.95, 2.95, 0.3, 0.41, BACK, front - 0.005, 0x1b1d1e), 'up', 'down', 'left', 'right'),
   );

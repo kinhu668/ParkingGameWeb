@@ -55,19 +55,25 @@ const steelPaint = (): MeshStandardMaterial =>
     parameters: { vertexColors: true, shadowSide: DoubleSide },
   });
 
-/** 另外一組零件：照公尺做，合成自己的網格。 */
+/** 另外一組零件：照公尺做，合成自己的網格；掛在上面的招牌跟著它一起淡掉。 */
 function separate(name: string, options: BuildingOptions, box: Box, make: (build: Build) => void, kind: { readonly roof?: true; readonly thin?: true }): Group {
   const build = createBuild(options);
   inMetres(build, make);
-  return resurface(assembleBuilding(name, build.parts, { ...options, blocks: [inFeet(box)], ...kind }), 'trim', steelPaint());
+  const group = resurface(assembleBuilding(name, build.parts, { ...options, blocks: [inFeet(box)], ...kind }), 'trim', steelPaint());
+  createSigns(name, build.faces, options).forEach((sign) => group.add(sign));
+  return group;
+}
+
+/** 門廳上面一整支的塔：外殼、招牌、裡面的停車架。 */
+function shaft(build: Build): void {
+  towerShell(build);
+  hoistway(build);
 }
 
 export function createParkingTower(options: BuildingOptions): Group {
   const build = createBuild(options);
   const low = options.detail === 'low';
   inMetres(build, (own) => {
-    towerShell(own);
-    hoistway(own);
     towerFront(own);
     towerRoom(own);
     beacon(own);
@@ -91,7 +97,9 @@ export function createParkingTower(options: BuildingOptions): Group {
   return group.add(
     ...createSigns('parkingTower', build.faces, options),
     separate('parkingTowerLintel', options, [-LINTEL_HALF, LINTEL_HALF, DOOR.top, LINTEL, ROOM.front, FRONT], ({ parts }) => { lintel(parts); }, { thin: true }),
-    separate('parkingTowerCanopy', options, [-CANOPY.half, CANOPY.half, 2.87, 3.2, FRONT, FRONT + CANOPY.deep], canopy, { thin: true }),
+    // 俯視的鏡頭要看得到門口、鐵板與整台車：上面的都看穿。
+    separate('parkingTowerCanopy', options, [-CANOPY.half, CANOPY.half, 2.87, 3.2, FRONT, FRONT + CANOPY.deep], canopy, { roof: true }),
+    separate('parkingTowerShaft', options, [-OUT, OUT, 4.2, TOP, REAR, FRONT], shaft, { roof: true }),
     separate('parkingTowerRacks', options, [-3.05, 3.05, 4.2, 7.4, ROOM.back, ROOM.front], parkedAbove, { roof: true }),
     createTowerFloor(),
     door,

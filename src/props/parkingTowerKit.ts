@@ -19,7 +19,9 @@ export const LINTEL = 2.35;
 /** 會淡掉的那一條有多寬（一半）：剛好蓋住門框。 */
 export const LINTEL_HALF = 1.5;
 /** 盡頭的鏡子：半寬、下緣與上緣在哪裡；上緣往前傾，照得到車頭與輪胎。 */
-export const MIRROR = { half: 0.62, foot: { y: 0.505, z: -3.5 }, top: { y: 1.54, z: -3.375 } } as const;
+export const MIRROR = { half: 0.62, foot: { y: 0.505, z: -3.5 }, top: { y: 1.32, z: -3.375 } } as const;
+/** 字幕燈的箱子：緊接在鏡子上面，低到從門外、越過車頂還看得到整行字。 */
+export const TEXT_SIGN = { bottom: MIRROR.top.y, top: MIRROR.top.y + 0.88 } as const;
 /** 門上面的紅綠燈：中心多高、燈面離牆多遠。 */
 export const SIGNAL = { y: 2.585, out: 0.204 } as const;
 /** 正面平的鋼板到這裡為止，上面是角波鋼板。 */
