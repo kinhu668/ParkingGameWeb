@@ -23,7 +23,6 @@ export interface JapanPlate {
 /** 掛哪一種牌、分類號碼；沒列的是自用的三字頭，老車是一位數、兩位數的舊號碼。 */
 const REGISTRATIONS: Readonly<Partial<Record<CarModelId | PlayerCarId, readonly [PlateKind, string]>>> = {
   keiroadster: ['kei', '580'],
-  boxersedan: ['private', '502'],
   liftback: ['private', '57'],
   hatchback: ['private', '501'],
   keiwagon: ['kei', '583'],
