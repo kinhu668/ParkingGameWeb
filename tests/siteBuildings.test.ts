@@ -63,7 +63,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'onsenInn', 'onsenEast', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline', 'restRamps', 'restSkyline',
+  'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline', 'restRamps', 'restSkyline',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -272,6 +272,9 @@ const RULES: Readonly<Record<Finished, Rules>> = {
     environment: 'city_street', left: -19.5, right: 21.2, back: -27.1, top: 18, bottom: -0.65,
     signs: [], triangles: { low: 7000, high: 26_000 }, reach: null, front: 32.1,
   },
+  // 溫泉旅館：玄關的屋頂伸到 7.9 ft；樓上的外廊與屋頂的雪在車頂以上。
+  onsenInn: { environment: 'city_street', left: -45.1, right: 45.1, back: -41.8, top: 60, signs: [], triangles: { low: 18_000, high: 80_000 }, reach: null, front: 8.6 },
+  onsenEast: { environment: 'city_street', left: 32, right: 72, back: -203, top: 52, bottom: -8.6, signs: [], triangles: { low: 12_000, high: 50_000 }, reach: null, front: 207.5 },
   parkingTower: {
     // 路邊的燈箱掛在南邊的鄰居上；兩側的小門補滿跟鄰居之間的縫。字幕燈自己的原點在中心。
     environment: 'city_street', left: -15.75, right: 13.2, back: -12.3, top: 100.2, bottom: -1.2,

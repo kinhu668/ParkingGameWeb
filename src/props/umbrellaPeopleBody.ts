@@ -56,7 +56,8 @@ export interface Person extends Figure {
   /** 哪一隻手拿傘（1 是 +x 那一邊）、傘往哪裡斜（每往上 1 ft）。 */
   readonly holds: -1 | 1;
   readonly tilt: readonly [x: number, z: number];
-  readonly other: 'phone' | 'pocket' | 'bag' | 'talk';
+  /** folded 是兩隻手在身前交疊（不撐傘的人）。 */
+  readonly other: 'phone' | 'pocket' | 'bag' | 'talk' | 'folded';
   readonly bag?: 'briefcase' | 'shoulder' | 'paper' | 'backpack';
   readonly bagColor?: number;
 }
@@ -264,8 +265,10 @@ function arms(person: Person, low: boolean): { readonly sleeves: BufferGeometry[
   const far = -holds;
   const wrists: Readonly<Record<Person['other'], Point>> = {
     phone: [far * 0.2, 3.68, 0.62], pocket: [far * (broad + 0.03), 3.02, 0.2], bag: [far * (broad + 0.16), 2.72, 0.06], talk: [far * 0.46, 3.62, 0.56],
+    folded: [far * 0.23, 3.02, 0.47],
   };
-  const [hold, free] = [new Vector3(holds * 0.34, 3.84, 0.56), new Vector3(...wrists[other])];
+  const folded = other === 'folded';
+  const [hold, free] = [folded ? new Vector3(holds * 0.23, 3.04, 0.52) : new Vector3(holds * 0.34, 3.84, 0.56), new Vector3(...wrists[other])];
   const sleeves = ([[holds, hold], [far, free]] as const).map(([side, wrist]) => {
     const shoulder = new Vector3(side * (broad + 0.01), 4.4, -0.035);
     const path = bent([[side * broad * 0.6, 4.5, -0.035], shoulder.toArray(), elbowOf(shoulder, wrist, side).toArray(), wrist.toArray()], 0.3, low ? 1 : 2);
@@ -277,7 +280,9 @@ function arms(person: Person, low: boolean): { readonly sleeves: BufferGeometry[
       (0.84 + 0.16 * smoothstep(y, 3.3, 4.4)) * (low ? 1 : 1 + 0.12 * Math.sin(Math.floor(index / spokes) * 2.3 + (index % spokes) * 1.9)));
   });
   const grip = hold.clone().add(new Vector3(-holds * 0.03, 0.15, 0.09));
-  const hands = [...fist(grip, holds, tone, low)];
+  const hands = folded
+    ? ([[holds, hold], [far, free]] as const).flatMap(([side, wrist]) => palm(wrist, new Vector3(side * -0.66, -0.74, 0.08).normalize(), new Vector3(0, 0.1, 1).normalize(), side, tone, low))
+    : [...fist(grip, holds, tone, low)];
   if (other === 'phone') {
     hands.push(...palm(free, new Vector3(holds * 0.12, 0.9, 0.3).normalize(), new Vector3(0, 0.32, -0.95).normalize(), -far, tone, low));
   } else if (other === 'talk') {
@@ -305,6 +310,9 @@ function torsoRows(woman: boolean, { hem, loose, flare }: Top): Row[] {
   ];
 }
 
+/** 上身的表面：貼在衣服上的東西（半纏領子上的字）照著它做。 */
+export const torsoOf = ({ woman, top }: Figure): Surface => surfaceOf(torsoRows(woman, top), 2.4);
+
 /** 上衣：領口裡的襯衫、翻領、門襟、口袋；風衣有腰帶，連帽外套有帽子；半纏（浴衣外面的短棉襖）敞開著，深色的領子一路到下襬。 */
 function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, seed: number): BufferGeometry[] {
   const { cut, color, hem, under, tie, loose } = top;
@@ -322,7 +330,9 @@ function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, see
   const open = (v: number): number => (cut === 'hanten' ? lerp(0.24, 0.42, v) : lerp(0.03, 0.5, v));
   const [dark, collar] = [shade(color, 0.62), cut === 'hanten' ? 0x1d1f26 : shade(color, 1.1)];
   if (cut !== 'parka') {
-    pieces.push(patch(body, [neck, 4.76], (v) => [-open(v), open(v)], 0.022, under, { columns: 2, rows: low ? 1 : 3 }));
+    // 半纏敞得很開，裡面的衣服要貼得出來一點，才不會被外衣的皺褶穿過去。
+    const [raise, across] = cut === 'hanten' ? [0.046, 4] : [0.022, 2];
+    pieces.push(patch(body, [neck, 4.76], (v) => [-open(v), open(v)], raise, under, { columns: across, rows: low ? 1 : 2 * across - 1 }));
     if (tie !== undefined) {
       pieces.push(patch(body, [neck, 4.72], (v) => [-0.13 + 0.03 * v, 0.13 - 0.03 * v], 0.045, tie, { rows: low ? 1 : 3 }));
     }

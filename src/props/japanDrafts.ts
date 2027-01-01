@@ -2,9 +2,7 @@
 // 這個檔寫的是公尺，draft() 換成英尺。
 import { Box3, BufferGeometry, Group } from 'three';
 import { mToFt } from '../core/units';
-import type { LightPanel } from '../render/lightBake';
 import { block, cylinder } from './partShapes';
-import type { BuildingBlock } from './storefrontKit';
 import { assembleBuilding, createParts, type BuildingOptions } from './storefrontKit';
 
 /** 兩端的座標：東西、上下、南北（模型自己的座標，公尺）。 */
@@ -53,43 +51,6 @@ const row = (from: number, houses: readonly (readonly [wide: number, high: numbe
     return [x0, at, 0, high, -depth, 0, colors[index % colors.length]];
   });
 };
-const lit = (at: readonly [number, number, number], size: readonly [number, number], strength: number, facing: LightPanel['facing'] = 'all', color = 0xffd6a2, focus?: number): LightPanel => ({
-  at: at.map(mToFt) as [number, number, number],
-  facing,
-  size: size.map(mToFt) as [number, number],
-  color,
-  strength,
-  ...(focus === undefined ? {} : { focus }),
-});
-const solid = (x0: number, x1: number, back: number, front: number, top: number): BuildingBlock => {
-  const [a, b, c, d, e] = [x0, x1, back, front, top].map(mToFt) as [number, number, number, number, number];
-  return { x0: a, x1: b, back: c, front: d, top: e };
-};
-
-// ── 5-5（店：正面朝東，自己的 x 往北；旅館：正面朝西，自己的 x 往南） ──
-const [STONE, WOOD] = [0x74777a, 0x4a2f1e] as const;
-const WOODS = [0x7a5a3e, 0xcfc6b4, 0x6b4a32, 0xd6cfc0] as const;
-
-export const createOnsenInn = draft(
-  'onsenInn',
-  [[-12, 12, 0, 12, -11, 0, WOOD]],
-  [
-    [-2.9, 2.9, 3, 4.3, 0, 2.3, 0x2c3138],
-    ...[-2.35, 2.35].flatMap((x): Box[] => [[x - 0.13, x + 0.13, 0, 3, 1.62, 1.88, WOOD], [x - 0.13, x + 0.13, 0, 3, 0, 0.23, WOOD]]),
-    [-2.7, 2.7, 0, 0.16, 0, 1.9, STONE],
-  ],
-);
-export const ONSEN_INN_LIGHTS: readonly LightPanel[] = [
-  lit([0, 2.75, 1], [4, 1.8], 1.9, 'down', 0xffdcae),
-  ...[-2.2, 2.2].map((x) => lit([x, 2.1, 2.2], [0.5, 0.7], 0.8)),
-  ...[-7.4, 7.4].flatMap((x) => [lit([x, 1.6, 0.2], [8.4, 1.9], 1, 180, 0xffd09a), lit([x, 4.7, 0.2], [8.4, 1.8], 0.8, 180, 0xffd09a)]),
-  lit([0, 7.6, 0.2], [22, 1.8], 1.2, 180, 0xffd09a),
-];
-export const ONSEN_INN_SOLIDS: readonly BuildingBlock[] = [solid(-12, 12, -6, 0, 9.6)];
-
-export const createOnsenEast = draft('onsenEast', (
-  [[-61, -44, 9], [-43, -27.6, 11.9], [-27, -12.4, 9], [13, 27, 9], [29.4, 45, 11.9], [46.4, 62.4, 9]] as const
-).map(([z0, z1, high], index) => [11.75, 21.75, -2.6, high + 2.4, z0, z1, WOODS[index % 4]]));
 
 // ── 5-6（塔與西側的店：正面朝東，自己的 x 往北；東側：正面朝西，自己的 x 往南） ──
 const TOWNS = [0xcbb99f, 0xd8d4ca, 0xa3adb2, 0xc98f6e, 0xe2ddd0, 0xb4bbb0] as const;
