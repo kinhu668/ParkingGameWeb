@@ -28,6 +28,8 @@ const SHOW_MODELS = CAR_MODEL_IDS.filter((model) => model.startsWith('show_'));
 const playerIdOf = (model: CarModelId): PlayerCarId => model.replace('show_', '') as PlayerCarId;
 const OPEN_SHOW_MODELS: readonly CarModelId[] = ['show_softtop', 'show_keiroadster'];
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan' && !SHOW_MODELS.includes(model));
+/** 照新做法做的路邊車（src/vehicle/street/）：燈、輪圈、板縫都是真的，面數多。 */
+const STREET_MODELS: readonly CarModelId[] = ['midsize'];
 /** 外框對車款表的容許誤差。 */
 const ENVELOPE_TOLERANCE_M = 0.002;
 
@@ -230,12 +232,12 @@ describe('轎車以外的車款', () => {
     ).toBeGreaterThan(0.02);
   });
 
-  test.each(DETAILS)('%s：每一款的面數不超過轎車的 1.3 倍', (detail) => {
+  test.each(DETAILS)('%s：每一款的面數不超過轎車的 1.3 倍，照新做法做的路邊車有自己的上限', (detail) => {
     const sedan = totalTriangles(createCarModelParts('sedan', detail));
+    const streetLimit = { high: 45_000, low: 10_000 }[detail];
     for (const model of NEW_MODELS) {
-      expect(totalTriangles(createCarModelParts(model, detail)), model).toBeLessThanOrEqual(
-        sedan * 1.3,
-      );
+      const limit = STREET_MODELS.includes(model) ? streetLimit : sedan * 1.3;
+      expect(totalTriangles(createCarModelParts(model, detail)), model).toBeLessThanOrEqual(limit);
     }
   });
 

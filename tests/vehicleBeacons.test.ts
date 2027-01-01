@@ -421,7 +421,7 @@ describe('亮起來的鏡片的幾何', () => {
     expect(heights(false, true)).toEqual([]);
     expect(heights(true, false)).toEqual(heights(false, false));
     // 這幾款有第三煞車燈（別款的在擾流板上，或者那個年代還沒有）。
-    expect(heights(true, true).length > 0).toBe(['sedan', 'suv', 'minivan', 'pickup', 'crossover', 'hatchback', 'landscaper', 'flatbed', 'van', 'camper', 'keiwagon', 'jptaxi', 'boxvan', 'show_softtop', 'show_gtcoupe', 'show_turbosedan', 'show_boxersedan'].includes(model));
+    expect(heights(true, true).length > 0).toBe(['sedan', 'midsize', 'suv', 'minivan', 'pickup', 'crossover', 'hatchback', 'landscaper', 'flatbed', 'van', 'camper', 'keiwagon', 'jptaxi', 'boxvan', 'show_softtop', 'show_gtcoupe', 'show_turbosedan', 'show_boxersedan'].includes(model));
   });
 
   test.each([
