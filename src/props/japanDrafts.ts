@@ -76,19 +76,6 @@ const solid = (x0: number, x1: number, back: number, front: number, top: number)
 // ── 5-5（店：正面朝東，自己的 x 往北；旅館：正面朝西，自己的 x 往南） ──
 const [SNOW, STONE, WOOD] = [0xe6ecf4, 0x74777a, 0x4a2f1e] as const;
 const WOODS = [0x7a5a3e, 0xcfc6b4, 0x6b4a32, 0xd6cfc0] as const;
-const SOUTH_SHOPS = [[7.32, 9.4], [7.92, 7], [7.01, 7], [6.7, 9.4], [7.62, 7], [7.32, 9.4]] as const;
-const NORTH_SHOPS = [[7.92, 9.4], [7.32, 7], [8.23, 9.4], [7.92, 7], [7.01, 7], [6.7, 9.4], [7.62, 7], [7.32, 9.4]] as const;
-export const createOnsenShops = draft('onsenShops', [
-  ...row(-49.09, SOUTH_SHOPS, 8, WOODS),
-  ...row(4.9, NORTH_SHOPS, 8, WOODS),
-  [-5.2, 4.9, 0, 4.6, -8.7, -1.7, 0x5a3a24],
-]);
-export const ONSEN_SHOPS_LIGHTS: readonly LightPanel[] = [
-  ...[-30.2, -23.4, -16.3, -8.8].map((x) => lit([x, 1.55, 0.15], [5.6, 2], 0.75, 180, 0xffdcae)),
-  lit([-0.2, 1.7, -1.4], [6, 1.8], 0.7, 180, 0xffdcae),
-  lit([9, 1.6, 0.15], [6, 2], 0.8, 180, 0xffdcae),
-];
-export const ONSEN_SHOPS_SOLIDS: readonly BuildingBlock[] = [solid(-49, -5.2, -4, 0, 6), solid(-5.2, 4.9, -6, -1.7, 4), solid(4.9, 13, -4, 0, 6)];
 
 export const createOnsenInn = draft(
   'onsenInn',

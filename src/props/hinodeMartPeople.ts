@@ -6,7 +6,7 @@ import type { Room } from './hinodeMartRoom';
 import { plain, turned } from './interiorKit';
 import { block, only, rod, type Point } from './partShapes';
 
-interface Person {
+export interface Person {
   readonly top: number;
   readonly trousers: number;
   readonly skin: number;
@@ -21,7 +21,7 @@ interface Person {
 }
 
 /** 一個站著的人，先朝 +Z 做，再轉 turn、放到 (x, z)。 */
-function figure(room: Room, x: number, z: number, turn: number, { top, trousers, skin, hair, longHair, tall, nod, hands }: Person): void {
+export function figure(room: Pick<Room, 'solid' | 'detail'>, x: number, z: number, turn: number, { top, trousers, skin, hair, longHair, tall, nod, hands }: Person): void {
   const [sides, round] = room.detail === 'low' ? [5, 8] : [10, 20];
   const limb = (from: Point, to: Point, r0: number, r1: number, color: number): BufferGeometry => plain(rod(from, to, r0, r1, color, sides, 0.05));
   const body = [

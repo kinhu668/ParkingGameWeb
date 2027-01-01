@@ -63,7 +63,7 @@ interface Rules {
 
 /** 還是灰盒子的（src/props/japanDrafts.ts）：換成真的模型時從這裡拿掉，在 RULES 寫上它的範圍。 */
 const DRAFTS = [
-  'onsenShops', 'onsenInn', 'onsenBridge', 'onsenStreetside', 'onsenEast', 'onsenHills',
+  'onsenInn', 'onsenBridge', 'onsenStreetside', 'onsenEast', 'onsenHills',
   'parkingTower', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline',
   'restStop', 'restLot', 'restRamps', 'restSkyline',
 ] as const satisfies readonly SiteBuildingId[];
@@ -636,6 +636,8 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   },
   // 路邊的牌子、機器與一排燈籠；最前面是南端的那根柱子。
   riverStreet: { environment: 'city_street', left: -16.7, right: 9.9, back: -98.3, front: 84.3, top: 11.7, signs: [], triangles: { low: 4_200, high: 14_000 }, reach: null },
+  // 溫泉街的西側，十四間店與中間的足湯；兩頭的屋簷比牆多 0.3 ft。街上方的簷、陽台與招牌離店面不超過 4 ft。
+  onsenShops: { environment: 'city_street', left: -161.4, right: 207.2, back: -30.5, front: 4, top: 34.3, signs: [], triangles: { low: 20_000, high: 85_000 }, reach: null },
 };
 
 interface Corner {

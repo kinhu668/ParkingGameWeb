@@ -84,7 +84,7 @@ const BUILDERS = {
   coinLot: { baseFt: 0, load: () => import('./coinLot').then((m) => ({ create: m.createCoinLot, light: { lights: m.COIN_LOT_LIGHTS, solids: m.COIN_LOT_SOLIDS } })) },
   neonStreetside: { baseFt: 0, load: () => import('./neonStreetside').then((m) => ({ create: m.createNeonStreetside, light: { lights: m.NEON_STREETSIDE_LIGHTS, solids: m.NEON_STREETSIDE_SOLIDS } })) },
   umbrellaPeople: { baseFt: CURB_HEIGHT_FT, load: () => import('./umbrellaPeople').then((m) => ({ create: m.createUmbrellaPeople })) },
-  onsenShops: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createOnsenShops, light: { lights: m.ONSEN_SHOPS_LIGHTS, solids: m.ONSEN_SHOPS_SOLIDS } })) },
+  onsenShops: { baseFt: 0, load: () => import('./onsenShops').then((m) => ({ create: m.createOnsenShops, light: { lights: m.ONSEN_SHOPS_LIGHTS, solids: m.ONSEN_SHOPS_SOLIDS } })) },
   onsenInn: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createOnsenInn, light: { lights: m.ONSEN_INN_LIGHTS, solids: m.ONSEN_INN_SOLIDS } })) },
   onsenBridge: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createOnsenBridge, light: { lights: m.ONSEN_BRIDGE_LIGHTS, solids: [] } })) },
   onsenStreetside: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createOnsenStreetside, light: { lights: m.ONSEN_STREETSIDE_LIGHTS, solids: [] } })) },
