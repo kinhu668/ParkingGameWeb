@@ -1,5 +1,5 @@
 // 工作車（快遞車、露營車、兩台平頭貨車）的駕駛室：玻璃又高又大，看得到整張椅子，椅子就要有椅子的形狀。
-// 其他車的車艙是 materials/carFinish.ts 的 seeCabin，座椅是幾個方塊；這裡換成 seeCab：沿著視線一步一步走到椅子的表面，
+// 其他車的車艙是 materials/carFinish.ts 的 seeCabin，椅子、方向盤是同一套；這裡換成 seeCab：坐得高，位置從駕駛室的後壁算，
 // 不加幾何、不加 draw call。單位是公尺。兩張椅子左右對稱、方向盤在 driverSide 那一邊，前後的位置從玻璃的後緣往前算。
 import { Color, type Material } from 'three';
 import { extend, replaceOnce } from '../materials/shaderPatch';
@@ -8,31 +8,11 @@ import { CAR_VISUAL_CONFIG as VISUAL } from '../render/renderConfig';
 const vec3Of = (hex: number): string => `vec3( ${new Color(hex).toArray().map((value) => value.toFixed(4)).join(', ')} )`;
 
 const CAB = /* glsl */ `
-// 一塊墊子：正面是圓角（corner）的長方形，前後的邊磨圓（bevel）。
-float cabPad( vec3 p, vec3 halfSize, float corner, float bevel ) {
-  vec2 q = abs( p.xy ) - halfSize.xy + corner;
-  vec2 edge = vec2( length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - corner, abs( p.z ) - halfSize.z ) + bevel;
-  return length( max( edge, 0.0 ) ) + min( max( edge.x, edge.y ), 0.0 ) - bevel;
-}
 // 離座椅、方向盤的表面多遠。p 從兩張椅子中間、臀部的高度量起；part 是最近的那一件：0 布、1 頭枕的鐵桿、2 方向盤。
 float cabGap( vec3 p, out float part ) {
   float x = abs( abs( p.x ) - 0.42 );
-  // 椅背往後仰 13 度：u 沿著椅背往上，w 往後。
-  float u = 0.974 * p.y + 0.225 * p.z;
-  float w = 0.974 * p.z - 0.225 * p.y;
-  // 椅背往上收窄、兩側往前包；頭枕；坐墊。
-  float gap = cabPad( vec3( x + 0.1 * clamp( u, 0.0, 0.6 ), u - 0.23, w - 0.15 + 0.02 * smoothstep( 0.1, 0.2, x ) ), vec3( 0.25, 0.33, 0.055 ), 0.09, 0.035 );
-  gap = min( gap, cabPad( vec3( x + 0.1 * ( u - 0.7 ), u - 0.705, w - 0.13 ), vec3( 0.135, 0.088, 0.045 ), 0.055, 0.035 ) );
-  gap = min( gap, cabPad( vec3( x, p.zy + vec2( 0.17 ) ), vec3( 0.25, 0.27, 0.08 ), 0.07, 0.05 ) );
-  part = 0.0;
-  float post = max( length( vec2( x - 0.065, w - 0.14 ) ) - 0.008, abs( u - 0.6 ) - 0.06 );
-  if ( post < gap ) { gap = post; part = 1.0; }
-  // 方向盤：一圈、中間的蓋子、一根橫桿；軸朝駕駛的胸口斜。
-  vec3 q = p - vec3( driverSide * 0.42, 0.33, - 0.42 );
-  q.yz = vec2( 0.743 * q.y - 0.669 * q.z, 0.669 * q.y + 0.743 * q.z );
-  float wheel = length( vec2( length( q.xy ) - 0.195, q.z ) ) - 0.014;
-  q.z += 0.02;
-  wheel = min( wheel, min( cabPad( q, vec3( 0.07, 0.05, 0.025 ), 0.03, 0.02 ), cabPad( q, vec3( 0.19, 0.018, 0.008 ), 0.01, 0.006 ) ) );
+  float gap = chairGap( x, x, p.yz, part );
+  float wheel = wheelGap( p - vec3( driverSide * 0.42, 0.33, - 0.42 ) );
   if ( wheel < gap ) { gap = wheel; part = 2.0; }
   return gap;
 }

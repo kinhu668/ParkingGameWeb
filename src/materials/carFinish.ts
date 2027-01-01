@@ -311,6 +311,48 @@ const float driverSide = 1.0;
 #else
 const float driverSide = - 1.0;
 #endif
+// 一塊墊子：正面是圓角（corner）的長方形，前後的邊磨圓（bevel）。
+float cabPad( vec3 p, vec3 halfSize, float corner, float bevel ) {
+  vec2 q = abs( p.xy ) - halfSize.xy + corner;
+  vec2 edge = vec2( length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - corner, abs( p.z ) - halfSize.z ) + bevel;
+  return length( max( edge, 0.0 ) ) + min( max( edge.x, edge.y ), 0.0 ) - bevel;
+}
+// 離一張椅子的表面多遠。x、headX：離椅子、頭枕的中線多遠；p（y、z）從臀部量起；part：0 布、1 頭枕的鐵桿。
+float chairGap( float x, float headX, vec2 p, out float part ) {
+  // 椅背往後仰 13 度：u 沿著椅背往上，w 往後。
+  float u = 0.974 * p.x + 0.225 * p.y;
+  float w = 0.974 * p.y - 0.225 * p.x;
+  // 椅背往上收窄、兩側往前包；頭枕；坐墊。
+  float gap = cabPad( vec3( x + 0.1 * clamp( u, 0.0, 0.6 ), u - 0.23, w - 0.15 + 0.02 * smoothstep( 0.1, 0.2, x ) ), vec3( 0.25, 0.33, 0.055 ), 0.09, 0.035 );
+  gap = min( gap, cabPad( vec3( headX + 0.1 * ( u - 0.7 ), u - 0.705, w - 0.13 ), vec3( 0.135, 0.088, 0.045 ), 0.055, 0.035 ) );
+  gap = min( gap, cabPad( vec3( x, p.yx + vec2( 0.17 ) ), vec3( 0.25, 0.27, 0.08 ), 0.07, 0.05 ) );
+  float post = max( length( vec2( headX - 0.065, w - 0.14 ) ) - 0.008, abs( u - 0.6 ) - 0.06 );
+  part = post < gap ? 1.0 : 0.0;
+  return min( gap, post );
+}
+// 離方向盤多遠：一圈、中間的蓋子、一根橫桿；軸朝駕駛的胸口斜。
+float wheelGap( vec3 q ) {
+  q.yz = vec2( 0.743 * q.y - 0.669 * q.z, 0.669 * q.y + 0.743 * q.z );
+  float wheel = length( vec2( length( q.xy ) - 0.195, q.z ) ) - 0.014;
+  q.z += 0.02;
+  return min( wheel, min( cabPad( q, vec3( 0.07, 0.05, 0.025 ), 0.03, 0.02 ), cabPad( q, vec3( 0.19, 0.018, 0.008 ), 0.01, 0.006 ) ) );
+}
+// 轎車、休旅車的座椅與方向盤。p 從兩張前座中間、臀部的高度量起；rows：後座有幾排；part 2 = 方向盤。
+float cabinGap( vec3 p, float rows, out float part ) {
+  float x = abs( abs( p.x ) - 0.37 );
+  float gap = chairGap( x, x, p.yz, part );
+  if ( rows > 0.5 ) {
+    // 後座是一整張長椅，兩個頭枕；第三排與第二排一樣。
+    float back = p.z - 0.84;
+    back -= 0.84 * step( 0.42, back ) * step( 1.5, rows );
+    float other;
+    float bench = chairGap( max( abs( p.x ) - 0.38, 0.0 ), x, vec2( p.y - 0.02, back ), other );
+    if ( bench < gap ) { gap = bench; part = other; }
+  }
+  float wheel = wheelGap( p - vec3( driverSide * 0.37, 0.33, - 0.42 ) );
+  if ( wheel < gap ) { gap = wheel; part = 2.0; }
+  return gap;
+}
 void seeCabin( out vec3 inside, out float through ) {
   float sill = vCabin.x;
   float roof = vCabin.y;
@@ -328,35 +370,48 @@ void seeCabin( out vec3 inside, out float through ) {
   vec3 lo = vec3( - 0.78, sill - 0.55, vCabin.z );
   vec3 hi = vec3( 0.78, roof - 0.04, vCabin.w );
   vec3 wall = max( ( lo - from ) / ray, ( hi - from ) / ray );
-  float reach = max( min( wall.x, min( wall.y, wall.z ) ), 0.02 );
-  vec3 hit = from + ray * reach;
+  float nearest = max( min( wall.x, min( wall.y, wall.z ) ), 0.02 );
+  vec3 hit = from + ray * nearest;
   through = step( sill + 0.02, hit.y ) * step( hit.y, roof - 0.07 );
   inside = hit.y > roof - 0.07 ? ${vec3Of(VISUAL.headlinerColor)} * 0.5 : ${vec3Of(VISUAL.cabinTrimColor)} * 0.5;
 
-  vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarPos.w ) ) * 0.6;
-  float front = vCabin.z + 0.5 * lengthM;
-  float nearest = reach;
-  for ( int i = 0; i < 2; i ++ ) {
-    float x = i == 0 ? - 0.36 : 0.36;
-    float back = boxEntry( from, ray, vec3( x, sill - 0.16, front ), vec3( 0.235, 0.33, 0.07 ) );
-    float head = boxEntry( from, ray, vec3( x, sill + 0.25, front + 0.03 ), vec3( 0.125, 0.075, 0.05 ) );
-    float seat = min( back, head );
-    if ( seat < nearest ) {
-      nearest = seat;
-      vec3 at = from + ray * seat;
-      inside = cloth * ( 0.55 + 0.45 * smoothstep( sill - 0.35, sill + 0.2, at.y ) )
-        * ( 0.8 + 0.2 * smoothstep( 0.02, 0.05, abs( abs( at.x - x ) - 0.15 ) ) );
-      through = 0.0;
-    }
+  // 前座在玻璃全長的中間偏前；車身長的（休旅車、廂型車）前座不跟著往後，多出來的是第二、第三排。
+  vec3 hip = vec3( 0.0, roof - 0.92, vCabin.z + min( 0.5 * lengthM, 1.5 ) - 0.2 );
+  float rows = clamp( floor( ( vCabin.w - hip.z - 0.35 ) / 0.84 ), 0.0, 2.0 );
+  float dashHalf = 0.5 * ( hip.z - 0.6 - vCabin.z );
+  float dash = boxEntry( from, ray, vec3( 0.0, sill - 0.2, vCabin.z + dashHalf ), vec3( 0.75, 0.21, dashHalf ) );
+  if ( dash < nearest ) {
+    nearest = dash;
+    inside = ${vec3Of(VISUAL.dashboardColor)} * ( from.y + ray.y * dash > sill ? 0.8 : 0.4 );
+    through = 0.0;
   }
-  float bench = boxEntry( from, ray, vec3( 0.0, sill - 0.2, vCabin.z + 0.78 * lengthM ), vec3( 0.66, 0.3, 0.09 ) );
-  if ( bench < nearest ) { nearest = bench; inside = cloth * 0.7; through = 0.0; }
-  float dash = boxEntry( from, ray, vec3( 0.0, sill - 0.2, vCabin.z + 0.16 * lengthM ), vec3( 0.75, 0.22, 0.13 * lengthM ) );
-  if ( dash < nearest ) { nearest = dash; inside = ${vec3Of(VISUAL.dashboardColor)} * 0.8; through = 0.0; }
-  // 方向盤：直立的一圈。
-  float wheel = ( vCabin.z + 0.34 * lengthM - from.z ) / ray.z;
-  float ring = abs( length( ( from + ray * wheel ).xy - vec2( driverSide * 0.36, sill - 0.02 ) ) - 0.17 );
-  if ( wheel > 0.0 && wheel < nearest && ring < 0.016 ) { inside = vec3( 0.012 ); through = 0.0; }
+  // 視線經過椅子那一帶才走：每一步走「離最近的表面多遠」。
+  vec3 a = ( hip + vec3( - 0.66, - 0.26, - 0.6 ) - from ) / ray;
+  vec3 b = ( hip + vec3( 0.66, 0.81, 0.36 + 0.84 * rows ) - from ) / ray;
+  vec3 enter = min( a, b );
+  vec3 leave = max( a, b );
+  float t = max( max( enter.x, enter.y ), max( enter.z, 0.0 ) );
+  float end = min( min( leave.x, leave.y ), min( leave.z, nearest ) );
+  float part;
+  float other;
+  for ( int i = 0; i < 40 && t < end; i ++ ) {
+    vec3 at = from + ray * t - hip;
+    float gap = cabinGap( at, rows, part );
+    if ( gap < 0.003 ) {
+      vec2 e = vec2( 0.003, - 0.003 );
+      vec3 facing = normalize( e.xyy * cabinGap( at + e.xyy, rows, other ) + e.yyx * cabinGap( at + e.yyx, rows, other ) + e.yxy * cabinGap( at + e.yxy, rows, other ) + e.xxx * cabinGap( at + e.xxx, rows, other ) );
+      // 米色或黑色的布，中間那一片淺一點，接縫是暗的；光從四面的窗進來，窗台以下越來越暗。
+      float x = abs( abs( at.x ) - 0.37 );
+      vec3 cloth = mix( ${vec3Of(VISUAL.seatColor)}, vec3( 0.045, 0.047, 0.05 ), step( 0.5, vCarPos.w ) )
+        * ( x < 0.13 ? 0.66 : 0.5 ) * ( 0.6 + 0.4 * smoothstep( 0.003, 0.008, abs( x - 0.13 ) ) );
+      inside = ( part < 0.5 ? cloth : part < 1.5 ? vec3( 0.25 ) : vec3( 0.014 ) )
+        * ( 0.72 + 0.28 * facing.y + 0.12 * abs( facing.x ) )
+        * mix( 0.35, 1.0, smoothstep( sill - 0.3, sill + 0.15, at.y + hip.y ) );
+      through = 0.0;
+      break;
+    }
+    t += 0.95 * gap;
+  }
   // 玻璃上下緣的黑邊（膠條與陶瓷印刷）。
   float edge = min( from.y - sill, roof - from.y );
   float seal = 1.0 - smoothstep( 0.02, 0.03, edge );
