@@ -21,12 +21,6 @@ const inFeet = ([x0, x1, base, top, back, front]: Box): BuildingBlock =>
   ({ x0: mToFt(x0), x1: mToFt(x1), base: mToFt(base), top: mToFt(top), back: mToFt(back), front: mToFt(front) });
 
 const { half: OUT, back: REAR, front: FRONT, top: TOP } = SHAFT;
-/** 正面的牆：門洞左右、門洞上面從 low 開始。 */
-const frontWall = (inside: number, low: number): Box[] => [
-  [-inside, -DOOR.half, 0, low, ROOM.front, FRONT],
-  [DOOR.half, inside, 0, low, ROOM.front, FRONT],
-  [-inside, inside, low, TOP, ROOM.front, FRONT],
-];
 /** 擋鏡頭的：門洞上面留到 LINTEL，鏡頭才跟得進門。門兩邊的牆往裡面加厚一點：太薄的不算（minFootprintM2）。 */
 const WALLS = (
   [
@@ -41,7 +35,14 @@ const WALLS = (
 
 /** 擋光的：牆板真的位置（柱子後面），門洞就是真的那麼高。 */
 export const PARKING_TOWER_SOLIDS: readonly BuildingBlock[] = (
-  [[-OUT, -3.2, 0, TOP, REAR, FRONT], [3.2, OUT, 0, TOP, REAR, FRONT], [-OUT, OUT, 0, TOP, REAR, ROOM.back - 0.06], ...frontWall(OUT, DOOR.top)] as Box[]
+  [
+    [-OUT, -3.2, 0, TOP, REAR, FRONT],
+    [3.2, OUT, 0, TOP, REAR, FRONT],
+    [-OUT, OUT, 0, TOP, REAR, ROOM.back - 0.06],
+    [-OUT, -DOOR.half, 0, DOOR.top, ROOM.front, FRONT],
+    [DOOR.half, OUT, 0, DOOR.top, ROOM.front, FRONT],
+    [-OUT, OUT, DOOR.top, TOP, ROOM.front, FRONT],
+  ] as Box[]
 ).map(inFeet);
 
 /** 門廳兩側牆上的燈管。雨遮下的燈在門外，場地光只算裡面：它照在牆上的亮度畫在 parkingTowerFront.ts。 */
