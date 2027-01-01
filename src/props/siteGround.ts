@@ -203,8 +203,10 @@ function fittingParts(plan: SitePlan, detail: VehicleDetail, lamps: readonly Poi
     const iron = (long: number, high: number, wide: number, along: number, across: number, color = 0x4a4d50): BufferGeometry =>
       southward === true ? box(wide, high, long, x + across, SLAB_LIFT_FT, z + along, color) : box(long, high, wide, x + along, SLAB_LIFT_FT, z + across, color);
     parts.push(iron(3, 0.004, depth, 0, 0, 0x0c0d0e));
-    for (let index = 0; index <= 10; index += 1) {
-      parts.push(iron(0.1, 0.02, depth, -1.45 + index * 0.29, 0));
+    // 南北向的都在日本：鐵條密一點，腳踏車的輪胎掉不進去。
+    const [bars, wide] = southward === true ? [25, 0.05] : [11, 0.1];
+    for (let index = 0; index < bars; index += 1) {
+      parts.push(iron(wide, 0.02, depth, -1.45 + (index * 2.9) / (bars - 1), 0));
     }
     for (const side of [-1, 0, 1]) {
       parts.push(iron(3, 0.021, 0.12, 0, side * (depth / 2 - 0.05)));
