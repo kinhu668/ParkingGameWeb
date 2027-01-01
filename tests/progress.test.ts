@@ -11,8 +11,10 @@ import {
   isUnlockedIn,
   isWorldUnlocked,
   nextOpenLevelId,
+  progressTotals,
   recordResult,
   starsToUnlockWorld,
+  titleLevelId,
   worldStars,
 } from '../src/level/progress';
 
@@ -126,6 +128,45 @@ describe('nextOpenLevelId：過關後「下一關」去哪裡', () => {
   test('原型關與不認得的 id 沒有下一關', () => {
     expect(nextOpenLevelId('prototype', EMPTY_SAVE, true)).toBeUndefined();
     expect(nextOpenLevelId('w9_l99', EMPTY_SAVE, true)).toBeUndefined();
+  });
+});
+
+describe('標題畫面', () => {
+  const cleared = (...ids: string[]): SaveData =>
+    saveWith(Object.fromEntries(ids.map((id) => [id, { stars: 2, bestTimeS: 40, points: 7000, challenges: [] }])));
+
+  test('第一次來：第 1 關', () => {
+    expect(titleLevelId(EMPTY_SAVE, undefined)).toBe('w1_l01');
+  });
+
+  test('上次那一關還沒過就是它；過了就是它的下一關', () => {
+    expect(titleLevelId(cleared('w1_l01'), 'w1_l02')).toBe('w1_l02');
+    expect(titleLevelId(cleared('w1_l01', 'w1_l02'), 'w1_l02')).toBe('w1_l03');
+    expect(titleLevelId(EMPTY_SAVE, 'w5_l01')).toBe('w5_l01');
+  });
+
+  test('沒有上次、上次的關不認得或還鎖著：第一個開著又沒過的關', () => {
+    for (const last of [undefined, 'nowhere', 'w1_l10']) {
+      expect(titleLevelId(cleared('w1_l01', 'w1_l02'), last)).toBe('w1_l03');
+    }
+  });
+
+  test('全部過了：上次那一關後面還有就接著，沒有就回第 1 關', () => {
+    const ids = WORLDS.flatMap(worldLevels).map(({ id }) => id);
+    expect(titleLevelId(cleared(...ids), undefined)).toBe('w1_l01');
+    expect(titleLevelId(cleared(...ids), 'w1_l02')).toBe('w1_l03');
+    expect(titleLevelId(cleared(...ids), ids.at(-1))).toBe('w1_l01');
+  });
+
+  test('成績加總：沒有分數的舊紀錄算 0 分，不在目錄裡的關不算', () => {
+    const levels = WORLDS.flatMap(worldLevels).length;
+    expect(progressTotals(EMPTY_SAVE)).toEqual({ cleared: 0, levels, stars: 0, points: 0 });
+    const save = saveWith({
+      ...cleared('w1_l01').levels,
+      w5_l01: { stars: 3, bestTimeS: 50, challenges: [] },
+      gone: { stars: 3, bestTimeS: 50, points: 9000, challenges: [] },
+    });
+    expect(progressTotals(save)).toEqual({ cleared: 2, levels, stars: 5, points: 7000 });
   });
 });
 

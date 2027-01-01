@@ -2,7 +2,7 @@
 // 點一下畫面或按任意鍵就跳過；按的是油門的話車馬上就走。
 import { isTranslationKey, t, type TranslationKey } from '../core/i18n';
 import { keyboardHintsEnabled } from '../core/touchInput';
-import { worldLevels } from '../level/levelCatalog';
+import { levelNumber } from '../level/levelCatalog';
 import type { LevelDefinition } from '../level/levelSchema';
 import type { IntroShot } from '../render/introCamera';
 import { createUiBuilder } from './dom';
@@ -56,10 +56,9 @@ export function createIntroOverlay(
   root.id = 'intro';
 
   const title = ui.element('div', 'intro-title', root);
-  const number = worldLevels(level.world).findIndex(({ id }) => id === level.id) + 1;
-  // 坡度測試關不在關卡清單裡，沒有編號。
-  if (number > 0) {
-    ui.element('span', 'intro-number', title).textContent = `${level.world}-${number}`;
+  const number = levelNumber(level);
+  if (number !== undefined) {
+    ui.element('span', 'intro-number', title).textContent = number;
   }
   ui.element('span', 'intro-name', title).textContent = isTranslationKey(level.nameKey)
     ? t(level.nameKey)

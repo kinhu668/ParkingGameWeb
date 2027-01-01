@@ -23,13 +23,14 @@ describe('音量', () => {
   });
 });
 
-test('畫質下面的小字：自動說現在是哪一級，和現在用的不同說下一關才生效，相同就不說', () => {
+test('畫質下面的小字：自動說現在是哪一級，和現在用的不同說什麼時候生效，相同就不說', () => {
   setLocale('zh-TW');
-  expect(qualityNote(undefined, 'high')).toBe('現在是：高');
-  expect(qualityNote('ultra', 'high')).toBe('下一關才生效');
-  expect(qualityNote('high', 'high')).toBe('');
+  expect(qualityNote(undefined, 'high', false)).toBe('現在是：高');
+  expect(qualityNote('ultra', 'high', false)).toBe('下一關才生效');
+  expect(qualityNote('ultra', 'high', true)).toBe('按「完成」後生效');
+  expect(qualityNote('high', 'high', false)).toBe('');
   setLocale('en');
-  expect(qualityNote(undefined, 'medium')).toBe('Now: Medium');
+  expect(qualityNote(undefined, 'medium', false)).toBe('Now: Medium');
 });
 
 test('設定頁的文字兩種語言都有、都不是空的', () => {

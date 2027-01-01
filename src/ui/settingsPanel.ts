@@ -21,6 +21,8 @@ export interface SettingsAccess {
   /** 這一頁現在用的畫質。 */
   readonly activeQuality: QualityLevel;
   setQuality(level: QualityLevel | undefined): void;
+  /** 現在在標題畫面：改了畫質，設定頁一關就生效，不必等下一關。 */
+  onTitle(): boolean;
   view(): GameCameraView;
   setView(view: GameCameraView): void;
   intro(): boolean;
@@ -42,13 +44,13 @@ export function formatVolume(audio: AudioSettings): string {
   return `${audio.volume}%`;
 }
 
-/** 畫質下面那行小字：自動時說現在是哪一級；選的和現在用的不一樣，說下一關才生效。 */
-export function qualityNote(chosen: QualityLevel | undefined, active: QualityLevel): string {
+/** 畫質下面那行小字：自動時說現在是哪一級；選的和現在用的不一樣，說什麼時候生效。 */
+export function qualityNote(chosen: QualityLevel | undefined, active: QualityLevel, onTitle: boolean): string {
   return chosen === undefined
     ? fillTemplate(t('settings.qualityNow'), { level: t(`settings.quality.${active}`) })
     : chosen === active
       ? ''
-      : t('settings.nextLevel');
+      : t(onTitle ? 'settings.onDone' : 'settings.nextLevel');
 }
 
 export interface SettingsPanel {
@@ -159,7 +161,7 @@ export function createSettingsPanel(
     },
   );
   renders.push(() => {
-    note.textContent = qualityNote(settings.quality(), settings.activeQuality);
+    note.textContent = qualityNote(settings.quality(), settings.activeQuality, settings.onTitle());
   });
   // 不支援全螢幕的瀏覽器（例如 iPhone）沒有這一列。
   if (document.fullscreenEnabled) {

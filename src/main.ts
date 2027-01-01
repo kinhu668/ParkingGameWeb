@@ -1,6 +1,7 @@
 // 進入點：讀網址參數，決定畫質（?quality 或自動）與關卡（?level），
-// 啟動關卡選擇（沒有 ?level 的首頁）／一般遊戲（?level）／展示（?show）／固定鏡頭截圖（?cam）／
+// 啟動標題畫面（沒有參數的首頁）／關卡選擇（?world）／一般遊戲（?level）／展示（?show）／固定鏡頭截圖（?cam）／
 // 效能測試（?bench）其中一種。?cam、?bench 沒給 ?level 是原型關。
+import type { PerspectiveCamera } from 'three';
 import {
   isChaseView,
   nextGameCameraView,
@@ -36,6 +37,7 @@ import {
   withSwitch,
 } from './core/save';
 import {
+  isTitleSearch,
   navigationSearch,
   parseAssistOffParam,
   parseFxOffParam,
@@ -46,6 +48,7 @@ import {
   parseUnlockAllParam,
   parseUrlMode,
   parseWorldParam,
+  titleSearch,
   worldSearch,
   type CameraPreset,
 } from './core/urlParams';
@@ -82,7 +85,14 @@ import {
 } from './level/levelCatalog';
 import { vehicleOnRouteAt } from './level/levelRoutes';
 import { PROTOTYPE_WORLD, type LevelDefinition } from './level/levelSchema';
-import { bestChallenges, bestPoints, nextOpenLevelId, recordResult } from './level/progress';
+import {
+  bestChallenges,
+  bestPoints,
+  nextOpenLevelId,
+  progressTotals,
+  recordResult,
+  titleLevelId,
+} from './level/progress';
 import { bakedSurfaces } from './materials/surfaceLibrary';
 import { parMoves, sessionPoints, totalPoints } from './level/points';
 import { PROTOTYPE_LEVEL } from './level/prototypeLayout';
@@ -125,6 +135,7 @@ import { createResultCamera } from './render/resultCamera';
 import { createGameScene, type GameScene } from './render/scene';
 import { runShowcase } from './render/showcase';
 import { shearCamera } from './render/terrainView';
+import { DEFAULT_TITLE_SHOT, createTitleCamera } from './render/titleCamera';
 import { weatherPreset, weatherQuality } from './render/weatherPresets';
 import { sitePlanOf } from './sites';
 import { createHud } from './ui/hud';
@@ -135,6 +146,7 @@ import { showChoicesNotice } from './ui/notice';
 import { createReverseAssist } from './ui/reverseAssist';
 import type { ControlsAccess } from './ui/controlsPanel';
 import './ui/style.css';
+import { createTitleScreen, type TitleScreen } from './ui/titleScreen';
 import { createTouchControls, preventPageGestures } from './ui/touchControls';
 import { interpolateVehiclePose, type VehiclePose } from './vehicle/bicycleModel';
 import { carLightsFor } from './vehicle/carMesh';
@@ -198,15 +210,25 @@ function browserSessionStorage(): Storage | undefined {
   }
 }
 
-/**
- * 換關／回關卡選擇：換網址重新載入（場景還不能在頁內整個換掉），
- * 保留 `quality`、`lang`、`view` 等參數。
- * @param levelId 要進的關卡；undefined = 回關卡選擇
- */
-function navigateTo(levelId: string | undefined): void {
-  const world = levelId === undefined ? undefined : levelById(levelId)?.world;
-  const search = navigationSearch(window.location.search, levelId, getLocale(), world);
+/** 換網址重新載入（場景還不能在頁內整個換掉）。 */
+function openPage(search: string): void {
   window.location.assign(`${window.location.pathname}${search}`);
+}
+
+/** 進某一關要去的查詢字串：保留 `quality`、`lang`、`view` 等參數。 */
+function levelSearch(levelId: string): string {
+  return navigationSearch(window.location.search, levelId, getLocale(), levelById(levelId)?.world);
+}
+
+/** 換關。 */
+function navigateToLevel(levelId: string): void {
+  openPage(levelSearch(levelId));
+}
+
+/** 去關卡選擇，開在 world 的分頁（沒有這個世界就是第 1 世界）；網址本來就指定了世界的話，照網址的。 */
+function navigateToSelect(world: number | undefined): void {
+  const search = navigationSearch(window.location.search, undefined, getLocale());
+  openPage(worldSearch(search, entryWorld(parseWorldParam(search), world)));
 }
 
 /**
@@ -237,11 +259,12 @@ function createLevelScene(
 
 /**
  * 一般遊戲：固定步長物理迴圈 + 算圖內插 + 鍵盤開車（按鍵可自訂）+ 碰撞／計時／停車判定 + 可切換的鏡頭 + HUD
- * + 暫停 + 過關寫存檔 + 倒車輔助層 + 檔位（一個鍵在 D↔R 之間切換，油門往目前檔位的方向推）+ 螢幕操作層（方向盤、踏板、切換檔位與鏡頭鍵；滑鼠或手指）。
+ * + 標題畫面（有給 title 的話，按了開始才把車交給玩家）+ 暫停 + 過關寫存檔 + 倒車輔助層 + 檔位（一個鍵在 D↔R 之間切換，油門往目前檔位的方向推）+ 螢幕操作層（方向盤、踏板、切換檔位與鏡頭鍵；滑鼠或手指）。
  */
 function runGame(
   { renderer, quality, pipeline, adaptive }: RenderContext,
   level: LevelDefinition,
+  title?: TitleScreen,
 ): void {
   const { layout } = level;
   const hudRoot = document.querySelector<HTMLElement>('#hud');
@@ -249,8 +272,6 @@ function runGame(
     throw new Error('找不到 #hud');
   }
 
-  // 回關卡選擇時那張卡要標成「目前」（選卡、下一關、`?level=` 直接進來都算）。
-  storeCurrentLevel(browserSessionStorage(), level.id);
   const gameScene = createLevelScene(renderer, quality, level);
   // 按鍵綁定：讀存檔（壞檔會被丟掉並回到預設）；玩家在按鍵設定裡改了就立刻生效並存起來。
   const storage = browserStorage();
@@ -305,7 +326,7 @@ function runGame(
         restartRequested = true;
       },
       levelSelect: () => {
-        navigateTo(undefined);
+        navigateToSelect(level.world);
       },
       nextLevel:
         level.world === PROTOTYPE_WORLD
@@ -313,7 +334,12 @@ function runGame(
           : () => {
               // 按的時候才算：這一局的星數已經寫進存檔，可能正好打開下一個世界。
               const unlockAll = parseUnlockAllParam(window.location.search);
-              navigateTo(nextOpenLevelId(level.id, loadSave(storage), unlockAll));
+              const next = nextOpenLevelId(level.id, loadSave(storage), unlockAll);
+              if (next === undefined) {
+                navigateToSelect(level.world);
+              } else {
+                navigateToLevel(next);
+              }
             },
     },
     () => {
@@ -342,6 +368,7 @@ function runGame(
       setQuality: (level) => {
         updateSave(storage, (save) => withQuality(save, level));
       },
+      onTitle: () => onTitle,
       view: () => (intro === undefined ? gameCamera.view() : startView),
       setView: changeCamera,
       intro: () => loadSave(storage).settings.intro !== false,
@@ -464,11 +491,18 @@ function runGame(
 
   // 開場的空拍鏡頭：先讓玩家看到要停在哪裡，再飛回車後面。車踩著剎車等第一個輸入、計時也還沒開始，
   // 所以只要換鏡頭。`?intro=off` 或設定頁關掉就不播；重來不再播。
-  const startView = gameCamera.view();
+  let startView = gameCamera.view();
   let intro: { readonly camera: IntroCamera; readonly overlay: IntroOverlay } | undefined;
-  if (parseIntroOffParam(window.location.search) || loadSave(storage).settings.intro === false) {
-    hud.showCameraView(startView);
-  } else {
+  /** 把車交給玩家：網頁打開就呼叫，有標題畫面的話是按了開始的時候。 */
+  const begin = (): void => {
+    // 回關卡選擇時那張卡要標成「目前」（選卡、下一關、`?level=` 直接進來都算）；下次打開標題畫面從這一關繼續。
+    storeCurrentLevel(browserSessionStorage(), level.id);
+    storeCurrentLevel(storage, level.id);
+    startView = gameCamera.view();
+    if (parseIntroOffParam(window.location.search) || loadSave(storage).settings.intro === false) {
+      hud.showCameraView(startView);
+      return;
+    }
     if (!isChaseView(startView)) {
       // 車內、引擎蓋與俯視不在車後面：先飛到遠的跟車鏡頭，再切過去。
       gameCamera.setView('chase_far');
@@ -477,7 +511,59 @@ function runGame(
       camera: createIntroCamera(level, gameCamera.camera, gameScene.cameraBlockers, reducedMotion),
       overlay: createIntroOverlay(hudRoot, level, endIntro),
     };
+  };
+
+  // 標題畫面：同一個場景、另一個鏡頭；車踩著剎車，HUD 藏著（style.css），按了開始才換成開場的空拍。
+  let onTitle = title !== undefined;
+  let startRequested = false;
+  const titleCamera = createTitleCamera(
+    layout,
+    site?.titleShot ?? DEFAULT_TITLE_SHOT,
+    gameCamera.camera.near,
+    gameCamera.camera.far,
+    reducedMotion,
+  );
+  if (onTitle) {
+    hudRoot.dataset.title = 'on';
+  } else {
+    begin();
   }
+
+  /** 在標題畫面改了畫質：設定頁關掉就重新打開這一頁，才用得到新的級別（網址指定畫質的話不會變）。 */
+  function qualityChanged(): boolean {
+    const { settings } = resolveQuality(
+      window.location.search,
+      qualityHints,
+      savedQuality(loadSave(storage).settings.quality),
+    );
+    return settings.level !== resolvedQuality.settings.level;
+  }
+
+  /** 標題的這一幀畫好之後。 */
+  const afterTitleFrame = (screen: TitleScreen, firstFrame: boolean): void => {
+    if (firstFrame) {
+      screen.ready({
+        start: () => {
+          startRequested = true;
+        },
+        openSettings: hud.openSettings,
+        toggleMute: hud.toggleMute,
+      });
+    }
+    const menuOpen = hud.menuOpen();
+    screen.update(menuOpen, audioSettings.muted);
+    if (!menuOpen && qualityChanged()) {
+      window.location.reload();
+    }
+    if (startRequested) {
+      onTitle = false;
+      delete hudRoot.dataset.title;
+      // 網址跟著換成這一關（不重新載入）：重新整理留在這一關，上一頁回到標題。
+      window.history.pushState(null, '', `${window.location.pathname}${levelSearch(level.id)}`);
+      screen.leave(renderer.domElement);
+      begin();
+    }
+  };
 
   /** 開場播完或玩家跳過：回到玩家的鏡頭，HUD 出現。 */
   function endIntro(): void {
@@ -515,8 +601,8 @@ function runGame(
     const frameSeconds = lastFrameMs === undefined ? 0 : Math.max(msToS(nowMs - lastFrameMs), 0);
     lastFrameMs = nowMs;
 
-    // 設定頁或按鍵設定開著：遊戲鍵都不作用（免得試鍵時把這一局重來或換了檔），只有暫停鍵會收起最上面那一層。
-    if (hud.menuOpen()) {
+    // 設定頁或按鍵設定開著、或還在標題畫面：遊戲鍵都不作用（免得試鍵時把這一局重來或換了檔），只有暫停鍵會收起最上面那一層。
+    if (onTitle || hud.menuOpen()) {
       input.consumeRestart();
       input.consumeToggleCamera();
       input.consumeGearToggles();
@@ -569,7 +655,7 @@ function runGame(
     const loop = advanceFixedLoop(accumulatorSeconds, simSeconds);
     accumulatorSeconds = loop.accumulatorSeconds;
     // 鍵盤與觸控層的踏板合在一起，再套上檔位：油門往目前檔位的方向推（D 向前、R 向後），剎車只剎車。
-    const pedals = held ? NO_PEDAL_INPUT : mergePedalInputs(input.pedalInput(), touch.pedalInput());
+    const pedals = held || onTitle ? NO_PEDAL_INPUT : mergePedalInputs(input.pedalInput(), touch.pedalInput());
     const driveInput = driveInputForGear(pedals, gear);
     /** 這一幀計入的碰撞（警報與悶響用）。 */
     const hits: CountedHit[] = [];
@@ -667,10 +753,17 @@ function runGame(
         gameScene.centerRainOn(introShot.camera.position.x, introShot.camera.position.z);
       }
     }
+    let titleShot: PerspectiveCamera | undefined;
+    if (onTitle) {
+      pipeline.fit(gameCamera.camera);
+      titleShot = titleCamera.advance(frameSeconds, gameCamera.camera.aspect);
+      gameScene.centerRainOn(titleShot.position.x, titleShot.position.z);
+    }
     /** 鏡頭看著的東西：玩家的車，開場時是空拍鏡頭對著的地方。 */
     const subject: VehiclePose = introShot === null ? pose : { ...pose, ...introShot.focus };
     const view = gameCamera.view();
     const camera =
+      titleShot ??
       introShot?.camera ??
       resultCamera?.update(
         gameCamera.camera,
@@ -692,7 +785,8 @@ function runGame(
       camera.position,
       // 停車塔的車位在屋裡，開場看穿路邊的東西也看不到它：只看有沒有擋住車，鳥居才不會閃一下。
       site?.lowView === undefined ? subject : pose,
-      fromOutside && (introShot === null || 'passable'),
+      // 標題的角度都挑過，沒有東西擋著車。
+      fromOutside && !onTitle && (introShot === null || 'passable'),
       firstFrame ? Infinity : frameSeconds,
       !fromOutside && view === 'top',
     );
@@ -706,8 +800,8 @@ function runGame(
     const eye = camera.position;
     const groundYM = gameCamera.groundYM(subject.x, subject.z);
     if (resolution !== undefined) {
-      // 空拍鏡頭看到的東西跟開車時不一樣多，不拿它來量。
-      const scale = introShot === null ? resolution.frame(frameSeconds) : resolutionScale;
+      // 標題與空拍鏡頭看到的東西跟開車時不一樣多，不拿它們來量。
+      const scale = introShot === null && !onTitle ? resolution.frame(frameSeconds) : resolutionScale;
       pipeline.setResolutionScale(scale);
       if (scale !== resolutionScale) {
         resolutionScale = scale;
@@ -727,6 +821,9 @@ function runGame(
             motion: motionSubjectAt(subject.x, subject.z, groundYM),
           },
     );
+    if (onTitle && title !== undefined) {
+      afterTitleFrame(title, firstFrame);
+    }
     hud.update(session, gear, targetView(gameCamera, session.layout.spot));
     // 觸控層只在能開車的時候顯示：暫停、結算、按鍵設定開著時收起來，不擋面板上的按鈕。
     touch.update(
@@ -734,6 +831,7 @@ function runGame(
         driving:
           (session.status === 'ready' || session.status === 'driving') &&
           !paused &&
+          !onTitle &&
           !hud.menuOpen(),
         gear,
       },
@@ -822,7 +920,36 @@ function runCameraShot(
 }
 
 /**
- * 關卡選擇（首頁）：世界分頁與選到的那個世界的關卡卡片。背景是一張先算好的圖（ui/home.jpg），不建場景，打開就有。
+ * 標題畫面（首頁）：背景就是按「開始」要進的那一關，所以按了不必換頁。名字和按鈕先畫出來，再開始蓋場景。
+ */
+function runTitle(target: HTMLCanvasElement): void {
+  const storage = browserStorage();
+  const save = loadSave(storage);
+  const level = levelById(titleLevelId(save, loadCurrentLevel(storage)));
+  if (level === undefined) {
+    throw new Error('找不到標題畫面的關卡');
+  }
+  document.documentElement.dataset.level = level.id;
+  const title = createTitleScreen(level, progressTotals(save), savedAudio(save).muted, () => {
+    navigateToSelect(level.world);
+  });
+  // 按了開始之後網址才變成那一關：上一頁、下一頁都要重新打開那個網址的畫面。
+  window.addEventListener('popstate', () => {
+    window.location.reload();
+  });
+  dropLoadingText();
+  // 蓋場景會占住整個分頁：等標題真的畫上螢幕了才開始。
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      startWithBuildings(buildingsOf(level), () => {
+        runGame(pageRenderContext(target, level), level, title);
+      });
+    });
+  });
+}
+
+/**
+ * 關卡選擇：世界分頁與選到的那個世界的關卡卡片。背景是一張先算好的圖（ui/home.jpg），不建場景，打開就有。
  * 點已解鎖的卡就換網址進關。`?unlock=all` 讓每個世界、每一關都可以點，但不寫入存檔；`?world=N` 開在第 N 個世界。
  */
 function runLevelSelect(): void {
@@ -845,7 +972,10 @@ function runLevelSelect(): void {
     document.body,
     worldTabs(loadSave(browserStorage()), parseUnlockAllParam(window.location.search), currentLevelId),
     entryWorld(parseWorldParam(window.location.search), currentWorld),
-    navigateTo,
+    () => {
+      openPage(titleSearch(window.location.search, getLocale()));
+    },
+    navigateToLevel,
     (world) => {
       // 網址跟著分頁走（不重新載入）：重新整理會留在這一頁，進關再回來也還是這個世界。
       window.history.replaceState(
@@ -868,6 +998,7 @@ preventPageGestures(document);
 // 每種模式都適用。之後每次切換（只有按語言按鈕會切換）都寫進存檔；?lang= 本身不寫。
 function syncDocumentLanguage(): void {
   document.documentElement.lang = getLocale();
+  document.title = t('app.name');
 }
 setLocale(
   detectLocale(
@@ -910,6 +1041,11 @@ function dropLoadingText(): void {
   document.querySelector('#loading')?.remove();
 }
 
+/** 這一關要下載哪些房子。 */
+function buildingsOf(level: LevelDefinition): readonly SiteBuildingId[] {
+  return sitePlanOf(level)?.buildings.map(({ id }) => id) ?? [];
+}
+
 /** 房子下載了這麼久還沒到，就先說一聲。 */
 const DOWNLOAD_PATIENCE_MS = 20_000;
 
@@ -942,7 +1078,7 @@ function startWithBuildings(ids: readonly SiteBuildingId[], start: () => void): 
 
 /**
  * 需要關卡的模式（一般遊戲、?cam、?bench）共用：`?level=<id>` 指定關卡，沒給就進原型關
- * （一般遊戲沒給 `?level=` 不會走到這裡，那是關卡選擇）。
+ * （一般遊戲沒給 `?level=` 不會走到這裡，那是標題畫面或關卡選擇）。
  * `?level=` 直接進關，不檢查有沒有解鎖（e2e、截圖、人類驗收用）。
  * 目錄裡沒有的 id 不悄悄換成別關：不啟動，在畫面上列出可用的 id。
  * 決議結果寫在 <html data-level>，方便除錯與 e2e 確認。
@@ -955,7 +1091,7 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
     const notice = showChoicesNotice('level-notice', t('level.unknown'), LEVEL_IDS);
     const ui = createUiBuilder();
     ui.button('notice-levels', 'hud-panel hud-button', notice, 'result.levelSelect', () => {
-      navigateTo(undefined);
+      navigateToSelect(undefined);
     });
     ui.refreshTexts();
     dropLoadingText();
@@ -963,7 +1099,7 @@ function startWithLevel(run: (level: LevelDefinition) => void): void {
   }
   const { level } = request;
   document.documentElement.dataset.level = level.id;
-  startWithBuildings(sitePlanOf(level)?.buildings.map(({ id }) => id) ?? [], () => {
+  startWithBuildings(buildingsOf(level), () => {
     run(level);
   });
 }
@@ -985,7 +1121,9 @@ switch (mode.kind) {
     });
     break;
   case 'game':
-    if (parseLevelParam(window.location.search) === undefined) {
+    if (isTitleSearch(window.location.search)) {
+      runTitle(canvas);
+    } else if (parseLevelParam(window.location.search) === undefined) {
       runLevelSelect();
       dropLoadingText();
     } else {

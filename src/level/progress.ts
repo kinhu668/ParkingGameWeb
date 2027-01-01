@@ -121,6 +121,46 @@ export function nextOpenLevelId(
   return next?.id;
 }
 
+/**
+ * 標題畫面上「開始／繼續」要進的關：上次離開時還沒過的那一關；過了就是它的下一關。
+ * 沒有上次（第一次來、加這個功能之前的存檔），或上次那一關還鎖著（用網址直接進去的）：第一個開著、還沒過的關；全部過了就是第 1 關。
+ * @param lastLevelId 這台裝置上次進的關
+ */
+export function titleLevelId(save: SaveData, lastLevelId: string | undefined): string {
+  if (lastLevelId !== undefined && isUnlocked(lastLevelId, save)) {
+    const next = bestStars(save, lastLevelId) === 0 ? lastLevelId : nextOpenLevelId(lastLevelId, save);
+    if (next !== undefined) {
+      return next;
+    }
+  }
+  const ids = WORLDS.flatMap(worldLevels).map(({ id }) => id);
+  const first = ids.find((id) => isUnlocked(id, save) && bestStars(save, id) === 0) ?? ids[0];
+  if (first === undefined) {
+    throw new Error('關卡目錄是空的');
+  }
+  return first;
+}
+
+/** 全部關卡加起來的成績（標題畫面用）。 */
+export interface ProgressTotals {
+  /** 過了幾關、一共幾關。 */
+  readonly cleared: number;
+  readonly levels: number;
+  readonly stars: number;
+  /** 各關最高分的總和；還沒有分數的關算 0。 */
+  readonly points: number;
+}
+
+export function progressTotals(save: SaveData): ProgressTotals {
+  const records = WORLDS.flatMap(worldLevels).map(({ id }) => levelRecord(save, id));
+  return {
+    cleared: records.filter((record) => record !== undefined).length,
+    levels: records.length,
+    stars: records.reduce((total, record) => total + (record?.stars ?? 0), 0),
+    points: records.reduce((total, record) => total + (record?.points ?? 0), 0),
+  };
+}
+
 /** 這一關存檔裡曾經拿過的挑戰 id；沒過關是空的。 */
 export function bestChallenges(save: SaveData, levelId: string): readonly string[] {
   return levelRecord(save, levelId)?.challenges ?? [];

@@ -11,6 +11,7 @@ import {
   WORLDS,
   entryWorld,
   levelById,
+  levelNumber,
   nextLevelId,
   resolveLevelRequest,
   worldLevels,
@@ -188,6 +189,16 @@ describe('世界分頁（WORLDS）與第 4 世界的 id', () => {
     expect(entryWorld(undefined, 6)).toBe(1);
     expect(entryWorld(7, 0)).toBe(1);
     expect(entryWorld(0, undefined)).toBe(1);
+  });
+});
+
+describe('levelNumber：玩家看到的關號', () => {
+  test('照世界分頁的順序，不是照 id；原型關沒有', () => {
+    const numbers = ['w1_l01', 'w1_l08', 'w1_l05', 'w3_l04', 'w5_l07', 'prototype'].map((id) => {
+      const level = levelById(id);
+      return level === undefined ? '沒有這一關' : levelNumber(level);
+    });
+    expect(numbers).toEqual(['1-1', '1-5', '2-1', '3-2', '5-7', undefined]);
   });
 });
 

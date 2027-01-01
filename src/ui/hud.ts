@@ -237,6 +237,10 @@ export interface Hud {
   setPaused(paused: boolean): void;
   /** 設定頁或按鍵設定面板是不是開著；開著的時候遊戲鍵不作用。 */
   menuOpen(): boolean;
+  /** 從標題畫面打開設定頁。 */
+  openSettings(): void;
+  /** 靜音鈕按一下。 */
+  toggleMute(): void;
   /** 收起最上面那一層（按鍵設定 → 設定頁 → 暫停面板）。 */
   closeMenu(): void;
   /** 按鍵綁定變了之後呼叫：操作說明、面板上的提示與按鍵設定面板照新的綁定重畫。 */
@@ -414,10 +418,11 @@ export function createHud(
       renderAudio();
     },
   };
-  muteButton.addEventListener('click', () => {
+  function toggleMute(): void {
     const current = audio.current();
     audioAccess.change({ ...current, muted: !current.muted });
-  });
+  }
+  muteButton.addEventListener('click', toggleMute);
 
   // 操作說明：每列的鍵帽照目前的綁定畫（renderKeys），下面是進入按鍵設定的按鈕。
   const controlsPanel = element('div', 'hud-panel hud-controls', root);
@@ -449,10 +454,7 @@ export function createHud(
     root,
     actions,
     resume,
-    () => {
-      settingsOpen = true;
-      syncPanels();
-    },
+    openSettings,
     () => keysText(controls.current().pause),
     audioAccess,
   );
@@ -473,6 +475,11 @@ export function createHud(
     const covered = keysPanel.isOpen();
     pausePanel.setVisible(paused && !settingsOpen && !covered);
     settingsPanel.setVisible(settingsOpen && !covered);
+  }
+
+  function openSettings(): void {
+    settingsOpen = true;
+    syncPanels();
   }
 
   function closeSettings(): void {
@@ -658,6 +665,8 @@ export function createHud(
       syncPanels();
     },
     menuOpen: () => settingsOpen || keysPanel.isOpen(),
+    openSettings,
+    toggleMute,
     closeMenu(): void {
       if (keysPanel.isOpen()) {
         keysPanel.close();

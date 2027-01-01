@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { detectLocale } from '../src/core/i18n';
 import {
   CAMERA_PRESETS,
+  isTitleSearch,
   navigationSearch,
   parseIntroOffParam,
   parseLevelParam,
@@ -10,6 +11,7 @@ import {
   parseUnlockAllParam,
   parseUrlMode,
   parseWorldParam,
+  titleSearch,
   worldSearch,
 } from '../src/core/urlParams';
 import { parseLensFxParam } from '../src/render/quality';
@@ -214,6 +216,21 @@ describe('worldSearch：切世界分頁後的查詢字串', () => {
 
   test('結果解析回來就是那個世界', () => {
     expect(parseWorldParam(worldSearch('?world=3&lang=zh-TW', 4))).toBe(4);
+  });
+});
+
+describe('標題畫面的網址', () => {
+  test.each(['', '?', '?lang=en&unlock=all', '?level='])('%j → 標題畫面', (search) => {
+    expect(isTitleSearch(search)).toBe(true);
+  });
+
+  test.each(['?level=w1_l01', '?world=1', '?world=', '?world=abc', '?level=nowhere'])('%j → 不是標題畫面', (search) => {
+    expect(isTitleSearch(search)).toBe(false);
+  });
+
+  test('從關卡選擇回標題：拿掉 world 與 level，其餘保留，語言跟著現在的', () => {
+    expect(titleSearch('?world=3&lang=en&quality=low', 'zh-TW')).toBe('?lang=zh-TW&quality=low');
+    expect(titleSearch('?world=3', 'en')).toBe('');
   });
 });
 

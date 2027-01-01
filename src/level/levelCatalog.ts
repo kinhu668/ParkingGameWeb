@@ -67,6 +67,12 @@ export function worldLevels(world: number): readonly LevelDefinition[] {
   return LEVELS.filter((level) => level.world === world);
 }
 
+/** 給玩家看的編號，例如 `2-3`；原型關與坡度測試關不在關卡清單裡，沒有編號。 */
+export function levelNumber({ id, world }: Pick<LevelDefinition, 'id' | 'world'>): string | undefined {
+  const index = world === PROTOTYPE_WORLD ? -1 : worldLevels(world).findIndex((level) => level.id === id);
+  return index < 0 ? undefined : `${world}-${index + 1}`;
+}
+
 /**
  * 進關卡選擇畫面時顯示哪個世界：有效的 `?world=` ＞ 剛離開的那一關所在的世界 ＞ 第 1 世界。
  * @param requestedWorld `parseWorldParam` 的結果；不在 WORLDS 裡就當作沒給

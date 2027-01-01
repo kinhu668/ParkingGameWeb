@@ -1,4 +1,4 @@
-// 關卡選擇畫面（首頁）：上面一排世界分頁，下面是選到的那個世界每一關一張卡，每張有編號、名稱、星數、最高分、最佳時間；
+// 關卡選擇畫面：上面一排世界分頁，下面是選到的那個世界每一關一張卡，每張有編號、名稱、星數、最高分、最佳時間；
 // 還沒解鎖的顯示鎖頭、不能點。點已解鎖的卡由呼叫端換網址進關。
 // 還沒解鎖的世界一樣可以打開分頁：卡片上方寫還差幾顆星，裡面的關都鎖著。
 import { isTranslationKey, onLocaleChange, t, type TranslationKey } from '../core/i18n';
@@ -186,6 +186,7 @@ function addCards(
  * 每張卡是 `.level-card`，有 `data-state`、`data-level`（關卡 id）與 `data-stars`。
  * 正在玩／剛離開的那一關多一個 `data-current="true"`、亮色外框與右上角的「目前」標籤（`.level-card-badge`）。
  * @param initialWorld 一進來顯示的世界（不在 worlds 裡就顯示第一個）
+ * @param onTitle 按「標題畫面」要做的事
  * @param onPick 點了已解鎖的卡；參數是關卡 id
  * @param onWorldChange 玩家切到另一個世界的分頁；參數是世界編號（一進來顯示的那個不會通知）
  */
@@ -193,6 +194,7 @@ export function createLevelSelect(
   parent: HTMLElement,
   worlds: readonly WorldTabView[],
   initialWorld: number,
+  onTitle: () => void,
   onPick: (levelId: string) => void,
   onWorldChange: (world: number) => void,
 ): void {
@@ -200,7 +202,9 @@ export function createLevelSelect(
   const root = ui.element('div', 'level-select', parent);
   root.id = 'level-select';
 
-  ui.languageButton('select-language', 'hud-panel hud-button select-language', root);
+  const corner = ui.element('div', 'select-corner', root);
+  ui.button('select-title', 'hud-panel hud-button', corner, 'title.back', onTitle);
+  ui.languageButton('select-language', 'hud-panel hud-button', corner);
 
   const inner = ui.element('main', 'select-inner', root);
   ui.translatedElement('h1', 'select-title', inner, 'select.title');

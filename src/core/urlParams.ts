@@ -3,7 +3,7 @@
 // `?lang=` 不在這裡處理（i18n.detectLocale 負責），所以可以與任何模式並用。
 // `?view=`（一般遊戲的初始鏡頭）也不在這裡：它不是啟動模式，由 cameraView.ts 解析。
 // `?level=`（要進哪一關）同樣不是啟動模式：一般遊戲、`?cam`、`?bench` 都可以帶，由 parseLevelParam 解析。
-// 一般遊戲沒帶 `?level=` 就是關卡選擇畫面；`?unlock=all` 讓那個畫面的每一關都可以點，`?world=N` 讓它開在第 N 個世界的分頁。
+// 一般遊戲沒帶 `?level=` 的話：有 `?world=N` 是關卡選擇（開在第 N 個世界的分頁，`?unlock=all` 讓每一關都可以點），沒有就是標題畫面。
 import { LANG_PARAM, type Locale } from './i18n';
 
 /** `?cam=` 可用的固定鏡頭預設。 */
@@ -97,6 +97,18 @@ export function parseUnlockAllParam(urlSearch: string): boolean {
 export function parseWorldParam(urlSearch: string): number | undefined {
   const text = new URLSearchParams(urlSearch).get(WORLD_PARAM)?.trim() ?? '';
   return /^[0-9]{1,3}$/.test(text) && Number(text) > 0 ? Number(text) : undefined;
+}
+
+/** 網址要的是標題畫面：沒有指定關卡，也沒有指定世界（`?world=` 寫錯了還是關卡選擇）。 */
+export function isTitleSearch(urlSearch: string): boolean {
+  return parseLevelParam(urlSearch) === undefined && !new URLSearchParams(urlSearch).has(WORLD_PARAM);
+}
+
+/** 從關卡選擇回標題畫面要去的查詢字串：拿掉 `world`，其餘照 navigationSearch。 */
+export function titleSearch(urlSearch: string, locale: Locale): string {
+  const params = new URLSearchParams(urlSearch);
+  params.delete(WORLD_PARAM);
+  return navigationSearch(params.toString(), undefined, locale);
 }
 
 /**
