@@ -1,10 +1,9 @@
 // 過關挑戰：結算畫面星星下面那一排打鉤。純函式，不 import three、不碰 DOM。
 // 由停妥當下的狀態判定（車姿、車位、成績時間、碰撞次數），加上這一局出車時的碰撞次數；失敗的一局沒有挑戰。
 import { SLOPE_RULES } from '../core/gameConfig';
-import { forward, right } from '../core/heading';
 import { degToRad, ftToM } from '../core/units';
 import type { VehicleState } from '../vehicle/bicycleModel';
-import { parkFacing, type ParkingSpot } from './parkingJudge';
+import { parkFacing, spotOffset, type ParkingSpot } from './parkingJudge';
 import { secondsToSteps } from './scoring';
 import type { Session, SessionGoal, SessionLayout } from './session';
 
@@ -133,15 +132,9 @@ export interface ChallengeInput {
 
 /** 車中心在車位本地座標的偏移（橫向、縱向）是否都在 CENTERED_MAX_OFFSET_FT 以內。 */
 function isCentered(vehicle: Pick<VehicleState, 'x' | 'z'>, spot: ParkingSpot): boolean {
-  const spotRight = right(spot.headingRad);
-  const spotForward = forward(spot.headingRad);
-  const dx = vehicle.x - spot.x;
-  const dz = vehicle.z - spot.z;
+  const { sideM, alongM } = spotOffset(vehicle, spot);
   const maxOffsetM = ftToM(CENTERED_MAX_OFFSET_FT) + LENGTH_EPSILON_M;
-  return (
-    Math.abs(dx * spotRight.x + dz * spotRight.z) <= maxOffsetM &&
-    Math.abs(dx * spotForward.x + dz * spotForward.z) <= maxOffsetM
-  );
+  return Math.abs(sideM) <= maxOffsetM && Math.abs(alongM) <= maxOffsetM;
 }
 
 /**

@@ -76,6 +76,21 @@ export function angleErrorRad(vehicle: Pick<VehicleState, 'headingRad'>, spot: P
   return Math.min(fromHeadIn, Math.PI - fromHeadIn);
 }
 
+/** 車中心離車位中心多遠（公尺）：sideM 往車位的右手邊為正，alongM 往車位的 heading 為正。 */
+export function spotOffset(
+  vehicle: Pick<VehicleState, 'x' | 'z'>,
+  spot: ParkingSpot,
+): { readonly sideM: number; readonly alongM: number } {
+  const spotRight = right(spot.headingRad);
+  const spotForward = forward(spot.headingRad);
+  const dx = vehicle.x - spot.x;
+  const dz = vehicle.z - spot.z;
+  return {
+    sideM: dx * spotRight.x + dz * spotRight.z,
+    alongM: dx * spotForward.x + dz * spotForward.z,
+  };
+}
+
 /** 停進一般車位的方式；路邊平行停車沒有這個分別。 */
 export type ParkFacing = 'head_in' | 'back_in';
 
