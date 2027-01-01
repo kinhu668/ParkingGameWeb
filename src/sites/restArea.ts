@@ -3,7 +3,7 @@
 // 停在這裡的是深夜來看車、買咖啡的人。看車的人站在兩排後面的分隔島上，車碰不到。尺寸是公尺換過來的。
 import { mToFt } from '../core/units';
 import { at, stripe } from './pieces';
-import type { CurbRun, RectFt, SitePlan } from './sitePlan';
+import type { CurbRun, RectFt, SiteCar, SitePlan } from './sitePlan';
 
 /** 斜車格：沿走道一格多長；車格的中心離走道中線多遠。 */
 const [PITCH, MIDDLE] = [2.9, 5.04].map(mToFt) as [number, number];
@@ -17,6 +17,15 @@ export const [REST_WALK, REST_SHOPS] = [-85.3, -100.06] as const;
 const [OUT_NEAR, OUT_FAR, OUT_WIDE] = [10.35, 15.3, 2.75].map(mToFt) as [number, number, number];
 const SIDES = [-1, 1] as const;
 const ELEVEN = Array.from({ length: 11 }, (_, index) => index);
+
+/** 停在分隔島外面那一排的車：stall 由北往南數 0–9，車頭朝著島。 */
+const outside = (side: 1 | -1, stall: number, model: SiteCar['model'], variant: number): SiteCar => ({
+  x: side * 42,
+  z: (stall - 4.5) * OUT_WIDE,
+  headingDeg: side === 1 ? 270 : 90,
+  model,
+  variant,
+});
 
 /** 一座分隔島的路緣：車道在右手邊，四個角是圓的。 */
 const island = (side: 1 | -1): CurbRun => {
@@ -70,13 +79,13 @@ export const REST_AREA: SitePlan = {
   trees: [],
   lamps: [],
   cars: [
-    { x: 42, z: 36.1, headingDeg: 270, model: 'midsize', variant: 0.3 },
-    { x: -42, z: 27.1, headingDeg: 90, model: 'hatchback', variant: 0.7 },
-    { x: 42, z: 18, headingDeg: 270, model: 'keiwagon', variant: 0.6 },
-    { x: -42, z: 0, headingDeg: 90, model: 'crossover', variant: 0.1 },
-    { x: 42, z: -9, headingDeg: 270, model: 'hatchback', variant: 0.2 },
-    { x: -42, z: -18, headingDeg: 90, model: 'keiwagon', variant: 0.4 },
-    { x: 42, z: -27.1, headingDeg: 270, model: 'boxvan', variant: 0.8 },
+    outside(1, 8, 'midsize', 0.3),
+    outside(-1, 7, 'hatchback', 0.7),
+    outside(1, 6, 'keiwagon', 0.6),
+    outside(-1, 4, 'crossover', 0.1),
+    outside(1, 3, 'hatchback', 0.2),
+    outside(-1, 2, 'keiwagon', 0.4),
+    outside(1, 1, 'boxvan', 0.8),
   ],
   // 引擎還開著、大燈照在走道上的四台。
   litCars: [

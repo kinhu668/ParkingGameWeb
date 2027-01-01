@@ -297,6 +297,18 @@ test('有基地資料的關：五個世界的每一關', () => {
   }
 });
 
+test('基地裡擺著的車都停在格子裡，車底下沒有線', () => {
+  for (const { id, plan } of SITE_LEVELS) {
+    const lines = plan.stripes.map(({ line: [x0, z0, x1, z1], width }) =>
+      obbFromFt({ centerXFt: (x0 + x1) / 2, centerZFt: (z0 + z1) / 2, widthFt: width, lengthFt: Math.hypot(x1 - x0, z1 - z0), headingDeg: (Math.atan2(x1 - x0, z0 - z1) * 180) / Math.PI }),
+    );
+    for (const { x, z, headingDeg } of plan.cars) {
+      const under = obbFromFt({ centerXFt: x, centerZFt: z, widthFt: 4, lengthFt: 12, headingDeg });
+      expect(lines.filter((line) => obbsOverlap(line, under)), `${id} (${x}, ${z})`).toEqual([]);
+    }
+  }
+});
+
 test('1-5：每一扇車庫門前面的水泥上都沒有停車，也沒有畫車格', () => {
   const { level, plan } = SITE_LEVELS.find(({ id }) => id === 'w1_l08') ?? { level: undefined, plan: undefined };
   // 門前的水泥 7 ft 深；停皮卡的那一格深得多。

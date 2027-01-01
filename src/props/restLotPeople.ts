@@ -132,7 +132,7 @@ const PEOPLE: readonly Spot[] = [
   },
   // 蹲在白色休旅車的車角旁邊，看它的前輪。島的兩端沒有矮樹，車開得上去，人只能站在矮樹後面。
   {
-    at: [-32.7, 4.8], facing: 290,
+    at: [-32.7, 0.3], facing: 290,
     person: {
       tall: 5.65, woman: false, skin: FAIR, hair: DYED, cut: 'crop', sway: 0, nod: -0.2, look: 0.05, crouch: 0.5,
       wear: { kind: 'hoodie', color: 0x7d7f80, under: 0x26282c }, legs: { color: 0x3b4356, bare: false }, shoes: { color: 0xa33a30, sole: 0xd8d6d0 }, arms: RESTING,
