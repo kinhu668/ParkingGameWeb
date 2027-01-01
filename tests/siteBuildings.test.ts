@@ -649,7 +649,7 @@ const RULES: Readonly<Record<SiteBuildingId, Rules>> = {
   // 雪代橋與河的兩岸：護岸往下到河底，往南北接到遠處。
   onsenBridge: { environment: 'city_street', left: -1.5, right: 38.7, back: -229.8, front: 229.8, top: 12.6, bottom: -8.8, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
   // 兩邊的雪堆一直堆到看不見的地方；最高的是撐著松樹的那根柱子與柳樹。
-  onsenStreetside: { environment: 'city_street', left: -17.2, right: 74.8, back: -203.1, front: 203.1, top: 18.9, bottom: -0.4, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
+  onsenStreetside: { environment: 'city_street', left: -17.2, right: 74.8, back: -203.1, front: 203.1, top: 18.9, bottom: -0.4, signs: [], triangles: { low: 14_000, high: 72_000 }, reach: null },
   // 街底的旅館、河的兩頭、一圈山。
   onsenHills: { environment: 'city_street', left: -622, right: 660, back: -706, front: 696, top: 242, bottom: -9, signs: [], triangles: { low: 5_000, high: 18_000 }, reach: null },
   // 四根桿子、兩頭之外各一根遠的、接到兩邊的線與深處的三個人。

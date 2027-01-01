@@ -27,20 +27,21 @@ export const ONSEN_STREETSIDE_LIGHTS: readonly LightPanel[] = [
   { at: LANTERN_LIGHT, facing: 'all', size: [0.8, 0.45], color: 0xffb866, strength: 0.5 },
 ];
 
-/** 店門口（南北的位置）：蒸饅頭的、牛乳布丁、射的的攤子兩個口、蕎麥麵。 */
-const DOORS = [99.7, 76.7, 61.6, 49.4, 31.4] as const;
+/** 店門口（南北的位置）：牛乳布丁、射的的攤子兩個口、蕎麥麵；起點後面那一家是蒸饅頭的。 */
+const DOORS = [76.7, 61.6, 49.4, 31.4] as const;
+const BUNS_DOOR = 99.7;
 /** 徒步街上的：土產店、賣酒的。 */
 const WALK_DOORS = [-28.9, -54.1] as const;
 /** 車子起步的地方再往南，看不到細的凹凸。 */
-const [SOUTH, FAR] = [120, 203] as const;
+const [SOUTH, FAR] = [96, 203] as const;
 const BANKS: readonly Bank[] = [
   // 街的西邊靠著店，東邊靠著河的欄杆。
-  { from: [-14.76, SOUTH], to: [-14.76, 18.37], wide: 2.3, high: 2.05, dips: DOORS.map((z): Spot => [SOUTH - z, 1.7]), step: 0.8 },
-  { from: [-14.76, FAR], to: [-14.76, SOUTH - 0.6], wide: 2.3, high: 1.9, step: 2.6 },
-  { from: [-2.79, 19.03], to: [-2.79, SOUTH], wide: 1.99, high: 1.85, step: 0.8 },
+  { from: [-14.76, SOUTH], to: [-14.76, 18.37], wide: 2.3, high: 2.05, dips: DOORS.map((z): Spot => [SOUTH - z, 1.7]), step: 0.5 },
+  { from: [-14.76, FAR], to: [-14.76, SOUTH - 0.6], wide: 2.3, high: 1.9, dips: [[FAR - BUNS_DOOR, 1.7]], step: 2.6 },
+  { from: [-2.79, 19.03], to: [-2.79, SOUTH], wide: 1.99, high: 1.85, step: 0.5 },
   { from: [-2.79, SOUTH - 0.6], to: [-2.79, FAR], wide: 1.99, high: 1.75, step: 2.6 },
   // 擋住徒步街的一條。
-  { from: [-17.06, -24.28], to: [-0.82, -24.28], wide: 2.3, high: 2.75, free: true, step: 0.8 },
+  { from: [-17.06, -24.28], to: [-0.82, -24.28], wide: 2.3, high: 2.75, free: true, step: 0.5 },
   // 徒步街的兩邊，中間踩出一條路。
   { from: [-11.8, -26.4], to: [-11.8, -203], wide: 5.3, high: 1.7, dips: WALK_DOORS.map((z): Spot => [-26.4 - z, 1.7]), step: 4.4 },
   { from: [-5.58, -203], to: [-5.58, -26.4], wide: 4.78, high: 1.65, step: 4.4 },

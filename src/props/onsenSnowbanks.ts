@@ -49,13 +49,22 @@ export interface Bank {
   readonly dips?: readonly Spot[];
   /** 後面沒有靠牆：斜到地上。 */
   readonly free?: true;
-  /** 一格多長；遠看的可以大一點。 */
+  /** 一格多長；遠看的大一點，斷面也粗一點。 */
   readonly step: number;
 }
 
 /** 斷面：[離路邊幾成的寬, 幾成的高]。朝路的一面被剷刀切得很陡。 */
 const AGAINST_WALL: readonly Spot[] = [[0, 0], [0.02, 0.2], [0.05, 0.42], [0.1, 0.64], [0.2, 0.84], [0.36, 0.97], [0.56, 1], [0.78, 0.94], [1, 0.8]];
 const FREE: readonly Spot[] = [[0, 0], [0.02, 0.2], [0.06, 0.44], [0.13, 0.68], [0.25, 0.89], [0.42, 1], [0.6, 0.95], [0.8, 0.6], [1, 0]];
+/** 近看的斷面在每兩點中間再補一點，照平順的曲線。 */
+const finer = (profile: readonly Spot[]): Spot[] =>
+  profile.flatMap((spot, index): Spot[] => {
+    const next = profile[index + 1];
+    const middle = (spot[0] + (next?.[0] ?? 0)) / 2;
+    return next === undefined ? [spot] : [spot, [middle, curve(profile, middle)]];
+  });
+/** 門口的兩邊離缺口的邊多遠、兩頭離盡頭多遠各切一刀，近看才是圓的。 */
+const [DOOR_CUTS, END_CUTS] = [[-0.55, -0.37, -0.2, 0, 0.2, 0.37, 0.55], [0.06, 0.2, 0.42, 0.7, 1.05]] as const;
 
 /** 一長條剷到路邊的雪。 */
 export function plowed({ low, rng }: Mason, { from, to, wide, high, dips = [], free, step }: Bank): BufferGeometry {
@@ -63,22 +72,28 @@ export function plowed({ low, rng }: Mason, { from, to, wide, high, dips = [], f
   const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const along = new Vector3((to[0] - from[0]) / long, 0, (to[1] - from[1]) / long);
   const inward = new Vector3(0, 1, 0).cross(along);
-  const profile = (free === true ? FREE : AGAINST_WALL).filter((_, index, all) => !low || index % 2 === 0 || index === all.length - 1);
-  const dipAt = (at: number): number => Math.max(0, ...dips.map(([middle, half]) => ramp(half + 0.3, half - 0.3, Math.abs(at - middle))));
+  const outline = free === true ? FREE : AGAINST_WALL;
+  const near = !low && step < 1;
+  const profile = near ? finer(outline) : outline.filter((_, index, all) => !low || index % 2 === 0 || index === all.length - 1);
+  const dipAt = (at: number): number => Math.max(0, ...dips.map(([middle, half]) => ramp(half + 0.55, half - 0.55, Math.abs(at - middle))));
   // 一格一格；門口是用雪鏟切開的，缺口的兩邊要剛好落在格線上。
-  const columns = Math.max(2, Math.round(long / (low ? step * 3 : step)));
-  const cuts = dips.flatMap(([middle, half]) => [-0.3, 0.3].flatMap((side) => [middle - half - side, middle + half + side]));
-  const even = Array.from({ length: columns + 1 }, (_, index) => (index / columns) * long).filter((at) => cuts.every((cut) => Math.abs(cut - at) > 0.35));
+  const columns = Math.max(2, Math.round(long / (low ? Math.max(2.4, step * 3) : step)));
+  const cuts = [
+    ...dips.flatMap(([middle, half]) => (near ? DOOR_CUTS : [-0.3, 0.3]).flatMap((side) => [middle - half - side, middle + half + side])),
+    ...(near ? END_CUTS.flatMap((at) => [at, long - at]) : []),
+  ];
+  const even = Array.from({ length: columns + 1 }, (_, index) => (index / columns) * long).filter((at) => cuts.every((cut) => Math.abs(cut - at) > (near ? 0.12 : 0.35)));
   const stops = [...even, ...cuts].sort((a, b) => a - b);
   const rows = profile.length - 1;
   const bank = cloth(stops.length - 1, rows, (u, v) => {
     const at = stops[Math.round(u * (stops.length - 1))] ?? long;
     const [out, up] = profile[Math.round(v * rows)] ?? [0, 0];
-    const end = ramp(0, 1.6, Math.min(at, long - at));
+    // 兩頭收圓。
+    const end = Math.sqrt(1 - (1 - Math.min(1, Math.min(at, long - at) / 1.6)) ** 2);
     // 一堆一堆推上來的：大的起伏、一塊一塊的小疙瘩；腳邊只往裡面縮，不會伸到路上。
     const swell = 0.8 + 0.26 * noise(at / 6.1, 2.2, seed) + 0.2 * (noise(at / 1.7, out * 3, seed + 1) - 0.5);
     const lump = up === 0 ? 0 : (0.4 * (noise(at / 1.3, up * 2.6 + out * 3, seed + 2) - 0.5) + 0.26 * (noise(at / 0.62, up * 5 + out * 7, seed + 7) - 0.5)) * ramp(0, 0.3, up);
-    const tall = lerp(high * swell, 0.66 + 0.12 * noise(at / 0.9, 7.7, seed), dipAt(at)) * lerp(0.35, 1, end);
+    const tall = lerp(high * swell, 0.66 + 0.12 * noise(at / 0.9, 7.7, seed), dipAt(at)) * lerp(0.2, 1, end);
     const back = 0.24 * noise(at / 1.9, up * 1.7, seed + 3) + 0.5 * (1 - end);
     const spot = new Vector3(from[0], 0, from[1]).addScaledVector(along, at);
     return spot.addScaledVector(inward, Math.max(0, lerp(back, wide, out) + lump * (out < 1 ? 1 : 0))).setY(up === 0 ? -0.04 : tall * up + 0.5 * lump * up);
@@ -106,19 +121,22 @@ export function cornerHeap({ low, rng }: Mason, { box: [west, north, east, south
   const seed = Math.floor(rng() * 1e6);
   const [deep, sign] = [south - north, open === 'south' ? 1 : -1];
   const front = open === 'south' ? south : north;
-  const [columns, rows] = low ? [7, 7] : [22, 22];
+  const [columns, rows] = low ? [7, 7] : [34, 34];
+  // 腳邊散開的碎雪最遠到哪裡：很薄，輪子壓得過去，不算碰撞。low 的格子太大，做不出來。
+  const spill = low ? 0 : 0.7;
   // u 往東、v 往北，正面才朝上；inside 是離車那一邊多遠。
   const heap = cloth(columns, rows, (u, v) => {
-    const [x, inside] = [lerp(west, east, u), (open === 'south' ? v : 1 - v) * (deep + behind)];
+    const [x, inside] = [lerp(west - spill, east, u), lerp(-spill, deep + behind, open === 'south' ? v : 1 - v)];
     const [dx, dz, round] = [x - west, Math.min(inside, deep), 2.4];
-    const edge = dx < round && dz < round ? Math.max(0, round - Math.hypot(round - dx, round - dz)) : Math.min(dx, dz);
+    const edge = dx < round && dz < round ? round - Math.hypot(round - dx, round - dz) : Math.min(dx, dz);
+    const crumbs = lerp(-0.12, 0.2, ramp(-spill * lerp(0.4, 1, noise(x / 1.9, inside / 1.9, seed + 5)), 0.1, edge));
     // 牆是暖的，靠牆的一截化低了。
-    const rise = (1 - (1 - Math.min(1, edge / 5.2)) ** 2.3) * lerp(0.7, 1, ramp(0, 2.6, east - x));
+    const rise = (1 - (1 - Math.min(1, Math.max(0, edge) / 5.2)) ** 2.3) * lerp(0.7, 1, ramp(0, 2.6, east - x));
     const lumps = 0.88 + 0.3 * (noise(x / 3.4, inside / 3, seed) - 0.3) + 0.1 * (noise(x / 1.1, inside / 1.2, seed + 1) - 0.5);
     // 蓋到矮牆後面的一截：往後、往西都慢慢降到庭園的雪面。
     const over = inside > deep ? ramp(0, 1, (inside - deep) / behind) : 0;
     const y = lerp(high * rise * lumps, Math.min(rest, high * rise * lumps), over);
-    return new Vector3(x, edge === 0 ? -0.04 : Math.max(0.02, y), front - sign * inside);
+    return new Vector3(x, Math.max(crumbs, y), front - sign * inside);
   }, SNOW, false);
   return tinge(heap, (x, y, z) => {
     const speck = noise(x / 0.6 + y, z / 0.6, seed + 2);
