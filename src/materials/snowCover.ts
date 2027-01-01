@@ -132,7 +132,7 @@ vec2 snowSlope( vec2 p, float depth ) {
 	vec2 rise = vec2( dFdx( tall ), dFdy( tall ) );
 	vec2 bank = vec2( rise.x * py.y - rise.y * px.y, rise.y * px.x - rise.x * py.x ) / ( px.x * py.y - px.y * py.x );
 	vec2 grain = ( 1.0 - smoothstep( 0.012, 0.05, pixel ) ) * 0.13 * snowRise( feet * 29.0 ).xy;
-	return 0.16 * snowRise( feet * 0.9 ).xy + grain + ( 1.0 - smoothstep( 0.03, 0.12, pixel ) ) * clamp( bank, - 0.6, 0.6 );
+	return 0.16 * snowRise( feet * 0.9 ).xy + grain + ( 1.0 - smoothstep( 0.03, 0.12, pixel ) ) * 0.4 * clamp( bank, - 0.6, 0.6 );
 }
 `;
 
