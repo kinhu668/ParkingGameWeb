@@ -142,6 +142,15 @@ function between(
   };
 }
 
+/** 降到車後面之前的那個擺位：在樓房上面、降下去會切過屋簷的話，往車後面靠，靠到能從街上降下去為止（最近是車後面的正上方）。 */
+function clearOfEaves(rig: DroneRig, arrival: DroneRig, blockers: readonly SightBox[]): DroneRig {
+  const car = { ...droneGround(arrival), y: arrival.heightM };
+  const clear = (from: DroneRig, marginM: number): boolean =>
+    clearFraction({ ...droneGround(from), y: from.heightM }, car, blockers, marginM) === 1;
+  const nearer = [0.75, 0.5, 0.25, 0].map((share) => between(arrival, rig, share, share, 1));
+  return clear(rig, 0) ? rig : (nearer.find((each) => clear(each, CONFIG.clearanceM)) ?? rig);
+}
+
 /** 從一個擺位飛到下一個要幾秒：照移動的距離與轉的角度，取比較久的。 */
 function legSeconds(a: DroneRig, b: DroneRig): number {
   const from = droneGround(a);
@@ -213,7 +222,8 @@ function keyRigs(
       direction + (outside ? (Math.abs(toLast) < Math.abs(toNext) ? toLast : toNext) : 0);
     const { fromRad, toRad } = CONFIG.turnedAway;
     const turned = Math.abs(headingDelta(yawRad, arrival.yawRad));
-    keys.push(cruiseRig(from, to, yawRad, index === 0 ? MathUtils.smoothstep(turned, fromRad, toRad) : 0));
+    const rig = cruiseRig(from, to, yawRad, index === 0 ? MathUtils.smoothstep(turned, fromRad, toRad) : 0);
+    keys.push(index === 0 ? clearOfEaves(rig, arrival, blockers) : rig);
   });
   keys.push(opening);
   if (firstLook !== undefined) {

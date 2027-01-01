@@ -51,8 +51,8 @@ function surface({ x: [x0, x1], depth, eave, rise, gabled }: Body): (at: number)
 /** 擋鏡頭、擋光的方塊：高度到屋頂的一半。 */
 export const massOf = ({ x: [x0, x1], depth, eave, rise }: Body): BuildingBlock => ({ x0, x1, front: 0, back: -depth, top: eave + rise / 2 });
 
-/** 伸到街上的庇、二樓的陽台與行燈：跟在後面的鏡頭比它們高，過橋頭轉彎時要從前面繞過去，不能鑽進招牌裡。 */
-export const overhang = ({ x: [x0, x1] }: Body, front: number): BuildingBlock => ({ x0, x1, front, back: 0, base: 10.2, top: 17 });
+/** 伸到街上的庇、二樓的陽台、行燈、屋簷與上面的雪：跟在後面的鏡頭過橋頭轉彎時要從前面繞過去，開場的鏡頭要從屋簷上面飛過去。 */
+export const overhang = ({ x: [x0, x1], eave, rise, gabled, snow }: Body, front: number): BuildingBlock => ({ x0, x1, front, back: 0, base: 10.2, top: eave + (gabled ? rise / 2 : snow) });
 
 // ── 屋頂 ─────────────────────────────────────────────────────────────
 
