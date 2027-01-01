@@ -1,7 +1,7 @@
 // 座椅：斷面沿椅背（往上）與椅墊（往前）排開。中間一塊布、兩側鼓起來的側翼、背後的殼；接縫與車線是凹進去的溝。
 import { Matrix4 } from 'three';
 import type { Point3 } from '../facetBuilder';
-import type { Bay } from './cabinTypes';
+import { isTwoSeater, type Bay } from './cabinTypes';
 import { lathe } from './cabinDash';
 import { PartMesh, curve, look, type Look } from './partMesh';
 import { bevelBox, cap, pillow, place, tube } from './partShapes';
@@ -228,7 +228,7 @@ export function addSeats(mesh: PartMesh, bay: Bay): void {
   const driver: Point3 = [eye[0], seatY, eye[2] + 0.045];
   mesh.append(seat, place(driver));
   mesh.append(seat, place([-driver[0], driver[1], driver[2]]).multiply(new Matrix4().makeScale(-1, 1, 1)));
-  if (style.open) {
+  if (isTwoSeater(style)) {
     return;
   }
   const { center, side } = style.seats;

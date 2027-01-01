@@ -281,7 +281,7 @@ export function restStopFront(build: Build): void {
   hydrant(build);
   guidePath(build);
   furniture(build);
-  // 車最遠開得到 z = 11.48（關卡的邊界）：旗子與座子都在它後面。
-  const places = [[-7.4, 10.6, 6], [5.2, 10.8, -9], [12, 10.5, 4], [29.6, 10.7, -5]] as const;
+  // 車最遠開得到 z = 11.48（關卡的邊界）：旗子與座子都在它後面。離雨庇的柱子遠一點，兩樣合起來才不會遮住車。
+  const places = [[-1.4, 10.6, 6], [5.2, 10.8, -9], [12, 10.5, 4], [29.6, 10.7, -5]] as const;
   places.forEach(([x, z, turn], index) => banner(build, x, z, turn, FLAGS[index]));
 }

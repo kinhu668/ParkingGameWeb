@@ -1,4 +1,4 @@
-// 七台跑車的車艙：貼著車身給的形狀、駕駛的眼睛看出去不被擋住、儀表板與後視鏡在該在的地方、幾何乾淨、面數在預算內。
+// 八台跑車的車艙：貼著車身給的形狀、駕駛的眼睛看出去不被擋住、儀表板與後視鏡在該在的地方、幾何乾淨、面數在預算內。
 // 不開 WebGL。車艙的形狀是照片量的大概值，不是真的車身。
 import {
   Box3,
@@ -14,10 +14,11 @@ import { describe, expect, test } from 'vitest';
 import { degToRad, radToDeg } from '../src/core/units';
 import { GAME_CAMERA_CONFIG } from '../src/render/renderConfig';
 import { CABIN_STYLES, createCabin, type CabinShape } from '../src/vehicle/hero/cabin';
+import { isTwoSeater } from '../src/vehicle/hero/cabinTypes';
 import { PLAYER_CARS, japaneseCar } from '../src/vehicle/playerCars';
 import { compiled, expectCleanGeometry, expectSameGeometry, meshNamed, meshesOf, triangleCount } from './heroPartsHelpers';
 
-type HeroId = Exclude<keyof typeof CABIN_STYLES, 'rotary'>;
+type HeroId = keyof typeof CABIN_STYLES;
 type Spot = readonly [zM: number, yM: number];
 
 /** 前擋下緣、前擋上緣、後擋上緣、窗台與地板的高度、窗台那麼高的地方的半寬。前擋往兩側彎，車頂中間高、往後先高起來。 */
@@ -56,6 +57,7 @@ const SHAPES: Readonly<Record<HeroId, CabinShape>> = {
   turbosedan: shapeOf([-0.87, 0.965], [-0.21, 1.345], [0.875, 1.345], 0.935, 0.21, 0.76),
   boxersedan: shapeOf([-0.79, 0.955], [-0.16, 1.345], [0.99, 1.345], 0.925, 0.21, 0.76),
   keiroadster: shapeOf([-0.76, 0.79], [-0.115, 1.125], [0.62, 1.1], 0.75, 0.21, 0.61),
+  rotary: shapeOf([-0.745, 0.845], [-0.074, 1.157], [0.815, 1.167], 0.838, 0.225, 0.67),
 };
 const HEROES = Object.keys(SHAPES) as HeroId[];
 const CASES = HEROES.flatMap((id) =>
@@ -230,14 +232,14 @@ test('有車頂的車：兩片遮陽板在前座的前上方，中間空著', ()
   }
 });
 
-test('敞篷的只有前座，其他車的後座在後輪前面、不碰到輪胎', () => {
+test('兩人座的只有前座，其他車的後座在後輪前面、不碰到輪胎', () => {
   for (const id of HEROES) {
     const car = PLAYER_CARS[id];
     const { root } = createCabin(car, SHAPES[id], CABIN_STYLES[id], 'high', false);
     root.updateMatrixWorld(true);
     const seats = new Box3().setFromObject(meshNamed(root, 'cabin:seats'), true);
     const behindEye = seats.max.z + car.eyeM[2];
-    if (CABIN_STYLES[id].open) {
+    if (isTwoSeater(CABIN_STYLES[id])) {
       expect(behindEye).toBeLessThan(0.45);
     } else {
       expect(behindEye).toBeGreaterThan(0.6);

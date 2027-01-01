@@ -122,7 +122,7 @@ outgoingLight = min( outgoingLight, vec3( ${MAX_RADIANCE.toFixed(1)} / diffuseCo
  * 燈裡面的反光碗、反光稜：color 是沒亮時的顏色，glow 是亮的時候。
  * 反光只在外面那片燈罩上，這裡是霧的，顏色才深；亮的時候正對著看的地方最亮，斜的地方暗，才看得出深度。
  */
-function createLamp(color: number, glow: number, intensity: number): MeshStandardMaterial {
+export function createLamp(color: number, glow: number, intensity: number): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     color,
     emissive: glow,
@@ -144,7 +144,7 @@ totalEmissiveRadiance *= 0.3 + 0.7 * facing * facing;`,
 
 /** 燈罩本身的顏色：沒開燈時是深的寶石紅與琥珀色；尾燈只剩一點點透出來的光。 */
 const TAILLIGHT_COLOR = 0x78070c;
-const INDICATOR_COLOR = 0xcf6a08;
+export const INDICATOR_COLOR = 0xcf6a08;
 const TAILLIGHT_OFF_INTENSITY = 0.04;
 
 /** 看得到裡面的車窗。沒有指紋與灰塵的貼圖：車庫的頂燈照上去會變成一團白煙。 */

@@ -1,4 +1,4 @@
-// 七種輪圈。做法照真的鋁圈：一整片有弧度的盤面，在上面「開窗」，窗與窗之間留下來的就是輪輻。
+// 八種輪圈。做法照真的鋁圈：一整片有弧度的盤面，在上面「開窗」，窗與窗之間留下來的就是輪輻。
 // 窗緣的倒角、輪輻的稜、輪轂的凹陷都由「離窗緣多遠」與「離軸心多遠」算出高度，所以輪輻接輪轂、接外圈的地方自然是圓角。
 // 盤面以外的唇、桶身、中央蓋、螺帽是旋轉面。
 // 尺寸以輪圈半徑為 1；x 是離輪圈外緣那個平面多遠（負的是凹進去），最後才乘上公尺。軸沿本地 X、外側朝 +X、角度從 +Y 往 +Z。
@@ -7,7 +7,15 @@ import { degToRad } from '../../core/units';
 import type { VehicleDetail } from '../../render/quality';
 import { PartMesh, curve, look, turn, type Look, type Ring } from './partMesh';
 
-export type RimStyleId = 'eightSpoke' | 'tenSpoke' | 'sixSpoke' | 'sevenSpoke' | 'fiveTwin' | 'meshTen' | 'steelHoles';
+export type RimStyleId =
+  | 'eightSpoke'
+  | 'tenSpoke'
+  | 'sixSpoke'
+  | 'sevenSpoke'
+  | 'fiveTwin'
+  | 'meshTen'
+  | 'steelHoles'
+  | 'fiveSpoke';
 
 /** 盤面上的一點：[y, z]。 */
 type Flat = readonly [y: number, z: number];
@@ -47,12 +55,22 @@ interface RimDesign {
   readonly bowl?: readonly (readonly [x: number, r: number, open?: number])[];
   /** 盤面後面墊一片黑的（鋼圈的孔看進去是黑的），桶身也從這裡才開始。 */
   readonly backing?: number;
+  /** 桶身從哪裡開始；不給 = 後面那片黑的，或外緣往內一點點。 */
+  readonly barrel?: number;
   /** 中央蓋的半徑與高度。 */
   readonly cap: readonly [radius: number, rise: number];
   /** 螺帽：幾顆、離軸心多遠、第一顆的角度（度）、陷在多大的圓孔裡（0 = 直接鎖在平面上）。 */
   readonly lugs: { readonly count: number; readonly at: number; readonly from: number; readonly pocket: number };
   /** 輪輻另外做成一根一根粗指頭，蓋在盤面上：圓頭的尖端在哪裡、半寬、鼓多高（隨半徑）。 */
   readonly fingers?: { readonly tip: number; readonly halfWidth: number; readonly rise: (r: number) => number };
+  /** 輪輻的外半段另外蓋一片舌片，橢圓的尖端搭在外圈的臺階上：從哪裡長出來、哪裡開始變窄、尖端在哪裡、上面與底下的高度。 */
+  readonly tongues?: {
+    readonly from: number;
+    readonly center: number;
+    readonly tip: number;
+    readonly top: (r: number) => number;
+    readonly foot: number;
+  };
   readonly paint: Look;
   readonly lip: Look;
   readonly nut: Look;
@@ -73,6 +91,9 @@ const straight = (degrees: number) => (): number => degToRad(degrees);
 const parallel = (offset: number) => (r: number): number => Math.asin(offset / r);
 /** 兩根一組的金色輪輻：根部靠攏，到外緣剛好等距（度）。 */
 const splay = curve([0.3, 8], [0.5, 14], [0.9, 18]);
+/** 五根寬輪輻的正面：輪轂陷下去，越往外越高。 */
+const star = curve([0, -0.17], [0.33, -0.16], [0.5, -0.1], [0.72, -0.05], [0.9, -0.045]);
+const STAR_EDGE = 0.035;
 
 const DARK_NUT = look(0x2b2c2e, 0.35, 0.9);
 const SHADE = look(0x060607, 0.95);
@@ -307,6 +328,46 @@ const DESIGNS: Readonly<Record<RimStyleId, RimDesign>> = {
     capLook: look(0x85868a, 0.3, 0.9),
     capFace: look(0x121315, 0.25, 0.2),
   },
+  // 五根寬輪輻：根部連成一顆星，外端是圓頭的舌片，搭在外圈低一階的臺階上；螺帽陷在輪輻根部的圓孔裡。
+  fiveSpoke: {
+    groups: 5,
+    spokes: [straight(0)],
+    halfWidth: curve([0.3, 0.215], [0.42, 0.178], [0.6, 0.155], [0.85, 0.15]),
+    windows: [{ inner: 0.35, outer: 0.84, corners: [0.05, 0.03], steps: [8, 4] }],
+    height: (() => {
+      // 舌片一長出來，盤面就沉到它底下去。
+      const fall = curve([0.56, 0], [0.64, 0.25], [0.8, 1]);
+      return (r: number, edge: number): number => mix(star(r) - rounded(STAR_EDGE, edge), -0.14, fall(r));
+    })(),
+    rows: [0, 0.01, STAR_EDGE],
+    thickness: 0.13,
+    hub: 0.34,
+    face: 0.9,
+    shoulder: [
+      [-0.13, 0.906, 0.4],
+      [-0.04, 0.93, 0.85],
+      [-0.03, 0.95, 0.8],
+      [0, 0.962],
+    ],
+    well: 0,
+    barrel: -0.14,
+    cap: [0.155, 0.014],
+    lugs: { count: 5, at: 0.25, from: 0, pocket: 0.068 },
+    tongues: {
+      from: 0.44,
+      center: 0.62,
+      tip: 0.9,
+      top: (() => {
+        const rise = curve([0.44, -0.004], [0.49, 0.003]);
+        return (r: number): number => star(r) + rise(r);
+      })(),
+      foot: -0.16,
+    },
+    paint: look(0xb9bbbd, 0.34, 0.65),
+    lip: look(0xd0d2d4, 0.22, 0.85),
+    nut: STEEL_NUT,
+    capLook: look(0xb4b6b8, 0.34, 0.65),
+  },
 };
 
 /** 盤面上的一個洞與它的外框：從洞緣往外框一列一列鋪滿。 */
@@ -523,7 +584,10 @@ export function addRim(
 ): void {
   const design = DESIGNS[style];
   const high = detail === 'high';
-  const { groups, spokes, windows, halfWidth, paint, hub, face, cap, lugs } = design;
+  const { groups, spokes, windows, halfWidth, paint, hub, face, cap, lugs, tongues } = design;
+  // 遠看不做舌片，輪輻的外半段直接做到舌片的高度。
+  const height: RimDesign['height'] =
+    high || tongues === undefined ? design.height : (r, edge) => (r > tongues.from ? tongues.top(r) : design.height(r, edge));
   const period = (2 * Math.PI) / groups;
   /** 第 index 根輪輻的中線（可以數到隔壁組）。 */
   const spokeAt = (index: number) => (r: number): number => {
@@ -559,10 +623,10 @@ export function addRim(
   const around = [...depths, ...(first && last ? [windowDepth(last, -1), windowDepth(first, windows.length)] : [])];
   const heightAt = (at: Flat): number => {
     const r = Math.hypot(...at);
-    return design.height(r, Math.min(...around.map((depth) => depth(at))));
+    return height(r, Math.min(...around.map((depth) => depth(at))));
   };
   /** 沒有窗的地方盤面多高。 */
-  const plain = (r: number): number => design.height(r, 1);
+  const plain = (r: number): number => height(r, 1);
   const place = (x: number, y: number, z: number) => [faceX + x * radiusM, y * radiusM, z * radiusM] as const;
 
   const rimAngles: number[] = [];
@@ -638,7 +702,7 @@ export function addRim(
   // 桶身：從窗外緣後面往內，落到最窄的那一段，再張開到內側的胎唇。
   const back = -depthM / radiusM;
   const throat = Math.max(...windows.map(({ outer }) => outer)) + 0.012;
-  const mouth = design.backing ?? -0.05;
+  const mouth = design.barrel ?? design.backing ?? -0.05;
   revolve(
     high
       ? [
@@ -679,6 +743,37 @@ export function addRim(
     const finger = new PartMesh().grid(rows, paint, { outward: [1, 0, 0] });
     for (const angle of turns) {
       mesh.append(finger, new Matrix4().makeRotationX(angle));
+    }
+  }
+
+  if (high && tongues !== undefined) {
+    // 一片舌片：沿著一側往外、繞過尖端、從另一側回來；每一站由底下爬上來，翻過圓角走到中線。
+    const { from, center, tip, top, foot } = tongues;
+    const wider = (r: number): number => halfWidth(r) + 0.003;
+    const side = [0, 0.35, 0.7].map((share) => {
+      const r = mix(from, center, share);
+      return { r, across: wider(r), middle: r };
+    });
+    const round = [0, 22.5, 45, 67.5, 90].map((degrees) => ({
+      r: center + (tip - center) * Math.sin(degToRad(degrees)),
+      across: wider(center) * Math.cos(degToRad(degrees)),
+      middle: center,
+    }));
+    const half = [...side, ...round];
+    const path = [...half, ...half.slice(0, -1).reverse().map((spot) => ({ ...spot, across: -spot.across }))];
+    const rows = path.map(({ r, across, middle }) => {
+      const reach = Math.hypot(r - middle, across);
+      const at = (inset: number, sink: number): readonly [number, number, number] => {
+        const keep = 1 - Math.min(inset / reach, 1);
+        const along = middle + (r - middle) * keep;
+        return place(Math.max(top(along) - sink, foot), along, across * keep);
+      };
+      const bend = STAR_EDGE * (1 - Math.SQRT1_2);
+      return [at(0, 1), at(0, STAR_EDGE), at(bend, bend), at(STAR_EDGE, 0), at(1, 0)];
+    });
+    const tongue = new PartMesh().grid(rows, paint, { outward: [1, 0, 0], open: (_, column) => (column === 0 ? 0.4 : 1) });
+    for (const angle of turns) {
+      mesh.append(tongue, new Matrix4().makeRotationX(angle));
     }
   }
 

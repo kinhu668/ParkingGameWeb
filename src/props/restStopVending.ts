@@ -10,7 +10,7 @@ import { dim, placed, shaded, type Build } from './neonKit';
 import { block, only, shade, type BoxFace } from './partShapes';
 import { WALK } from './restStopKit';
 import { coffeeFace, iceFace, mountainDoor, STRIPS, teaDoor, vendingBand } from './restStopSigns';
-import { panel, wall, type Opening } from './storefrontKit';
+import { panel, wall, type BuildingBlock, type Opening } from './storefrontKit';
 
 const FRONT: readonly BoxFace[] = ['front', 'left', 'right', 'up', 'down'];
 const [HALF, TOP, DEEP] = [1.67, 6.02, 2.36];
@@ -48,6 +48,9 @@ const MACHINES: readonly (Machine | 'coffee' | 'ice')[] = [
 ];
 /** 第一台的中心、一台隔多遠、正面在牆前面多遠。 */
 const ROW = { x: -47.24, step: 3.675, z: 2.82 } as const;
+const [LEFT, RIGHT] = [ROW.x - HALF, ROW.x + 8 * ROW.step + HALF];
+/** 一整排機器佔的地方：跟車鏡頭不能站進去。 */
+export const MACHINE_ROW: BuildingBlock = { x0: LEFT, x1: RIGHT, front: ROW.z, back: 0, top: WALK + TOP };
 
 /** 機身：門框留著洞、黑色的底座、門兩邊的鋁條；side 是朝外看得到的側面。 */
 function cabinet({ parts, low }: Build, color: number, openings: readonly Opening[]): void {
@@ -167,10 +170,9 @@ export function restStopVending(build: Build): void {
       }
     });
   });
-  const [left, right] = [ROW.x - HALF, ROW.x + 8 * ROW.step + HALF];
-  placed(build, 180, [(left + right) / 2, 0, 0], (side) => {
+  placed(build, 180, [(LEFT + RIGHT) / 2, 0, 0], (side) => {
     // 長燈箱：兩段一樣的畫，鋁框。
-    const half = (right - left) / 2;
+    const half = (RIGHT - LEFT) / 2;
     side.parts.trim.push(only(block(-half, half, 7.42, 8.94, 0.06, 0.72, 0xb4b8b8), ...FRONT));
     for (const at of [-half / 2, half / 2]) {
       print(side, [at - half / 2 + 0.08, at + half / 2 - 0.08, 7.52, 8.84], 0.75, vendingBand, 40, 1.12);

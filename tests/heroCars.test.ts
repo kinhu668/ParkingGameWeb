@@ -3,14 +3,14 @@ import { Box3, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { createCarMesh } from '../src/vehicle/carMesh';
 import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
+import { VEHICLE_CONFIG_SI } from '../src/vehicle/vehicleConfig';
 
-// 轉子跑車（rotary）先用敞篷車的車身代替，做好自己的模型再加進來。
-const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan' && id !== 'rotary');
+const IDS = PLAYER_CAR_IDS.filter((id) => id !== 'sedan');
 const DETAILS = ['high', 'low'] as const;
-/** 每台車高、低兩種細分；跳燈會升起來的那台再加開大燈的樣子。 */
+/** 每台車高、低兩種細分；跳燈會升起來的那兩台再加開大燈的樣子。 */
 const CASES = [
   ...IDS.flatMap((id) => DETAILS.map((detail) => [id, detail, false] as const)),
-  ...DETAILS.map((detail) => ['liftback', detail, true] as const),
+  ...(['liftback', 'rotary'] as const).flatMap((id) => DETAILS.map((detail) => [id, detail, true] as const)),
 ];
 /** 整台車（含輪子與車艙）的三角形上限。 */
 const MAX_TRIANGLES = { high: 165_000, low: 25_000 } as const;
@@ -27,6 +27,11 @@ const PARTS = [
   'body:plate',
   'body:headliner',
 ];
+
+/** 三角形上取的點：三個角、三邊的中點、正中間。 */
+const SPOTS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]] as const;
+/** 胎肩的圓角，公尺。 */
+const TIRE_SHOULDER_M = 0.02;
 
 interface Piece {
   readonly mesh: Mesh;
@@ -143,6 +148,36 @@ describe.each(CASES)('玩家的跑車 %s（%s，開大燈：%s）', (id, detail,
     expect(mesh.wheelSpinners[1]?.parent).toBe(mesh.frontWheelPivots[1]);
   });
 
+  test('方向盤打到底，前輪胎不會穿過車身', () => {
+    const [radius, half] = [car.tireRadiusM, car.tireWidthM / 2];
+    const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
+    const spot = new Vector3();
+    const cut = new Set<string>();
+    for (const pivot of mesh.frontWheelPivots) {
+      pivot.rotation.y = -VEHICLE_CONFIG_SI.maxSteerRad;
+      pivot.updateWorldMatrix(true, false);
+      const toWheel = pivot.matrixWorld.clone().invert();
+      for (const { mesh: piece } of pieces.filter(({ mesh: { name } }) => name.startsWith('body:'))) {
+        const position = (piece.geometry as BufferGeometry).getAttribute('position');
+        const index = (piece.geometry as BufferGeometry).getIndex()?.array ?? [];
+        for (let first = 0; first < index.length; first += 3) {
+          corners.forEach((corner, k) => corner.fromBufferAttribute(position, index[first + k] ?? 0).applyMatrix4(piece.matrixWorld).applyMatrix4(toWheel));
+          for (const [a, b, c] of SPOTS) {
+            spot.set(0, 0, 0).addScaledVector(corners[0], a).addScaledVector(corners[1], b).addScaledVector(corners[2], c);
+            const [aside, out] = [Math.abs(spot.x), Math.hypot(spot.y, spot.z)];
+            const round = Math.max(0, aside - (half - TIRE_SHOULDER_M));
+            if (aside < half && out < radius - TIRE_SHOULDER_M + Math.sqrt(TIRE_SHOULDER_M ** 2 - round ** 2)) {
+              cut.add(piece.name);
+            }
+          }
+        }
+      }
+      pivot.rotation.y = 0;
+      pivot.updateWorldMatrix(false, true);
+    }
+    expect([...cut]).toEqual([]);
+  });
+
   test('零件齊全：一種材質一個網格、兩支後視鏡，車殼與玻璃是對的那兩個', () => {
     const lit = piecesOf(createCarMesh(id, detail, { paint: car.paints[0], lampsOn: true }).root);
     const names = lit.map(({ mesh: piece }) => piece.name).filter((name) => name.startsWith('body:'));
@@ -166,7 +201,7 @@ describe.each(CASES)('玩家的跑車 %s（%s，開大燈：%s）', (id, detail,
   });
 });
 
-test.each(['softtop', 'hothatch', 'turbosedan', 'boxersedan', 'keiroadster'] as const)('%s：右駕的前雨刷是左駕的鏡射', (id) => {
+test.each(['softtop', 'hothatch', 'turbosedan', 'boxersedan', 'keiroadster', 'rotary'] as const)('%s：右駕的前雨刷是左駕的鏡射', (id) => {
   const paint = PLAYER_CARS[id].paints[0];
   /** 黑飾條的每一個頂點（0.1 mm），x 乘上 side。 */
   const points = (japan: string | undefined, side: 1 | -1): Set<string> => {

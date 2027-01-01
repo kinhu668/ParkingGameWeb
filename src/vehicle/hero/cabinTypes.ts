@@ -14,6 +14,9 @@ export interface CabinShape {
   readonly halfWidthM: (yM: number, zM: number) => number;
 }
 
+/** 沒有後座，座椅後面就是隔板。 */
+export const isTwoSeater = ({ open, coupe = false }: CabinStyle): boolean => open || coupe;
+
 /** 中控台由上往下的一格：種類與高度。 */
 export type StackItem = readonly [
   kind: 'vents' | 'display' | 'radio' | 'sliders' | 'knobs' | 'hazard' | 'buttons' | 'cover' | 'tray',
@@ -33,6 +36,8 @@ export interface Dial {
 export interface CabinStyle {
   /** 敞篷的兩人座：沒有車頂、沒有後座，座椅後面是隔板。 */
   readonly open: boolean;
+  /** 有車頂的兩人座：沒有後座，座椅後面是隔板；再後面的行李廂由車身那邊做。 */
+  readonly coupe?: boolean;
   /** 儀表板。位置都從駕駛的眼睛量：ahead 是前方多遠、drop 是下方多低。 */
   readonly dash: {
     readonly ahead: number;
@@ -117,6 +122,8 @@ export interface CabinStyle {
     readonly carpet: Look;
     /** 腳踏墊；不給 = 和地毯一樣。 */
     readonly mat?: Look;
+    /** 遮陽板；不給 = 淺灰色，和淺色的頂篷一樣。 */
+    readonly visor?: Look;
     /** 中央通道的高度（離地板）。 */
     readonly tunnel: number;
     /** 排檔桿：桿露出多長、頭的半徑、頭與防塵套。 */

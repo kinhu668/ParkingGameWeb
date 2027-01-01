@@ -2,7 +2,7 @@
 import { Matrix4 } from 'three';
 import type { Point3 } from '../facetBuilder';
 import { lathe, onSurface, type DashParts } from './cabinDash';
-import { UNDER_FRAME_M, type Bay } from './cabinTypes';
+import { UNDER_FRAME_M, isTwoSeater, type Bay } from './cabinTypes';
 import { GRAIN, PartMesh, look } from './partMesh';
 import { bevelBox, outline, pillow, place, tile, tube, type Surface } from './partShapes';
 
@@ -16,8 +16,8 @@ export function addFloor(mesh: PartMesh, { shape, style, high, rearZ, arch }: Ba
   const { carpet, tunnel, mat = carpet } = style.trim;
   const { floorYM: floor, cowl } = shape;
   const wall = cowl.zM + 0.07;
-  const end = style.open ? rearZ : rearZ - 0.37;
-  const top = style.open ? shape.sillYM - 0.01 : floor + 0.14;
+  const end = isTwoSeater(style) ? rearZ : rearZ - 0.37;
+  const top = isTwoSeater(style) ? shape.sillYM - 0.01 : floor + 0.14;
   const profile = [
     [cowl.yM - 0.06, wall],
     [floor + 0.32, wall],
@@ -67,7 +67,7 @@ function createSide({ eye, shape, style, high, rearZ, arch }: Bay): PartMesh {
   const { sillYM: sill, floorYM: floor } = shape;
   // 前端插過防火牆一點點，牆角才沒有縫。
   const start = shape.cowl.zM + 0.05;
-  const backZ = style.open ? rearZ : rearZ + 0.2;
+  const backZ = isTwoSeater(style) ? rearZ : rearZ + 0.2;
   /** 站在車裡看右邊：u 往車尾（Z）、v 往上。比地板與儀表板的兩端靠裡面一點，牆角才沒有縫。 */
   const skin: Surface = (z, y) => [shape.halfWidthM(y, z) - 0.005, y, z];
   // 由地板往上，到窗台時往外圓過去；[高度, 往車裡多少]。
@@ -155,7 +155,7 @@ function createSide({ eye, shape, style, high, rearZ, arch }: Bay): PartMesh {
   tile(mesh, skin, [doorEnd - 0.003, doorEnd + 0.003, floor + 0.1, sill - 0.04], HOLE, { raise: 0.0012, bevel: 0.0005, steps: [1, 3] });
   if (doors === 4) {
     trimDoor(doorEnd + 0.06, arch.zM + 0.02, arch.zM - 0.1);
-  } else if (!style.open) {
+  } else if (!isTwoSeater(style)) {
     tile(mesh, skin, [doorEnd + 0.08, backZ - 0.05, arch.yM + 0.03, sill - 0.09], insert, { raise: 0.008, bevel: 0.007, steps: [high ? 4 : 2, 1] });
   }
   if (high) {
@@ -249,7 +249,7 @@ export function addPedals(mesh: PartMesh, { eye, shape }: Bay): void {
 }
 
 /** 收在車頂前緣後面的兩片遮陽板，後緣跟著車頂略高，外側跟著前擋的弧度略往後：邊緣一圈滾邊，外側前角一根轉軸往上插進頂篷。 */
-export function addVisors(mesh: PartMesh, { eye, shape }: Bay): void {
+export function addVisors(mesh: PartMesh, { eye, shape, style }: Bay): void {
   const y = shape.header.yM - 0.004;
   const z = shape.header.zM + 0.105;
   // 在頭的正前方；車頂窄的車往中間靠，外側的角才不會跑到前擋的玻璃底下。
@@ -259,8 +259,8 @@ export function addVisors(mesh: PartMesh, { eye, shape }: Bay): void {
   while (rise > 0.012 && shape.halfWidthM(y + rise, z - 0.012) < x + 0.215) {
     rise -= 0.004;
   }
-  const fabric = look(0x9b9a94, 0.9, 0, GRAIN.plastic);
-  const piping = look(0x7d7c77, 0.85);
+  const fabric = style.trim.visor ?? look(0x9b9a94, 0.9, 0, GRAIN.plastic);
+  const piping = style.trim.visor ?? look(0x7d7c77, 0.85);
   const visor = new PartMesh();
   visor.append(pillow([0.38, 0.016, 0.13], 0.0075, fabric, { steps: [12, 2], power: 4 }));
   visor.append(pillow([0.384, 0.004, 0.134], 0.0018, piping, { steps: [12, 1], power: 7 }));

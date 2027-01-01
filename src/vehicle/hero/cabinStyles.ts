@@ -204,33 +204,34 @@ export const CABIN_STYLES: Readonly<Record<Exclude<PlayerCarId, 'sedan'>, CabinS
       lever: { length: 0.07, radius: 0.02, knob: look(0x1a1b1d, 0.3), boot: BLACK_LEATHER },
     },
   },
-  // 轉子跑車：整片黑的、從門一路包到中控台的駕駛艙，正中間一個最大的轉速錶，兩邊四個小一點的圓錶，短短的排檔。
+  // 轉子跑車：整片黑的、從門一路包到中控台的駕駛艙；轉速錶旁邊擠著三個小錶，三個大旋鈕，高高的通道上短短的皮排檔。
   rotary: {
     open: false,
+    coupe: true,
     dash: {
       ahead: 0.62, drop: 0.215, round: 0.062, height: 0.2, tuck: 0.065, wrap: 0.075,
-      pad: look(0x2c2d30, 0.62, 0, plastic), lower: look(0x2a2b2e, 0.68, 0, plastic), accent: look(0x1c1d1f, 0.45), sideVent: 'round', airbag: false,
+      pad: look(0x303134, 0.62, 0, plastic), lower: look(0x2a2b2e, 0.68, 0, plastic), accent: look(0x1c1d1f, 0.45), sideVent: 'square', airbag: true,
     },
     hood: { ahead: 0.59, drop: 0.165, halfWidth: 0.2, power: 2.2, length: 0.24, overhang: 0.02 },
     gauges: {
       dials: [
-        { at: [-0.148, -0.012], radius: 0.026, needle: 0.55, marks: 4, step: 0, red: 1 },
-        { at: [-0.084, 0], radius: 0.034, needle: 0.6, marks: 4, step: 0, red: 1 },
-        { at: [0, 0.004], radius: 0.05, needle: 0.11, marks: 10, step: 1, red: 0.8 },
-        { at: [0.094, 0], radius: 0.042, needle: 0, marks: 9, step: 20, red: 1 },
-        { at: [0.156, -0.012], radius: 0.024, needle: 0.5, marks: 4, step: 0, red: 1 },
+        { at: [-0.15, -0.02], radius: 0.022, needle: 0.55, marks: 4, step: 0, red: 1 },
+        { at: [-0.1, 0.017], radius: 0.024, needle: 0.6, marks: 4, step: 0, red: 1 },
+        { at: [-0.096, -0.035], radius: 0.024, needle: 0.5, marks: 4, step: 0, red: 1 },
+        { at: [-0.02, 0], radius: 0.05, needle: 0.11, marks: 9, step: 1, red: 0.84 },
+        { at: [0.088, 0], radius: 0.05, needle: 0, marks: 10, step: 20, red: 1 },
       ],
       bars: false, ...BLACK_FACE, ring: look(0x2a2b2e, 0.4, 0.4), glow: [0.14, 0.55],
     },
     stack: {
       halfWidth: 0.115, raise: 0.028, lean: 0.09, panel: look(0x27282b, 0.55, 0, plastic),
-      items: [['vents', 0.05], ['radio', 0.054], ['knobs', 0.05], ['tray', 0.03]],
+      items: [['vents', 0.056], ['knobs', 0.056], ['buttons', 0.016], ['radio', 0.05], ['tray', 0.03]],
     },
-    wheel: { radius: 0.184, grip: 0.0155, spokes: [0, 180, 270], spokeHalf: 0.022, holes: false, pad: [0.062, 0.054, 2.2], arm: 0.01, rim: GRIP, spoke: look(0x26272a, 0.5, 0.2), seam: GREY_SEAM },
-    seats: { kind: 'bucket', center: look(0x2b2c2f, 0.94, 0, cloth), side: BLACK_CLOTH, shell: SHELL },
+    wheel: { radius: 0.184, grip: 0.0155, spokes: [12, 168, 228, 312], spokeHalf: 0.019, holes: false, pad: [0.072, 0.06, 2.6], arm: 0.01, rim: GRIP, spoke: look(0x26272a, 0.5, 0.2), seam: BLACK_LEATHER },
+    seats: { kind: 'bucket', center: look(0x26272a, 0.5, 0, leather), side: BLACK_LEATHER, shell: BLACK_LEATHER },
     trim: {
-      doors: 2, doorEndM: 0.62, door: look(0x25262a, 0.6, 0, plastic), insert: look(0x35363a, 0.93, 0, cloth), carpet: BLACK_CARPET, tunnel: 0.28,
-      lever: { length: 0.075, radius: 0.0215, knob: look(0x1c1d1f, 0.42, 0, leather), boot: BLACK_LEATHER },
+      doors: 2, doorEndM: 0.73, door: look(0x25262a, 0.6, 0, plastic), insert: look(0x2e2f33, 0.55, 0, leather), carpet: BLACK_CARPET, visor: look(0x35363a, 0.9, 0, plastic), tunnel: 0.28,
+      lever: { length: 0.055, radius: 0.0215, knob: look(0x1c1d1f, 0.42, 0, leather), boot: BLACK_LEATHER },
     },
   },
 };

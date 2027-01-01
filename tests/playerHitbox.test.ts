@@ -5,7 +5,7 @@ import type { Outline } from '../src/core/outline';
 import { mToFt } from '../src/core/units';
 import { CURB_HEIGHT_FT } from '../src/sites/curbPath';
 import { createCarMesh } from '../src/vehicle/carMesh';
-import { PLAYER_CARS, PLAYER_CAR_IDS } from '../src/vehicle/playerCars';
+import { PLAYER_CARS, PLAYER_CAR_IDS, type PlayerCarId } from '../src/vehicle/playerCars';
 
 interface Vertex {
   readonly right: number;
@@ -46,14 +46,16 @@ function reaches(points: Iterable<readonly [right: number, ahead: number]>): num
   return far;
 }
 
+/** 跳燈升起來的時候也要在外形裡面。 */
+const POP_UPS: ReadonlySet<PlayerCarId> = new Set(['liftback', 'rotary']);
+
 const outlineFt = (outline: Outline): (readonly [number, number])[] => outline.map(([right, ahead]) => [mToFt(right), mToFt(ahead)] as const);
 
-// 轉子跑車（rotary）先用敞篷車的車身代替，做好自己的模型再加進來。
-const CASES = PLAYER_CAR_IDS.filter((id) => id !== 'rotary').flatMap((id) => (['low', 'high'] as const).map((detail) => [id, detail] as const));
+const CASES = PLAYER_CAR_IDS.flatMap((id) => (['low', 'high'] as const).map((detail) => [id, detail] as const));
 
 describe.each(CASES)('%s（%s）', (id, detail) => {
   const car = PLAYER_CARS[id];
-  const vertices = verticesOf(createCarMesh(id, detail, { paint: car.paints[0], lampsOn: id === 'liftback' }).root);
+  const vertices = verticesOf(createCarMesh(id, detail, { paint: car.paints[0], lampsOn: POP_UPS.has(id) }).root);
 
   test('碰撞外形包住車身（差不到 0.02 ft），每個方向最多多出 0.11 ft', () => {
     const body = reaches(vertices.filter(({ mirror }) => !mirror).map(({ right, ahead }) => [right, ahead] as const));

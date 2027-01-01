@@ -8,7 +8,7 @@ import type { PlayerCar } from '../playerCars';
 import { createColumn, createDash } from './cabinDash';
 import { addSeats } from './cabinSeats';
 import { addConsole, addDoors, addFloor, addPedals, addVisors } from './cabinTrim';
-import type { Bay, CabinShape, CabinStyle } from './cabinTypes';
+import { isTwoSeater, type Bay, type CabinShape, type CabinStyle } from './cabinTypes';
 import { createSteeringWheel } from './cabinWheel';
 import { createPartMaterial } from './partFinish';
 import { PartMesh, look, shadowMesh } from './partMesh';
@@ -166,9 +166,9 @@ export function createCabin(
   const { doors, doorEndM } = style.trim;
   // 兩門車的後座夾在兩個後輪拱之間；四門車的坐在輪拱前面，才碰得到車門。
   const wheelFront = car.rearAxleM - car.tireRadiusM;
-  const rearZ = style.open ? eye[2] + 0.4 : doors === 2 ? car.rearAxleM - 0.3 : wheelFront - 0.05;
+  const rearZ = isTwoSeater(style) ? eye[2] + 0.4 : doors === 2 ? car.rearAxleM - 0.3 : wheelFront - 0.05;
   const arch = {
-    zM: doors === 2 && !style.open ? Math.max(doorEndM + 0.05, rearZ - 0.4) : wheelFront - 0.07,
+    zM: doors === 2 && !isTwoSeater(style) ? Math.max(doorEndM + 0.05, rearZ - 0.4) : wheelFront - 0.07,
     yM: 2 * car.tireRadiusM + 0.06,
     halfM: (car.trackM - car.tireWidthM) / 2 - 0.05,
   };

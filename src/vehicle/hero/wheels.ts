@@ -35,6 +35,7 @@ const BRAKES: Readonly<Record<RimStyleId, Brake>> = {
   fiveTwin: { depth: 0.46, slotted: false, caliper: look(0x901712, 0.4), sides: [-1, 1] },
   meshTen: { depth: 0.46, slotted: false, caliper: look(0x94733a, 0.4, 0.3), sides: [1, 1] },
   steelHoles: { depth: 0.5, slotted: false, caliper: look(0x35332f, 0.7, 0.4), sides: [1, -1] },
+  fiveSpoke: { depth: 0.5, slotted: false, caliper: look(0x35332f, 0.7, 0.4), sides: [1, -1] },
 };
 
 const IRON = look(0x9c9b98, 0.34, 0.75, GRAIN.brushed);

@@ -10,7 +10,7 @@ import { restStopFront } from './restStopFront';
 import { restStopInside } from './restStopInside';
 import { BAYS, CANOPY, HALL } from './restStopKit';
 import { restStopShell, ROOF_LAMPS } from './restStopShell';
-import { restStopVending } from './restStopVending';
+import { MACHINE_ROW, restStopVending } from './restStopVending';
 import { assembleBuilding, resurface, type BuildingBlock, type BuildingOptions } from './storefrontKit';
 
 /** 夜裡屋裡比外面亮：玻璃只留一點倒影，屋裡才看得清楚。low 只映得到天空，再淡一點。 */
@@ -68,7 +68,7 @@ export function createRestStop(options: BuildingOptions): Group {
   const { left, right, low, high, front } = CANOPY;
   const house = assembleBuilding('restStop', build.parts, {
     ...options,
-    blocks: [{ ...HOUSE, top: HALL.top }, { x0: left, x1: right, front, back: 0, base: low, top: high }],
+    blocks: [{ ...HOUSE, top: HALL.top }, { x0: left, x1: right, front, back: 0, base: low, top: high }, MACHINE_ROW],
   });
   return clearGlass(resurface(house, 'brick', whiteTiles()), options.detail).add(...createSigns('restStop', build.faces, options));
 }
