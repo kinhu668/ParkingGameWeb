@@ -1498,11 +1498,15 @@ body {
 
 .title-backdrop {
   background: url('./home.jpg') center / cover;
-  transition: opacity 0.6s ease;
+  /* 糊的：淡到場景時像慢慢對焦，不會疊出兩台車。放大一點，糊掉的邊在畫面外。 */
+  filter: blur(26px);
+  transform: scale(1.15);
+  transition: opacity 0.6s ease, visibility 0s 0.6s;
 }
 
 .title[data-ready] .title-backdrop {
   opacity: 0;
+  visibility: hidden;
 }
 
 .title-shade {
