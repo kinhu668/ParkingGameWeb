@@ -13,6 +13,9 @@ import { createUiBuilder } from './dom';
  */
 const HUD_HIDDEN = 0.001;
 
+/** 標示的下緣離它指著的那一點多高。 */
+const PIN_ARROW_PX = 12;
+
 /** 日本的關：路牌上寫的字，和它的意思；第一關先說日本靠左走。 */
 const SIGNS: Readonly<Record<string, readonly (readonly [text: string, meaning: TranslationKey])[]>> = {
   w5_l01: [
@@ -97,6 +100,13 @@ export function createIntroOverlay(
   root.addEventListener('click', skip);
   hud.style.opacity = String(HUD_HIDDEN);
 
+  /** 整個標示都在畫面裡：只剩半塊看不懂在說什麼。它在車位的正上方，底下有一個小箭頭（style.css 的 .intro-pin）。 */
+  function pinFits({ x, y }: NonNullable<IntroShot['spotScreen']>): boolean {
+    const sideGap = ((1 - Math.abs(x)) / 2) * root.clientWidth;
+    const topGap = ((1 - y) / 2) * root.clientHeight;
+    return sideGap > pin.offsetWidth / 2 && topGap > pin.offsetHeight + PIN_ARROW_PX;
+  }
+
   return {
     update({ spotScreen, landed }) {
       root.style.opacity = String(1 - 2 * landed);
@@ -106,7 +116,7 @@ export function createIntroOverlay(
         root.style.pointerEvents = 'none';
         window.removeEventListener('keydown', onKeyDown);
       }
-      pin.style.opacity = spotScreen === null ? '0' : '1';
+      pin.style.opacity = spotScreen !== null && pinFits(spotScreen) ? '1' : '0';
       if (spotScreen !== null) {
         pin.style.left = `${(spotScreen.x + 1) * 50}%`;
         pin.style.top = `${(1 - spotScreen.y) * 50}%`;

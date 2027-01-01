@@ -1456,6 +1456,7 @@ body {
   background: rgb(0 0 0 / 0.55);
   font-size: 11px;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .assist-warning {
@@ -1909,7 +1910,7 @@ body {
 
 /* 停車塔的字幕燈：下面是車尾，不能擋。倒車的時候貼在倒車鏡頭的下面；往前開的時候改到上面車位方向指標的位置（這時候不用再指方向）。 */
 #hud[data-touch='on'] .hud-tower {
-  top: calc(var(--assist-bottom) + 6px);
+  top: calc(var(--assist-bottom, max(var(--ui-gap), env(safe-area-inset-top)) + 108px) + 6px);
   bottom: auto;
 }
 

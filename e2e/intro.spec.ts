@@ -45,6 +45,7 @@ test('進關：先看到車位、關卡名稱與怎麼跳過，HUD 收著；播�
   await expect(page.locator('#intro')).toContainText('點一下或按任意鍵跳過');
   await expect(page.locator('#intro-pin')).toHaveText('停在這裡');
   await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#intro-pin')).toHaveCSS('opacity', '1');
   // 藏著的 HUD 一個像素都不改（不到螢幕的半階），但不是 0：0 的話要等到交車那一刻才第一次畫，會頓一下。
   const hidden = Number(await hudOpacity(page));
   expect(hidden).toBeGreaterThan(0);
@@ -92,6 +93,7 @@ test('按住油門跳過：車馬上走', async ({ page }) => {
 test('從駕駛座視角進關：一樣從車外看車位，播完回到駕駛座', async ({ page }) => {
   await openFrozen(page, 'level=w1_l01&lang=zh-TW&view=cockpit');
   await expect(page.locator('#intro-pin')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#intro-pin')).toHaveCSS('opacity', '1');
   await play(page, 4.5);
   await expect(page.locator('#hud-camera')).toHaveAttribute('data-view', 'cockpit');
   expect(await page.evaluate(() => window.__parkingGame?.camera().view)).toBe('cockpit');
@@ -116,6 +118,7 @@ test.describe('直拿的手機', () => {
     await expect(page.locator('#intro-pin')).toHaveText('Drive out here, nose first');
     for (const text of [page.locator('.intro-title'), page.locator('#intro-pin'), page.getByText('Tap to skip')]) {
       await expect(text).toBeInViewport({ ratio: 1 });
+      await expect(text).toHaveCSS('opacity', '1');
     }
 
     // 語言按鈕就在這一點底下。
@@ -132,6 +135,24 @@ test.describe('直拿的手機', () => {
     for (const text of [page.locator('.intro-signs'), page.locator('.intro-title'), page.getByText('Tap to skip')]) {
       await expect(text).toBeInViewport({ ratio: 1 });
     }
+  });
+
+  test('先看整條街的關：看不到車位的時候沒有標示；出現的時候整個都在畫面裡，不會被邊緣切掉', async ({ page }) => {
+    await openFrozen(page, 'level=w5_l05&lang=zh-TW');
+    await expect(page.locator('#intro-pin')).toHaveCSS('opacity', '0');
+    const shown = await page.evaluate((frameMs) => {
+      const whole: boolean[] = [];
+      for (let pin = document.querySelector<HTMLElement>('#intro-pin'); pin !== null; pin = document.querySelector<HTMLElement>('#intro-pin')) {
+        if (pin.style.opacity === '1') {
+          const { left, right, top, bottom } = pin.getBoundingClientRect();
+          whole.push(left >= 0 && right <= window.innerWidth && top >= 0 && bottom <= window.innerHeight);
+        }
+        window.__frames?.step(1, frameMs);
+      }
+      return whole;
+    }, STEPPED_FRAME_MS);
+    expect(shown.length).toBeGreaterThan(FRAMES_PER_SECOND);
+    expect(shown).not.toContain(false);
   });
 
   test('HUD 一淡入就能用：開場還沒播完，手指按住油門車就走', async ({ page }) => {
