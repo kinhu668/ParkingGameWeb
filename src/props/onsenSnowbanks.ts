@@ -82,22 +82,26 @@ export function plowed({ low, rng }: Mason, { from, to, wide, high, dips = [], f
     ...dips.flatMap(([middle, half]) => (near ? DOOR_CUTS : [-0.3, 0.3]).flatMap((side) => [middle - half - side, middle + half + side])),
     ...(near ? END_CUTS.flatMap((at) => [at, long - at]) : []),
   ];
-  const even = Array.from({ length: columns + 1 }, (_, index) => (index / columns) * long).filter((at) => cuts.every((cut) => Math.abs(cut - at) > (near ? 0.12 : 0.35)));
+  const even = Array.from({ length: columns + 1 }, (_, index) => (index / columns) * long)
+    .filter((at, index) => index === 0 || index === columns || cuts.every((cut) => Math.abs(cut - at) > (near ? 0.12 : 0.35)));
   const stops = [...even, ...cuts].sort((a, b) => a - b);
-  const rows = profile.length - 1;
-  const bank = cloth(stops.length - 1, rows, (u, v) => {
-    const at = stops[Math.round(u * (stops.length - 1))] ?? long;
-    const [out, up] = profile[Math.round(v * rows)] ?? [0, 0];
-    // 兩頭收圓。
+  const sections = stops.map((at) => {
+    // 兩頭收圓，收到地上。
     const end = Math.sqrt(1 - (1 - Math.min(1, Math.min(at, long - at) / 1.6)) ** 2);
-    // 一堆一堆推上來的：大的起伏、一塊一塊的小疙瘩；腳邊只往裡面縮，不會伸到路上。
-    const swell = 0.8 + 0.26 * noise(at / 6.1, 2.2, seed) + 0.2 * (noise(at / 1.7, out * 3, seed + 1) - 0.5);
-    const lump = up === 0 ? 0 : (0.4 * (noise(at / 1.3, up * 2.6 + out * 3, seed + 2) - 0.5) + 0.26 * (noise(at / 0.62, up * 5 + out * 7, seed + 7) - 0.5)) * ramp(0, 0.3, up);
-    const tall = lerp(high * swell, 0.66 + 0.12 * noise(at / 0.9, 7.7, seed), dipAt(at)) * lerp(0.2, 1, end);
-    const back = 0.24 * noise(at / 1.9, up * 1.7, seed + 3) + 0.5 * (1 - end);
-    const spot = new Vector3(from[0], 0, from[1]).addScaledVector(along, at);
-    return spot.addScaledVector(inward, Math.max(0, lerp(back, wide, out) + lump * (out < 1 ? 1 : 0))).setY(up === 0 ? -0.04 : tall * up + 0.5 * lump * up);
-  }, SNOW, false);
+    let deep = 0;
+    return profile.map(([out, up]) => {
+      // 一堆一堆推上來的：大的起伏、一塊一塊的小疙瘩；腳邊只往裡面縮，不會伸到路上。
+      const swell = 0.8 + 0.26 * noise(at / 6.1, 2.2, seed) + 0.2 * (noise(at / 1.7, out * 3, seed + 1) - 0.5);
+      const lump = up === 0 ? 0 : (0.4 * (noise(at / 1.3, up * 2.6 + out * 3, seed + 2) - 0.5) + 0.26 * (noise(at / 0.62, up * 5 + out * 7, seed + 7) - 0.5)) * ramp(0, 0.3, up);
+      const tall = lerp(high * swell, 0.66 + 0.12 * noise(at / 0.9, 7.7, seed), dipAt(at)) * lerp(0.03, 1, end);
+      const back = 0.24 * noise(at / 1.9, up * 1.7, seed + 3) + 0.5 * (1 - end);
+      // 上面一點不會比底下一點更靠外：翻過來的雪是一道黑縫。
+      deep = Math.max(deep, lerp(back, wide, out) + lump * (out < 1 ? 1 : 0));
+      return new Vector3(from[0], 0, from[1]).addScaledVector(along, at).addScaledVector(inward, deep).setY(up === 0 ? -0.04 : tall * up + 0.5 * lump * up);
+    });
+  });
+  const rows = profile.length - 1;
+  const bank = cloth(stops.length - 1, rows, (u, v) => sections[Math.round(u * (stops.length - 1))]?.[Math.round(v * rows)] ?? new Vector3(), SNOW, false);
   return tinge(bank, (x, y, z) => {
     const at = (x - from[0]) * along.x + (z - from[1]) * along.z;
     const speck = noise(at / 0.55, y / 0.3, seed + 4);
@@ -136,7 +140,8 @@ export function cornerHeap({ low, rng }: Mason, { box: [west, north, east, south
     // 蓋到矮牆後面的一截：往後、往西都慢慢降到庭園的雪面。
     const over = inside > deep ? ramp(0, 1, (inside - deep) / behind) : 0;
     const y = lerp(high * rise * lumps, Math.min(rest, high * rise * lumps), over);
-    return new Vector3(x, Math.max(crumbs, y), front - sign * inside);
+    // 碎雪外面的一圈沉到地面下：跟地面一樣高會閃。
+    return new Vector3(x, edge > 0 ? Math.max(crumbs, y) : crumbs, front - sign * inside);
   }, SNOW, false);
   return tinge(heap, (x, y, z) => {
     const speck = noise(x / 0.6 + y, z / 0.6, seed + 2);
