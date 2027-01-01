@@ -1,6 +1,6 @@
 // 疊在畫布上的 HTML HUD：車速（mph）、倒數計時、碰撞次數、檔位、角度誤差（exit 關是「開出去」與指向出口的箭頭）、
 // 「車位在後方」的提示、簡要操作說明、
-// 語言切換按鈕、關卡選擇按鈕、快速靜音鈕、目前鏡頭名稱、結算面板（results.ts）、暫停面板（pausePanel.ts）、
+// 語言切換按鈕、關卡選擇按鈕、快速靜音鈕、目前鏡頭名稱、結算面板（results.ts）、暫停面板（pausePanel.ts）、設定頁（settingsPanel.ts）、
 // 按鍵設定面板（controlsPanel.ts）。操作說明列的是目前的按鍵綁定，不寫死。
 // 所有文字都走翻譯鍵；語言切換時就地更新，不重新載入頁面。
 import type { GameCameraView } from '../core/cameraView';
@@ -26,13 +26,14 @@ import type { Gear } from '../vehicle/gearbox';
 import { createControlsPanel, keyText, keysText, type ControlsAccess } from './controlsPanel';
 import { createUiBuilder } from './dom';
 import { GEAR_LABELS, formatAngleDeg, formatCollisions, formatTime } from './format';
-import { createPausePanel, muteLabelKey, type AudioAccess } from './pausePanel';
+import { createPausePanel, muteLabelKey } from './pausePanel';
 import {
   createResultsPanel,
   resultReadout,
   type ResultContext,
   type LevelActions,
 } from './results';
+import { createSettingsPanel, type AudioAccess, type SettingsAccess } from './settingsPanel';
 
 // 這幾個函式搬到共用的檔案了；這裡照舊匯出，既有的呼叫端與測試不必改。
 export { otherLocale } from './dom';
@@ -232,12 +233,12 @@ export interface Hud {
    * 只是疊在畫面上的字，不擋任何操作。
    */
   showHitWarning(warning: HitWarning | null, look: HitWarningLook | null): void;
-  /** 顯示或收起暫停面板；解除暫停時按鍵設定也一併收起。 */
+  /** 顯示或收起暫停面板；解除暫停時設定頁與按鍵設定也一併收起。 */
   setPaused(paused: boolean): void;
-  /** 按鍵設定面板是不是開著；開著的時候遊戲鍵不作用。 */
-  controlsOpen(): boolean;
-  /** 收起按鍵設定面板（回到暫停面板或結算面板）。 */
-  closeControls(): void;
+  /** 設定頁或按鍵設定面板是不是開著；開著的時候遊戲鍵不作用。 */
+  menuOpen(): boolean;
+  /** 收起最上面那一層（按鍵設定 → 設定頁 → 暫停面板）。 */
+  closeMenu(): void;
   /** 按鍵綁定變了之後呼叫：操作說明、面板上的提示與按鍵設定面板照新的綁定重畫。 */
   refreshBindings(): void;
 }
@@ -248,7 +249,8 @@ export interface Hud {
  * @param resume 暫停面板按「繼續」要做的事
  * @param controls 按鍵綁定的存取（操作說明、提示文字、按鍵設定面板都用它）
  * @param challenges 這一關「N 秒內」的門檻與存檔裡拿過的挑戰（結算的打鉤用）
- * @param audio 音量與靜音的存取（右上角的靜音鈕與暫停面板的音效列共用）
+ * @param audio 音量與靜音的存取（右上角的靜音鈕、暫停面板與設定頁共用）
+ * @param settings 設定頁其他項目的存取
  * @param layout 這一關的配置：exit 關沒有角度那一格，提示與指標說的是「出口」；有坡的關多一格坡度
  * @param towerSign 這一關有停車塔的字幕燈（SitePlan.towerSign）
  */
@@ -259,6 +261,7 @@ export function createHud(
   controls: ControlsAccess,
   challenges: ResultContext,
   audio: AudioAccess,
+  settings: SettingsAccess,
   layout: SessionLayout,
   towerSign = false,
 ): Hud {
@@ -403,7 +406,7 @@ export function createHud(
     actions.levelSelect,
   );
   const muteButton = ui.plainButton('hud-mute', 'hud-panel hud-button', cornerButtons);
-  /** 音量或靜音改了：套用、存檔，靜音鈕與暫停面板的音效列一起重畫。 */
+  /** 音量或靜音改了：套用、存檔，靜音鈕、暫停面板與設定頁一起重畫。 */
   const audioAccess: AudioAccess = {
     current: audio.current,
     change(next): void {
@@ -427,7 +430,7 @@ export function createHud(
   });
   ui.button('hud-controls-edit', 'hud-controls-edit', controlsPanel, 'hud.controlsEdit', () => {
     controls.hold();
-    settingsPanel.open();
+    keysPanel.open();
   });
 
   // 鏡頭名稱：下方置中。還沒呼叫 showCameraView 之前是空的。
@@ -437,8 +440,9 @@ export function createHud(
   let shownView: GameCameraView | undefined;
   let cameraLabelFade: Animation | undefined;
 
-  // 結算面板（停妥或失敗才顯示）、暫停面板、按鍵設定面板（開著時蓋住暫停面板）。
+  // 結算面板（停妥或失敗才顯示）、暫停面板，從暫停面板打開的設定頁，再從設定頁打開的按鍵設定面板。一次只顯示一層。
   let paused = false;
+  let settingsOpen = false;
   const results = createResultsPanel(ui, root, actions, () => controls.current().restart);
   const pausePanel = createPausePanel(
     ui,
@@ -446,16 +450,34 @@ export function createHud(
     actions,
     resume,
     () => {
-      settingsPanel.open();
+      settingsOpen = true;
+      syncPanels();
     },
     () => keysText(controls.current().pause),
     audioAccess,
   );
-  const settingsPanel = createControlsPanel(ui, root, controls, renderTexts, syncPanels);
+  const settingsPanel = createSettingsPanel(
+    ui,
+    root,
+    settings,
+    audioAccess,
+    () => {
+      keysPanel.open();
+    },
+    closeSettings,
+  );
+  const keysPanel = createControlsPanel(ui, root, controls, renderTexts, syncPanels);
 
-  /** 按鍵設定開著時暫停面板先讓開，關掉後再回來。 */
+  /** 上面那一層開著時，下面的先讓開，關掉後再回來。 */
   function syncPanels(): void {
-    pausePanel.setVisible(paused && !settingsPanel.isOpen());
+    const covered = keysPanel.isOpen();
+    pausePanel.setVisible(paused && !settingsOpen && !covered);
+    settingsPanel.setVisible(settingsOpen && !covered);
+  }
+
+  function closeSettings(): void {
+    settingsOpen = false;
+    syncPanels();
   }
 
   let shown: HudReadout | undefined;
@@ -489,6 +511,7 @@ export function createHud(
     muteButton.setAttribute('aria-label', label);
     muteButton.dataset.muted = String(current.muted);
     pausePanel.refreshAudio();
+    settingsPanel.refresh();
   }
 
   function renderTexts(): void {
@@ -496,7 +519,7 @@ export function createHud(
     renderGear();
     renderKeys();
     renderAudio();
-    settingsPanel.refresh();
+    keysPanel.refresh();
     renderTower();
     if (hitWarningCount > 0) {
       renderHitWarning();
@@ -629,19 +652,25 @@ export function createHud(
       // 暫停時模擬時間不走，「撞到 +N」會停在畫面上：暫停期間先收起來，繼續之後把剩下的時間播完。
       hitWarning.hidden = hitWarningCount === 0 || next;
       if (!next) {
-        settingsPanel.close();
+        settingsOpen = false;
+        keysPanel.close();
       }
       syncPanels();
     },
-    controlsOpen: () => settingsPanel.isOpen(),
-    closeControls(): void {
-      settingsPanel.close();
+    menuOpen: () => settingsOpen || keysPanel.isOpen(),
+    closeMenu(): void {
+      if (keysPanel.isOpen()) {
+        keysPanel.close();
+      } else {
+        closeSettings();
+      }
     },
     refreshBindings: renderTexts,
     showCameraView(view: GameCameraView): void {
       shownView = view;
       cameraLabel.dataset.view = view;
       cameraLabel.textContent = t(cameraViewLabelKey(view));
+      settingsPanel.refresh();
       // 重新從不透明開始：先停掉上一次還沒跑完的淡出。
       cameraLabelFade?.cancel();
       cameraLabelFade = cameraLabel.animate(

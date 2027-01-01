@@ -258,13 +258,13 @@ test('背景音樂：第一個手勢之前不下載；之後只下載這一關�
   expect((await nextState(page)).audio.music).toEqual({ track: 'day', state: 'playing', ducked: false });
   expect(requested).toEqual(['bgm_day.mp3']);
 
-  // 暫停面板的音樂開關：關掉、存起來；重新整理後還是關的，解鎖也不下載。
+  // 設定頁的音樂開關：關掉、存起來；重新整理後還是關的，解鎖也不下載。
   await page.keyboard.press('Escape');
-  const toggle = page.locator('#pause-music');
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveText('關閉音樂');
+  await page.locator('#pause-settings').click();
+  const toggle = page.locator('#settings-music');
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
-  await expect(toggle).toHaveText('開啟音樂');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
   expect((await nextState(page)).audio.music.state).toBe('off');
   const saved = await page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY);
   expect((JSON.parse(saved ?? '{}') as { settings?: { audio?: unknown } }).settings?.audio).toEqual({
@@ -279,8 +279,9 @@ test('背景音樂：第一個手勢之前不下載；之後只下載這一關�
   expect(requested).toEqual(['bgm_day.mp3']);
   // 再打開：這時才下載。
   await page.keyboard.press('Escape');
-  await page.locator('#pause-music').click();
-  await expect(page.locator('#pause-music')).toHaveText('關閉音樂');
+  await page.locator('#pause-settings').click();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => requested, { timeout: DEADLINE_MS }).toEqual(['bgm_day.mp3', 'bgm_day.mp3']);
 });
 

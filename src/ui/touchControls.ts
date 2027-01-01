@@ -468,7 +468,7 @@ export function createTouchControls(
 /**
  * 擋掉整頁的觸控手勢：雙指縮放（Safari 的 gesture 事件）、拖曳捲動與下拉重新整理。
  * 樣式已經有 `touch-action: none`；這裡補上不看 touch-action 的瀏覽器。
- * 可以捲動的面板（關卡選擇、按鍵設定）裡照常捲。每種模式都呼叫一次。
+ * 可以捲動的面板（關卡選擇、按鍵設定、設定頁）裡照常捲。每種模式都呼叫一次。
  */
 export function preventPageGestures(target: Document): void {
   const block = (event: Event): void => {
@@ -481,7 +481,7 @@ export function preventPageGestures(target: Document): void {
     'touchmove',
     (event) => {
       const origin = event.target;
-      if (origin instanceof Element && origin.closest('.level-select, .controls-panel') !== null) {
+      if (origin instanceof Element && origin.closest('.level-select, .controls-panel, .settings-panel') !== null) {
         return;
       }
       if (event.cancelable) {

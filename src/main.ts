@@ -6,6 +6,7 @@ import {
   nextGameCameraView,
   resolveInitialView,
   storeView,
+  type GameCameraView,
 } from './core/cameraView';
 import { ambienceFor } from './audio/ambience';
 import { browserAudioHost, createAudioEngine, type AudioSnapshot } from './audio/audioEngine';
@@ -25,7 +26,15 @@ import { attachKeyboardInput } from './core/input';
 import { mergePedalInputs } from './core/touchInput';
 import { msToS } from './core/units';
 import { resolveWeather } from './core/weather';
-import { loadSave, savedAudio, updateSave, withAudio, withLocale } from './core/save';
+import {
+  loadSave,
+  savedAudio,
+  updateSave,
+  withAudio,
+  withLocale,
+  withQuality,
+  withSwitch,
+} from './core/save';
 import {
   navigationSearch,
   parseAssistOffParam,
@@ -106,7 +115,7 @@ import {
 import { createIntroCamera, type IntroCamera, type IntroShot } from './render/introCamera';
 import { chaseFarFor } from './render/siteCamera';
 import { motionSubjectAt } from './render/motionBlur';
-import { adaptsResolution, resolveQuality } from './render/quality';
+import { adaptsResolution, resolveQuality, savedQuality } from './render/quality';
 import {
   createRenderContext,
   detectQualityHints,
@@ -275,6 +284,8 @@ function runGame(
   // 音效（純表現層，不影響判定）：第一個手勢才出聲；分頁切到背景就停住。
   // 音量與靜音：HUD 的靜音鈕或暫停面板改了就立刻套用並存起來。
   let audioSettings = savedAudio(loadSave(storage));
+  /** 倒車輔助開著沒有（設定頁）；關掉立刻收起來。 */
+  let assistOn = loadSave(storage).settings.assist !== false;
   // 天氣的環境聲（雨、雷雨、雨後的滴水）與背景音樂（白天的、夜晚的）跟著這一場實際用的天氣（`?weather=` 蓋過關卡的）。
   const weather = resolveWeather(window.location.search, level);
   const audio = createAudioEngine(
@@ -325,6 +336,24 @@ function runGame(
         updateSave(storage, (save) => withAudio(save, next));
       },
     },
+    {
+      quality: () => savedQuality(loadSave(storage).settings.quality),
+      activeQuality: quality.level,
+      setQuality: (level) => {
+        updateSave(storage, (save) => withQuality(save, level));
+      },
+      view: () => (intro === undefined ? gameCamera.view() : startView),
+      setView: changeCamera,
+      intro: () => loadSave(storage).settings.intro !== false,
+      setIntro: (on) => {
+        updateSave(storage, (save) => withSwitch(save, 'intro', on));
+      },
+      assist: () => assistOn,
+      setAssist: (on) => {
+        assistOn = on;
+        updateSave(storage, (save) => withSwitch(save, 'assist', on));
+      },
+    },
     level.layout,
     site?.towerSign,
   );
@@ -346,15 +375,22 @@ function runGame(
   pipeline.fit(gameCamera.camera);
   gameCamera.snapTo(layout.startState);
 
-  /** 切換鏡頭：換到循環順序的下一個，記住選擇，HUD 顯示名稱。切換鏡頭鍵與螢幕上的「鏡頭」鍵都走這裡。 */
+  /** 換鏡頭：記住選擇，HUD 顯示名稱。設定頁、切換鏡頭鍵與螢幕上的「鏡頭」鍵都走這裡。 */
+  function changeCamera(view: GameCameraView): void {
+    if (intro !== undefined) {
+      endIntro();
+    }
+    gameCamera.setView(view);
+    storeView(storage, view);
+    hud.showCameraView(view);
+  }
+
+  /** 換到循環順序的下一個鏡頭。 */
   function cycleCamera(): void {
     if (intro !== undefined) {
       endIntro();
     }
-    const view = nextGameCameraView(gameCamera.view());
-    gameCamera.setView(view);
-    storeView(storage, view);
-    hud.showCameraView(view);
+    changeCamera(nextGameCameraView(gameCamera.view()));
   }
 
   // 螢幕操作層（方向盤、剎車、油門、切換檔位、暫停、重來、鏡頭）：預設顯示，手機用手指、桌面用滑鼠；`?touch=off` 才隱藏。
@@ -427,10 +463,10 @@ function runGame(
   }
 
   // 開場的空拍鏡頭：先讓玩家看到要停在哪裡，再飛回車後面。車踩著剎車等第一個輸入、計時也還沒開始，
-  // 所以只要換鏡頭。`?intro=off` 不播；重來不再播。
+  // 所以只要換鏡頭。`?intro=off` 或設定頁關掉就不播；重來不再播。
   const startView = gameCamera.view();
   let intro: { readonly camera: IntroCamera; readonly overlay: IntroOverlay } | undefined;
-  if (parseIntroOffParam(window.location.search)) {
+  if (parseIntroOffParam(window.location.search) || loadSave(storage).settings.intro === false) {
     hud.showCameraView(startView);
   } else {
     if (!isChaseView(startView)) {
@@ -479,14 +515,14 @@ function runGame(
     const frameSeconds = lastFrameMs === undefined ? 0 : Math.max(msToS(nowMs - lastFrameMs), 0);
     lastFrameMs = nowMs;
 
-    // 按鍵設定開著：遊戲鍵都不作用（免得試鍵時把這一局重來或換了檔），只有暫停鍵會把設定收起來。
-    if (hud.controlsOpen()) {
+    // 設定頁或按鍵設定開著：遊戲鍵都不作用（免得試鍵時把這一局重來或換了檔），只有暫停鍵會收起最上面那一層。
+    if (hud.menuOpen()) {
       input.consumeRestart();
       input.consumeToggleCamera();
       input.consumeGearToggles();
       touch.consumeGearToggles();
       if (input.consumePause()) {
-        hud.closeControls();
+        hud.closeMenu();
       }
     }
 
@@ -698,7 +734,7 @@ function runGame(
         driving:
           (session.status === 'ready' || session.status === 'driving') &&
           !paused &&
-          !hud.controlsOpen(),
+          !hud.menuOpen(),
         gear,
       },
       frameSeconds,
@@ -710,7 +746,7 @@ function runGame(
       {
         reverseGear: gear === 'reverse',
         speedMps: session.vehicle.speedMps,
-        running: session.status === 'ready' || session.status === 'driving',
+        running: assistOn && (session.status === 'ready' || session.status === 'driving'),
       },
       frameSeconds,
     );
@@ -846,10 +882,14 @@ onLocaleChange(() => {
   updateSave(browserStorage(), (save) => withLocale(save, getLocale()));
 });
 
-// 畫質：有效的 ?quality= 優先，否則依裝置自動選。只在這裡讀一次網址；每種模式都用同一份設定。
+// 畫質：有效的 ?quality= 優先，其次是設定頁選的，否則依裝置自動選。只在這裡讀一次網址；每種模式都用同一份設定。
 // 決議結果寫在 <html data-quality>，方便除錯與 e2e 確認。
 const qualityHints = detectQualityHints();
-const resolvedQuality = resolveQuality(window.location.search, qualityHints);
+const resolvedQuality = resolveQuality(
+  window.location.search,
+  qualityHints,
+  savedQuality(loadSave(browserStorage()).settings.quality),
+);
 document.documentElement.dataset.quality = resolvedQuality.settings.level;
 document.documentElement.dataset.qualitySource = resolvedQuality.source;
 const mode = parseUrlMode(window.location.search);

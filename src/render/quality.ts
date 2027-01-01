@@ -252,10 +252,10 @@ export interface QualityHints {
   readonly coarsePointer?: boolean | undefined;
 }
 
-/** 決議後的畫質：設定值，以及它是網址指定的還是自動選的。 */
+/** 決議後的畫質：設定值，以及它是網址指定的、玩家在設定頁選的，還是自動選的。 */
 export interface ResolvedQuality {
   readonly settings: QualitySettings;
-  readonly source: 'url' | 'auto';
+  readonly source: 'url' | 'saved' | 'auto';
 }
 
 const QUALITY_PARAM = 'quality';
@@ -279,11 +279,16 @@ const SOFTWARE_RENDERER_LEVEL: QualityLevel = 'medium';
 const LOW_END_LEVEL: QualityLevel = 'medium';
 /** 手機與平板（主要指標是手指）用的級別：螢幕的像素多、顯示卡的填充率低，後製鏈（半浮點＋環境光遮蔽＋泛光）最容易掉幀。 */
 const TOUCH_DEVICE_LEVEL: QualityLevel = 'medium';
-/** 自動選擇的上限。`ultra` 只能由 `?quality=ultra` 明確開啟。 */
+/** 自動選擇的上限。`ultra` 只能由 `?quality=ultra` 或設定頁明確開啟。 */
 const DEFAULT_LEVEL: QualityLevel = 'high';
 
 function isQualityLevel(value: string): value is QualityLevel {
   return (QUALITY_LEVELS as readonly string[]).includes(value);
+}
+
+/** 存檔裡的畫質；沒選過或不認得 → undefined（自動）。 */
+export function savedQuality(saved: string | undefined): QualityLevel | undefined {
+  return saved !== undefined && isQualityLevel(saved) ? saved : undefined;
 }
 
 /** `?quality=` 指定的級別（不分大小寫）；沒給、空值或不認得 → undefined，不算錯誤。 */
@@ -369,14 +374,14 @@ export function skipsLensEffects(hints: QualityHints): boolean {
 }
 
 /**
- * 決議畫質：有效的 `?quality=` > 自動選擇。
- * - 自動選擇時，手機、平板與軟體算圖拿掉倒影那一遍（skipsGroundReflection）；`?quality=` 明確指定的級別照表給。
+ * 決議畫質：有效的 `?quality=` > 設定頁選的（saved）> 自動選擇。
+ * - 設定頁選的與自動選擇的，手機、平板與軟體算圖拿掉倒影那一遍（skipsGroundReflection）；`?quality=` 明確指定的級別照表給。
  * - 景深、動態模糊、鏡頭光暈：`?fx=off` 一律關、`?fx=on` 一律照級別給；都沒給時，手機、平板與軟體算圖關掉
  *   （skipsLensEffects，不管級別是自動選的還是網址指定的）。
  */
-export function resolveQuality(urlSearch: string, hints: QualityHints): ResolvedQuality {
+export function resolveQuality(urlSearch: string, hints: QualityHints, saved?: QualityLevel): ResolvedQuality {
   const requested = parseQualityParam(urlSearch);
-  const auto = qualitySettings(chooseAutoQuality(hints));
+  const auto = qualitySettings(saved ?? chooseAutoQuality(hints));
   const base =
     requested !== undefined
       ? qualitySettings(requested)
@@ -387,12 +392,12 @@ export function resolveQuality(urlSearch: string, hints: QualityHints): Resolved
   const lensEffects = lensFx === 'on' || (lensFx === undefined && !skipsLensEffects(hints));
   return {
     settings: lensEffects ? base : withoutLensEffects(base),
-    source: requested !== undefined ? 'url' : 'auto',
+    source: requested !== undefined ? 'url' : saved !== undefined ? 'saved' : 'auto',
   };
 }
 
 /**
- * 要不要依幀率自動調整解析度（adaptiveResolution.ts）：只有自動選畫質的手機與平板。
+ * 要不要依幀率自動調整解析度（adaptiveResolution.ts）：只有手機與平板，設定頁選了畫質也照調。
  * `?quality=` 明確指定的照表給；`?fx=off` 每次畫面要相同，所以不調；CPU 軟體算圖怎麼降都不順，也不調。
  */
 export function adaptsResolution(urlSearch: string, hints: QualityHints): boolean {

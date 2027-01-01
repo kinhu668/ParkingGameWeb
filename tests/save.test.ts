@@ -14,6 +14,8 @@ import {
   updateSave,
   withAudio,
   withLocale,
+  withQuality,
+  withSwitch,
   type SaveData,
   type SaveStorage,
 } from '../src/core/save';
@@ -470,4 +472,18 @@ test.each([['字串', '9000'], ['負的', -10], ['不是整數', 12.5], ['null',
     settings: {},
   });
   expect(save?.levels).toEqual({ w1_l01: { stars: 3, bestTimeS: 7.5, challenges: ['time'] } });
+});
+
+describe('設定：畫質、開場空拍、倒車輔助', () => {
+  test('改了讀得回來；改回自動／打開就沒有那個欄位，其他設定不動', () => {
+    const changed = withSwitch(withSwitch(withQuality(SAMPLE, 'ultra'), 'intro', false), 'assist', false);
+    expect(changed.settings).toEqual({ ...SAMPLE.settings, quality: 'ultra', intro: false, assist: false });
+    expect(parseSave(JSON.parse(JSON.stringify(changed)))).toEqual(changed);
+    expect(withSwitch(withSwitch(withQuality(changed, undefined), 'intro', true), 'assist', true)).toEqual(SAMPLE);
+  });
+
+  test('欄位壞了當作沒設定過，進度照留', () => {
+    const broken = parseSave({ ...SAMPLE, settings: { ...SAMPLE.settings, quality: 3, intro: 'no', assist: 0 } });
+    expect(broken).toEqual(SAMPLE);
+  });
 });

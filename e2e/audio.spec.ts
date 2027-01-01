@@ -164,24 +164,25 @@ test('撞車警報：被撞的車閃燈加喇叭約 6 秒，碰撞只算一次�
   expect(restarted.audio.voices).toEqual([]);
 });
 
-test('靜音與音量：暫停面板的設定立刻生效、存起來，重新整理後還在；HUD 的靜音鈕與面板同步', async ({ page }) => {
+test('靜音與音量：暫停面板的靜音與設定頁的拉桿立刻生效、存起來，重新整理後還在；HUD 的靜音鈕與面板同步', async ({ page }) => {
   await page.goto('/?level=w1_l03&lang=zh-TW');
   const hudMute = page.locator('#hud-mute');
   const panelMute = page.locator('#pause-mute');
-  const readout = page.locator('#pause-volume');
+  const readout = page.locator('.settings-volume-value');
+  const slider = page.locator('#settings-volume');
   // 按鈕寫的是按下去會發生的事：現在有聲音，所以是「靜音」。
   await expect(hudMute).toHaveText('靜音');
   await expect(hudMute).toHaveAttribute('aria-label', '靜音');
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#hud-pause')).toBeVisible();
-  await expect(readout).toHaveText('70%');
   await panelMute.click();
   expect((await nextState(page)).audio.muted).toBe(true);
   await expect(panelMute).toHaveText('取消靜音');
   await expect(hudMute).toHaveText('取消靜音');
-  await page.locator('#pause-volume-down').click();
-  await page.locator('#pause-volume-down').click();
+  await page.locator('#pause-settings').click();
+  await expect(readout).toHaveText('70%');
+  await slider.fill('50');
   await expect(readout).toHaveText('50%');
   expect((await nextState(page)).audio).toMatchObject({ volume: 50, muted: true });
   await page.screenshot({ path: `${OUTPUT_DIR}/audio-pause-sound-row.png` });
@@ -198,22 +199,20 @@ test('靜音與音量：暫停面板的設定立刻生效、存起來，重新�
   await expect(hudMute).toHaveText('取消靜音');
   await expect(hudMute).toHaveAttribute('aria-label', '取消靜音');
 
-  // HUD 的靜音鈕：取消靜音，面板跟著變，音量不動；到頂就夾住（「＋」變成不能按）。
+  // HUD 的靜音鈕：取消靜音，面板跟著變，音量不動。拉桿有焦點時方向鍵調的是音量。
   await hudMute.click();
   expect((await nextState(page)).audio).toMatchObject({ volume: 50, muted: false });
   await expect(hudMute).toHaveText('靜音');
   await page.keyboard.press('Escape');
   await expect(page.locator('#hud-pause')).toBeVisible();
   await expect(panelMute).toHaveText('靜音');
+  await page.locator('#pause-settings').click();
   await expect(readout).toHaveText('50%');
-  const volumeUp = page.locator('#pause-volume-up');
-  for (let press = 0; press < 5; press += 1) {
-    await expect(volumeUp).toBeEnabled();
-    await volumeUp.click();
-  }
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(readout).toHaveText('55%');
+  await slider.fill('100');
   await expect(readout).toHaveText('100%');
-  await expect(volumeUp).toBeDisabled();
-  await expect(page.locator('#pause-volume-down')).toBeEnabled();
   expect((await nextState(page)).audio.volume).toBe(100);
   const stored = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? '{}') as { settings?: { audio?: unknown } },

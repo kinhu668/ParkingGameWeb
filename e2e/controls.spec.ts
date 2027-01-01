@@ -262,7 +262,8 @@ test('HUD 顯示預設綁定；按鍵設定可重綁、擋同一鍵、三個鍵�
   // 從暫停面板進入設定 → 恢復預設：鍵位回到預設，存檔清掉。
   await page.keyboard.press('Escape');
   await expect(pause).toBeVisible();
-  await page.locator('#pause-controls').click();
+  await page.locator('#pause-settings').click();
+  await page.locator('#settings-controls').click();
   await expect(panel).toBeVisible();
   await expect(pause).toBeHidden();
   await expect(page.locator('#bind-restart-0')).toHaveText('R');
@@ -277,9 +278,11 @@ test('HUD 顯示預設綁定；按鍵設定可重綁、擋同一鍵、三個鍵�
   expect(await hudKeys(page, 'gearToggle')).toEqual(['空白鍵', 'R']);
   expect(await storedControls(page)).toBeNull();
 
-  // 設定開著時按暫停鍵：只收起設定，回到暫停面板。
+  // 設定開著時按暫停鍵：一次收一層，按鍵設定 → 設定頁 → 暫停面板。
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
+  await expect(page.locator('#settings-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(pause).toBeVisible();
 });
 

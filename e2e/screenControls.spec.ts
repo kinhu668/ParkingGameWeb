@@ -289,7 +289,8 @@ test.describe('桌面：滑鼠與鍵盤', () => {
     // 按鍵設定面板（暫停 → 按鍵設定）顯示同一份綁定；在面板裡改剎車，回來後螢幕上的鍵帽也跟著變。
     await page.keyboard.press('Escape');
     await expect(page.locator('#hud-pause')).toBeVisible();
-    await page.locator('#pause-controls').click();
+    await page.locator('#pause-settings').click();
+    await page.locator('#settings-controls').click();
     await expect(page.locator('#controls-panel')).toBeVisible();
     await expect(page.locator('#bind-throttle-0')).toHaveText('I');
     await expect(page.locator('#bind-throttle-1')).toHaveText('W');
@@ -298,6 +299,7 @@ test.describe('桌面：滑鼠與鍵盤', () => {
     await page.keyboard.press('KeyB');
     await expect(page.locator('#bind-brake-0')).toHaveText('B');
     await page.locator('#controls-done').click();
+    await page.locator('#settings-done').click();
     await page.locator('#pause-resume').click();
     await expect(page.locator('#touch-controls')).toBeVisible();
     await expect(page.locator('#touch-key-brake')).toHaveText('B');

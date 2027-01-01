@@ -12,6 +12,7 @@ import {
   parseQualityParam,
   qualitySettings,
   resolveQuality,
+  savedQuality,
   skipsGroundReflection,
   skipsLensEffects,
   usesHdrChain,
@@ -187,7 +188,21 @@ describe('chooseAutoQuality', () => {
   });
 });
 
-describe('resolveQuality：有效的 ?quality= > 自動選擇', () => {
+describe('resolveQuality：有效的 ?quality= > 設定頁選的 > 自動選擇', () => {
+  test('設定頁選的蓋過自動選擇，網址再蓋過它；手機上照樣拿掉倒影與鏡頭效果', () => {
+    expect(resolveQuality('', CAPABLE, 'ultra')).toEqual({ settings: QUALITY_PRESETS.ultra, source: 'saved' });
+    expect(resolveQuality('?quality=low', CAPABLE, 'ultra')).toEqual({ settings: QUALITY_PRESETS.low, source: 'url' });
+    expect(resolveQuality('', { ...CAPABLE, coarsePointer: true }, 'high').settings).toEqual(
+      withoutLensEffects(withoutGroundReflection(QUALITY_PRESETS.high)),
+    );
+  });
+
+  test('存檔裡不認得的級別當作自動', () => {
+    expect(savedQuality('high')).toBe('high');
+    expect(savedQuality('best')).toBeUndefined();
+    expect(savedQuality(undefined)).toBeUndefined();
+  });
+
   test('有效的 ?quality= 蓋過自動選擇（軟體算圖也給那個級別，只少了景深、動態模糊、鏡頭光暈）', () => {
     for (const level of QUALITY_LEVELS) {
       const resolved = resolveQuality(`?quality=${level}`, { rendererName: SWIFTSHADER });
@@ -200,7 +215,7 @@ describe('resolveQuality：有效的 ?quality= > 自動選擇', () => {
     }
   });
 
-  test('ultra 只能由網址開啟', () => {
+  test('ultra 不會自動選到', () => {
     expect(resolveQuality('?quality=ultra', CAPABLE).settings.level).toBe('ultra');
     expect(resolveQuality('', CAPABLE).settings.level).toBe('high');
   });

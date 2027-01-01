@@ -1,7 +1,7 @@
-// 存檔：每關的最佳星數、最佳時間、最高分與曾經拿過的挑戰，加上設定（語言、音效）。
+// 存檔：每關的最佳星數、最佳時間、最高分與曾經拿過的挑戰，加上設定（語言、音效、畫質、開場空拍、倒車輔助）。
 // 不碰 DOM：Storage 由呼叫端注入（瀏覽器是 localStorage，測試給同樣形狀的物件）。
 // 關卡重做過的話（levelsRevision 比現在舊），讀檔時把那幾關的舊紀錄清掉一次，其他的照留。
-// 壞資料（不是 JSON、形狀不對、版本不符）一律當作沒存檔（只有紀錄裡的 challenges 壞了是當作空的、points 壞了是當作沒有分數、設定裡的 audio 壞了是當作沒有）；storage 不能用時遊戲照常，只是不保存。
+// 壞資料（不是 JSON、形狀不對、版本不符）一律當作沒存檔（只有紀錄裡的 challenges 壞了是當作空的、points 壞了是當作沒有分數、語言以外的設定壞了是當作沒有）；storage 不能用時遊戲照常，只是不保存。
 // 「已解鎖」不存在這裡：它由各關星數推導（level/progress.ts），存檔只有一個事實來源。
 import { isLocale, type Locale } from './i18n';
 
@@ -69,12 +69,18 @@ export const MAX_VOLUME = 100;
 /** 沒調過音效時的預設：七成音量、不靜音、有背景音樂（本來就要玩家第一次操作之後才會出聲）。 */
 export const DEFAULT_AUDIO: AudioSettings = { volume: 70, muted: false, music: true };
 
-/** 設定。之後的畫質、鏡頭也併進來。 */
+/** 設定。鏡頭與按鍵有自己的鍵（cameraView.ts、controls.ts）。 */
 export interface SaveSettings {
   /** 玩家用語言按鈕選的語言；沒選過就沒有這個欄位。 */
   readonly locale?: Locale;
   /** 玩家調過的音量與靜音；沒調過就沒有這個欄位（用 DEFAULT_AUDIO）。加這個欄位之前的存檔沒有它。 */
   readonly audio?: AudioSettings;
+  /** 玩家選的畫質級別；自動就沒有這個欄位。存的是字串，認不認得由 render/quality.ts 決定。 */
+  readonly quality?: string;
+  /** 開場空拍；關掉才有這個欄位。 */
+  readonly intro?: false;
+  /** 倒車輔助；關掉才有這個欄位。 */
+  readonly assist?: false;
 }
 
 export interface SaveData {
@@ -208,6 +214,13 @@ export function parseSave(raw: unknown): SaveData | undefined {
   if (audio !== undefined) {
     settings = { ...settings, audio };
   }
+  const { quality, intro, assist } = raw.settings;
+  settings = {
+    ...settings,
+    ...(typeof quality === 'string' ? { quality } : {}),
+    ...(intro === false ? { intro } : {}),
+    ...(assist === false ? { assist } : {}),
+  };
   return { version: SAVE_VERSION, levelsRevision, levels, settings };
 }
 
@@ -270,4 +283,16 @@ export function savedAudio(save: SaveData): AudioSettings {
 /** 記住音量與靜音。 */
 export function withAudio(save: SaveData, audio: AudioSettings): SaveData {
   return { ...save, settings: { ...save.settings, audio } };
+}
+
+/** 記住畫質；undefined = 自動。 */
+export function withQuality(save: SaveData, quality: string | undefined): SaveData {
+  const { quality: _, ...others } = save.settings;
+  return { ...save, settings: quality === undefined ? others : { ...others, quality } };
+}
+
+/** 記住開場空拍或倒車輔助開著沒有。 */
+export function withSwitch(save: SaveData, name: 'intro' | 'assist', on: boolean): SaveData {
+  const { [name]: _, ...others } = save.settings;
+  return { ...save, settings: on ? others : { ...others, [name]: false } };
 }
