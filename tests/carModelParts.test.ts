@@ -29,7 +29,7 @@ const playerIdOf = (model: CarModelId): PlayerCarId => model.replace('show_', ''
 const OPEN_SHOW_MODELS: readonly CarModelId[] = ['show_softtop', 'show_keiroadster'];
 const NEW_MODELS = CAR_MODEL_IDS.filter((model) => model !== 'sedan' && !SHOW_MODELS.includes(model));
 /** 照新做法做的路邊車（src/vehicle/street/）：燈、輪圈、板縫都是真的，面數多。 */
-const STREET_MODELS: readonly CarModelId[] = ['midsize', 'hatchback'];
+const STREET_MODELS: readonly CarModelId[] = ['midsize', 'hatchback', 'minivan'];
 /** 外框對車款表的容許誤差。 */
 const ENVELOPE_TOLERANCE_M = 0.002;
 

@@ -48,8 +48,8 @@ export function projector(field: Field, skin: StreetSkin, body: Buckets<HeroPart
   return ring;
 }
 
-/** 尾燈的一塊：外圈一道黑、紅色的燈面；cell 是燈面上再沉下去的一格透明稜鏡。 */
-export function tailLamp(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart, outline: Loop, cell: Loop, cellPart: HeroPart): void {
+/** 尾燈的一塊：外圈一道黑、紅色的燈面；cell 是燈面上再沉下去的一格透明稜鏡，rim 是那一格的邊。 */
+export function tailLamp(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart, outline: Loop, cell: Loop, cellPart: HeroPart, rim: HeroPart = 'chrome'): void {
   const red = body.of('taillight');
   skin.border(body.of('gloss'), outline, skin.fine ? [[0.007, 0.004, -60], [0.006, 0.001, 0], [0.003, 0.001, 30], [0.0005, 0.008, 70]] : [[0.006, 0.001, 0], [0, 0.004, 0]]);
   if (!skin.fine) {
@@ -58,7 +58,7 @@ export function tailLamp(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart
     return;
   }
   skin.fill(red, chart, outline, [cell], [0.0065, 0], 0.002);
-  skin.border(body.of('chrome'), around(cell), [[0, 0.002, 60], [-0.002, 0.012, 75]]);
+  skin.border(body.of(rim), around(cell), [[0, 0.002, 60], [-0.002, 0.012, 75]]);
   prisms(skin, body.of(cellPart), chart, cell, 0.011, 0.004, 0.0075);
 }
 

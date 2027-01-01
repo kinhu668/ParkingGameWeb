@@ -22,7 +22,7 @@ export function pane(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart, op
   skin.fill(body.of('glass'), chart, opening, [], frameM, GLASS_DEPTH_M);
 }
 
-/** 側窗：一整片黑色的柱子上開幾個窗口，外面圍一圈飾條（chrome 或 gloss）。 */
+/** 側窗：一整片黑色的柱子上開幾個窗口，外面圍一圈飾條（chrome 或 gloss）；stripM = 0 就不圍，車款自己做飾條。 */
 export function daylight(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart, outline: Loop, panes: readonly Loop[], strip: HeroPart, stripM: number): void {
   skin.fill(body.of('gloss'), chart, outline, panes, [0.002, ...panes.map(() => 0)], 0.002);
   skin.border(body.of('dark'), outline, [[0.003, 0.002, 0], [-TUCK_M, 0.006, 30]]);
@@ -31,6 +31,9 @@ export function daylight(skin: StreetSkin, body: Buckets<HeroPart>, chart: Chart
       skin.border(body.of('dark'), around(glass), [[0, 0.002, 60], [-0.001, 0.006, 60]]);
     }
     skin.fill(body.of('glass'), chart, glass, [], skin.fine ? -0.001 : 0, skin.fine ? 0.005 : 0.002);
+  }
+  if (stripM === 0) {
+    return;
   }
   // 飾條：斷面是一道圓拱，兩側落回車身。
   skin.border(body.of(strip), outline, skin.fine ? [[stripM, 0.001, -70], [0.6 * stripM, -0.003, -10], [0.2 * stripM, -0.003, 20], [-0.001, 0.003, 70]] : [[stripM, 0, -30], [0, -0.002, 30]]);
