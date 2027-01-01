@@ -285,7 +285,7 @@ function waterline(x: number, out: -1 | 1, side: number, { low, rng }: Mason): B
   }, 0x8f97a4, false);
 }
 
-/** 橋面：一塊一塊的石板，兩頭跟著橋口張開。面朝上，往右是東、往上是北。 */
+/** 橋面：一塊一塊的石板，兩頭跟著橋口張開，伸到路面底下一點（接縫才不會露出來）。面朝上，往右是東、往上是北。 */
 function deckSlabs(mason: Mason): BufferGeometry[] {
   const { low, rng } = mason;
   const [west, east] = FLARES;
@@ -297,7 +297,7 @@ function deckSlabs(mason: Mason): BufferGeometry[] {
   const quads: Quad[] = [];
   const rows = low ? 9 : 19;
   for (let row = 0; row < rows; row += 1) {
-    const [x0, x1] = [(row / rows) * BANK, ((row + 1) / rows) * BANK] as const;
+    const [x0, x1] = [lerp(-0.08, BANK + 0.08, row / rows), lerp(-0.08, BANK + 0.08, (row + 1) / rows)] as const;
     const [end0, end1] = [reach(x0), reach(x1)];
     const across = Math.max(2, Math.round((end0 + end1) / (low ? 5.4 : 2.7)));
     const shift = row % 2 === 0 ? 0 : 0.5;

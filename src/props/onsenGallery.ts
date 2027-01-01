@@ -183,7 +183,7 @@ function range(shop: ShowaShop): void {
   // 牆上的價目：從南邊開過來正對著右邊那面牆。
   const [rule, strip] = [[2.6, 1.5] as const, [0.62, 2.6] as const];
   faces.push({ size: rule, shape: flat(rule, [x1 - 0.13, 6.1, -4.5], 270), paint: priceTag('一回 十発', '三百円', '#f4e6c0'), glow: 0.9, px: 44 });
-  for (const [index, words] of ['落としたら 勝ち', '身を乗り出さないこと', '打ち止め 十時'].slice(0, low ? 1 : 3).entries()) {
+  for (const [index, words] of ['落とした景品は差し上げます', '身を乗り出さないでください', '営業は十時まで'].slice(0, low ? 1 : 3).entries()) {
     faces.push({ size: strip, shape: flat(strip, [x1 - 0.13, 5.9, -8.1 + index * 0.9], 270), paint: paperStrip(words, index === 0 ? '#a8281c' : '#1d1a17'), glow: 0.85, px: 40 });
   }
 }

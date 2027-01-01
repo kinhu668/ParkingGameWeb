@@ -77,9 +77,9 @@ function ironwork(tall: number, low: boolean): BufferGeometry {
 /** 四面玻璃：紗罩那裡最亮，越往邊上越暗越橘。 */
 function panes(tall: number, options: BuildingOptions): BufferGeometry {
   const low = options.detail === 'low';
-  const core = lampLight({ day: [0.62, 0.62, 0.58], night: [7.4, 5.3, 2.9], nightLow: [1.5, 1.22, 0.86] }, options);
-  const edge = lampLight({ day: [0.42, 0.42, 0.4], night: [2.1, 1.15, 0.44], nightLow: [0.98, 0.66, 0.34] }, options);
-  const [columns, rows] = low ? [2, 2] : [6, 6];
+  const core = lampLight({ day: [0.62, 0.62, 0.58], night: [7.6, 5.2, 2.6], nightLow: [2.3, 1.5, 0.56] }, options);
+  const edge = lampLight({ day: [0.42, 0.42, 0.4], night: [1.7, 0.84, 0.25], nightLow: [1.3, 0.62, 0.15] }, options);
+  const [columns, rows] = low ? [2, 2] : [8, 8];
   const sides = [0, 1, 2, 3].map((side) =>
     cloth(columns, rows, (u, v) => {
       const half = lerp(PANE.low, PANE.high, v);
@@ -92,7 +92,7 @@ function panes(tall: number, options: BuildingOptions): BufferGeometry {
       sides.map((side) =>
         tinge(side, (_x, _y, _z, index) => {
           const [u, v] = [(index % stride) / columns, Math.floor(index / stride) / rows];
-          const heat = Math.exp(-((u - 0.5) ** 2) / 0.05 - (v - 0.52) ** 2 / 0.075);
+          const heat = Math.exp(-((u - 0.5) ** 2) / 0.034 - (v - 0.52) ** 2 / 0.055);
           return [0, 1, 2].map((channel) => lerp(edge[channel] ?? 0, core[channel] ?? 0, heat)) as [number, number, number];
         }),
       ),

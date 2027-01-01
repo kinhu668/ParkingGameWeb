@@ -31,6 +31,7 @@ const BOARD = carved({
 const NOREN = norenPaint('　そば　', '#1f2f52', '#f4efe2', 4);
 const LAMP = paperLamp('手打そば');
 const MENU = ['もりそば', 'ざるそば', 'かけそば', '天ぷらそば', '山菜そば', '鴨南蛮', '甘酒', '熱燗'] as const;
+const PRICES = ['八百円', '九百円', '八百円', '千二百円', '千円', '千二百円'] as const;
 
 function dining(shop: ShowaShop): void {
   const { faces, low } = shop;
@@ -80,7 +81,7 @@ function samples(shop: ShowaShop): void {
       for (const [index, x] of (low ? [-38.6, -36.4] : [-39.2, -37.6, -36]).entries()) {
         noodles(room, x + 0.1 * row, y, front - 0.55, (index + row) % 3, 1.15);
         const tag = [0.6, 0.32] as const;
-        faces.push({ size: tag, shape: flat(tag, [x + 0.1 * row, y - 0.16, front + 0.03]), paint: priceTag(MENU[(index + row * 3) % 6] ?? 'そば', '六十円'), glow: 0.8, px: 64 });
+        faces.push({ size: tag, shape: flat(tag, [x + 0.1 * row, y - 0.16, front + 0.03]), paint: priceTag(MENU[(index + row * 3) % 6] ?? '', PRICES[(index + row * 3) % 6] ?? ''), glow: 0.8, px: 64 });
       }
     }
   });

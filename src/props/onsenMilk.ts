@@ -111,7 +111,7 @@ function milkSign(shop: ShowaShop, x: number, y: number, z: number): void {
   const { parts, faces, low } = shop;
   const outline: readonly Spot[] = [[0.3, 0], [0.6, 0.06], [0.66, 0.2], [0.66, 2], [0.6, 2.3], [0.36, 2.75], [0.33, 3.15]];
   const shape = new LatheGeometry(outline.map(([radius, up]) => new Vector2(radius, up)), low ? 10 : 24).rotateY(-Math.PI / 2).translate(x, y, z);
-  faces.push({ size: [4.1, 3.15], shape, paint: MILK, glow: 1.05 * powerOf(shop), px: 48 });
+  faces.push({ size: [4.1, 3.15], shape, paint: MILK, glow: 1.05 * powerOf(shop), px: 96 });
   parts.enamel.push(lathe(low, [[0.42, 3.1], [0.42, 3.34], [0.36, 3.42], [0.02, 3.44]], x, y, z, 0x2f5f9c, 14));
   parts.metal.push(...[y + 0.9, y + 2.5].map((at) => only(bar([x, at, 0], [x, at, z - 0.5], 0.1, 0x26231f), 'left', 'right', 'up', 'down')));
   parts.gravel.push(snowCap(shop, [[x, y + 3.42, z]], 0.92, 0.5));

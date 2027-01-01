@@ -89,7 +89,7 @@ function gifts(shop: ShowaShop): void {
       }
       const tag = [0.86, 0.36] as const;
       for (const x of low ? [-92.5] : [-94.3, -90.8]) {
-        faces.push({ size: tag, shape: flat(tag, [x, y - 0.2, front + 0.02]), paint: priceTag(['十個入', '二十個入', '詰め合せ', '黒糖'][row] ?? '十個入', '八百円'), glow: 0.82, px: 56 });
+        faces.push({ size: tag, shape: flat(tag, [x, y - 0.2, front + 0.02]), paint: priceTag(['十個入', '二十個入', '詰め合せ', '黒糖'][row] ?? '', ['八百円', '千六百円', '千二百円', '九百円'][row] ?? ''), glow: 0.82, px: 56 });
       }
     }
     room.lights.push(glowing(sheet(x0, x1, y1 + 0.02, y1 + 0.1, -0.5, 0), [1.6 * room.power, 1.2 * room.power, 0.7 * room.power]));
