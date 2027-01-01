@@ -14,6 +14,11 @@ const LAMP_GRAINS: Readonly<Record<VehicleDetail, Grain>> = {
   high: { edgeM: 0.045, turnRad: 0.4, finestM: 0.014, bevelM: 0.0025 },
   low: { edgeM: 0.15, turnRad: 1, finestM: 0.05, bevelM: 0 },
 };
+/** 皮卡：面大而平，多一個貨斗和兩根站在外面的保險桿，格子放大一點才不超過上限。 */
+const TRUCK_GRAINS: Readonly<Record<VehicleDetail, Grain>> = {
+  high: { edgeM: 0.21, turnRad: 0.215, finestM: 0.02, bevelM: 0.0025 },
+  low: { edgeM: 0.36, turnRad: 0.42, finestM: 0.05, bevelM: 0 },
+};
 /**
  * 縫裡的黑：多深，往隔壁底下伸多少。要夠平：影子只畫背光的那一面，斜過頭的那一片會被當成向光面，
  * 太陽就從縫裡漏到影子上。
@@ -29,6 +34,11 @@ export class StreetSkin extends Skin {
   /** 做燈與開口用的：沉在 field 底下 depthM。 */
   static forLamps(field: Field, detail: VehicleDetail, depthM = 0): StreetSkin {
     return new StreetSkin((x, y, z) => field(x, y, z) + depthM, detail, LAMP_GRAINS);
+  }
+
+  /** 皮卡的鈑金與保險桿。 */
+  static forTruck(field: Field, detail: VehicleDetail): StreetSkin {
+    return new StreetSkin(field, detail, TRUCK_GRAINS);
   }
 
   /** 一塊鈑金。和主角車的一樣用，但邊只有一道圓角、縫底是一片斜的黑：三角形少一半，遠看一樣。 */
