@@ -30,6 +30,7 @@ const BENCH_PARAM = 'bench';
 const LEVEL_PARAM = 'level';
 const UNLOCK_PARAM = 'unlock';
 const WORLD_PARAM = 'world';
+const TUTORIAL_PARAM = 'tutorial';
 const FX_PARAM = 'fx';
 const FX_OFF_VALUE = 'off';
 /** `?unlock=` 只認這個值。 */
@@ -104,6 +105,18 @@ export function isTitleSearch(urlSearch: string): boolean {
   return parseLevelParam(urlSearch) === undefined && !new URLSearchParams(urlSearch).has(WORLD_PARAM);
 }
 
+/** `?tutorial`：新手教學。有指定關卡的話照關卡的。 */
+export function isTutorialSearch(urlSearch: string): boolean {
+  return parseLevelParam(urlSearch) === undefined && new URLSearchParams(urlSearch).has(TUTORIAL_PARAM);
+}
+
+/** 從標題畫面進新手教學的查詢字串。 */
+export function tutorialSearch(urlSearch: string, locale: Locale): string {
+  const params = new URLSearchParams(titleSearch(urlSearch, locale));
+  params.set(TUTORIAL_PARAM, '1');
+  return `?${params.toString()}`;
+}
+
 /** 從關卡選擇回標題畫面要去的查詢字串：拿掉 `world`，其餘照 navigationSearch。 */
 export function titleSearch(urlSearch: string, locale: Locale): string {
   const params = new URLSearchParams(urlSearch);
@@ -159,7 +172,7 @@ export function parseShowAngles(urlSearch: string): ShowAngles {
 }
 
 /**
- * 換關／回關卡選擇要去的查詢字串：`level` 換成目的地，其餘參數（`quality`、`view`、`unlock`、`world`…）原樣保留。
+ * 換關／回關卡選擇要去的查詢字串：`level` 換成目的地、拿掉 `tutorial`，其餘參數（`quality`、`view`、`unlock`、`world`…）原樣保留。
  * 網址原本有 `lang` 就改成現在的語言：玩家在這一頁按過語言按鈕的話，不會被舊的參數蓋回去
  * （原本沒有 `lang` 就不加，由存檔或瀏覽器語言決定）。
  * 同樣地，網址原本有 `world` 就改成要進的那一關的世界：過關接到下一個世界之後，回關卡選擇才會開在那個世界。
@@ -177,6 +190,7 @@ export function navigationSearch(
 ): string {
   const params = new URLSearchParams(urlSearch);
   params.delete(LEVEL_PARAM);
+  params.delete(TUTORIAL_PARAM);
   if (params.has(LANG_PARAM)) {
     params.set(LANG_PARAM, locale);
   }

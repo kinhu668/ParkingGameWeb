@@ -58,6 +58,8 @@ export interface SessionLayout {
   readonly curbSteer?: 1 | -1;
   /** 地形；不填 = 平地。只影響車速（重力沿車頭方向的分量），碰撞與判定都在平面圖上算。 */
   readonly terrain?: Terrain;
+  /** 新手教學：不計時、不會失敗。drive = 還在練開車，停進車格也不算；park = 停好就算。 */
+  readonly practice?: 'drive' | 'park';
 }
 
 /**
@@ -291,10 +293,10 @@ export function stepSession(session: Session, input: DriveInput): Session {
 
   // 計時：第一次有駕駛輸入的那一步開始算，之後不論有沒有輸入都繼續。
   const driving = session.status === 'driving' || hasDriveInput(input);
-  const elapsedSteps = driving ? session.elapsedSteps + 1 : 0;
+  const elapsedSteps = driving && layout.practice === undefined ? session.elapsedSteps + 1 : 0;
 
   // 失敗判斷在停車判定之前：同一步既超時又停妥算失敗。失敗後車停住。
-  const failed = failReason({ elapsedSteps, collisions, rules });
+  const failed = layout.practice === undefined ? failReason({ elapsedSteps, collisions, rules }) : null;
   if (failed !== null) {
     return {
       layout,
@@ -319,7 +321,7 @@ export function stepSession(session: Session, input: DriveInput): Session {
   // exit 關：車頭朝外、四個角過線的那一步就過關，沒有「連續成立」這回事；倒著出去的要先開回來。
   const exiting = layout.goal === 'exit';
   const backwards = exiting && backedOut(vehicle, layout.spot, session.backedOut);
-  const nextHeld = exiting ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
+  const nextHeld = exiting || layout.practice === 'drive' ? 0 : nextHeldSteps(session.heldSteps, vehicle, layout.spot);
   const heldSteps = turningToCurb(session, input, vehicle)
     ? Math.min(nextHeld, session.heldSteps)
     : nextHeld;
