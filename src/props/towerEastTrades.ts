@@ -10,7 +10,7 @@ import { tinted } from './lotProps';
 import type { Span } from './mainSouthKit';
 import { wallSign } from './neonSigns';
 import { bar, block, only, roller, shade } from './partShapes';
-import { person } from './plazaInterior';
+import { figure } from './plazaInterior';
 import { crate, post, rail, slab } from './plazaStores';
 import { aluWindow, balcony, blade, BLACK, BRONZE, picture, SILVER, storey, turned, washing, type Shop } from './riverShopsKit';
 import { blinds, drapes, frosted, lace, plants, shoji, washTowels } from './riverShopsPanes';
@@ -113,7 +113,7 @@ export function watchmaker(shop: Shop, lot: Lot): void {
     ...[2.2, 3.4, 4.6, 5.8, 7, 16.8, 18, 19.2, 20.4, 21.6].flatMap((x, index) => [lathe(
       [[0.02, 2.8], [0.3, 2.8], [0.24, 3.1], [0.02, 3.12]], x, -1.2 - 0.3 * (index % 2), [0x5a1f24, 0x1f2f4a, 0xd9d2bc][index % 3] ?? 0x5a1f24, low ? 5 : 9,
     )]),
-    ...person(12, -6, { coat: 0x3a3f4a, hair: 0xa9a49c }, detail),
+    ...figure(12, -6, { coat: 0x3a3f4a, hair: 0xa9a49c }, detail),
   ]);
   wallSign(shop, [2, wide - 2, 8.5, 10.6], [0, 0.4], BOARDS.watches, { glow: 0.95, px: 34, frame: 0x26332c });
   const windows: readonly Opening[] = [[2.6, 6.6, 12.8, 17], [18, 22, 12.8, 17]];
@@ -150,7 +150,7 @@ export function pharmacy(shop: Shop, lot: Lot): void {
     room: { deep: 9, floor: 0xb4b5ac, wall: 0xdfe3dd, light: [1, 1.04, 1.02] }, back: medicines, size: [9, 7],
   }, 'left', [
     item(1.6, 13, 0, 3.4, -5.6, -4.4, 0xe2e4dc), item(1.4, 4.4, 1.4, 4.4, -2.4, -1, 0xd9dcd4), item(16, 21, 0, 4.2, -3.4, -2.2, 0xd9dcd4),
-    ...person(8, -6.4, { coat: 0xeef0ec }, detail),
+    ...figure(8, -6.4, { coat: 0xeef0ec }, detail),
   ]);
   // 靠窗的貨架，正面也是一排一排的藥盒。
   picture(shop, [16.1, 20.9, 0.5, 4.1], -2.14, medicines, { size: [9, 7], px: 36 });
@@ -228,7 +228,7 @@ export function sealCarver(shop: Shop, lot: Lot): void {
   glazedShop(shop, lot, {
     skin: 'brick', color, frame: BRONZE, up: 11, windows: [[1, 7.4, 2.4, 7.4]], door: [8.4, 12.8], also: [15, 19.8, 0, 8], head: 7.6, foot: { skin: 'stone', color: 0x6a655c },
     room: { deep: 8, floor: 0x7a6248, wall: 0xc4ae88, light: [1.06, 0.96, 0.78] }, back: sealCabinet, size: [10, 7.4],
-  }, 'left', [item(1, 7.4, 0, 2.6, -2, -0.7, 0x5d3f28), item(2, 12, 0, 3.2, -5.2, -4, 0x6e4a2e), ...person(6, -6, { coat: 0x4a4f5a, hair: 0x9a948c }, detail)]);
+  }, 'left', [item(1, 7.4, 0, 2.6, -2, -0.7, 0x5d3f28), item(2, 12, 0, 3.2, -5.2, -4, 0x6e4a2e), ...figure(6, -6, { coat: 0x4a4f5a, hair: 0x9a948c }, detail)]);
   lobby(shop, [15, 19.8], 8, 0x8f8474, BRONZE);
   mailboxes(shop, [13.35, 3.8, 0], 1, 6);
   wallSign(shop, [0.5, 13, 8.3, 10.6], [0, 0.45], BOARDS.seals, { glow: 0.95, px: 30, frame: 0x4a1412 });
@@ -322,7 +322,7 @@ export function frameShop(shop: Shop, lot: Lot): void {
       const z = -4.2 + 0.34 * index;
       return [item(x0, x1, 0, tall, z - 0.14, z, wood), face(x0 + 0.28, x1 - 0.28, 0.28, tall - 0.28, z + 0.02, [0xe6e0d0, 0xd9d2c0, 0xf0ebdf][index % 3] ?? 0xe6e0d0)];
     }),
-    ...person(15.9, -6.4, { coat: 0x26282a, apron: 0x6a5a48 }, detail),
+    ...figure(15.9, -6.4, { coat: 0x26282a, apron: 0x6a5a48 }, detail),
   ]);
   wallSign(shop, [7.4, 18, 8.7, 10.6], [0, 0.2], BOARDS.frames, { glow: 0.95, px: 26, frame: 0x1c1e1f });
   floors(

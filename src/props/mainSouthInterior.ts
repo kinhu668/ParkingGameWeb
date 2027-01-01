@@ -10,7 +10,7 @@ import { blossoms, type Blossom, type Span } from './mainSouthKit';
 import { BAKERY_BAYS, PHARMACY_BAYS, PHARMACY_SIDE_BAY, RECORD_SMALL_WINDOW, RECORD_WINDOW } from './mainSouthEast';
 import { BOOK_BAY_FRONT_FT, BOOK_BAY_SPLAY_FT, BOOK_BAYS, BOOK_SIDE_BAY, DINER_WINDOW, FLORIST_BAYS } from './mainSouthWest';
 import { bar, block, only, polygons, rod, shade, type Point } from './partShapes';
-import { bookcase, bookRow, bookStack, bookTable, cake, facedBook, loaf, pendant, person, round } from './plazaInterior';
+import { bookcase, bookRow, bookStack, bookTable, cake, facedBook, figure, loaf, pendant, round } from './plazaInterior';
 import { spread } from './plazaStores';
 import { lettering } from './signLetters';
 
@@ -127,16 +127,6 @@ const onRightWall = (geometry: BufferGeometry, x: number, z: number): BufferGeom
 
 /** 同樣的一片，掛到左邊的側牆上（朝右）：本地 x 變成由前往後。 */
 const onLeftWall = (geometry: BufferGeometry, x: number, z: number): BufferGeometry => geometry.rotateY(Math.PI / 2).translate(x, 0, z);
-
-/** 店裡的人（見 person）；簡化的那一種頭頂是尖的，把髮際那一圈往上提、收小一點，才是圓的頭。 */
-function figure(x: number, z: number, look: Parameters<typeof person>[2], detail: VehicleDetail): BufferGeometry[] {
-  const parts = person(x, z, look, detail);
-  const head = detail === 'low' ? parts[1]?.getAttribute('position') : undefined;
-  for (let index = 3; head !== undefined && index < head.count; index += 5) {
-    head.setXYZ(index, x + (head.getX(index) - x) * 0.86, head.getY(index) + 0.17, z + (head.getZ(index) - z) * 0.86);
-  }
-  return parts;
-}
 
 /** 吧台前的一張高腳椅。 */
 function stool(x: number, z: number, height: number, seat: number, detail: VehicleDetail): BufferGeometry[] {

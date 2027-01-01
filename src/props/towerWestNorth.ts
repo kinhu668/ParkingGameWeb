@@ -8,7 +8,7 @@ import { clothAwning, type Span } from './mainSouthKit';
 import { duct, pipeRun } from './neonKit';
 import { wallSign } from './neonSigns';
 import { roller, shade } from './partShapes';
-import { person } from './plazaInterior';
+import { figure } from './plazaInterior';
 import { crate, rail, slab } from './plazaStores';
 import { aluWindow, balcony, blade, BRONZE, plaque, SILVER, turned, washing, type Shop } from './riverShopsKit';
 import { blinds, drapes, frosted, lace, plants, washFamily, washTowels } from './riverShopsPanes';
@@ -151,7 +151,7 @@ export function paperMerchant(shop: Shop, lot: Lot): void {
     ...rolls, item(1.2, 5.8, 0, 1.9, -2.9, -1.8, 0x9a7a50), item(6.2, 9.4, 0, 2.7, -3.4, -1.4, 0xb39a72), item(6.5, 9.1, 2.7, 3.1, -3.2, -1.6, 0xe2ddd0),
     item(6.6, 9, 3.1, 3.4, -3.2, -1.6, 0xc4a67a),
     item(17, 24, 0, 3.2, -5, -3, 0xb39a72), item(17.4, 20, 3.2, 4.4, -4.8, -3.2, 0xb99a6a), item(20.6, 23.4, 3.2, 3.9, -4.8, -3.2, 0xe2ddd0),
-    ...person(13, -6, { coat: 0x4a5a6a, apron: 0x2f3a3f }, detail),
+    ...figure(13, -6, { coat: 0x4a5a6a, apron: 0x2f3a3f }, detail),
   ]);
   wallSign(shop, [0.5, wide - 0.5, 8.6, 11], [0, 0.6], BOARDS.paper, { glow: 0.95, px: 28, frame: 0x3f3428 });
   floors(
@@ -216,7 +216,7 @@ export function dentist(shop: Shop, lot: Lot): void {
   glazedShop(shop, lot, {
     skin: 'brick', color, frame: 0xdedcd2, up: 11.2, windows: [[1, 11, 2.4, 8]], door: [12.6, 17.4], also: [19.3, 22.3, 0, 6.9], head: 8, foot: { skin: 'stone', color: 0x8d8a80 },
     room: { deep: 9, floor: 0xb9b2a0, wall: 0xdfe2da, light: [1, 1.04, 1.02] }, back: clinic, size: [9, 7],
-  }, 'right', [item(2, 9, 0, 1.4, -6.4, -4.4, 0x5f8f7a), item(2, 9, 1.4, 3, -6.6, -6.1, 0x5f8f7a), ...(low ? [] : person(5, -3.6, { coat: 0xe6e9e4 }, detail))]);
+  }, 'right', [item(2, 9, 0, 1.4, -6.4, -4.4, 0x5f8f7a), item(2, 9, 1.4, 3, -6.6, -6.1, 0x5f8f7a), ...(low ? [] : figure(5, -3.6, { coat: 0xe6e9e4 }, detail))]);
   recess(shop, [19.3, 22.3], { deep: 0.9, head: 6.9, skin: 'brick', color, floor: 0.3 });
   steelDoor(shop, 20.8, 0.3, -0.88, 0x6f7f7a, 2.7);
   wallSign(shop, [0.8, 17.6, 8.6, 10.6], [0, 0.5], BOARDS.dentist, { glow: 0.95, px: 30, frame: 0xc9ccc6 });
@@ -271,7 +271,7 @@ export function boneSetter(shop: Shop, lot: Lot): void {
   glazedShop(shop, lot, {
     skin: 'stucco', color, frame: ALU, up: 11.2, windows: [[1.2, 10, 2, 7.8], [17.4, 25, 2, 7.8]], door: [11, 16], head: 7.8, foot: { skin: 'stone', color: 0x88847a },
     room: { deep: 9, floor: 0xa99f88, wall: 0xdad9cc, light: [1, 1.02, 0.96] }, back: clinic, size: [9, 7],
-  }, 'right', [item(3, 9.4, 0, 2, -6, -4, 0x3a78a8), ...(low ? [] : person(19, -4.6, { coat: 0xe9ece8 }, detail))]);
+  }, 'right', [item(3, 9.4, 0, 2, -6, -4, 0x3a78a8), ...(low ? [] : figure(19, -4.6, { coat: 0xe9ece8 }, detail))]);
   wallSign(shop, [0.6, wide - 0.6, 8.4, 10.6], [0, 0.7], BOARDS.bones, { glow: 0.95, px: 22, frame: 0x8f9694 });
   roofThings(shop, deck, { house: [3, 12, -31, -22, 8.4, shade(color, 1.05)], mast: [8, -26, 6.4], units: [16, -9, 2], tank: [20, -26] });
 }
@@ -285,7 +285,7 @@ export function cutletShop(shop: Shop, lot: Lot): void {
   glazedShop(shop, lot, {
     skin: 'brick', color, frame: 0x4a2c1a, up: 11.4, windows: [[1, 8.4, 2.4, 7.6], [15.6, 22.4, 2.4, 7.6]], door: [9.4, 14.6], head: 7.6, foot: { skin: 'stone', color: 0x6a6660 },
     room: { deep: 9, floor: 0x7a5a3e, wall: 0xc9aa7c, light: [1.15, 0.95, 0.7], lamp: [2.5, 1.9, 1.2] }, back: cutletWall, size: [8, 7.2],
-  }, 'right', [item(1.4, 8, 0, 2.4, -4, -2.4, 0x6e4327), item(16, 22, 0, 2.4, -4, -2.4, 0x6e4327), ...(low ? [] : person(12, -5.4, { coat: 0xe9e6dc, hair: 0xe6e3da }, detail))]);
+  }, 'right', [item(1.4, 8, 0, 2.4, -4, -2.4, 0x6e4327), item(16, 22, 0, 2.4, -4, -2.4, 0x6e4327), ...(low ? [] : figure(12, -5.4, { coat: 0xe9e6dc, hair: 0xe6e3da }, detail))]);
   clothAwning(parts, { x0: 0.6, x1: wide - 0.6, wall: [8.7, 0.06], edge: [7.7, 1.1], valance: 0.4, stripe: 0.9, colors: [0x8a2a22, 0xe2d8c4], scalloped: false }, detail);
   wallSign(shop, [0.8, wide - 0.8, 8.9, 10.9], [0, 0.4], BOARDS.cutlet, { glow: 0.95, px: 24, frame: 0x5a2414 });
   floors(
@@ -312,7 +312,7 @@ export function travelAgency(shop: Shop, lot: Lot): void {
   glazedShop(shop, lot, {
     skin: 'stucco', color, frame: SILVER, up: 11.2, windows: [[1, 10, 1.6, 8], [17, 24.6, 1.6, 8]], door: [11, 16], head: 8, foot: { skin: 'brick', color: 0x4a7f98 },
     room: { deep: 9, floor: 0x8f9290, wall: 0xdfe2de, light: [1, 1.03, 1.02] }, back: brochures, size: [9, 7],
-  }, 'right', [item(2, 9, 0, 3.3, -5, -3.6, 0xdedbd0), ...(low ? [] : person(6, -6, { coat: 0x2f5a86 }, detail))]);
+  }, 'right', [item(2, 9, 0, 3.3, -5, -3.6, 0xdedbd0), ...(low ? [] : figure(6, -6, { coat: 0x2f5a86 }, detail))]);
   wallSign(shop, [0.5, wide - 0.5, 8.6, 10.9], [0, 0.6], BOARDS.travel, { glow: 0.95, px: 22, frame: 0x8f9694 });
   floors(
     shop, lot,

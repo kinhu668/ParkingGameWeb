@@ -9,7 +9,7 @@ import { clothAwning, type Span } from './mainSouthKit';
 import { duct } from './neonKit';
 import { wallSign } from './neonSigns';
 import { block, only, roller, shade, type Point } from './partShapes';
-import { person } from './plazaInterior';
+import { figure } from './plazaInterior';
 import { crate, post, slab } from './plazaStores';
 import { balcony, blade, futon, picture, plaque, storey, turned, washing, type Shop } from './riverShopsKit';
 import { drapes, frosted, lace, quilt, shoji, washFamily } from './riverShopsPanes';
@@ -160,7 +160,7 @@ export function ramen(shop: Shop, lot: Lot): void {
   const goods: BufferGeometry[] = [
     item(1, 23.4, 0, 3.4, -5.2, -4.8, VERMILION), item(0.9, 23.5, 3.4, 3.56, -5.8, -4.4, 0xc99a62), item(1, 23.4, 0, 3.2, -10.6, -8.6, 0xaab0b0),
     item(1, 23.4, 3.2, 3.3, -10.6, -8.5, 0xc4c9c8),
-    ...person(6, -7.2, { coat: 0xe9e6dc, hair: 0xe9e6dc, apron: 0xe2ded2 }, detail), ...person(19.4, -3.4, { coat: 0x4a4f5a, away: true, seat: 2.1 }, detail),
+    ...figure(6, -7.2, { coat: 0xe9e6dc, hair: 0xe9e6dc, apron: 0xe2ded2 }, detail), ...figure(19.4, -3.4, { coat: 0x4a4f5a, away: true, seat: 2.1 }, detail),
   ];
   // 櫃台的前面：一片一片的美耐板，鋁的壓條和踢腳。
   if (!low) {
@@ -260,7 +260,7 @@ export function bento(shop: Shop, lot: Lot): void {
     item(18.3, 19.3, 3.3, 3.7, -2.5, -1.6, 0x3a3f42), item(18.4, 19.2, 3.7, 4.3, -2.2, -2, 0x4a5054), face(18.48, 19.12, 3.78, 4.22, -1.98, 0x7fc0b4),
     lathe([[0.42, 3.3], [0.46, 4.1], [0.4, 4.25], [0.02, 4.32]], 20.4, -2, 0xb9bfbe, low ? 7 : 14),
     item(19.5, 19.9, 3.3, 3.62, -1.9, -1.4, 0xe9e6dc), coldBox(shop, [19.2, 0, -7.6], 2.3, 6.2, DRINKS), item(8.7, 21.6, 0, 3.2, -9.6, -7.8, 0xb4babb),
-    ...person(11.8, -4.6, { coat: 0xeceae2, hair: 0xeceae2, apron: 0xd8781c }, detail), ...person(18.8, -5.2, { coat: 0xeceae2, hair: 0xeceae2, apron: 0xd8781c }, detail),
+    ...figure(11.8, -4.6, { coat: 0xeceae2, hair: 0xeceae2, apron: 0xd8781c }, detail), ...figure(18.8, -5.2, { coat: 0xeceae2, hair: 0xeceae2, apron: 0xd8781c }, detail),
   ];
   for (const [y, z] of [[3.32, -1.4], [4.68, -1.7]] as const) {
     for (let x = 9.5; x < 17.3; x += low ? 2.1 : 1.05) {

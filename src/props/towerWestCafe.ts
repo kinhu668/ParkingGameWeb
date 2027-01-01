@@ -8,7 +8,7 @@ import { clothAwning, type Span } from './mainSouthKit';
 import { duct } from './neonKit';
 import { wallSign } from './neonSigns';
 import { only, polygons, roller, shade } from './partShapes';
-import { facedBook, pendant, person } from './plazaInterior';
+import { facedBook, figure, pendant } from './plazaInterior';
 import { crate, rail, slab } from './plazaStores';
 import { aluWindow, blade, interior, picture, plaque, sashes, storey, turned, type Shop } from './riverShopsKit';
 import { cups, drapes, frosted, lace, parlour, washTowels } from './riverShopsPanes';
@@ -42,7 +42,7 @@ function stationeryInside(shop: Shop, [a0, a1]: Span, [b0, b1]: Span): void {
     item(a0, a1, 0, 2.15, -2.5, -0.62, 0xc3ad86), item(a0, a1, 4.15, 4.26, -2.3, -0.95, 0xe2ded2), item(b0, b1, 0, 2.15, -1.7, -0.62, 0xc3ad86),
     // 影印機與它亮著的面板。
     item(b0 + 0.4, b0 + 3, 0, 3.5, -5.4, -3.2, 0xdadcd8), item(b0 + 0.3, b0 + 3.1, 3.5, 3.95, -5.5, -3.1, 0xc4c8c6), face(b0 + 1.9, b0 + 2.9, 3.62, 3.86, -3.08, 0x6fc3c0),
-    ...person(b0 + 4.6, -6.4, { coat: 0x5d7a68, apron: 0x2f4a6a }, detail), ...boxed([a1 + 0.75, b0 - 0.75], 3.2, room.ceiling, 0xd9d3c2),
+    ...figure(b0 + 4.6, -6.4, { coat: 0x5d7a68, apron: 0x2f4a6a }, detail), ...boxed([a1 + 0.75, b0 - 0.75], 3.2, room.ceiling, 0xd9d3c2),
   ];
   BAGS.forEach((color, index) => {
     goods.push(...schoolBag(a0 + 0.8 + index * 1.52, 4.26, -1.5, color, low));
@@ -179,8 +179,8 @@ function coffeeInside(shop: Shop): void {
   const velvet = 0x7a1f22;
   const goods: BufferGeometry[] = [
     item(room.x0, room.x1, 0, 3.4, -13.5, -13.35, WALNUT), item(9.4, 19.6, 0, 3.5, -10.6, -9, WALNUT), item(9.3, 19.7, 3.5, 3.68, -10.8, -8.8, 0x7a4c2c),
-    ...person(11.6, -12, { coat: 0xe6e0d2, apron: 0x2a2320 }, detail), ...person(13.2, -7.6, { coat: 0x3f4a5a, seat: 2.5, away: true }, detail),
-    ...person(19.4, -3.6, { coat: 0x7d6a52, hair: 0x8f8a84, seat: 1.5 }, detail),
+    ...figure(11.6, -12, { coat: 0xe6e0d2, apron: 0x2a2320 }, detail), ...figure(13.2, -7.6, { coat: 0x3f4a5a, seat: 2.5, away: true }, detail),
+    ...figure(19.4, -3.6, { coat: 0x7d6a52, hair: 0x8f8a84, seat: 1.5 }, detail),
     // 攤開的報紙。
     face(18.85, 19.95, 2.75, 3.6, -3.05, 0xd9d6cb), face(18.95, 19.85, 3.3, 3.5, -3.03, 0x55524c),
     item(24.2, 25.9, 0, 2.36, -2, -0.7, WALNUT), ...beanSack(24.7, 2.36, -1.3, 0.95, low), ...(low ? [] : beanSack(25.55, 2.36, -1.4, 0.8, low)),

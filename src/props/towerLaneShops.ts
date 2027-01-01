@@ -6,7 +6,7 @@ import { fluorescent, plain, type Rgb, type Room } from './interiorKit';
 import type { SignPainter } from './japanSigns';
 import type { Span } from './mainSouthKit';
 import { block, only, shade } from './partShapes';
-import { person } from './plazaInterior';
+import { figure } from './plazaInterior';
 import { crate, rail, slab } from './plazaStores';
 import { picture, sashes, storey, turned, type Shop } from './riverShopsKit';
 import { panel, type Opening } from './storefrontKit';
@@ -53,8 +53,8 @@ export function floors(shop: Shop, { wide, top }: Lot, { skin, color, frame, fro
 }
 const blank: SignPainter = () => undefined;
 
-/** 站在門檻那麼高的地坪上的人（整面打開的店）；櫥窗後面的地坪是 0，直接用 person。 */
-export const standing = (...[x, z, look, detail]: Parameters<typeof person>): BufferGeometry[] => person(x, z, look, detail).map((part) => part.translate(0, FLOOR - 0.05, 0));
+/** 站在門檻那麼高的地坪上的人（整面打開的店）；櫥窗後面的地坪是 0，直接用 figure。 */
+export const standing = (...[x, z, look, detail]: Parameters<typeof figure>): BufferGeometry[] => figure(x, z, look, detail).map((part) => part.translate(0, FLOOR - 0.05, 0));
 
 interface OpenFront {
   readonly span: Span;

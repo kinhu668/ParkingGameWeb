@@ -8,7 +8,7 @@ import { fillBox, flat, type SignPainter } from './japanSigns';
 import type { Span } from './mainSouthKit';
 import { wallSign } from './neonSigns';
 import { block, only, polygons, roller, shade } from './partShapes';
-import { bookStack, facedBook, pendant, person } from './plazaInterior';
+import { bookStack, facedBook, figure, pendant } from './plazaInterior';
 import { crate, post, rail, slab } from './plazaStores';
 import { aluWindow, blade, BRONZE, picture, plaque, sashes, storey, turned, WARM, type Shop } from './riverShopsKit';
 import { blinds, drapes, frosted, lace, oldBooks, plants, washTowels } from './riverShopsPanes';
@@ -241,7 +241,7 @@ export function barber(shop: Shop, lot: Lot): void {
   // 店裡：兩張理髮椅對著牆上的鏡子，一個客人披著白布。
   const room: Room = { x0: 9, x1: 21.2, frontZ: -0.6, backZ: -10.4, ceiling: 8.2, floorColor: 0x9aa09c, wallColor: 0xd9dcd6, ceilingColor: 0xdfe1db };
   const goods: BufferGeometry[] = [
-    lathe([[1, 1.9], [0.7, 3.2], [0.34, 4.1], [0.1, 4.3]], 17.6, -5.2, 0xe6e6e0, low ? 7 : 14), ...person(17.6, -7.2, { coat: 0xe9ebe8, hair: 0x3a332e }, detail),
+    lathe([[1, 1.9], [0.7, 3.2], [0.34, 4.1], [0.1, 4.3]], 17.6, -5.2, 0xe6e6e0, low ? 7 : 14), ...figure(17.6, -7.2, { coat: 0xe9ebe8, hair: 0x3a332e }, detail),
     // 窗邊等人的長椅、雜誌、一盆觀葉植物。
     item(13.7, 16.4, 0, 1.5, -2, -0.9, 0x6a1f22), item(13.7, 16.4, 1.5, 1.66, -2.1, -0.8, 0x7f2a2c), item(14, 14.8, 1.66, 1.86, -1.8, -1.2, 0xd9c9a0),
     item(15, 15.7, 1.66, 1.8, -1.8, -1.2, 0x3f6f8a),
@@ -322,7 +322,7 @@ export function teaShop(shop: Shop, lot: Lot): void {
       ...(low ? [2, 4, 11.8, 14] : [1.6, 2.3, 3, 3.9, 4.6, 11.2, 11.9, 12.6, 13.6, 14.3, 15]).flatMap((x, index) => canister(
         x, 2.3, -1.3 - 0.35 * (index % 2), 0.72 + 0.18 * (index % 3), TIN[index % 4] ?? TIN[0], low,
       )),
-      item(11, 13, 3.34, 4.7, -6.2, -5, 0x8a6a44), ...person(7.8, -7.2, { coat: 0x3f5a34, apron: 0xe2dac2 }, detail),
+      item(11, 13, 3.34, 4.7, -6.2, -5, 0x8a6a44), ...figure(7.8, -7.2, { coat: 0x3f5a34, apron: 0xe2dac2 }, detail),
     ]);
     main.parts.matte.push(roller(0.05, 4.4, 8, 7.98, 0.3, 0x6b5230));
     main.faces.push({ size: [4, 1.75], shape: hung([4, 1.75], [8, 7.05, 0.28], 4, 0.24, low), paint: TEA_CLOTH, cloth: true, px: 46 });

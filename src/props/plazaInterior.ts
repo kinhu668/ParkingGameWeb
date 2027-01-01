@@ -86,6 +86,16 @@ export function person(x: number, z: number, { coat, hair = 0x2a1d16, seat, away
   return parts;
 }
 
+/** 店裡的人（見 person）；簡化的那一種頭頂是尖的，把髮際那一圈往上提、收小一點，才是圓的頭。 */
+export function figure(x: number, z: number, look: Figure, detail: VehicleDetail): BufferGeometry[] {
+  const parts = person(x, z, look, detail);
+  const head = detail === 'low' ? parts[1]?.getAttribute('position') : undefined;
+  for (let index = 3; head !== undefined && index < head.count; index += 5) {
+    head.setXYZ(index, x + (head.getX(index) - x) * 0.86, head.getY(index) + 0.17, z + (head.getZ(index) - z) * 0.86);
+  }
+  return parts;
+}
+
 /** 吊燈：一條線、一個往下張開的燈罩、罩口裡的光。 */
 export function pendant(x: number, y: number, z: number, radius: number, ceiling: number, color: number, light: Rgb, detail: VehicleDetail): { solid: BufferGeometry[]; light: BufferGeometry } {
   const segments = detail === 'low' ? 3 : 7;

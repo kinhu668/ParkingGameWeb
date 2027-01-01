@@ -8,7 +8,7 @@ import { clothAwning, flowerBush } from './mainSouthKit';
 import { duct } from './neonKit';
 import { wallSign } from './neonSigns';
 import { roller, shade } from './partShapes';
-import { person } from './plazaInterior';
+import { figure } from './plazaInterior';
 import { crate, rail, slab } from './plazaStores';
 import { aluWindow, balcony, easel, picture, storey, turned, washing, type Shop } from './riverShopsKit';
 import { blinds, bouquets, drapes, frosted, lace, washFamily, washTowels } from './riverShopsPanes';
@@ -180,7 +180,7 @@ export function laundry(shop: Shop, lot: Lot): void {
     room: { deep: 11, floor: 0xa8a59a, wall: 0xdedcd2, light: [1, 1.02, 0.98] }, back: linens, size: [8, 7.4],
   }, 'right', [
     ...garments(1.2, 15, 7.2, -6.4, low), ...garments(4, 24.4, 7.2, -9, low), item(16.4, 24.4, 0, 3.4, -4.4, -2.8, 0xd9d6ca), item(16.3, 24.5, 3.4, 3.52, -4.5, -2.6, 0x7fb0b8),
-    ...person(19.4, -5.4, { coat: 0x7fb0b8, apron: 0xe9e6da }, detail),
+    ...figure(19.4, -5.4, { coat: 0x7fb0b8, apron: 0xe9e6da }, detail),
   ]);
   wallSign(shop, [0.4, wide - 0.4, 8.4, 10.7], [0, 0.8], BOARDS.laundry, { glow: 0.95, px: 26, frame: 0x8f9694 });
   floors(

@@ -359,7 +359,12 @@ export function plasticCrates({ parts, low }: Shop, [x, y, z]: Point, count: num
 
 /** 傘架與幾把沒人拿走的透明傘。 */
 export function umbrellaStand({ parts, low }: Shop, [x, y, z]: Point): void {
-  parts.metal.push(crate(x - 0.6, x + 0.6, y, y + 0.12, z - 0.35, z + 0.35, 0x5d6264), rail(x - 0.6, x + 0.6, y + 1.5, y + 1.56, z + 0.3, z + 0.35, 0x5d6264));
+  const steel = 0x5d6264;
+  parts.metal.push(
+    crate(x - 0.6, x + 0.6, y, y + 0.12, z - 0.35, z + 0.35, steel),
+    rail(x - 0.6, x + 0.6, y + 1.5, y + 1.56, z + 0.3, z + 0.35, steel),
+    ...[x - 0.6, x + 0.55].map((left) => only(block(left, left + 0.05, y + 0.12, y + 1.5, z + 0.3, z + 0.35, steel), 'front', 'left', 'right')),
+  );
   for (const [dx, tilt, color] of low ? [[0, 0.1, 0xcfd6d6]] as const : [[-0.35, 0.12, 0xcfd6d6], [0.02, -0.1, 0x27303c], [0.34, 0.16, 0xdfe4e2]] as const) {
     parts.enamel.push(tube(0.02, 0.09, 1.9, 0, 0, 0, color, 5).rotateZ(-tilt).translate(x + dx, y + 0.12, z));
     parts.trim.push(only(bar([x + dx + tilt * 1.9, y + 2, z], [x + dx + tilt * 2.6, y + 2.75, z], 0.06, 0x2b2c2e), 'left', 'right', 'up', 'down'));

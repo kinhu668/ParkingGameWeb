@@ -97,7 +97,7 @@ export const notice = (ground: string, ink: string, first: string, second: strin
   write(pen, first, [w * 0.07, h * 0.12, w * 0.86, h * 0.48], { color: ink });
   write(pen, second, [w * 0.07, h * 0.62, w * 0.86, h * 0.26], { color: ink, weight: 700 });
 };
-export const heightLimit = notice(SUN, INK, '高さ 1.55m まで', 'ルーフキャリアの車は入庫できません');
+export const heightLimit = notice(SUN, INK, '高さ 1.55m まで', 'ルーフキャリア付きの車は入庫できません');
 export const passengers = notice(PALE, '#1d5f9a', '同乗者は外で降車', 'お荷物も ここで お降ろしください');
 
 /** 只有一行字的牌子。 */
@@ -146,7 +146,7 @@ export const screen: SignPainter = (pen, w, h) => {
   fillBox(pen, '#0f4250', 0, 0, w, h * 0.2);
   write(pen, 'いらっしゃいませ', [w * 0.12, h * 0.03, w * 0.76, h * 0.14], { color: '#cfeef0' });
   write(pen, '入庫', [w * 0.24, h * 0.23, w * 0.52, h * 0.42], { color: '#7ff0c0' });
-  write(pen, '運転席を確認してください', [w * 0.05, h * 0.71, w * 0.9, h * 0.17], { color: '#d3eee8' });
+  write(pen, '車内の無人を確認してください', [w * 0.05, h * 0.71, w * 0.9, h * 0.17], { color: '#d3eee8' });
 };
 
 /** 操作盤上面的螢幕：四個角落的攝影機拍到的門廳，出來以後看裡面還有沒有人。 */
