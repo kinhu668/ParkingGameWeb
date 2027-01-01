@@ -64,7 +64,7 @@ export const ONSEN_STREET: SitePlan = {
   snow: {
     road: [-4.7, -7.4, -0.25, 90].map(mToFt) as [number, number, number, number],
     pipe: { x: mToFt(-2.675), north: mToFt(-6), south: mToFt(62) },
-    bridge: { x0: 0, x1: ONSEN_BANK, half: mToFt(1.65) },
+    bridge: { x0: 0, x1: ONSEN_BANK, half: mToFt(1.65), mouths: [mToFt(1.55), mToFt(1.05)] },
     yard: [11.65, -7.4, 22.6, 8.5].map(mToFt) as [number, number, number, number],
     swept: [STALLS[1] ?? 0, LINE, STALLS[2] ?? 0, BACK],
     turns: [

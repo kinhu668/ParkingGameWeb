@@ -23,7 +23,7 @@ const rgb = (color: number): string => vec(new Color(color).toArray());
  */
 function fieldGlsl({ road, pipe, bridge, yard, swept, turns }: SnowPlan): string {
   const [pipeX, pipeNorth, pipeSouth] = [pipe.x, pipe.north, pipe.south].map((at) => glslFloat(ftToM(at)));
-  const [bridgeX0, bridgeX1, bridgeHalf] = [bridge.x0, bridge.x1, bridge.half].map((at) => glslFloat(ftToM(at)));
+  const [bridgeX0, bridgeX1, bridgeHalf, mouthWest, mouthEast] = [bridge.x0, bridge.x1, bridge.half, ...bridge.mouths].map((at) => glslFloat(ftToM(at)));
   const [sweptX0, , sweptX1] = swept;
   const ruts = turns.map(({ at, radius, toward }) => `	ruts = max( ruts, snowTurn( p, ${metres(at)}, ${glslFloat(ftToM(radius))}, ${vec(toward)} ) );`).join('\n');
   return /* glsl */ `${PATTERNS}
@@ -65,7 +65,7 @@ ${ruts}
 
 	// 橋面與兩頭張開的橋口：雪掃到兩邊，中間剩薄薄的一點。
 	float across = abs( p.y );
-	float open = ${bridgeHalf} + 1.15 * max( ${bridgeX0} + 1.55 - p.x, 0.0 ) + 1.1 * max( p.x - ${bridgeX1} + 1.05, 0.0 );
+	float open = ${bridgeHalf} + 1.15 * max( ${bridgeX0} + ${mouthWest} - p.x, 0.0 ) + 1.1 * max( p.x - ${bridgeX1} + ${mouthEast}, 0.0 );
 	float ragged = p.x + 0.8 * rough;
 	float deck = smoothstep( ${bridgeX0} - 0.5, ${bridgeX0} + 0.1, ragged ) * ( 1.0 - smoothstep( ${bridgeX1} + 0.1, ${bridgeX1} + 1.0, ragged ) );
 	deck *= step( across, open + 0.2 );

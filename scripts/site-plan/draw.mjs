@@ -166,6 +166,13 @@ function section(level, plan, view, top) {
   };
 }
 
+/** 過河的橋：兩頭的橋口往外張開。 */
+function bridge({ x0, x1, half, mouths: [west, east] }) {
+  const side = [[x0, half + west], [x0 + west, half], [x1 - east, half], [x1, half + east]];
+  const outline = [...side, ...side.map(([x, z]) => [x, -z]).reverse()].map(([x, z]) => ({ x, z }));
+  return `<path d="${path(outline)}Z" fill="${COLOR.concrete}" stroke="${COLOR.joint}" stroke-width="0.3"/>`;
+}
+
 /** 錯層的車庫：上半層淺一點；坡道深一點，在坡底寫最陡的坡度（都往北爬）。 */
 function decks({ ramps, riseM, edgeZ }, [x0, z0, x1]) {
   return [
@@ -362,6 +369,7 @@ function draw(level, plan) {
     ...(plan.hill === undefined ? [] : plan.buildings.map(yard)),
     ...(plan.sea === undefined ? [] : [rect([-420, boundsFt.maxZFt, 420, plan.sea.shoreZ], `fill="${COLOR.sand}"`), rect([-420, plan.sea.shoreZ, 420, 420], `fill="${COLOR.water}"`)]),
     ...(plan.river === undefined ? [] : [rect([plan.river.x0, -420, plan.river.x1, 420], `fill="${COLOR.water}"`)]),
+    ...(plan.snow === undefined ? [] : [bridge(plan.snow.bridge)]),
     ...(plan.street === null ? blocks(plan) : [street(plan.street)]),
     ...(plan.runoff ?? []).map(({ line: ends, width: across = 3 }) => line(ends, COLOR.water, across)),
     ...plan.walks.flatMap(({ rect: area, jointX, jointZ, color }) => {

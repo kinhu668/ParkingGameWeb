@@ -26,8 +26,8 @@ export interface SnowPlan {
   /** 剷開來走車的那條路，與路中間灑地下水融雪的管子：中心的 x、南北兩端。 */
   readonly road: RectFt;
   readonly pipe: { readonly x: number; readonly north: number; readonly south: number };
-  /** 過河的橋（中線在 z = 0）：東西兩端與橋面的半寬。 */
-  readonly bridge: { readonly x0: number; readonly x1: number; readonly half: number };
+  /** 過河的橋（中線在 z = 0）：東西兩端、橋面的半寬，與西、東兩頭的橋口從離端點多遠開始張開（大約 45 度）。 */
+  readonly bridge: { readonly x0: number; readonly x1: number; readonly half: number; readonly mouths: readonly [west: number, east: number] };
   /** 掃過的前庭，與剛掃乾淨、等著車來停的那一格。 */
   readonly yard: RectFt;
   readonly swept: RectFt;
