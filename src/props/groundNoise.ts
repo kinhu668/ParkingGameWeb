@@ -22,7 +22,7 @@ function smoothstep(edge0: number, edge1: number, value: number): number {
 
 /** 取非負餘數（JS 的 % 對負數會回傳負值）。 */
 function wrap(index: number, count: number): number {
-  return ((index % count) + count) % count;
+  return index >= 0 && index < count ? index : ((index % count) + count) % count;
 }
 
 /**
@@ -31,8 +31,6 @@ function wrap(index: number, count: number): number {
  */
 function createTileableNoise(rng: Rng, cells: number): Field {
   const lattice = Float32Array.from({ length: cells * cells }, () => rng());
-  const at = (column: number, row: number): number =>
-    lattice[wrap(row, cells) * cells + wrap(column, cells)] ?? 0;
   const smooth = (t: number): number => t * t * (3 - 2 * t);
 
   return (u, v) => {
@@ -42,8 +40,14 @@ function createTileableNoise(rng: Rng, cells: number): Field {
     const row = Math.floor(y);
     const tx = smooth(x - column);
     const ty = smooth(y - row);
-    const top = at(column, row) + (at(column + 1, row) - at(column, row)) * tx;
-    const bottom = at(column, row + 1) + (at(column + 1, row + 1) - at(column, row + 1)) * tx;
+    const left = wrap(column, cells);
+    const right = wrap(column + 1, cells);
+    const above = wrap(row, cells) * cells;
+    const below = wrap(row + 1, cells) * cells;
+    const topLeft = lattice[above + left] ?? 0;
+    const bottomLeft = lattice[below + left] ?? 0;
+    const top = topLeft + ((lattice[above + right] ?? 0) - topLeft) * tx;
+    const bottom = bottomLeft + ((lattice[below + right] ?? 0) - bottomLeft) * tx;
     return top + (bottom - top) * ty;
   };
 }
@@ -80,14 +84,16 @@ function createTileableCellEdges(rng: Rng, cells: number, jitter: number): Field
     const y = v * cells;
     const column = Math.floor(x);
     const row = Math.floor(y);
+    // 比的是距離的平方，最後才開根號：每個像素要比九個點，貼圖有一百多萬個像素。
     let nearest = Infinity;
     let second = Infinity;
     for (let dy = -1; dy <= 1; dy += 1) {
+      const line = wrap(row + dy, cells) * cells;
       for (let dx = -1; dx <= 1; dx += 1) {
-        const index = wrap(row + dy, cells) * cells + wrap(column + dx, cells);
+        const index = line + wrap(column + dx, cells);
         const offsetX = column + dx + (pointX[index] ?? 0) - x;
         const offsetY = row + dy + (pointY[index] ?? 0) - y;
-        const distance = Math.hypot(offsetX, offsetY);
+        const distance = offsetX * offsetX + offsetY * offsetY;
         if (distance < nearest) {
           second = nearest;
           nearest = distance;
@@ -96,7 +102,7 @@ function createTileableCellEdges(rng: Rng, cells: number, jitter: number): Field
         }
       }
     }
-    return (second - nearest) / cells;
+    return (Math.sqrt(second) - Math.sqrt(nearest)) / cells;
   };
 }
 
@@ -162,16 +168,18 @@ export function generateAsphaltPixels(seed: number, sizePx: number): Uint8Array<
       patchValues[index] = patch(u, v);
       blotchValues[index] = blotch(u, v);
 
-      // 取樣位置先被低頻噪聲扭曲，Voronoi 的直邊才會變成彎彎曲曲的裂縫。
-      const edgeDistance =
-        cellEdges(
-          u + signed(warpU(u, v)) * config.crackWarp,
-          v + signed(warpV(u, v)) * config.crackWarp,
-        ) / 2;
-      const crack =
-        (1 - smoothstep(0, crackHalfWidth, edgeDistance)) *
-        smoothstep(config.crackBreakStart, config.crackBreakEnd, crackBreak(u, v));
-      pixels[offset + GROUND_NOISE_CHANNEL.crack] = Math.round(crack * BYTE_MAX);
+      // 裂縫斷掉的地方不用算。
+      const unbroken = smoothstep(config.crackBreakStart, config.crackBreakEnd, crackBreak(u, v));
+      if (unbroken > 0) {
+        // 取樣位置先被低頻噪聲扭曲，Voronoi 的直邊才會變成彎彎曲曲的裂縫。
+        const edgeDistance =
+          cellEdges(
+            u + signed(warpU(u, v)) * config.crackWarp,
+            v + signed(warpV(u, v)) * config.crackWarp,
+          ) / 2;
+        const crack = (1 - smoothstep(0, crackHalfWidth, edgeDistance)) * unbroken;
+        pixels[offset + GROUND_NOISE_CHANNEL.crack] = Math.round(crack * BYTE_MAX);
+      }
     }
   }
 
