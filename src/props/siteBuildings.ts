@@ -95,8 +95,8 @@ const BUILDERS = {
   towerEast: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerEast })) },
   towerStreetside: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerStreetside })) },
   towerSkyline: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createTowerSkyline })) },
-  restStop: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestStop, light: { lights: m.REST_STOP_LIGHTS, solids: m.REST_STOP_SOLIDS } })) },
-  restLot: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestLot, light: { lights: m.REST_LOT_LIGHTS, solids: [] } })) },
+  restStop: { baseFt: 0, load: () => import('./restStop').then((m) => ({ create: m.createRestStop, light: { lights: m.REST_STOP_LIGHTS, solids: m.REST_STOP_SOLIDS } })) },
+  restLot: { baseFt: 0, load: () => import('./restLot').then((m) => ({ create: m.createRestLot, light: { lights: m.REST_LOT_LIGHTS, solids: [] } })) },
   restRamps: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestRamps })) },
   restSkyline: { baseFt: 0, load: () => import('./japanDrafts').then((m) => ({ create: m.createRestSkyline })) },
 } satisfies Record<string, Builder>;

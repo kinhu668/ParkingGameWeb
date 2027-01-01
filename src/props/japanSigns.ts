@@ -155,15 +155,16 @@ diffuseColor.a = cloth * sqrt( opacity );
 /**
  * 一個模組的全部招牌。開燈只換材質與亮度，哪一塊在哪個網格不變。
  * @param name 模組的名字；網格叫 `name:signs`、`name:glow`（燈箱）、`name:screens`（白天也亮）、`name:cloth`、`name:neon`（鏤空的燈箱）
+ * @param side 貼圖的邊長；只有一兩塊小的，用小一點的就夠
  */
-export function createSigns(name: string, faces: readonly SignFace[], { detail, lampsLit }: BuildingOptions): Mesh[] {
+export function createSigns(name: string, faces: readonly SignFace[], { detail, lampsLit }: BuildingOptions, side: number = SIDE_PX[detail]): Mesh[] {
   // 同一個畫法、同樣大小：共用一格。
   const kept: SignFace[] = [];
   const cells = faces.map((face) => {
     const same = kept.findIndex(({ paint, size, px }) => paint === face.paint && px === face.px && size.join() === face.size.join());
     return same === -1 ? kept.push(face) - 1 : same;
   });
-  const { map, on } = createAtlas(kept.map(({ size: [width, height], px = PX_PER_FT, paint }) => ({ width: width * px, height: height * px, paint })), SIDE_PX[detail]);
+  const { map, on } = createAtlas(kept.map(({ size: [width, height], px = PX_PER_FT, paint }) => ({ width: width * px, height: height * px, paint })), side);
 
   const groups = new Map<string, BufferGeometry[]>();
   faces.forEach((face, index) => {

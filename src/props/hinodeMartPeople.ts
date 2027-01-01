@@ -18,18 +18,31 @@ export interface Person {
   readonly nod: number;
   /** 左右兩隻手掌的位置：朝 +Z 站著，x 往觀眾的右手邊。 */
   readonly hands: readonly [Point, Point];
+  /** 坐著：大腿往前、整個人低一截（腳底還是在地上）。 */
+  readonly seated?: true;
 }
+/** 坐下來低多少。 */
+const SEAT_DROP = 1.12;
 
 /** 一個站著的人，先朝 +Z 做，再轉 turn、放到 (x, z)。 */
-export function figure(room: Pick<Room, 'solid' | 'detail'>, x: number, z: number, turn: number, { top, trousers, skin, hair, longHair, tall, nod, hands }: Person): void {
+export function figure(room: Pick<Room, 'solid' | 'detail'>, x: number, z: number, turn: number, { top, trousers, skin, hair, longHair, tall, nod, hands, seated }: Person): void {
   const [sides, round] = room.detail === 'low' ? [5, 8] : [10, 20];
   const limb = (from: Point, to: Point, r0: number, r1: number, color: number): BufferGeometry => plain(rod(from, to, r0, r1, color, sides, 0.05));
+  // 髖、膝蓋、腳踝。
+  const joints = (side: number): readonly [Point, Point, Point] =>
+    seated === true
+      ? [[0.2 * side, 2.62, 0], [0.27 * side, 2.66, 1.3], [0.27 * side, SEAT_DROP + 0.2, 1.22]]
+      : [[0.2 * side, 2.6, 0], [0.22 * side, 1.5, 0.05], [0.24 * side, 0.2, -0.02]];
   const body = [
-    ...[-1, 1].flatMap((side) => [
-      limb([0.2 * side, 2.6, 0], [0.22 * side, 1.5, 0.05], 0.24, 0.18, trousers),
-      limb([0.22 * side, 1.5, 0.05], [0.24 * side, 0.2, -0.02], 0.18, 0.13, trousers),
-      plain(only(block(0.24 * side - 0.15, 0.24 * side + 0.15, 0.04, 0.26, -0.24, 0.5, 0x2a2725), 'front', 'left', 'right', 'up')),
-    ]),
+    ...[-1, 1].flatMap((side) => {
+      const [hip, knee, ankle] = joints(side);
+      const [low, back] = [ankle[1] - 0.16, ankle[2] - 0.22];
+      return [
+        limb(hip, knee, 0.24, 0.18, trousers),
+        limb(knee, ankle, 0.18, 0.13, trousers),
+        plain(only(block(ankle[0] - 0.15, ankle[0] + 0.15, low, low + 0.22, back, back + 0.74, 0x2a2725), 'front', 'left', 'right', 'up')),
+      ];
+    }),
     ...hands.flatMap((hand, index) => {
       const side = index === 0 ? -1 : 1;
       const elbow: Point = [0.74 * side, 3.52, hand[2] * 0.25];
@@ -52,7 +65,8 @@ export function figure(room: Pick<Room, 'solid' | 'detail'>, x: number, z: numbe
     ...[-0.11, 0.11].flatMap((eye) => [mark(eye - 0.035, eye + 0.035, 5.215, 5.262, 0.353, 0x2b1d17), mark(eye - 0.05, eye + 0.05, 5.315, 5.335, 0.36, hair)]),
     mark(-0.055, 0.055, 5.035, 5.055, 0.325, 0xb4655a),
   ].map((piece) => piece.translate(0, -4.8, 0).rotateX(nod).translate(0, 4.8, 0));
-  room.solid.push(...[...body, ...head].map((piece) => piece.scale(tall, tall, tall).rotateY(turn).translate(x, 0, z)));
+  const drop = seated === true ? -SEAT_DROP * tall : 0;
+  room.solid.push(...[...body, ...head].map((piece) => piece.scale(tall, tall, tall).rotateY(turn).translate(x, drop, z)));
 }
 
 export function people(room: Room): void {

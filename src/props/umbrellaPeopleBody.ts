@@ -1,4 +1,5 @@
 // 5-4 撐傘的人（umbrellaPeople.ts）的身體與衣服：一圈一圈的截面連成皮，領子、腰帶、五官都貼著同一個表面做，才不會穿幫。
+// 頭、腿與手也給 5-7 休息站的人用（restLotBody.ts）。
 // 每個人都照 5.6 ft 高、朝 +Z 站好來做，最後再縮放；x 往看的人的右手邊，y = 0 是腳底。單位是英尺。
 import { MathUtils, Vector3, type BufferGeometry } from 'three';
 import { bent } from './alleyKit';
@@ -23,15 +24,13 @@ export interface Top {
   readonly tie?: number;
 }
 
-export interface Person {
-  readonly at: readonly [x: number, z: number];
-  /** 臉朝哪裡：0 是北、90 是東。 */
-  readonly facing: number;
+/** 身體：不管手上拿什麼。 */
+export interface Figure {
   readonly tall: number;
   readonly woman: boolean;
   readonly skin: number;
   readonly hair: number;
-  readonly cut: 'short' | 'bob' | 'long' | 'tied';
+  readonly cut: 'short' | 'crop' | 'bob' | 'long' | 'tied';
   readonly mask?: true;
   readonly top: Top;
   /** 裙子：下襬的高度、顏色、是不是百褶。 */
@@ -44,6 +43,15 @@ export interface Person {
   /** 頭往前低、往 +x 轉多少（弧度）。 */
   readonly nod: number;
   readonly look: number;
+  readonly scarf?: number;
+  /** 車會開過旁邊的：多做一點邊。 */
+  readonly near?: true;
+}
+
+export interface Person extends Figure {
+  readonly at: readonly [x: number, z: number];
+  /** 臉朝哪裡：0 是北、90 是東。 */
+  readonly facing: number;
   readonly umbrella: 'clear' | number;
   /** 哪一隻手拿傘（1 是 +x 那一邊）、傘往哪裡斜（每往上 1 ft）。 */
   readonly holds: -1 | 1;
@@ -51,20 +59,17 @@ export interface Person {
   readonly other: 'phone' | 'pocket' | 'bag' | 'talk';
   readonly bag?: 'briefcase' | 'shoulder' | 'paper' | 'backpack';
   readonly bagColor?: number;
-  readonly scarf?: number;
-  /** 車會開過旁邊的：多做一點邊。 */
-  readonly near?: true;
 }
 
 // ── 表面 ─────────────────────────────────────────────────────────────────
 
 /** 身體的一圈：高度、半寬、往前與往後各多深、中心在哪裡。 */
-type Row = readonly [y: number, half: number, front: number, back: number, x: number, z: number];
+export type Row = readonly [y: number, half: number, front: number, back: number, x: number, z: number];
 /** 表面上的一點：angle 0 是正面、往 +x 轉；out 是離表面多遠。 */
-type Surface = (angle: number, y: number, out?: number) => Vector3;
+export type Surface = (angle: number, y: number, out?: number) => Vector3;
 
 /** 由下往上的幾圈連成平滑的表面；power 2 是橢圓，越大越方。 */
-function surfaceOf(rows: readonly Row[], power = 2.3): Surface {
+export function surfaceOf(rows: readonly Row[], power = 2.3): Surface {
   const last = rows.length - 1;
   const value = (row: number, index: number): number => rows[clamp(row, 0, last)]?.[index] ?? 0;
   const at = (y: number, index: number): number => {
@@ -84,19 +89,19 @@ function surfaceOf(rows: readonly Row[], power = 2.3): Surface {
 }
 
 /** 衣服的皺褶：在這個角度、這個高度鼓起來多少；凹進去的地方比較暗。 */
-type Fold = (angle: number, y: number) => number;
+export type Fold = (angle: number, y: number) => number;
 
-function wrap(surface: Surface, heights: readonly number[], sides: number, color: number, fold: Fold = () => 0, ends: 'capped' | 'open' = 'open'): BufferGeometry {
+export function wrap(surface: Surface, heights: readonly number[], sides: number, color: number, fold: Fold = () => 0, ends: 'capped' | 'open' = 'open'): BufferGeometry {
   const angles = Array.from({ length: sides }, (_, side) => ((side + 0.5) / sides) * Math.PI * 2);
   const swell = heights.flatMap((y) => angles.map((angle) => fold(angle, y)));
   const rings = heights.map((y, row) => angles.map((angle, side) => surface(angle, y, swell[row * sides + side])));
   return tinge(skin(rings, color, ends), (_x, _y, _z, index) => 1 + 9 * (swell[index] ?? 0));
 }
 
-const levels = (from: number, to: number, count: number): number[] => Array.from({ length: count + 1 }, (_, index) => lerp(from, to, index / count));
+export const levels = (from: number, to: number, count: number): number[] => Array.from({ length: count + 1 }, (_, index) => lerp(from, to, index / count));
 
 /** 貼在表面外面的一片（領子、口袋、門襟）：左右兩邊的角度可以隨高度變。 */
-const patch = (
+export const patch = (
   surface: Surface, [y0, y1]: readonly [number, number], angles: (v: number) => readonly [number, number], out: number, color: number,
   { columns = 1, rows = 1, both = false } = {},
 ): BufferGeometry =>
@@ -132,12 +137,14 @@ const HANGING = surfaceOf([
 const BOBBED = surfaceOf([[4.7, 0.2, 0.22, 0.24, 0, -0.01], [4.84, 0.268, 0.27, 0.315, 0, 0], [5.02, 0.3, 0.305, 0.385, 0, 0], [5.28, 0.28, 0.318, 0.392, 0, 0], ...CROWN_ROWS]);
 const CUTS: Readonly<Record<Person['cut'], Cut>> = {
   short: { shape: SHORT, rim: [[0, 5.385], [0.55, 5.36], [0.95, 5.32], [1.25, 5.1], [1.6, 5.13], [2, 5], [Math.PI, 4.86]] },
+  // 後頸剪平的短髮：給從背後看得很近的人。
+  crop: { shape: SHORT, rim: [[0, 5.385], [0.55, 5.35], [0.95, 5.31], [1.25, 5.11], [1.6, 5.15], [1.95, 5.03], [2.4, 4.94], [Math.PI, 4.92]] },
   bob: { shape: BOBBED, rim: [[0, 5.31], [0.6, 5.29], [0.95, 4.84], [1.7, 4.8], [Math.PI, 4.72]] },
   long: { shape: HANGING, rim: [[0, 5.36], [0.45, 5.33], [0.95, 4.42], [Math.PI, 4.16]] },
   tied: { shape: SHORT, rim: [[0, 5.42], [0.6, 5.36], [1.1, 5.16], [1.7, 5.1], [2.3, 5], [Math.PI, 4.9]] },
 };
 
-function hair({ cut, hair: color }: Person, sides: number, rows: number): BufferGeometry[] {
+function hair({ cut, hair: color }: Figure, sides: number, rows: number): BufferGeometry[] {
   const { shape, rim } = CUTS[cut];
   const edge = (angle: number): number => {
     const turn = Math.min(angle, Math.PI * 2 - angle);
@@ -162,10 +169,10 @@ function hair({ cut, hair: color }: Person, sides: number, rows: number): Buffer
   return [strands, skin(ringsAlong(tail, (index) => thick[index] ?? 0, 6), color)];
 }
 
-/** 頭與脖子：五官只有眉、眼、鼻、嘴幾筆，隔著馬路看是一張平靜的臉。 */
-function head(person: Person, low: boolean, sides: number, lit: boolean): BufferGeometry[] {
-  const { skin: tone, hair: brow, nod, look, mask, other, woman } = person;
-  const glow = lit && other === 'phone' ? 1 : 0;
+/** 頭與脖子：五官只有眉、眼、鼻、嘴幾筆，隔著馬路看是一張平靜的臉。lit 是臉被手機照著；hat 跟著頭一起轉。 */
+export function head(person: Figure, low: boolean, sides: number, lit: boolean, hat: readonly BufferGeometry[] = []): BufferGeometry[] {
+  const { skin: tone, hair: brow, nod, look, mask, woman } = person;
+  const glow = lit ? 1 : 0;
   const skull = tinge(wrap(HEAD, low ? [4.82, 4.94, 5.12, 5.3, 5.46] : [4.82, 4.89, 4.97, 5.07, 5.18, 5.31, 5.46], sides, tone), (x, y, z) => {
     const socket = z > 0.12 ? Math.exp(-(((Math.abs(x) - 0.1) / 0.06) ** 2) - ((y - 5.215) / 0.045) ** 2) : 0;
     const dark = (1 - 0.16 * socket) * (y < 4.88 ? 0.8 : 1);
@@ -193,12 +200,12 @@ function head(person: Person, low: boolean, sides: number, lit: boolean): Buffer
     marks.push(polygons([[bridge, left, tip], [bridge, tip, right], [left, base, tip], [base, right, tip]], tones, new Vector3(0, 5.12, 0.1)));
     marks.push(stroke(0, 0.42, 4.97, 0.022, -0.006, mixed(tone, 0x94403c, woman ? 0.6 : 0.4)));
   }
-  if (!low && person.cut === 'short') {
+  if (!low && (person.cut === 'short' || person.cut === 'crop')) {
     const lobe = [[5.06, 0.012, 0.025], [5.13, 0.028, 0.045], [5.24, 0.03, 0.06], [5.29, 0.012, 0.03]] as const;
     const ear = surfaceOf(lobe.map(([y, thick, deep]): Row => [y, thick, deep, deep, 0, -0.005]), 2);
     marks.push(...[-1, 1].map((side) => wrap(ear, lobe.map(([y]) => y), 6, shade(tone, 0.9), undefined, 'capped').translate(side * 0.243, 0, 0)));
   }
-  const turning = [skull, ...marks, ...hair(person, sides, low ? 3 : 6)].map((piece) => piece.translate(0, -4.85, 0).rotateX(nod).rotateY(look).translate(0, 4.85, 0));
+  const turning = [skull, ...marks, ...hair(person, sides, low ? 3 : 6), ...hat].map((piece) => piece.translate(0, -4.85, 0).rotateX(nod).rotateY(look).translate(0, 4.85, 0));
   return [wrap(NECK, low ? [4.46, 4.98] : [4.46, 4.7, 4.98], low ? 5 : 9, shade(tone, 0.78)), ...turning];
 }
 
@@ -206,19 +213,19 @@ function head(person: Person, low: boolean, sides: number, lit: boolean): Buffer
 
 const [UPPER_ARM, FOREARM] = [0.98, 0.84];
 
-/** 肩膀與手腕之間，手肘在哪裡：上臂與前臂的長度固定，往下、往外、往後彎。 */
-function elbowOf(shoulder: Vector3, wrist: Vector3, side: number): Vector3 {
+/** 肩膀與手腕之間，手肘在哪裡：上臂與前臂的長度固定；不給 bend 就往下、往外、往後彎。 */
+export function elbowOf(shoulder: Vector3, wrist: Vector3, side: number, bend: Point = [side * 0.55, -1, -0.6]): Vector3 {
   const axis = wrist.clone().sub(shoulder);
   const span = Math.min(axis.length(), UPPER_ARM + FOREARM - 0.02);
   axis.normalize();
   const along = (UPPER_ARM ** 2 - FOREARM ** 2 + span ** 2) / (2 * span);
-  const hint = new Vector3(side * 0.55, -1, -0.6);
+  const hint = new Vector3(...bend);
   hint.addScaledVector(axis, -hint.dot(axis)).normalize();
   return shoulder.clone().addScaledVector(axis, along).addScaledVector(hint, Math.sqrt(Math.max(0, UPPER_ARM ** 2 - along ** 2)));
 }
 
 /** 攤平的手：從手腕往 along 伸，手心朝 thin；拇指在 side 那一邊。 */
-function palm(wrist: Vector3, along: Vector3, thin: Vector3, side: number, color: number, low: boolean): BufferGeometry[] {
+export function palm(wrist: Vector3, along: Vector3, thin: Vector3, side: number, color: number, low: boolean): BufferGeometry[] {
   const wide = along.clone().cross(thin).normalize();
   const sides = low ? 4 : 8;
   const at = (reach: number, across: number): Vector3 => wrist.clone().addScaledVector(along, reach).addScaledVector(wide, across);
@@ -236,7 +243,7 @@ function palm(wrist: Vector3, along: Vector3, thin: Vector3, side: number, color
 }
 
 /** 握著傘柄或提把的拳頭：四根手指疊在一起，拇指橫過去。 */
-function fist(at: Vector3, side: number, color: number, low: boolean): BufferGeometry[] {
+export function fist(at: Vector3, side: number, color: number, low: boolean): BufferGeometry[] {
   const rows = low ? [[-0.15, 0.07], [0, 0.12], [0.15, 0.07]] : [[-0.165, 0.055], [-0.12, 0.1], [0, 0.112], [0.11, 0.104], [0.16, 0.06]];
   const grip = surfaceOf(rows.map(([y = 0, half = 0]): Row => [y, half * 0.92, half, half * 1.05, 0, 0]), 2.8);
   const body = wrap(grip, rows.map(([y = 0]) => y), low ? 5 : 8, color, undefined, 'capped');
@@ -297,7 +304,7 @@ function torsoRows(woman: boolean, { hem, loose, flare }: Top): Row[] {
 }
 
 /** 上衣：領口裡的襯衫、翻領、門襟、口袋；風衣有腰帶，連帽外套有帽子。 */
-function topWear({ woman, top, scarf }: Person, low: boolean, sides: number, seed: number): BufferGeometry[] {
+function topWear({ woman, top, scarf }: Figure, low: boolean, sides: number, seed: number): BufferGeometry[] {
   const { cut, color, hem, under, tie, loose } = top;
   const body = surfaceOf(torsoRows(woman, top), 2.4);
   const tied = cut === 'trench';
@@ -383,7 +390,9 @@ function shoe(color: number, woman: boolean, low: boolean, sole?: number): Buffe
 }
 
 /** 一雙腿與鞋子：重心在 sway 那一邊的腳，另外一隻放鬆、膝蓋往前。 */
-function legWear({ woman, top, legs, shoes, skirt, sway, near }: Person, low: boolean, seed: number): { readonly fabric: BufferGeometry[]; readonly leather: BufferGeometry[] } {
+export function legWear(
+  { woman, top, legs, shoes, skirt, sway, near }: Figure, low: boolean, seed: number,
+): { readonly fabric: BufferGeometry[]; readonly leather: BufferGeometry[] } {
   const [fabric, leather]: [BufferGeometry[], BufferGeometry[]] = [[], []];
   const widths = legs.bare
     ? [
@@ -433,7 +442,8 @@ export function body({ parts, low, options }: Build, person: Person, seed: numbe
   const { sleeves, hands, at } = arms(person, low);
   const { fabric, leather } = legWear(person, low, seed);
   const ground = (piece: BufferGeometry): BufferGeometry => tinge(piece, (_x, y) => 0.68 + 0.32 * smoothstep(y, 0, 2.4));
-  parts.matte.push(...[...topWear(person, low, round, seed), ...sleeves, ...fabric].map(ground), ...hands, ...head(person, low, low ? 8 : 14, options.lampsLit));
+  const skull = head(person, low, low ? 8 : 14, options.lampsLit && person.other === 'phone');
+  parts.matte.push(...[...topWear(person, low, round, seed), ...sleeves, ...fabric].map(ground), ...hands, ...skull);
   parts.enamel.push(...leather.map(ground));
   return at;
 }

@@ -65,7 +65,7 @@ interface Rules {
 const DRAFTS = [
   'onsenInn', 'onsenBridge', 'onsenStreetside', 'onsenEast', 'onsenHills',
   'parkingTower', 'towerWest', 'towerEast', 'towerStreetside', 'towerSkyline',
-  'restStop', 'restLot', 'restRamps', 'restSkyline',
+  'restRamps', 'restSkyline',
 ] as const satisfies readonly SiteBuildingId[];
 type Finished = Exclude<SiteBuildingId, (typeof DRAFTS)[number]>;
 
@@ -638,6 +638,10 @@ const RULES: Readonly<Record<Finished, Rules>> = {
   riverStreet: { environment: 'city_street', left: -16.7, right: 9.9, back: -98.3, front: 84.3, top: 11.7, signs: [], triangles: { low: 4_200, high: 14_000 }, reach: null },
   // 溫泉街的西側，十四間店與中間的足湯；兩頭的屋簷比牆多 0.3 ft。街上方的簷、陽台與招牌離店面不超過 4 ft。
   onsenShops: { environment: 'city_street', left: -161.4, right: 207.2, back: -30.5, front: 4, top: 34.3, signs: [], triangles: { low: 20_000, high: 85_000 }, reach: null },
+  // 休息站的本館：左右是雨庇的兩端，最高的是機房的頂；最前面是路緣邊的點字磚，還在走道上。
+  restStop: { environment: 'open_lot', left: -82.1, right: 69, back: -39.9, front: 14.2, top: 26.2, signs: [], triangles: { low: 14_000, high: 60_000 }, reach: null },
+  // 停車場的燈桿、牌子與看車的人：左邊是指示牌的腳，右邊、前面是最外面兩根燈桿。
+  restLot: { environment: 'open_lot', left: -82.1, right: 80, back: -94.9, front: 103, top: 39.6, signs: [], triangles: { low: 12_000, high: 50_000 }, reach: null },
 };
 
 interface Corner {

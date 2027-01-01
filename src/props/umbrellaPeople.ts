@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, MathUtils, Mesh, type Group } from 'th
 import { createBuild, placed } from './neonKit';
 import { lerp } from './partShapes';
 import { assembleBuilding, resurface, type BuildingOptions } from './storefrontKit';
-import { body, type Person } from './umbrellaPeopleBody';
+import { body, type Figure, type Person } from './umbrellaPeopleBody';
 import { belongings, createVinyl } from './umbrellaPeopleThings';
 import { createWireMaterial } from './wires';
 
@@ -90,7 +90,7 @@ const PEOPLE: readonly Person[] = [
 ];
 
 /** 站著的人重心在一隻腳上：骨盆移過去、肩膀往回靠，那一邊的肩膀低一點；同時換成真的身高。 */
-function settle(piece: BufferGeometry, { sway, tall }: Person): BufferGeometry {
+export function settle(piece: BufferGeometry, { sway, tall }: Pick<Figure, 'sway' | 'tall'>): BufferGeometry {
   const positions = piece.getAttribute('position');
   const scale = tall / 5.6;
   for (let index = 0; index < positions.count; index += 1) {
@@ -103,7 +103,7 @@ function settle(piece: BufferGeometry, { sway, tall }: Person): BufferGeometry {
 }
 
 /** 腳底下與傘底下的暗：店裡的光從房子那一邊來，影子往馬路偏一點；濕的地磚上沒有它，人會像浮著。 */
-function contact(x: number, z: number, low: boolean): BufferGeometry {
+export function contact(x: number, z: number, low: boolean): BufferGeometry {
   const rings = low ? [[0.02, 0.5], [0.6, 0.34], [1.5, 0]] : [[0.02, 0.52], [0.42, 0.46], [0.95, 0.2], [1.7, 0]];
   const sides = low ? 6 : 14;
   const [positions, colors, indices]: [number[], number[], number[]] = [[], [], []];

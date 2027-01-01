@@ -199,28 +199,6 @@ export const createTowerSkyline = draft('towerSkyline', [
 ]);
 
 // ── 5-7（店：正面朝南；其餘直接用關卡的座標） ──
-export const createRestStop = draft(
-  'restStop',
-  [[-24, 20, 0, 6.6, -12, 0, 0x565c60]],
-  [
-    [-25, 21, 4.05, 4.4, 0, 3, 0xd9dcdc],
-    ...Array.from({ length: 9 }, (_, index): Box => [-14.9 + 1.12 * index, -13.88 + 1.12 * index, 0.15, 1.98, 0.14, 0.86, [0xe9edf0, 0xc21f22, 0x1f4aa8][index % 3]]),
-  ],
-);
-export const REST_STOP_LIGHTS: readonly LightPanel[] = [
-  lit([-9, 1.3, 0.9], [9, 1.6], 1.6, 180, 0xe4f0ff),
-  lit([6, 2.1, 0.3], [20, 2.8], 2.2, 180, 0xffe6bc),
-  lit([0, 3.9, 2.2], [36, 0.6], 1.4, 'down', 0xfff0d6),
-];
-export const REST_STOP_SOLIDS: readonly BuildingBlock[] = [solid(-24, 20, -12, 0, 6.6)];
-
-const MASTS = [[-9.1, -11.6], [9.1, -3.2], [-9.1, 9.4], [9.1, 15.2], [-24, -4], [24, 6], [-13, 27], [13, 31]] as const;
-export const createRestLot = draft('restLot', [], [
-  ...MASTS.map(([x, z]) => pole(x, z, 0.22, 12)),
-  ...MASTS.map(([x, z]): Box => [Math.min(x, x - Math.sign(x) * 2.1), Math.max(x, x - Math.sign(x) * 2.1), 11.75, 11.95, z - 0.15, z + 0.15]),
-]);
-export const REST_LOT_LIGHTS: readonly LightPanel[] = MASTS.map(([x, z]) => lit([x - Math.sign(x) * 1.3, 11.6, z], [1.6, 1.6], 34, 'down', 0xe6f0ff, 0.7));
-
 const DECK = 0x9a9ea0;
 export const createRestRamps = draft('restRamps', [], [
   [-90, 90, 11, 13.5, -54, -44, DECK],

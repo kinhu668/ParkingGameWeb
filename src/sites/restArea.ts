@@ -105,6 +105,6 @@ export const REST_AREA: SitePlan = {
   },
   openHorizon: 'all',
   hazeScale: 2.4,
-  light: { area: [-98, -108, 98, 106], height: 42, brightness: 1.2, reflectionAt: { x: 0, z: 33 } },
+  light: { area: [-98, -132, 98, 106], height: 42, brightness: 1.2, reflectionAt: { x: 0, z: 33 } },
   firstLook: { eye: [0, 14, 102], lookAt: [0, 8, -60], fovDeg: 46 },
 };

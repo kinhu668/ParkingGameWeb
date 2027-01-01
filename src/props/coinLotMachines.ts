@@ -13,7 +13,7 @@ const FRONT: readonly BoxFace[] = ['front', 'left', 'right', 'up', 'down'];
 const [CHROME, BLACK] = [0x9da2a4, 0x15171a];
 
 /** 貼在正面的一塊畫。 */
-function print({ faces }: Build, [x0, x1, y0, y1]: Opening, z: number, paint: SignPainter, px: number, glow?: number, always?: true): void {
+export function print({ faces }: Build, [x0, x1, y0, y1]: Opening, z: number, paint: SignPainter, px: number, glow?: number, always?: true): void {
   const size = [x1 - x0, y1 - y0] as const;
   faces.push({ size, shape: flat(size, [(x0 + x1) / 2, (y0 + y1) / 2, z]), paint, px, ...(glow === undefined ? {} : { glow }), ...(always === undefined ? {} : { always }) });
 }
@@ -56,7 +56,7 @@ const WINDOW: Opening = [-0.98, 0.98, 2.66, 5.4];
 const SHELVES = [[4.62, 0.68], [3.76, 0.64], [2.98, 0.42]] as const;
 
 /** 展示用的一瓶：半圈的皮，瓶口往裡收；低畫質是一片平的，圓的明暗已經畫在上面。 */
-function bottle(x: number, y: number, height: number, low: boolean): BufferGeometry {
+export function bottle(x: number, y: number, height: number, low: boolean): BufferGeometry {
   const radius = height > 0.5 ? 0.108 : 0.104;
   if (low) {
     return flat([radius * 2, height], [x, y + height / 2, -0.14]);
