@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { ftToM, mToFt, mphToMps } from '../src/core/units';
 import { vehicleHits, type Obstacle } from '../src/level/collision';
 import { softBump, type SoftBump } from '../src/level/hitEvents';
+import { LEVELS } from '../src/level/levelCatalog';
 import { parseLevel } from '../src/level/levelSchema';
 import { rearClearanceFt } from '../src/level/rearSensor';
 import { startSession, stepSession, type Session } from '../src/level/session';
@@ -43,11 +44,28 @@ describe('雪堤', () => {
     expect(bumps[0]?.speedMps).toBeGreaterThan(mphToMps(4));
   });
 
-  test('停住之後倒得出來，煞車的距離跟別的地方一樣', () => {
+  test('停住之後倒得出來', () => {
     const stuck = drive(startSession(layout), { throttle: 1 }, 600).session;
     const { session } = drive(stuck, { throttle: -1 }, 120);
     expect(session.vehicle.z).toBeGreaterThan(stuck.vehicle.z + ftToM(4));
     expect(session.status).toBe('driving');
+  });
+
+  test('雪夜（5-5）的路不比別的關滑：同樣的速度，煞車與放開踏板滑行的距離都一樣', () => {
+    const stopsInFt = (id: string, input: Partial<DriveInput>): number => {
+      const level = LEVELS.find((each) => each.id === id);
+      if (level === undefined) {
+        throw new Error(`沒有 ${id}`);
+      }
+      const start = { ...level.layout.startState, x: 0, z: 0, headingRad: 0, speedMps: mphToMps(9) };
+      const { session } = drive({ ...startSession({ ...level.layout, startState: start, obstacles: [] }) }, input, 1200);
+      expect(session.vehicle.speedMps).toBe(0);
+      return mToFt(-session.vehicle.z);
+    };
+    for (const input of [{ brake: true }, {}]) {
+      expect(stopsInFt('w5_l05', input)).toBeGreaterThan(2);
+      expect(stopsInFt('w5_l05', input)).toBeCloseTo(stopsInFt('w1_l01', input), 6);
+    }
   });
 
   test('同一步也碰到牆，算碰撞', () => {
